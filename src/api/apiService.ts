@@ -126,7 +126,6 @@ apiService.interceptors.response.use(
       }
     }
     
-
     if (!error.response) {
       console.error(' Network Error:', error.message);
     }
@@ -153,7 +152,8 @@ export const api = {
     apiService.delete(url, config),
 };
 
-
+// Minimal authService placeholder - intentionally inert.
+// Keep these methods if other modules import authService; they no-op now.
 export const authService = {
   setToken: (token: string) => {
     if (typeof window !== 'undefined') {

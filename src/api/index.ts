@@ -1,5 +1,5 @@
 // Central API exports
-export { api, authService } from './apiService';
+export { api } from './apiService';
 export { superAdminApi } from './superAdminApi';
 export { superAdminProductsApi } from './superAdminProductsApi';
 export { productTransfersApi } from './productTransfersApi';

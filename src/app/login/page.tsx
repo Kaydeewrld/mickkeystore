@@ -27,6 +27,7 @@ const LoginPage = () => {
     router.push('/email-verification');
   };
 
+
   const handleLogin = async (e: React.FormEvent) => {
   e.preventDefault();
   setIsLoading(true);
@@ -236,6 +237,9 @@ const LoginPage = () => {
                   Forgot Password?
                 </button>
               </div>
+
+              {/* Debug Button - Remove this in production */}
+              {/* Debug button removed for production */}
             </form>
           </div>
         </div>
