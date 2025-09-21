@@ -10,57 +10,10 @@ import ProtectedRoute from '../../../../components/ProtectedRoute';
 import { productTransfersApi } from '../../../../api/productTransfersApi';
 import { branchesApi } from '../../../../api/branchesApi';
 
-interface DashboardStats {
-  totalStock: {
-    count: number;
-    description: string;
-  };
-  lowStockAlerts: {
-    count: number;
-    percentageChange: number;
-    timeframe: string;
-  };
-  totalStockValue: {
-    amount: number;
-    currency: string;
-    percentageChange: number;
-    timeframe: string;
-  };
-  unpaidItems: {
-    amount: number;
-    currency: string;
-    percentageChange: number;
-    timeframe: string;
-  };
-}
 
-interface ProductDetails {
-  lowStockItems: number;
-  unpaidItems: number;
-  repairItems: number;
-  branches: number;
-}
 
-interface SalesOverview {
-  onlineSalesRep: number;
-  walkInCustomers: number;
-  referralSystem: number;
-  engineeringSystem: number;
-}
 
-interface PurchaseOrder {
-  totalStocksPurchased: number;
-}
 
-interface StockLog {
-  id: string;
-  date: string;
-  product: string;
-  action: string;
-  quantity: number;
-  from: string;
-  performedBy: string;
-}
 
 interface Branch {
   _id: string;
@@ -72,10 +25,6 @@ interface Branch {
   __v?: number;
 }
 
-interface Product {
-  id: string;
-  name: string;
-}
 
 interface MetricCardProps {
   title: string;
@@ -126,51 +75,8 @@ const defaultBranches: Branch[] = [
   { _id: '3', name: 'Lekki', address: 'Lekki, Lagos', state: 'Lagos', country: 'Nigeria' }
 ];
 
-const defaultProducts: Product[] = [
-  { id: '1', name: 'iPhone 14promax' },
-  { id: '2', name: 'Samsung S25' },
-  { id: '3', name: 'HP Laptop' }
-];
 
-const defaultStockLogs: StockLog[] = [
-  { id: '1', date: '5/30/2025', product: 'iPhone 14promax', action: 'Transfer', quantity: 5, from: 'Gbagada', performedBy: 'Chineye' },
-  { id: '2', date: '5/30/2025', product: 'Samsung S25', action: 'Added', quantity: 5, from: 'Gbagada', performedBy: 'Margaret' },
-  { id: '3', date: '5/30/2025', product: 'iPhone 14promax', action: 'Transfer', quantity: 5, from: 'Gbagada', performedBy: 'Chineye' },
-  { id: '4', date: '5/30/2025', product: 'iPhone 14promax', action: 'Transfer', quantity: 5, from: 'Gbagada', performedBy: 'Chineye' },
-];
-
-const defaultDashboardStats: DashboardStats = {
-  totalStock: { count: 190, description: 'Across all branches' },
-  lowStockAlerts: { count: 5, percentageChange: -4.3, timeframe: 'yesterday' },
-  totalStockValue: { amount: 2432522, currency: '₦', percentageChange: -4.3, timeframe: 'yesterday' },
-  unpaidItems: { amount: 89000, currency: '₦', percentageChange: -8.3, timeframe: 'last week' }
-};
-
-const defaultProductDetails: ProductDetails = {
-  lowStockItems: 5,
-  unpaidItems: 10,
-  repairItems: 25,
-  branches: 3
-};
-
-const defaultSalesOverview: SalesOverview = {
-  onlineSalesRep: 50,
-  walkInCustomers: 30,
-  referralSystem: 20,
-  engineeringSystem: 17
-};
-
-const defaultPurchaseOrder: PurchaseOrder = {
-  totalStocksPurchased: 123
-};
-
-export default function InventoryPage({
-  params,
-  searchParams,
-}: {
-  params: Promise<{ [key: string]: string | string[] | undefined }>;
-  searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
-}) {
+export default function InventoryPage() {
   const { user } = useAuth();
   const [selectBranch, setSelectBranch] = useState("All Branches");
   const [searchQuery, setSearchQuery] = useState("");
@@ -229,8 +135,8 @@ export default function InventoryPage({
     }
   };
 
-  // Fetch branches from API
-  const fetchBranches = async () => {
+  // Fetch branches - using useCallback to prevent unnecessary re-renders
+  const fetchBranches = React.useCallback(async () => {
     try {
       console.log('🏢 Starting branches fetch...');
       setBranchesLoading(true);
@@ -256,15 +162,15 @@ export default function InventoryPage({
         console.log('🔄 Using fallback branches:', defaultBranches);
         setBranches(defaultBranches);
       }
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('❌ Error fetching branches:', {
-        message: error.message,
-        status: error.response?.status,
-        statusText: error.response?.statusText,
-        data: error.response?.data,
+        message: (error as { message?: string }).message,
+        status: (error as { response?: { status?: number } }).response?.status,
+        statusText: (error as { response?: { statusText?: string } }).response?.statusText,
+        data: (error as { response?: { data?: unknown } }).response?.data,
         fullError: error
       });
-      setBranchesError(error.message || 'Failed to fetch branches');
+      setBranchesError((error as { message?: string }).message || 'Failed to fetch branches');
       // Fallback to default branches if API fails
       console.log('🔄 Using fallback branches due to error:', defaultBranches);
       setBranches(defaultBranches);
@@ -272,12 +178,12 @@ export default function InventoryPage({
       setBranchesLoading(false);
       console.log('🏁 Branches fetch completed');
     }
-  };
+  }, []);
 
   // Fetch branches on component mount
   useEffect(() => {
     fetchBranches();
-  }, []);
+  }, [fetchBranches]);
 
   // Log when branch selection changes
   useEffect(() => {
@@ -306,15 +212,12 @@ export default function InventoryPage({
   });
 
   const { 
-    categories, 
-    loading: categoriesLoading, 
-    error: categoriesError 
+    categories
   } = useCategories();
 
   const { 
     stats, 
-    loading: statsLoading, 
-    error: statsError 
+    loading: statsLoading
   } = useProductStats(selectBranch !== "All Branches" ? selectBranch : undefined);
 
   // Sales data
@@ -328,19 +231,14 @@ export default function InventoryPage({
     limit: 5
   });
 
-  const { 
-    stats: salesStats, 
-    loading: salesStatsLoading, 
-    error: salesStatsError 
-  } = useSalesStats({
+  useSalesStats({
     branch: selectBranch !== "All Branches" ? selectBranch : undefined
   });
 
   // Inventory and Sales Analytics (includes totalStockPurchased)
   const { 
     data: inventorySalesData, 
-    loading: inventorySalesLoading, 
-    error: inventorySalesError 
+    loading: inventorySalesLoading
   } = useInventorySalesAnalytics({
     branch: selectBranch !== "All Branches" ? selectBranch : undefined,
     ...getDateRange(productDetailsFilter)
@@ -349,8 +247,7 @@ export default function InventoryPage({
   // Sales Overview Analytics (separate from inventory for different filtering)
   const { 
     data: salesOverviewData, 
-    loading: salesOverviewLoading, 
-    error: salesOverviewError 
+    loading: salesOverviewLoading
   } = useInventorySalesAnalytics({
     branch: selectBranch !== "All Branches" ? selectBranch : undefined,
     ...getDateRange(salesOverviewFilter)
@@ -422,9 +319,9 @@ export default function InventoryPage({
       } else {
         setTransferError(response.data.message || 'Failed to create transfer request');
       }
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('Transfer request error:', error);
-      setTransferError(error.response?.data?.message || error.message || 'Failed to create transfer request');
+      setTransferError((error as { response?: { data?: { message?: string } }; message?: string }).response?.data?.message || (error as { response?: { data?: { message?: string } }; message?: string }).message || 'Failed to create transfer request');
     } finally {
       setTransferLoading(false);
     }

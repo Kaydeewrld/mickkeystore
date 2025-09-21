@@ -12,7 +12,7 @@ import {
 } from 'lucide-react';
 import { useFinancialAnalytics } from '../hooks/useAnalytics';
 import { useVendors } from '../hooks/useVendors';
-import { useInvoiceStats, useUnpaidInvoices } from '../hooks/useInvoices';
+import { useUnpaidInvoices } from '../hooks/useInvoices';
 import { useTransferRequests } from '../hooks/useProductTransfers';
 import { branchesApi } from '../../../../api/branchesApi';
 import { useAuth } from '../../../../hooks/useAuth';
@@ -106,11 +106,7 @@ const Dashboard = () => {
     page: 1
   });
   
-  const { stats: invoiceStats, loading: invoiceStatsLoading, error: invoiceStatsError } = useInvoiceStats({
-    branch: selectedBranch !== "All Branches" ? selectedBranch : undefined
-  });
-  
-  const { invoices: unpaidInvoices, loading: unpaidLoading, error: unpaidError } = useUnpaidInvoices({
+  const { invoices: unpaidInvoices, loading: unpaidLoading } = useUnpaidInvoices({
     limit: 1
   });
   
@@ -120,30 +116,31 @@ const Dashboard = () => {
   });
   
   // Branches state management
-  const [branches, setBranches] = useState<any[]>([]);
+  const [branches, setBranches] = useState<{_id: string; name: string; address: string; state: string}[]>([]);
   const [branchesLoading, setBranchesLoading] = useState(true);
-  const [branchesError, setBranchesError] = useState<string | null>(null);
+  const [, setBranchesError] = useState<string | null>(null);
   
-  // Fetch branches on component mount
-  React.useEffect(() => {
-    const fetchBranches = async () => {
-      try {
-        setBranchesLoading(true);
-        setBranchesError(null);
-        const response = await branchesApi.getBranches();
-        if (response.data.branches) {
-          setBranches(response.data.branches);
-        } else {
-          setBranchesError('Failed to fetch branches');
-        }
-      } catch (err: any) {
-        setBranchesError(err.message || 'Failed to fetch branches');
-      } finally {
-        setBranchesLoading(false);
+  // Fetch branches - using useCallback to prevent unnecessary re-renders
+  const fetchBranches = React.useCallback(async () => {
+    try {
+      setBranchesLoading(true);
+      setBranchesError(null);
+      const response = await branchesApi.getBranches();
+      if (response.data.branches) {
+        setBranches(response.data.branches);
+      } else {
+        setBranchesError('Failed to fetch branches');
       }
-    };
-    fetchBranches();
+    } catch (err: unknown) {
+      setBranchesError((err as { message?: string }).message || 'Failed to fetch branches');
+    } finally {
+      setBranchesLoading(false);
+    }
   }, []);
+
+  React.useEffect(() => {
+    fetchBranches();
+  }, [fetchBranches]);
   
   // Format currency
   const formatCurrency = (amount: number) => {
@@ -169,7 +166,7 @@ const Dashboard = () => {
     unpaidInvoices.reduce((sum, invoice) => sum + (invoice.sub_total + invoice.delivery_fee), 0) : 0;
   
   // Format chart data from financial analytics
-  const chartData = financialData?.monthlyTrend?.map((trend: any) => ({
+  const chartData = financialData?.monthlyTrend?.map((trend: {month: string; revenue: number; expenses: number}) => ({
     day: new Date(trend.month).toLocaleDateString('en-US', { weekday: 'short' }),
     Sales: Math.round(trend.revenue / 1000), // Convert to thousands
     Expenses: Math.round(trend.expenses / 1000), // Convert to thousands
@@ -198,7 +195,7 @@ const Dashboard = () => {
             disabled={branchesLoading}
           >
             <option>All Branches</option>
-            {branches.map((branch: any) => (
+            {branches.map((branch: {_id: string; name: string}) => (
               <option key={branch._id} value={branch._id}>
                 {branch.name}
               </option>
@@ -360,13 +357,13 @@ const Dashboard = () => {
                     </td>
                   </tr>
                 ) : transfers.length > 0 ? (
-                  transfers.map((transfer: any, index: number) => (
+                  transfers.map((transfer) => (
                     <tr key={transfer._id} className="border-b border-gray-100">
                       <td className="py-3 text-sm text-gray-900">
                         {transfer.created_by?.name || 'Unknown'}
                       </td>
                       <td className="py-3 text-sm text-gray-600">
-                        {formatDate(transfer.created_at)}
+                        {transfer.created_at ? formatDate(transfer.created_at) : 'N/A'}
                       </td>
                       <td className="py-3 text-sm text-gray-600">
                         {transfer.transfer_from?.name || 'Unknown'}
@@ -434,7 +431,7 @@ const Dashboard = () => {
                   </td>
                 </tr>
               ) : vendors.length > 0 ? (
-                vendors.map((vendor: any, index: number) => (
+                vendors.map((vendor) => (
                   <tr key={vendor._id} className="border-b border-gray-100">
                     <td className="py-3 text-sm text-gray-900">{vendor.name}</td>
                     <td className="py-3 text-sm text-gray-600">

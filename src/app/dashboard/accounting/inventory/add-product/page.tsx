@@ -53,9 +53,9 @@ const NewItemForm = () => {
         if (response.data.categories) {
           setCategories(response.data.categories);
         }
-      } catch (err: any) {
+      } catch (err: unknown) {
         console.error('Error fetching categories:', err);
-        setCategoriesError(err.response?.data?.message || 'Failed to load categories');
+        setCategoriesError((err as { response?: { data?: { message?: string } } }).response?.data?.message || 'Failed to load categories');
       } finally {
         setCategoriesLoading(false);
       }
@@ -74,9 +74,9 @@ const NewItemForm = () => {
         if (response.data.success && response.data.data) {
           setVendors(response.data.data);
         }
-      } catch (err: any) {
+      } catch (err: unknown) {
         console.error('Error fetching vendors:', err);
-        setVendorsError(err.response?.data?.message || 'Failed to load vendors');
+        setVendorsError((err as { response?: { data?: { message?: string } } }).response?.data?.message || 'Failed to load vendors');
       } finally {
         setVendorsLoading(false);
       }
@@ -205,7 +205,12 @@ const NewItemForm = () => {
           type: ''
         },
         stockLocation: [{
-          branch: formData.selectedBranch,
+          branch: {
+            _id: formData.selectedBranch,
+            name: branches.find(b => b._id === formData.selectedBranch)?.name || '',
+            address: '',
+            state: ''
+          },
           openingQuantity: parseInt(formData.openingStock) || 0,
           closingQuantity: parseInt(formData.closingStock) || 0
         }]
@@ -213,7 +218,7 @@ const NewItemForm = () => {
 
       console.log('Creating product with data:', productData);
 
-      const response = await superAdminProductsApi.createProduct(productData as any);
+      const response = await superAdminProductsApi.createProduct(productData);
       
       if (response.data.product) {
         setSaveSuccess(true);
@@ -241,9 +246,9 @@ const NewItemForm = () => {
           window.location.href = '/dashboard/accounting/inventory';
         }, 2000);
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error('Error creating product:', err);
-      setSaveError(err.response?.data?.message || 'Failed to create product');
+      setSaveError((err as { response?: { data?: { message?: string } } }).response?.data?.message || 'Failed to create product');
     } finally {
       setSaveLoading(false);
     }

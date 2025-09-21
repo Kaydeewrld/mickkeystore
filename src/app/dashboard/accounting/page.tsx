@@ -33,7 +33,7 @@ const Dashboard = () => {
   ];
 
   // Use financial analytics hook
-  const { data: financialData, loading: financialLoading, error: financialError, refetch, clearError } = useFinancialAnalytics({
+  const { data: financialData, loading: financialLoading, error: financialError, clearError } = useFinancialAnalytics({
     branch: selectedLocation === 'All Branches' ? undefined : selectedLocation,
     period: selectedPeriod
   });

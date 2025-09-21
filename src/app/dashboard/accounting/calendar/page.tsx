@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { eventsApi, Event } from '@/api/eventsApi';
 
@@ -20,7 +20,7 @@ const CalendarPage = () => {
   const daysOfWeek = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
 
   // Fetch events for the current month
-  const fetchEvents = async () => {
+  const fetchEvents = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
@@ -36,12 +36,12 @@ const CalendarPage = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, [currentDate]);
 
   // Fetch events when component mounts or month changes
   useEffect(() => {
     fetchEvents();
-  }, [currentDate]);
+  }, [fetchEvents]);
 
   const getDaysInMonth = (date: Date) => {
     const year = date.getFullYear();

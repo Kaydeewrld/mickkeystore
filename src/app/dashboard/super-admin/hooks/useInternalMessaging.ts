@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
-import { internalMessagingApi, Chat, Message, ChatQueryParams, MessageQueryParams, SearchChatsParams, SearchMessagesParams, GetAttachmentsParams, UnreadCountResponse } from '../../../../api/internalMessagingApi';
+import { internalMessagingApi, Chat, Message, ChatQueryParams, MessageQueryParams, SearchChatsParams, SearchMessagesParams, GetAttachmentsParams, UnreadCountResponse, ChatParticipant } from '../../../../api/internalMessagingApi';
 
 
 
@@ -8,7 +8,7 @@ export const useChats = (params?: ChatQueryParams) => {
   const [chats, setChats] = useState<Chat[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [pagination, setPagination] = useState<any>(null);
+  const [pagination, setPagination] = useState<{page: number; limit: number; total: number; totalPages: number} | null>(null);
 
   const fetchChats = useCallback(async () => {
     try {
@@ -22,8 +22,8 @@ export const useChats = (params?: ChatQueryParams) => {
       } else {
         setError('Failed to fetch chats');
       }
-    } catch (err: any) {
-      setError(err.response?.data?.message || err.message || 'Failed to fetch chats');
+    } catch (err: unknown) {
+      setError((err as { response?: { data?: { message?: string } }; message?: string }).response?.data?.message || (err as { response?: { data?: { message?: string } }; message?: string }).message || 'Failed to fetch chats');
     } finally {
       setLoading(false);
     }
@@ -51,8 +51,8 @@ export const useCreateGroupChat = () => {
       setError(null);
       const response = await internalMessagingApi.createGroupChat(data);
       return response.data;
-    } catch (err: any) {
-      setError(err.response?.data?.message || err.message || 'Failed to create group chat');
+    } catch (err: unknown) {
+      setError((err as { response?: { data?: { message?: string } }; message?: string }).response?.data?.message || (err as { response?: { data?: { message?: string } }; message?: string }).message || 'Failed to create group chat');
       throw err;
     } finally {
       setLoading(false);
@@ -73,8 +73,8 @@ export const useCreateDirectChat = () => {
       setError(null);
       const response = await internalMessagingApi.createDirectChat({ participantId });
       return response.data;
-    } catch (err: any) {
-      setError(err.response?.data?.message || err.message || 'Failed to create direct chat');
+    } catch (err: unknown) {
+      setError((err as { response?: { data?: { message?: string } }; message?: string }).response?.data?.message || (err as { response?: { data?: { message?: string } }; message?: string }).message || 'Failed to create direct chat');
       throw err;
     } finally {
       setLoading(false);
@@ -94,8 +94,8 @@ export const useChatOperations = () => {
       setLoading(true);
       setError(null);
       await internalMessagingApi.addParticipants(chatId, { participants });
-    } catch (err: any) {
-      setError(err.response?.data?.message || err.message || 'Failed to add participants');
+    } catch (err: unknown) {
+      setError((err as { response?: { data?: { message?: string } }; message?: string }).response?.data?.message || (err as { response?: { data?: { message?: string } }; message?: string }).message || 'Failed to add participants');
       throw err;
     } finally {
       setLoading(false);
@@ -107,8 +107,8 @@ export const useChatOperations = () => {
       setLoading(true);
       setError(null);
       await internalMessagingApi.removeParticipant(chatId, participantId);
-    } catch (err: any) {
-      setError(err.response?.data?.message || err.message || 'Failed to remove participant');
+    } catch (err: unknown) {
+      setError((err as { response?: { data?: { message?: string } }; message?: string }).response?.data?.message || (err as { response?: { data?: { message?: string } }; message?: string }).message || 'Failed to remove participant');
       throw err;
     } finally {
       setLoading(false);
@@ -120,8 +120,8 @@ export const useChatOperations = () => {
       setLoading(true);
       setError(null);
       await internalMessagingApi.updateChat(chatId, data);
-    } catch (err: any) {
-      setError(err.response?.data?.message || err.message || 'Failed to update chat');
+    } catch (err: unknown) {
+      setError((err as { response?: { data?: { message?: string } }; message?: string }).response?.data?.message || (err as { response?: { data?: { message?: string } }; message?: string }).message || 'Failed to update chat');
       throw err;
     } finally {
       setLoading(false);
@@ -133,8 +133,8 @@ export const useChatOperations = () => {
       setLoading(true);
       setError(null);
       await internalMessagingApi.deleteChat(chatId);
-    } catch (err: any) {
-      setError(err.response?.data?.message || err.message || 'Failed to delete chat');
+    } catch (err: unknown) {
+      setError((err as { response?: { data?: { message?: string } }; message?: string }).response?.data?.message || (err as { response?: { data?: { message?: string } }; message?: string }).message || 'Failed to delete chat');
       throw err;
     } finally {
       setLoading(false);
@@ -146,8 +146,8 @@ export const useChatOperations = () => {
       setLoading(true);
       setError(null);
       await internalMessagingApi.makeAdmin(chatId, { participantId });
-    } catch (err: any) {
-      setError(err.response?.data?.message || err.message || 'Failed to make admin');
+    } catch (err: unknown) {
+      setError((err as { response?: { data?: { message?: string } }; message?: string }).response?.data?.message || (err as { response?: { data?: { message?: string } }; message?: string }).message || 'Failed to make admin');
       throw err;
     } finally {
       setLoading(false);
@@ -159,8 +159,8 @@ export const useChatOperations = () => {
       setLoading(true);
       setError(null);
       await internalMessagingApi.removeAdmin(chatId, { participantId });
-    } catch (err: any) {
-      setError(err.response?.data?.message || err.message || 'Failed to remove admin');
+    } catch (err: unknown) {
+      setError((err as { response?: { data?: { message?: string } }; message?: string }).response?.data?.message || (err as { response?: { data?: { message?: string } }; message?: string }).message || 'Failed to remove admin');
       throw err;
     } finally {
       setLoading(false);
@@ -172,8 +172,8 @@ export const useChatOperations = () => {
       setLoading(true);
       setError(null);
       await internalMessagingApi.leaveChat(chatId);
-    } catch (err: any) {
-      setError(err.response?.data?.message || err.message || 'Failed to leave chat');
+    } catch (err: unknown) {
+      setError((err as { response?: { data?: { message?: string } }; message?: string }).response?.data?.message || (err as { response?: { data?: { message?: string } }; message?: string }).message || 'Failed to leave chat');
       throw err;
     } finally {
       setLoading(false);
@@ -185,8 +185,8 @@ export const useChatOperations = () => {
       setLoading(true);
       setError(null);
       await internalMessagingApi.archiveChat(chatId, { isArchived });
-    } catch (err: any) {
-      setError(err.response?.data?.message || err.message || 'Failed to archive chat');
+    } catch (err: unknown) {
+      setError((err as { response?: { data?: { message?: string } }; message?: string }).response?.data?.message || (err as { response?: { data?: { message?: string } }; message?: string }).message || 'Failed to archive chat');
       throw err;
     } finally {
       setLoading(false);
@@ -203,8 +203,8 @@ export const useChatOperations = () => {
       setLoading(true);
       setError(null);
       await internalMessagingApi.updateChatSettings(chatId, settings);
-    } catch (err: any) {
-      setError(err.response?.data?.message || err.message || 'Failed to update chat settings');
+    } catch (err: unknown) {
+      setError((err as { response?: { data?: { message?: string } }; message?: string }).response?.data?.message || (err as { response?: { data?: { message?: string } }; message?: string }).message || 'Failed to update chat settings');
       throw err;
     } finally {
       setLoading(false);
@@ -216,8 +216,8 @@ export const useChatOperations = () => {
       setLoading(true);
       setError(null);
       await internalMessagingApi.muteChat(chatId, { isMuted, muteDuration });
-    } catch (err: any) {
-      setError(err.response?.data?.message || err.message || 'Failed to mute chat');
+    } catch (err: unknown) {
+      setError((err as { response?: { data?: { message?: string } }; message?: string }).response?.data?.message || (err as { response?: { data?: { message?: string } }; message?: string }).message || 'Failed to mute chat');
       throw err;
     } finally {
       setLoading(false);
@@ -242,10 +242,10 @@ export const useChatOperations = () => {
 
 // Get chat participants
 export const useChatParticipants = (chatId: string, params?: { page?: number; limit?: number }) => {
-  const [participants, setParticipants] = useState<any[]>([]);
+  const [participants, setParticipants] = useState<ChatParticipant[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [pagination, setPagination] = useState<any>(null);
+  const [pagination, setPagination] = useState<{page: number; limit: number; total: number; totalPages: number} | null>(null);
 
   const fetchParticipants = useCallback(async () => {
     if (!chatId) return;
@@ -261,8 +261,8 @@ export const useChatParticipants = (chatId: string, params?: { page?: number; li
       } else {
         setError('Failed to fetch participants');
       }
-    } catch (err: any) {
-      setError(err.response?.data?.message || err.message || 'Failed to fetch participants');
+    } catch (err: unknown) {
+      setError((err as { response?: { data?: { message?: string } }; message?: string }).response?.data?.message || (err as { response?: { data?: { message?: string } }; message?: string }).message || 'Failed to fetch participants');
     } finally {
       setLoading(false);
     }
@@ -297,8 +297,8 @@ export const useSearchChats = (params: SearchChatsParams) => {
       } else {
         setError('Failed to search chats');
       }
-    } catch (err: any) {
-      setError(err.response?.data?.message || err.message || 'Failed to search chats');
+    } catch (err: unknown) {
+      setError((err as { response?: { data?: { message?: string } }; message?: string }).response?.data?.message || (err as { response?: { data?: { message?: string } }; message?: string }).message || 'Failed to search chats');
     } finally {
       setLoading(false);
     }
@@ -318,7 +318,7 @@ export const useChatMessages = (chatId: string, params?: MessageQueryParams) => 
   const [messages, setMessages] = useState<Message[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [pagination, setPagination] = useState<any>(null);
+  const [pagination, setPagination] = useState<{page: number; limit: number; total: number; totalPages: number} | null>(null);
 
   const fetchMessages = useCallback(async () => {
     if (!chatId) return;
@@ -334,8 +334,8 @@ export const useChatMessages = (chatId: string, params?: MessageQueryParams) => 
       } else {
         setError('Failed to fetch messages');
       }
-    } catch (err: any) {
-      setError(err.response?.data?.message || err.message || 'Failed to fetch messages');
+    } catch (err: unknown) {
+      setError((err as { response?: { data?: { message?: string } }; message?: string }).response?.data?.message || (err as { response?: { data?: { message?: string } }; message?: string }).message || 'Failed to fetch messages');
     } finally {
       setLoading(false);
     }
@@ -369,8 +369,8 @@ export const useSendMessage = () => {
       setError(null);
       const response = await internalMessagingApi.sendMessage(data);
       return response.data;
-    } catch (err: any) {
-      setError(err.response?.data?.message || err.message || 'Failed to send message');
+    } catch (err: unknown) {
+      setError((err as { response?: { data?: { message?: string } }; message?: string }).response?.data?.message || (err as { response?: { data?: { message?: string } }; message?: string }).message || 'Failed to send message');
       throw err;
     } finally {
       setLoading(false);
@@ -390,8 +390,8 @@ export const useMessageOperations = () => {
       setLoading(true);
       setError(null);
       await internalMessagingApi.editMessage(messageId, { content });
-    } catch (err: any) {
-      setError(err.response?.data?.message || err.message || 'Failed to edit message');
+    } catch (err: unknown) {
+      setError((err as { response?: { data?: { message?: string } }; message?: string }).response?.data?.message || (err as { response?: { data?: { message?: string } }; message?: string }).message || 'Failed to edit message');
       throw err;
     } finally {
       setLoading(false);
@@ -403,8 +403,8 @@ export const useMessageOperations = () => {
       setLoading(true);
       setError(null);
       await internalMessagingApi.deleteMessage(messageId);
-    } catch (err: any) {
-      setError(err.response?.data?.message || err.message || 'Failed to delete message');
+    } catch (err: unknown) {
+      setError((err as { response?: { data?: { message?: string } }; message?: string }).response?.data?.message || (err as { response?: { data?: { message?: string } }; message?: string }).message || 'Failed to delete message');
       throw err;
     } finally {
       setLoading(false);
@@ -416,8 +416,8 @@ export const useMessageOperations = () => {
       setLoading(true);
       setError(null);
       await internalMessagingApi.markMessagesAsRead({ messageIds });
-    } catch (err: any) {
-      setError(err.response?.data?.message || err.message || 'Failed to mark messages as read');
+    } catch (err: unknown) {
+      setError((err as { response?: { data?: { message?: string } }; message?: string }).response?.data?.message || (err as { response?: { data?: { message?: string } }; message?: string }).message || 'Failed to mark messages as read');
       throw err;
     } finally {
       setLoading(false);
@@ -449,8 +449,8 @@ export const useSearchMessages = (params: SearchMessagesParams) => {
       } else {
         setError('Failed to search messages');
       }
-    } catch (err: any) {
-      setError(err.response?.data?.message || err.message || 'Failed to search messages');
+    } catch (err: unknown) {
+      setError((err as { response?: { data?: { message?: string } }; message?: string }).response?.data?.message || (err as { response?: { data?: { message?: string } }; message?: string }).message || 'Failed to search messages');
     } finally {
       setLoading(false);
     }
@@ -468,7 +468,7 @@ export const useChatAttachments = (chatId: string, params?: GetAttachmentsParams
   const [attachments, setAttachments] = useState<Message[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [pagination, setPagination] = useState<any>(null);
+  const [pagination, setPagination] = useState<{page: number; limit: number; total: number; totalPages: number} | null>(null);
 
   const fetchAttachments = useCallback(async () => {
     if (!chatId) return;
@@ -484,8 +484,8 @@ export const useChatAttachments = (chatId: string, params?: GetAttachmentsParams
       } else {
         setError('Failed to fetch attachments');
       }
-    } catch (err: any) {
-      setError(err.response?.data?.message || err.message || 'Failed to fetch attachments');
+    } catch (err: unknown) {
+      setError((err as { response?: { data?: { message?: string } }; message?: string }).response?.data?.message || (err as { response?: { data?: { message?: string } }; message?: string }).message || 'Failed to fetch attachments');
     } finally {
       setLoading(false);
     }
@@ -515,8 +515,8 @@ export const useUnreadCount = () => {
       } else {
         setError('Failed to fetch unread count');
       }
-    } catch (err: any) {
-      setError(err.response?.data?.message || err.message || 'Failed to fetch unread count');
+    } catch (err: unknown) {
+      setError((err as { response?: { data?: { message?: string } }; message?: string }).response?.data?.message || (err as { response?: { data?: { message?: string } }; message?: string }).message || 'Failed to fetch unread count');
     } finally {
       setLoading(false);
     }
@@ -543,8 +543,8 @@ export const useUpdateLastSeen = () => {
       setLoading(true);
       setError(null);
       await internalMessagingApi.updateLastSeen(chatId);
-    } catch (err: any) {
-      setError(err.response?.data?.message || err.message || 'Failed to update last seen');
+    } catch (err: unknown) {
+      setError((err as { response?: { data?: { message?: string } }; message?: string }).response?.data?.message || (err as { response?: { data?: { message?: string } }; message?: string }).message || 'Failed to update last seen');
       throw err;
     } finally {
       setLoading(false);

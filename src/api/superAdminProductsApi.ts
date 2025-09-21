@@ -291,7 +291,7 @@ export interface ProductLogsByProductResponse {
     product: {
       _id: string;
       itemName: string;
-      category: any;
+      category: unknown;
     };
     logs: ProductLog[];
     summary: Array<{

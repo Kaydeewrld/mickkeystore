@@ -10,7 +10,6 @@ import {
   Loader2
 } from 'lucide-react';
 import { useEmployeeOperations, useEmployee } from '../../hooks/useEmployees';
-import { useAuth } from '../../../../../hooks/useAuth';
 import ProtectedRoute from '../../../../../components/ProtectedRoute';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { branchesApi, Branch } from '../../../../../api/branchesApi';
@@ -84,7 +83,7 @@ const InputField = React.memo(({
     setIsFocused(true);
   };
 
-  const handleBlur = (e: React.FocusEvent) => {
+  const handleBlur = () => {
     // Prevent blur if we're still typing
     setTimeout(() => {
       if (inputRef.current && isFocused) {
@@ -120,6 +119,8 @@ const InputField = React.memo(({
   );
 });
 
+InputField.displayName = 'InputField';
+
 // Reusable Select Component - Defined outside to prevent re-creation with forced focus
 const SelectField = React.memo(({ 
   label, 
@@ -148,7 +149,7 @@ const SelectField = React.memo(({
     setIsFocused(true);
   };
 
-  const handleBlur = (e: React.FocusEvent) => {
+  const handleBlur = () => {
     // Prevent blur if we're still interacting
     setTimeout(() => {
       if (selectRef.current && isFocused) {
@@ -189,6 +190,8 @@ const SelectField = React.memo(({
   );
 });
 
+SelectField.displayName = 'SelectField';
+
 const AddNewEmployee = () => {
   const [activeTab, setActiveTab] = useState<TabType>('personal');
   const [isEditMode, setIsEditMode] = useState(false);
@@ -201,7 +204,6 @@ const AddNewEmployee = () => {
   const [branchesLoading, setBranchesLoading] = useState(true);
   const [branchesError, setBranchesError] = useState<string | null>(null);
   
-  const { user } = useAuth();
   const router = useRouter();
   const searchParams = useSearchParams();
   const { createEmployee, updateEmployee, loading: operationLoading } = useEmployeeOperations();
@@ -402,8 +404,8 @@ const AddNewEmployee = () => {
       
       // Redirect back to employee list
       router.push('/dashboard/super-admin/team-space');
-    } catch (error: any) {
-      setSubmitError(error.message || 'An error occurred while saving employee');
+    } catch (error: unknown) {
+      setSubmitError((error as { message?: string }).message || 'An error occurred while saving employee');
       console.error('Error saving employee:', error);
     } finally {
       setIsSubmitting(false);

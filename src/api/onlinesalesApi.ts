@@ -1,6 +1,3 @@
-import { api } from './apiService';
-
-
 
 export const onlinesalesApi = {
  

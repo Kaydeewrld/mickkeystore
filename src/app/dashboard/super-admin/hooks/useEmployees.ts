@@ -23,22 +23,43 @@ export const useEmployees = (params?: EmployeeSearchParams) => {
     items_per_page: number;
   } | null>(null);
 
-  // Memoize params to prevent unnecessary re-fetches
-  const memoizedParams = useMemo(() => params, [
+  // Create a stable reference for params to prevent infinite loops
+  const stableParams = useMemo(() => {
+    if (!params) return undefined;
+    
+    // Create a new object with only defined values to ensure consistent comparison
+    const cleanParams: EmployeeSearchParams = {};
+    if (params.page !== undefined) cleanParams.page = params.page;
+    if (params.limit !== undefined) cleanParams.limit = params.limit;
+    if (params.search !== undefined && params.search.trim()) cleanParams.search = params.search.trim();
+    if (params.department !== undefined && params.department !== 'All staff') cleanParams.department = params.department;
+    if (params.role !== undefined) cleanParams.role = params.role;
+    if (params.status !== undefined) cleanParams.status = params.status;
+    if (params.workMode !== undefined) cleanParams.workMode = params.workMode;
+    if (params.branchId !== undefined) cleanParams.branchId = params.branchId;
+    if (params.sortBy !== undefined) cleanParams.sortBy = params.sortBy;
+    if (params.sortOrder !== undefined) cleanParams.sortOrder = params.sortOrder;
+    
+    return cleanParams;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [
     params?.page,
     params?.limit,
     params?.search,
     params?.department,
     params?.role,
     params?.status,
-    params?.branchId
+    params?.workMode,
+    params?.branchId,
+    params?.sortBy,
+    params?.sortOrder
   ]);
 
   const fetchEmployees = useCallback(async () => {
     try {
       setLoading(true);
       setError(null);
-      const response = await employeesApi.getEmployees(memoizedParams);
+      const response = await employeesApi.getEmployees(stableParams);
       
       // Handle the actual API response format: {users: Employee[]}
       if (response.data.users) {
@@ -57,12 +78,12 @@ export const useEmployees = (params?: EmployeeSearchParams) => {
       } else {
         setError('Invalid response format from employees API');
       }
-    } catch (err: any) {
-      setError(err.response?.data?.message || err.message || 'Failed to fetch employees');
+    } catch (err: unknown) {
+      setError((err as { response?: { data?: { message?: string } }; message?: string }).response?.data?.message || (err as { response?: { data?: { message?: string } }; message?: string }).message || 'Failed to fetch employees');
     } finally {
       setLoading(false);
     }
-  }, [memoizedParams]);
+  }, [stableParams]);
 
   useEffect(() => {
     fetchEmployees();
@@ -98,8 +119,8 @@ export const useEmployee = (id: string) => {
       } else {
         setError(response.data.message || 'Failed to fetch employee');
       }
-    } catch (err: any) {
-      setError(err.response?.data?.message || err.message || 'Failed to fetch employee');
+    } catch (err: unknown) {
+      setError((err as { response?: { data?: { message?: string } }; message?: string }).response?.data?.message || (err as { response?: { data?: { message?: string } }; message?: string }).message || 'Failed to fetch employee');
     } finally {
       setLoading(false);
     }
@@ -145,8 +166,8 @@ export const useEmployeeOperations = () => {
       } else {
         throw new Error('Invalid response format from create employee API');
       }
-    } catch (err: any) {
-      const errorMessage = err.response?.data?.message || err.message || 'Failed to create employee';
+    } catch (err: unknown) {
+      const errorMessage = (err as { response?: { data?: { message?: string } }; message?: string }).response?.data?.message || (err as { response?: { data?: { message?: string } }; message?: string }).message || 'Failed to create employee';
       setError(errorMessage);
       throw new Error(errorMessage);
     } finally {
@@ -177,8 +198,8 @@ export const useEmployeeOperations = () => {
       } else {
         throw new Error('Invalid response format from update employee API');
       }
-    } catch (err: any) {
-      const errorMessage = err.response?.data?.message || err.message || 'Failed to update employee';
+    } catch (err: unknown) {
+      const errorMessage = (err as { response?: { data?: { message?: string } }; message?: string }).response?.data?.message || (err as { response?: { data?: { message?: string } }; message?: string }).message || 'Failed to update employee';
       setError(errorMessage);
       throw new Error(errorMessage);
     } finally {
@@ -197,8 +218,8 @@ export const useEmployeeOperations = () => {
       } else {
         throw new Error(response.data.message || 'Failed to delete employee');
       }
-    } catch (err: any) {
-      const errorMessage = err.response?.data?.message || err.message || 'Failed to delete employee';
+    } catch (err: unknown) {
+      const errorMessage = (err as { response?: { data?: { message?: string } }; message?: string }).response?.data?.message || (err as { response?: { data?: { message?: string } }; message?: string }).message || 'Failed to delete employee';
       setError(errorMessage);
       throw new Error(errorMessage);
     } finally {
@@ -233,8 +254,8 @@ export const useEmployeeStats = () => {
       } else {
         setError(response.data.message || 'Failed to fetch employee statistics');
       }
-    } catch (err: any) {
-      setError(err.response?.data?.message || err.message || 'Failed to fetch employee statistics');
+    } catch (err: unknown) {
+      setError((err as { response?: { data?: { message?: string } }; message?: string }).response?.data?.message || (err as { response?: { data?: { message?: string } }; message?: string }).message || 'Failed to fetch employee statistics');
     } finally {
       setLoading(false);
     }
@@ -252,63 +273,17 @@ export const useEmployeeStats = () => {
   };
 };
 
-// Hook for searching employees
+// Hook for searching employees - DEPRECATED: Use useEmployees with search param instead
 export const useEmployeeSearch = (searchTerm: string, params?: Omit<EmployeeSearchParams, 'search'>) => {
-  const [employees, setEmployees] = useState<Employee[]>([]);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  // Memoize params to prevent unnecessary re-fetches
-  const memoizedParams = useMemo(() => params, [
-    params?.page,
-    params?.limit,
-    params?.department,
-    params?.role,
-    params?.status,
-    params?.branchId
-  ]);
-
-  const searchEmployees = useCallback(async () => {
-    if (!searchTerm.trim()) {
-      setEmployees([]);
-      setLoading(false);
-      return;
-    }
-
-    try {
-      setLoading(true);
-      setError(null);
-      const response = await employeesApi.searchEmployees(searchTerm, memoizedParams);
-      
-      // Handle the actual API response format: {users: Employee[]}
-      if (response.data.users) {
-        setEmployees(response.data.users);
-      } else if (response.data.success && response.data.data) {
-        setEmployees(response.data.users || response.data.data || []);
-      } else {
-        setError('Invalid response format from employees API');
-      }
-    } catch (err: any) {
-      setError(err.response?.data?.message || err.message || 'Failed to search employees');
-    } finally {
-      setLoading(false);
-    }
-  }, [searchTerm, memoizedParams]);
-
-  useEffect(() => {
-    const timeoutId = setTimeout(() => {
-      searchEmployees();
-    }, 500); // Increased to 500ms debounce to match the component
-
-    return () => clearTimeout(timeoutId);
-  }, [searchEmployees]);
-
-  return { 
-    employees, 
-    loading, 
-    error, 
-    search: searchEmployees 
+  console.warn('useEmployeeSearch is deprecated. Use useEmployees with search parameter instead.');
+  
+  // Use the main useEmployees hook with search parameter
+  const searchParams: EmployeeSearchParams = {
+    ...params,
+    search: searchTerm.trim() || undefined
   };
+  
+  return useEmployees(searchParams);
 };
 
 // Hook for employees by department
@@ -333,8 +308,8 @@ export const useEmployeesByDepartment = (department: string, params?: Omit<Emplo
       } else {
         setError('Invalid response format from employees API');
       }
-    } catch (err: any) {
-      setError(err.response?.data?.message || err.message || 'Failed to fetch employees by department');
+    } catch (err: unknown) {
+      setError((err as { response?: { data?: { message?: string } }; message?: string }).response?.data?.message || (err as { response?: { data?: { message?: string } }; message?: string }).message || 'Failed to fetch employees by department');
     } finally {
       setLoading(false);
     }
@@ -371,8 +346,8 @@ export const useEmployeesByRole = (role: string, params?: Omit<EmployeeSearchPar
       } else {
         setError(response.data.message || 'Failed to fetch employees by role');
       }
-    } catch (err: any) {
-      setError(err.response?.data?.message || err.message || 'Failed to fetch employees by role');
+    } catch (err: unknown) {
+      setError((err as { response?: { data?: { message?: string } }; message?: string }).response?.data?.message || (err as { response?: { data?: { message?: string } }; message?: string }).message || 'Failed to fetch employees by role');
     } finally {
       setLoading(false);
     }
@@ -409,8 +384,8 @@ export const useEmployeesByStatus = (status: string, params?: Omit<EmployeeSearc
       } else {
         setError(response.data.message || 'Failed to fetch employees by status');
       }
-    } catch (err: any) {
-      setError(err.response?.data?.message || err.message || 'Failed to fetch employees by status');
+    } catch (err: unknown) {
+      setError((err as { response?: { data?: { message?: string } }; message?: string }).response?.data?.message || (err as { response?: { data?: { message?: string } }; message?: string }).message || 'Failed to fetch employees by status');
     } finally {
       setLoading(false);
     }
@@ -447,8 +422,8 @@ export const useEmployeesByBranch = (branchId: string, params?: Omit<EmployeeSea
       } else {
         setError(response.data.message || 'Failed to fetch employees by branch');
       }
-    } catch (err: any) {
-      setError(err.response?.data?.message || err.message || 'Failed to fetch employees by branch');
+    } catch (err: unknown) {
+      setError((err as { response?: { data?: { message?: string } }; message?: string }).response?.data?.message || (err as { response?: { data?: { message?: string } }; message?: string }).message || 'Failed to fetch employees by branch');
     } finally {
       setLoading(false);
     }
@@ -482,8 +457,8 @@ export const usePasswordOperations = () => {
       } else {
         throw new Error(response.data.message || 'Failed to change password');
       }
-    } catch (err: any) {
-      const errorMessage = err.response?.data?.message || err.message || 'Failed to change password';
+    } catch (err: unknown) {
+      const errorMessage = (err as { response?: { data?: { message?: string } }; message?: string }).response?.data?.message || (err as { response?: { data?: { message?: string } }; message?: string }).message || 'Failed to change password';
       setError(errorMessage);
       throw new Error(errorMessage);
     } finally {
@@ -502,8 +477,8 @@ export const usePasswordOperations = () => {
       } else {
         throw new Error(response.data.message || 'Failed to request password reset');
       }
-    } catch (err: any) {
-      const errorMessage = err.response?.data?.message || err.message || 'Failed to request password reset';
+    } catch (err: unknown) {
+      const errorMessage = (err as { response?: { data?: { message?: string } }; message?: string }).response?.data?.message || (err as { response?: { data?: { message?: string } }; message?: string }).message || 'Failed to request password reset';
       setError(errorMessage);
       throw new Error(errorMessage);
     } finally {
@@ -522,8 +497,8 @@ export const usePasswordOperations = () => {
       } else {
         throw new Error(response.data.message || 'Failed to verify OTP and set password');
       }
-    } catch (err: any) {
-      const errorMessage = err.response?.data?.message || err.message || 'Failed to verify OTP and set password';
+    } catch (err: unknown) {
+      const errorMessage = (err as { response?: { data?: { message?: string } }; message?: string }).response?.data?.message || (err as { response?: { data?: { message?: string } }; message?: string }).message || 'Failed to verify OTP and set password';
       setError(errorMessage);
       throw new Error(errorMessage);
     } finally {
@@ -563,8 +538,8 @@ export const useEmployeeExport = () => {
       window.URL.revokeObjectURL(url);
       
       return true;
-    } catch (err: any) {
-      const errorMessage = err.response?.data?.message || err.message || 'Failed to export employees';
+    } catch (err: unknown) {
+      const errorMessage = (err as { response?: { data?: { message?: string } }; message?: string }).response?.data?.message || (err as { response?: { data?: { message?: string } }; message?: string }).message || 'Failed to export employees';
       setError(errorMessage);
       throw new Error(errorMessage);
     } finally {

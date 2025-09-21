@@ -32,7 +32,7 @@ export const useAuth = () => {
       });
       
       if (token && userData) {
-        setUser(userData);
+        setUser(userData as unknown as User);
         setIsAuthenticated(true);
         console.log('✅ User authenticated successfully');
       } else {
@@ -57,7 +57,7 @@ export const useAuth = () => {
       });
       
       authService.setToken(token);
-      authService.setUserData(userData);
+      authService.setUserData(userData as unknown as Record<string, unknown>);
       setUser(userData);
       setIsAuthenticated(true);
       

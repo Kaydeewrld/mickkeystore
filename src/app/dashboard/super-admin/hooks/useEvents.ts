@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 import { eventsApi, Event, CreateEventRequest, UpdateEventRequest, EventQueryParams } from '../../../../api/eventsApi';
 
 // Custom hook for fetching all events
@@ -7,23 +7,38 @@ export const useEvents = (params?: EventQueryParams) => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const fetchEvents = async () => {
+  // Create a stable reference for params to prevent infinite loops
+  const stableParams = useMemo(() => {
+    if (!params) return undefined;
+    
+    const cleanParams: EventQueryParams = {};
+    if (params.month !== undefined) cleanParams.month = params.month;
+    if (params.year !== undefined) cleanParams.year = params.year;
+    
+    return cleanParams;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [
+    params?.month,
+    params?.year
+  ]);
+
+  const fetchEvents = useCallback(async () => {
     try {
       setLoading(true);
       setError(null);
-      const response = await eventsApi.getEvents(params);
+      const response = await eventsApi.getEvents(stableParams);
       setEvents(response.data.events || []);
-    } catch (err: any) {
-      setError(err.message || 'Failed to fetch events');
+    } catch (err: unknown) {
+      setError((err as { message?: string }).message || 'Failed to fetch events');
       setEvents([]);
     } finally {
       setLoading(false);
     }
-  };
+  }, [stableParams]);
 
   useEffect(() => {
     fetchEvents();
-  }, [params?.month, params?.year]);
+  }, [fetchEvents]);
 
   const refetchEvents = () => {
     fetchEvents();
@@ -43,7 +58,7 @@ export const useEvent = (id: string) => {
   const [loading, setLoading] = useState(!!id); // Only set loading to true if there's an ID
   const [error, setError] = useState<string | null>(null);
 
-  const fetchEvent = async () => {
+  const fetchEvent = useCallback(async () => {
     if (!id) {
       setLoading(false);
       setEvent(null);
@@ -56,17 +71,17 @@ export const useEvent = (id: string) => {
       setError(null);
       const response = await eventsApi.getEventById(id);
       setEvent(response.data.event);
-    } catch (err: any) {
-      setError(err.message || 'Failed to fetch event');
+    } catch (err: unknown) {
+      setError((err as { message?: string }).message || 'Failed to fetch event');
       setEvent(null);
     } finally {
       setLoading(false);
     }
-  };
+  }, [id]);
 
   useEffect(() => {
     fetchEvent();
-  }, [id]);
+  }, [fetchEvent]);
 
   const refetchEvent = () => {
     fetchEvent();
@@ -91,8 +106,8 @@ export const useEventOperations = () => {
       setError(null);
       const response = await eventsApi.createEvent(eventData);
       return response.data;
-    } catch (err: any) {
-      setError(err.message || 'Failed to create event');
+    } catch (err: unknown) {
+      setError((err as { message?: string }).message || 'Failed to create event');
       throw err;
     } finally {
       setLoading(false);
@@ -105,8 +120,8 @@ export const useEventOperations = () => {
       setError(null);
       const response = await eventsApi.updateEvent(id, eventData);
       return response.data;
-    } catch (err: any) {
-      setError(err.message || 'Failed to update event');
+    } catch (err: unknown) {
+      setError((err as { message?: string }).message || 'Failed to update event');
       throw err;
     } finally {
       setLoading(false);
@@ -119,8 +134,8 @@ export const useEventOperations = () => {
       setError(null);
       const response = await eventsApi.deleteEvent(id);
       return response.data;
-    } catch (err: any) {
-      setError(err.message || 'Failed to delete event');
+    } catch (err: unknown) {
+      setError((err as { message?: string }).message || 'Failed to delete event');
       throw err;
     } finally {
       setLoading(false);
@@ -138,14 +153,25 @@ export const useEventOperations = () => {
 
 // Custom hook for events by month
 export const useEventsByMonth = (month: number, year?: number) => {
-  const params: EventQueryParams = { month, year };
-  return useEvents(params);
+  const currentYear = year || new Date().getFullYear();
+  
+  // Create stable params to prevent infinite loops
+  const stableParams = useMemo(() => ({
+    month,
+    year: currentYear
+  }), [month, currentYear]);
+  
+  return useEvents(stableParams);
 };
 
 // Custom hook for events by year
 export const useEventsByYear = (year: number) => {
-  const params: EventQueryParams = { year };
-  return useEvents(params);
+  // Create stable params to prevent infinite loops
+  const stableParams = useMemo(() => ({
+    year
+  }), [year]);
+  
+  return useEvents(stableParams);
 };
 
 // Custom hook for current month events
@@ -229,8 +255,8 @@ export const useUpcomingEvents = () => {
       
       console.log('Filtered upcoming events:', upcomingEvents);
       setEvents(upcomingEvents);
-    } catch (err: any) {
-      setError(err.message || 'Failed to fetch upcoming events');
+    } catch (err: unknown) {
+      setError((err as { message?: string }).message || 'Failed to fetch upcoming events');
       setEvents([]);
     } finally {
       setLoading(false);

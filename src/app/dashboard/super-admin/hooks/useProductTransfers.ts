@@ -1,9 +1,7 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 import { 
   productTransfersApi, 
   ProductTransfer, 
-  TransferRequestsResponse,
-  TransferRequestResponse,
   TransferSearchParams,
   CreateTransferRequest,
   UpdateTransferRequest,
@@ -23,16 +21,35 @@ export const useTransferRequests = (params?: TransferSearchParams) => {
     items_per_page: 20
   });
 
-  const fetchTransfers = async () => {
+  // Create a stable reference for params to prevent infinite loops
+  const stableParams = useMemo(() => {
+    if (!params) return undefined;
+    
+    const cleanParams: TransferSearchParams = {};
+    if (params.page !== undefined) cleanParams.page = params.page;
+    if (params.limit !== undefined) cleanParams.limit = params.limit;
+    if (params.search !== undefined && params.search.trim()) cleanParams.search = params.search.trim();
+    if (params.status !== undefined) cleanParams.status = params.status;
+    
+    return cleanParams;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [
+    params?.page,
+    params?.limit,
+    params?.search,
+    params?.status
+  ]);
+
+  const fetchTransfers = useCallback(async () => {
     try {
       setLoading(true);
       setError(null);
-      const response = await productTransfersApi.getTransferRequests(params);
+      const response = await productTransfersApi.getTransferRequests(stableParams);
       
       // Handle the actual API response structure
       if (response.data && response.data.transferRequests) {
         // Transform the data to match expected structure
-        const transformedTransfers = response.data.transferRequests.map((transfer: any) => ({
+        const transformedTransfers = response.data.transferRequests.map((transfer: ProductTransfer) => ({
           ...transfer,
           created_by: transfer.createdBy,
           created_at: transfer.createdAt,
@@ -49,23 +66,23 @@ export const useTransferRequests = (params?: TransferSearchParams) => {
           current_page: 1,
           total_pages: 1,
           total_items: transformedTransfers.length,
-          items_per_page: params?.limit || 20
+          items_per_page: stableParams?.limit || 20
         });
       } else {
         setError('No transfer requests found');
         setTransfers([]);
       }
-    } catch (err: any) {
-      setError(err.message || 'Failed to fetch transfer requests');
+    } catch (err: unknown) {
+      setError((err as { message?: string }).message || 'Failed to fetch transfer requests');
       setTransfers([]);
     } finally {
       setLoading(false);
     }
-  };
+  }, [stableParams]);
 
   useEffect(() => {
     fetchTransfers();
-  }, [JSON.stringify(params)]);
+  }, [fetchTransfers]);
 
   return {
     transfers,
@@ -82,7 +99,7 @@ export const useTransferRequest = (id: string) => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const fetchTransfer = async () => {
+  const fetchTransfer = useCallback(async () => {
     if (!id) return;
     
     try {
@@ -95,17 +112,17 @@ export const useTransferRequest = (id: string) => {
         setError(response.data.message || 'Failed to fetch transfer request');
         setTransfer(null);
       }
-    } catch (err: any) {
-      setError(err.message || 'Failed to fetch transfer request');
+    } catch (err: unknown) {
+      setError((err as { message?: string }).message || 'Failed to fetch transfer request');
       setTransfer(null);
     } finally {
       setLoading(false);
     }
-  };
+  }, [id]);
 
   useEffect(() => {
     fetchTransfer();
-  }, [id]);
+  }, [fetchTransfer]);
 
   return {
     transfer,
@@ -126,8 +143,8 @@ export const useTransferOperations = () => {
       setError(null);
       const response = await productTransfersApi.createTransferRequest(transferData);
       return response.data;
-    } catch (err: any) {
-      setError(err.message || 'Failed to create transfer request');
+    } catch (err: unknown) {
+      setError((err as { message?: string }).message || 'Failed to create transfer request');
       throw err;
     } finally {
       setLoading(false);
@@ -140,8 +157,8 @@ export const useTransferOperations = () => {
       setError(null);
       const response = await productTransfersApi.updateTransferRequest(id, updateData);
       return response.data;
-    } catch (err: any) {
-      setError(err.message || 'Failed to update transfer request');
+    } catch (err: unknown) {
+      setError((err as { message?: string }).message || 'Failed to update transfer request');
       throw err;
     } finally {
       setLoading(false);
@@ -154,8 +171,8 @@ export const useTransferOperations = () => {
       setError(null);
       const response = await productTransfersApi.deleteTransferRequest(id);
       return response.data;
-    } catch (err: any) {
-      setError(err.message || 'Failed to delete transfer request');
+    } catch (err: unknown) {
+      setError((err as { message?: string }).message || 'Failed to delete transfer request');
       throw err;
     } finally {
       setLoading(false);
@@ -168,8 +185,8 @@ export const useTransferOperations = () => {
       setError(null);
       const response = await productTransfersApi.approveTransferRequest(id, approvalData);
       return response.data;
-    } catch (err: any) {
-      setError(err.message || 'Failed to approve/reject transfer request');
+    } catch (err: unknown) {
+      setError((err as { message?: string }).message || 'Failed to approve/reject transfer request');
       throw err;
     } finally {
       setLoading(false);
@@ -182,8 +199,8 @@ export const useTransferOperations = () => {
       setError(null);
       const response = await productTransfersApi.completeTransferRequest(id, completionData);
       return response.data;
-    } catch (err: any) {
-      setError(err.message || 'Failed to complete transfer request');
+    } catch (err: unknown) {
+      setError((err as { message?: string }).message || 'Failed to complete transfer request');
       throw err;
     } finally {
       setLoading(false);
@@ -236,7 +253,7 @@ export const useTransferStats = (params?: {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const fetchStats = async () => {
+  const fetchStats = useCallback(async () => {
     try {
       setLoading(true);
       setError(null);
@@ -246,16 +263,16 @@ export const useTransferStats = (params?: {
       } else {
         setError(response.data.message || 'Failed to fetch transfer statistics');
       }
-    } catch (err: any) {
-      setError(err.message || 'Failed to fetch transfer statistics');
+    } catch (err: unknown) {
+      setError((err as { message?: string }).message || 'Failed to fetch transfer statistics');
     } finally {
       setLoading(false);
     }
-  };
+  }, [params]);
 
   useEffect(() => {
     fetchStats();
-  }, [JSON.stringify(params)]);
+  }, [fetchStats]);
 
   return {
     stats,
@@ -265,9 +282,11 @@ export const useTransferStats = (params?: {
   };
 };
 
-export default {
+const productTransferHooks = {
   useTransferRequests,
   useTransferRequest,
   useTransferOperations,
   useTransferStats
 };
+
+export default productTransferHooks;

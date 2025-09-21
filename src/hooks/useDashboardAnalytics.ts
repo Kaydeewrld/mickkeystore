@@ -38,9 +38,9 @@ export const useDashboardAnalytics = (params?: UseDashboardAnalyticsParams): Use
       } else {
         setError('Failed to fetch dashboard analytics');
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error('Error fetching dashboard analytics:', err);
-      setError(err.response?.data?.message || 'Failed to load dashboard analytics');
+      setError((err as { response?: { data?: { message?: string } } }).response?.data?.message || 'Failed to load dashboard analytics');
     } finally {
       setLoading(false);
     }
@@ -62,4 +62,6 @@ export const useDashboardAnalytics = (params?: UseDashboardAnalyticsParams): Use
     clearError,
   };
 };
+
+
 

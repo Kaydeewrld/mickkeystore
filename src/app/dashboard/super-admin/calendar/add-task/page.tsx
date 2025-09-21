@@ -1,17 +1,15 @@
 'use client'; 
 
 import React, { useState, useEffect } from 'react';
-import { Camera, Loader2, X } from 'lucide-react';
+import { Loader2, X } from 'lucide-react';
 import { useEventOperations, useEvent } from '../../hooks/useEvents';
 import { useEmployees } from '../../hooks/useEmployees';
-import { useAuth } from '../../../../../hooks/useAuth';
 import ProtectedRoute from '../../../../../components/ProtectedRoute';
 import { useSearchParams, useRouter } from 'next/navigation';
 
 const AddNewEventPage = () => {
   const searchParams = useSearchParams();
   const router = useRouter();
-  const { user } = useAuth();
   const isEditMode = searchParams.get('edit');
   
   const [formData, setFormData] = useState({

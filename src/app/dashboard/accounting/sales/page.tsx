@@ -2,22 +2,22 @@
 
 import Link from 'next/link';
 import React, { useState, useEffect } from 'react';
-import { Search, Plus, Download, Filter, ChevronLeft, ChevronRight, Loader2, AlertCircle, X } from 'lucide-react';
+import { Search, Plus, Download, ChevronLeft, ChevronRight, Loader2, AlertCircle, X } from 'lucide-react';
 import { useProductSales } from '../../../../hooks/useProductSales';
 import { useBranches } from '../../../../hooks/useBranches';
 
 // Helper function to calculate total amount for a sale
-const calculateSaleAmount = (sale: any): number => {
+const calculateSaleAmount = (sale: {seller_item?: {price?: number; quantity: number}[]; buyer_item?: {price?: number; quantity: number}[]; delivery_fee?: number}): number => {
   let total = 0;
   
   // Calculate seller items total (what customer is selling to us)
   if (sale.seller_item && sale.seller_item.length > 0) {
-    total += sale.seller_item.reduce((sum: number, item: any) => sum + (item.price || 0) * item.quantity, 0);
+    total += sale.seller_item.reduce((sum: number, item: {price?: number; quantity: number}) => sum + (item.price || 0) * item.quantity, 0);
   }
   
   // Calculate buyer items total (what customer is buying from us)
   if (sale.buyer_item && sale.buyer_item.length > 0) {
-    total += sale.buyer_item.reduce((sum: number, item: any) => sum + (item.price || 0) * item.quantity, 0);
+    total += sale.buyer_item.reduce((sum: number, item: {price?: number; quantity: number}) => sum + (item.price || 0) * item.quantity, 0);
   }
   
   // Add delivery fee if applicable
@@ -29,7 +29,7 @@ const calculateSaleAmount = (sale: any): number => {
 };
 
 // Helper function to get branch name
-const getBranchName = (branchId: string, branches: any[]): string => {
+const getBranchName = (branchId: string, branches: {_id: string; name: string}[]): string => {
   const branch = branches.find(b => b._id === branchId);
   return branch ? branch.name : 'Unknown Branch';
 };
@@ -48,8 +48,7 @@ export default function AccountingDashboard() {
     sales, 
     loading: salesLoading, 
     error: salesError, 
-    pagination, 
-    refetch: refetchSales,
+    pagination,
     clearError: clearSalesError 
   } = useProductSales({
     page: currentPage,
@@ -193,7 +192,7 @@ export default function AccountingDashboard() {
               disabled={branchesLoading}
             >
               <option value="">All Branches</option>
-              {branches.map((branch: any) => (
+              {branches.map((branch: {_id: string; name: string}) => (
                 <option key={branch._id} value={branch._id}>
                   {branch.name}
                 </option>

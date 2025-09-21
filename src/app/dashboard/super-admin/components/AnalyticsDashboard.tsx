@@ -9,12 +9,10 @@ import {
   DollarSign,
   Package,
   AlertTriangle,
-  Calendar,
   BarChart3,
-  PieChart,
   Activity
 } from 'lucide-react';
-import { LineChart, Line, XAxis, YAxis, CartesianGrid, ResponsiveContainer, BarChart, Bar, PieChart as RechartsPieChart, Cell } from 'recharts';
+import { LineChart, Line, XAxis, YAxis, CartesianGrid, ResponsiveContainer, BarChart, Bar, PieChart as RechartsPieChart, Pie, Cell } from 'recharts';
 import { useDashboardAnalytics, useFinancialAnalytics, useBusinessAnalytics, formatCurrency, formatPercentage } from '../hooks/useAnalytics';
 
 interface AnalyticsDashboardProps {
@@ -255,7 +253,7 @@ const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
           <div className="h-64">
             <ResponsiveContainer width="100%" height="100%">
               <RechartsPieChart>
-                <RechartsPieChart.Pie
+                <Pie
                   data={financialData?.transactionBreakdown || []}
                   cx="50%"
                   cy="50%"
@@ -266,7 +264,7 @@ const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
                   {(financialData?.transactionBreakdown || []).map((entry, index) => (
                     <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
                   ))}
-                </RechartsPieChart.Pie>
+                </Pie>
               </RechartsPieChart>
             </ResponsiveContainer>
           </div>
@@ -430,7 +428,7 @@ const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
           ].map((tab) => (
             <button
               key={tab.id}
-              onClick={() => setActiveTab(tab.id as any)}
+              onClick={() => setActiveTab(tab.id as 'overview' | 'financial' | 'business')}
               className={`flex items-center space-x-2 py-2 px-1 border-b-2 font-medium text-sm ${
                 activeTab === tab.id
                   ? 'border-[#E866B7] text-[#E866B7]'

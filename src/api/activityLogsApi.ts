@@ -21,8 +21,8 @@ export interface ActivityLog {
   user: ActivityLogUser;
   timestamp: string;
   severity: 'low' | 'medium' | 'high' | 'critical';
-  data: Record<string, any>;
-  metadata: Record<string, any>;
+  data: Record<string, unknown>;
+  metadata: Record<string, unknown>;
 }
 
 export interface ActivityLogsSummary {

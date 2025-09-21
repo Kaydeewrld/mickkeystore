@@ -2,7 +2,6 @@
 
 import React, { ReactNode, useState, useEffect } from 'react';
 import { User, Calendar, CheckSquare, UserMinus, Mail, Loader2 } from 'lucide-react';
-import Image from 'next/image';
 import { usePathname, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { useEmployee } from '../../hooks/useEmployees';
@@ -21,8 +20,7 @@ const sidebarItems = [
 ];
 
 export default function EmployeeLayout({ 
-  children,
-  params
+  children
 }: EmployeeLayoutProps) {
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -97,19 +95,9 @@ export default function EmployeeLayout({
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
             <div className="flex items-center gap-4">
               <div className="w-20 h-20 rounded-lg overflow-hidden bg-gray-200 flex-shrink-0">
-                {employee.profileImage ? (
-                  <Image
-                    src={employee.profileImage}
-                    alt={`${employeeName} Avatar`}
-                    width={80}
-                    height={80}
-                    className="w-full h-full object-cover"
-                  />
-                ) : (
-                  <div className="w-full h-full bg-[#FBB906] flex items-center justify-center">
-                    <User className="w-10 h-10 text-white" />
-                  </div>
-                )}
+                <div className="w-full h-full bg-[#FBB906] flex items-center justify-center">
+                  <User className="w-10 h-10 text-white" />
+                </div>
               </div>
               <div className="min-w-0 flex-1">
                 <h1 className="text-1xl font-bold text-gray-900 truncate">

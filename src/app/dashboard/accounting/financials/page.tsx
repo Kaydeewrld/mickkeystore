@@ -1,27 +1,48 @@
 'use client';
 import React, {useState, useEffect} from 'react';
-import { LineChart, Line, XAxis, YAxis, ResponsiveContainer, BarChart, Bar, Legend } from 'recharts';
+import { LineChart, Line, XAxis, YAxis, ResponsiveContainer, BarChart, Bar } from 'recharts';
 import { Search, Download, ChevronDown, Menu, Loader2, AlertCircle, X } from 'lucide-react';
 import { useBranches } from '../../../../hooks/useBranches';
 import { useFinancialAnalytics } from '../../../../hooks/useFinancialAnalytics';
 import { accountingApi } from '../../../../api/accountingApi';
+
+// Transaction interface
+interface Transaction {
+  _id: string;
+  transaction_id: string;
+  date: string;
+  description: string;
+  category: string;
+  amount: number;
+  status: 'paid' | 'unpaid' | 'approved' | 'unapproved';
+  payment_method: string;
+  type?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+// Branch interface
+interface Branch {
+  _id: string;
+  name: string;
+}
 
 const FinancialOverview = () => {
   const [selectedLocation, setSelectedLocation] = useState('');
   const [locationOpen, setLocationOpen] = useState(false);
   const [mobileControlsOpen, setMobileControlsOpen] = useState(false);
   const [selectedPeriod, setSelectedPeriod] = useState<'week' | 'month' | 'quarter' | 'year'>('month');
-  const [searchQuery, setSearchQuery] = useState('');
+  const [searchQuery] = useState('');
   
   // API hooks
-  const { branches, loading: branchesLoading, error: branchesError } = useBranches();
+  const { branches, loading: branchesLoading } = useBranches();
   const { data: financialData, loading: financialLoading, error: financialError, refetch: refetchFinancial } = useFinancialAnalytics({
     branch: selectedLocation || undefined,
     period: selectedPeriod
   });
   
   // Transactions state
-  const [transactions, setTransactions] = useState<any[]>([]);
+  const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [transactionsLoading, setTransactionsLoading] = useState(true);
   const [transactionsError, setTransactionsError] = useState<string | null>(null);
 
@@ -40,11 +61,11 @@ const FinancialOverview = () => {
         });
         
         if (response.data.success && response.data.data) {
-          setTransactions(response.data.data);
+          setTransactions(response.data.data as Transaction[]);
         }
-      } catch (err: any) {
+      } catch (err: unknown) {
         console.error('Error fetching transactions:', err);
-        setTransactionsError(err.response?.data?.message || 'Failed to load transactions');
+        setTransactionsError((err as { response?: { data?: { message?: string } } }).response?.data?.message || 'Failed to load transactions');
       } finally {
         setTransactionsLoading(false);
       }
@@ -85,11 +106,11 @@ const FinancialOverview = () => {
   // Calculate totals from transactions
   const totalIncome = transactions
     .filter(t => t.type === 'income' || t.type === 'sale')
-    .reduce((sum, t) => sum + (t.amount || 0), 0);
+    .reduce((sum, t) => sum + t.amount, 0);
   
   const totalExpenses = transactions
     .filter(t => t.type === 'expense' || t.type === 'purchase')
-    .reduce((sum, t) => sum + (t.amount || 0), 0);
+    .reduce((sum, t) => sum + t.amount, 0);
   
   const netProfit = totalIncome - totalExpenses;
 
@@ -104,7 +125,7 @@ const FinancialOverview = () => {
         <span className="text-sm text-amber-500 font-medium">
           {branchesLoading ? 'Loading...' : 
            selectedLocation ? 
-           branches.find((b: any) => b._id === selectedLocation)?.name || 'All Branches' : 
+           branches.find((b: Branch) => b._id === selectedLocation)?.name || 'All Branches' : 
            'All Branches'}
         </span>
         <ChevronDown className={`w-3 h-3 text-gray-400 transition-transform ${locationOpen ? 'rotate-180' : ''}`} />
@@ -117,7 +138,7 @@ const FinancialOverview = () => {
           >
             All Branches
           </button>
-          {branches.map((branch: any) => (
+          {branches.map((branch: Branch) => (
             <button
               key={branch._id}
               onClick={() => handleLocationChange(branch._id)}
@@ -482,7 +503,7 @@ const FinancialOverview = () => {
                     </td>
                   </tr>
                 ) : transactions.length > 0 ? (
-                  transactions.map((transaction, index) => (
+                  transactions.map((transaction: Transaction, index: number) => (
                     <tr key={index} className="hover:bg-gray-50">
                       <td className="px-2 sm:px-4 lg:px-6 py-3 sm:py-4 whitespace-nowrap text-xs sm:text-sm text-gray-900">
                         {new Date(transaction.createdAt).toLocaleDateString()}
@@ -497,7 +518,7 @@ const FinancialOverview = () => {
                         {transaction.category}
                       </td>
                       <td className="px-2 sm:px-4 lg:px-6 py-3 sm:py-4 whitespace-nowrap text-xs sm:text-sm font-medium text-gray-900">
-                        ₦{transaction.amount?.toLocaleString() || '0'}
+                        ₦{transaction.amount.toLocaleString()}
                       </td>
                       <td className="px-2 sm:px-4 lg:px-6 py-3 sm:py-4 whitespace-nowrap">
                         <span className={`inline-flex items-center px-1.5 sm:px-2.5 py-0.5 rounded-full text-xs font-medium text-white ${

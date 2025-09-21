@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import React, { useState } from 'react';
-import { Search, Download, Calendar, ChevronDown, Plus, Image as ImageIcon, MoreHorizontal, User } from 'lucide-react';
+import { Search, Download, Calendar, ChevronDown, Plus, Image as ImageIcon, MoreHorizontal } from 'lucide-react';
 
 interface Customer {
   id: string;
@@ -50,7 +50,6 @@ export default function NewSalesReceipt() {
   const [customerNumber, setCustomerNumber] = useState('');
   const [showCustomerDropdown, setShowCustomerDropdown] = useState(false);
   const [showProductDropdown, setShowProductDropdown] = useState<string | null>(null);
-  const [selectedCustomer, setSelectedCustomer] = useState<Customer | null>(null);
   const [date, setDate] = useState('17/03/2025');
   const [loyaltyId, setLoyaltyId] = useState('LY-123963');
   const [branch, setBranch] = useState('Gbagada');
@@ -114,7 +113,6 @@ export default function NewSalesReceipt() {
   const [branchSold, setBranchSold] = useState('');
 
   const handleCustomerSelect = (customer: Customer) => {
-    setSelectedCustomer(customer);
     setCustomerName(customer.name);
     setShowCustomerDropdown(false);
   };
@@ -374,7 +372,7 @@ export default function NewSalesReceipt() {
                 </tr>
               </thead>
               <tbody>
-                {currentItems.map((item, index) => (
+                {currentItems.map((item) => (
                   <React.Fragment key={item.id}>
                     <tr className="border-b">
                       <td className="p-3 border-r border-gray-200">

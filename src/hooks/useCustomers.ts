@@ -31,9 +31,9 @@ export const useCustomers = (): UseCustomersReturn => {
       } else {
         setError('No customers found');
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error('Error fetching customers:', err);
-      setError(err.response?.data?.message || 'Failed to fetch customers');
+      setError((err as { response?: { data?: { message?: string } } }).response?.data?.message || 'Failed to fetch customers');
     } finally {
       setLoading(false);
     }
@@ -55,9 +55,9 @@ export const useCustomers = (): UseCustomersReturn => {
       } else {
         setCustomers([]);
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error('Error searching customers:', err);
-      setError(err.response?.data?.message || 'Failed to search customers');
+      setError((err as { response?: { data?: { message?: string } } }).response?.data?.message || 'Failed to search customers');
     } finally {
       setSearchLoading(false);
     }
@@ -76,9 +76,9 @@ export const useCustomers = (): UseCustomersReturn => {
         return true;
       }
       return false;
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error('Error creating customer:', err);
-      setError(err.response?.data?.message || 'Failed to create customer');
+      setError((err as { response?: { data?: { message?: string } } }).response?.data?.message || 'Failed to create customer');
       return false;
     } finally {
       setCreateLoading(false);

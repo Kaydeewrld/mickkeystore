@@ -37,9 +37,9 @@ export const useBranches = (params?: UseBranchesParams): UseBranchesReturn => {
       } else {
         setError('No branches found');
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error('Error fetching branches:', err);
-      setError(err.response?.data?.message || 'Failed to load branches');
+      setError((err as { response?: { data?: { message?: string } } }).response?.data?.message || 'Failed to load branches');
     } finally {
       setLoading(false);
     }

@@ -1,6 +1,6 @@
 'use client';
 import React, { useState, useEffect } from 'react';
-import { Loader2, Clock, Play, Square } from 'lucide-react';
+import { Loader2, Play, Square } from 'lucide-react';
 import { useUserAttendance, useCurrentDayAttendance, useAttendanceOperations, useAttendanceStats } from '../../../hooks/useEmployeeOperations';
 import { useAuth } from '../../../../../../hooks/useAuth';
 import ProtectedRoute from '../../../../../../components/ProtectedRoute';
@@ -33,7 +33,7 @@ function AttendanceTable() {
 
   const { attendance: currentAttendance, hasClockedIn, hasClockedOut, loading: currentLoading } = useCurrentDayAttendance();
   const { clockIn, clockOut, loading: operationLoading } = useAttendanceOperations();
-  const { stats, loading: statsLoading } = useAttendanceStats({
+  const { stats } = useAttendanceStats({
     startDate: dateRange.startDate,
     endDate: dateRange.endDate,
     userId: employeeId || undefined
@@ -78,7 +78,7 @@ function AttendanceTable() {
       <div className="bg-white rounded-lg p-6 shadow-sm border">
         <div className="flex items-center justify-between">
           <div>
-            <h3 className="text-lg font-semibold text-gray-900 mb-2">Today's Attendance</h3>
+            <h3 className="text-lg font-semibold text-gray-900 mb-2">Today&apos;s Attendance</h3>
             {currentLoading ? (
               <div className="flex items-center">
                 <Loader2 className="w-4 h-4 animate-spin text-[#E866B7] mr-2" />

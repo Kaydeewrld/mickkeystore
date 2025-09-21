@@ -108,8 +108,8 @@ export interface ActivityLog {
   description: string;
   performedBy: User;
   timestamp: string;
-  oldData: any;
-  newData: any;
+  oldData: unknown;
+  newData: unknown;
 }
 
 export interface RepairActivityLogsResponse {

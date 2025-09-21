@@ -16,19 +16,37 @@ interface Branch {
   zipCode?: string;
 }
 
+interface Repair {
+  _id: string;
+  ticketId: string;
+  customerName: string;
+  customerPhoneNumber: string;
+  customerEmail?: string;
+  device: string;
+  imei?: string;
+  issueReported: string;
+  assignedEngineer?: unknown;
+  status: string;
+  priorityLevel: string;
+  createdAt: string;
+  expectedCompletionDate?: string;
+  price?: string;
+  diagnosis?: string;
+}
+
 const RepairTrackingPage = () => {
-  const [selectedTicket, setSelectedTicket] = useState<any>(null);
+  const [selectedTicket, setSelectedTicket] = useState<Repair | null>(null);
   const [showModal, setShowModal] = useState(false);
   const [selectBranch, setSelectBranch] = useState("All Branches");
   const [branches, setBranches] = useState<Branch[]>([]);
   const [branchesLoading, setBranchesLoading] = useState(false);
-  const [branchesError, setBranchesError] = useState('');
+  const [, setBranchesError] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
   const [engineerFilter, setEngineerFilter] = useState('');
   const [dateFilter, setDateFilter] = useState('');
 
   // Get current user
-  const { user, isLoading: userLoading } = useAuth();
+  const { isLoading: userLoading } = useAuth();
 
   // Fetch repairs with filters
   const { 
@@ -37,18 +55,14 @@ const RepairTrackingPage = () => {
     error: repairsError,
     pagination: repairsPagination 
   } = useRepairs({
-    status: statusFilter as any || undefined,
+    status: statusFilter as "Pending" | "In progress" | "Repaired" | "Repaired and sent back" | "Completed" | "Completed and ready for pick up" | undefined,
     assignedEngineer: engineerFilter || undefined,
     start_date: dateFilter || undefined,
     limit: 50
   });
 
   // Fetch repair statistics
-  const { 
-    stats: repairStats, 
-    loading: statsLoading, 
-    error: statsError 
-  } = useRepairStats({
+      useRepairStats({
     start_date: dateFilter || undefined
   });
 
@@ -59,8 +73,8 @@ const RepairTrackingPage = () => {
     error: activityLogsError 
   } = useRepairActivityLogs(selectedTicket?._id || '');
 
-  // Fetch branches
-  const fetchBranches = async () => {
+  // Fetch branches - using useCallback to prevent unnecessary re-renders
+  const fetchBranches = React.useCallback(async () => {
     try {
       setBranchesLoading(true);
       setBranchesError('');
@@ -70,16 +84,16 @@ const RepairTrackingPage = () => {
       } else {
         setBranchesError('No branches data received');
       }
-    } catch (error: any) {
-      setBranchesError(error.message || 'Failed to fetch branches');
+    } catch (error: unknown) {
+      setBranchesError((error as { message?: string }).message || 'Failed to fetch branches');
     } finally {
       setBranchesLoading(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
     fetchBranches();
-  }, []);
+  }, [fetchBranches]);
 
   // Helper functions
   const formatDate = (dateString: string) => {
@@ -119,7 +133,7 @@ const RepairTrackingPage = () => {
     }
   };
 
-  const handleTicketClick = (ticket: any) => {
+  const handleTicketClick = (ticket: Repair) => {
     setSelectedTicket(ticket);
     setShowModal(true);
   };
@@ -248,7 +262,7 @@ const RepairTrackingPage = () => {
                   </td>
                 </tr>
               ) : (
-                repairs.map((repair, index) => (
+                repairs.map((repair) => (
                   <tr key={repair._id} className="hover:bg-gray-50 cursor-pointer" onClick={() => handleTicketClick(repair)}>
                     <td className="px-4 py-4">
                       <span className="text-blue-600 text-xs font-medium">{repair.ticketId}</span>
@@ -257,7 +271,7 @@ const RepairTrackingPage = () => {
                     <td className="px-4 py-4 text-xs text-gray-900">{repair.issueReported}</td>
                     <td className="px-4 py-4 text-xs text-gray-900">{selectBranch}</td>
                     <td className="px-4 py-4 text-xs text-gray-900">
-                      {repair.assignedEngineer ? `${repair.assignedEngineer.firstName} ${repair.assignedEngineer.lastName}` : 'Unassigned'}
+                      {repair.assignedEngineer ? `${(repair.assignedEngineer as { firstName?: string }).firstName || ''} ${(repair.assignedEngineer as { lastName?: string }).lastName || ''}`.trim() || 'Assigned' : 'Unassigned'}
                     </td>
                     <td className="px-4 py-4 text-xs text-gray-900">{formatDate(repair.createdAt)}</td>
                     <td className="px-4 py-4 text-xs text-gray-900">
@@ -519,7 +533,7 @@ const RepairTrackingPage = () => {
                 <label className="block text-xs font-medium text-gray-500 mb-1">Assigned Engineer:</label>
                 <span className="text-sm text-gray-900">
                   {selectedTicket.assignedEngineer ? 
-                    `${selectedTicket.assignedEngineer.firstName} ${selectedTicket.assignedEngineer.lastName}` : 
+                    `${(selectedTicket.assignedEngineer as { firstName?: string }).firstName || ''} ${(selectedTicket.assignedEngineer as { lastName?: string }).lastName || ''}`.trim() || 'Assigned' : 
                     'Unassigned'
                   }
                 </span>

@@ -1,5 +1,5 @@
-import { useState, useEffect, useCallback } from 'react';
-import { productSalesApi, ProductSales, ProductSalesSearchParams } from '../api/productSalesApi';
+import { useState, useEffect, useCallback, useMemo } from 'react';
+import { productSalesApi, ProductSales, ProductSalesSearchParams, CreateProductSalesRequest, UpdateProductSalesRequest } from '../api/productSalesApi';
 
 export interface UseProductSalesParams extends ProductSalesSearchParams {
   autoFetch?: boolean;
@@ -17,8 +17,8 @@ export interface UseProductSalesReturn {
   } | null;
   refetch: () => Promise<void>;
   clearError: () => void;
-  createSale: (saleData: any) => Promise<ProductSales | null>;
-  updateSale: (id: string, updateData: any) => Promise<ProductSales | null>;
+  createSale: (saleData: CreateProductSalesRequest) => Promise<ProductSales | null>;
+  updateSale: (id: string, updateData: UpdateProductSalesRequest) => Promise<ProductSales | null>;
   deleteSale: (id: string) => Promise<boolean>;
 }
 
@@ -33,12 +33,41 @@ export const useProductSales = (params?: UseProductSalesParams): UseProductSales
     items_per_page: number;
   } | null>(null);
 
+  // Create a stable reference for params to prevent infinite loops
+  const stableParams = useMemo(() => {
+    if (!params) return undefined;
+    
+    const cleanParams: UseProductSalesParams = {};
+    if (params.page !== undefined) cleanParams.page = params.page;
+    if (params.limit !== undefined) cleanParams.limit = params.limit;
+    if (params.search !== undefined && params.search.trim()) cleanParams.search = params.search.trim();
+    if (params.branch !== undefined) cleanParams.branch = params.branch;
+    if (params.sales_type !== undefined) cleanParams.sales_type = params.sales_type;
+    if (params.payment_mode !== undefined) cleanParams.payment_mode = params.payment_mode;
+    if (params.start_date !== undefined) cleanParams.start_date = params.start_date;
+    if (params.end_date !== undefined) cleanParams.end_date = params.end_date;
+    if (params.autoFetch !== undefined) cleanParams.autoFetch = params.autoFetch;
+    
+    return cleanParams;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [
+    params?.page,
+    params?.limit,
+    params?.search,
+    params?.branch,
+    params?.sales_type,
+    params?.payment_mode,
+    params?.start_date,
+    params?.end_date,
+    params?.autoFetch
+  ]);
+
   const fetchSales = useCallback(async () => {
     try {
       setLoading(true);
       setError(null);
       
-      const response = await productSalesApi.getProductSales(params);
+      const response = await productSalesApi.getProductSales(stableParams);
       
       if (response.data.success && response.data.data) {
         setSales(response.data.data);
@@ -46,19 +75,19 @@ export const useProductSales = (params?: UseProductSalesParams): UseProductSales
       } else {
         setError('Failed to fetch product sales');
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error('Error fetching product sales:', err);
-      setError(err.response?.data?.message || 'Failed to load product sales');
+      setError((err as { response?: { data?: { message?: string } } }).response?.data?.message || 'Failed to load product sales');
     } finally {
       setLoading(false);
     }
-  }, [params?.page, params?.limit, params?.search, params?.sales_type, params?.payment_mode, params?.start_date, params?.end_date, params?.branch]);
+  }, [stableParams]);
 
   const clearError = useCallback(() => {
     setError(null);
   }, []);
 
-  const createSale = useCallback(async (saleData: any): Promise<ProductSales | null> => {
+  const createSale = useCallback(async (saleData: CreateProductSalesRequest): Promise<ProductSales | null> => {
     try {
       setError(null);
       const response = await productSalesApi.createProductSales(saleData);
@@ -71,14 +100,14 @@ export const useProductSales = (params?: UseProductSalesParams): UseProductSales
         setError('Failed to create product sale');
         return null;
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error('Error creating product sale:', err);
-      setError(err.response?.data?.message || 'Failed to create product sale');
+      setError((err as { response?: { data?: { message?: string } } }).response?.data?.message || 'Failed to create product sale');
       return null;
     }
   }, []);
 
-  const updateSale = useCallback(async (id: string, updateData: any): Promise<ProductSales | null> => {
+  const updateSale = useCallback(async (id: string, updateData: UpdateProductSalesRequest): Promise<ProductSales | null> => {
     try {
       setError(null);
       const response = await productSalesApi.updateProductSales(id, updateData);
@@ -93,9 +122,9 @@ export const useProductSales = (params?: UseProductSalesParams): UseProductSales
         setError('Failed to update product sale');
         return null;
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error('Error updating product sale:', err);
-      setError(err.response?.data?.message || 'Failed to update product sale');
+      setError((err as { response?: { data?: { message?: string } } }).response?.data?.message || 'Failed to update product sale');
       return null;
     }
   }, []);
@@ -113,9 +142,9 @@ export const useProductSales = (params?: UseProductSalesParams): UseProductSales
         setError('Failed to delete product sale');
         return false;
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error('Error deleting product sale:', err);
-      setError(err.response?.data?.message || 'Failed to delete product sale');
+      setError((err as { response?: { data?: { message?: string } } }).response?.data?.message || 'Failed to delete product sale');
       return false;
     }
   }, []);

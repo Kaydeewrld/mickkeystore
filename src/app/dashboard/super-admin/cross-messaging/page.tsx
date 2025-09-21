@@ -12,48 +12,6 @@ import { branchesApi } from '../../../../api/branchesApi';
 import { useAuth } from '../../../../hooks/useAuth';
 import ProtectedRoute from '../../../../components/ProtectedRoute';
 
-interface MessagingStats {
-  totalMessages: {
-    count: number;
-    percentageChange: number;
-    timeframe: string;
-  };
-  unreadMessages: {
-    count: number;
-    percentageChange: number;
-    timeframe: string;
-  };
-  avgResponseTime: {
-    time: string;
-    percentageChange: number;
-    timeframe: string;
-  };
-  onlineSalesRep: {
-    active: number;
-    total: number;
-    percentageChange: number;
-    timeframe: string;
-  };
-}
-
-interface MessageActivity {
-  id: string;
-  customer: string;
-  channel: string;
-  assignedTo: string;
-  firstMessage: string;
-  lastReply: string;
-  status: 'Active' | 'Closed';
-}
-
-interface StaffPerformance {
-  id: string;
-  name: string;
-  messagesHandled: number;
-  avgResponse: string;
-  unread: number;
-  chatsClosed: number;
-}
 
 interface IntegrationStatus {
   whatsapp: {
@@ -70,16 +28,6 @@ interface IntegrationStatus {
   };
 }
 
-interface AdminAlert {
-  id: string;
-  message: string;
-  type: 'error' | 'info' | 'warning';
-}
-
-interface PlatformStatus {
-  isOffline: boolean;
-  lastSync: string;
-}
 
 interface MetricCardProps {
   title: string;
@@ -152,33 +100,33 @@ const StatusBadge = ({ status }: StatusBadgeProps) => {
 
 const CrossMessagingMain = () => {
   const [selectBranch, setSelectBranch] = useState("All Branches");
-  const [branches, setBranches] = useState<any[]>([]);
+  const [branches, setBranches] = useState<{_id: string; name: string; address: string; state: string}[]>([]);
   const [branchesLoading, setBranchesLoading] = useState(true);
   const [branchesError, setBranchesError] = useState<string | null>(null);
   const { user } = useAuth();
 
-  // Fetch branches
-  useEffect(() => {
-    const fetchBranches = async () => {
-      try {
-        setBranchesLoading(true);
-        setBranchesError(null);
-        const response = await branchesApi.getBranches();
-        if (response.data && response.data.branches) {
-          setBranches(response.data.branches);
-        } else {
-          setBranchesError('Failed to load branches');
-        }
-      } catch (error) {
-        setBranchesError('Error loading branches');
-        console.error('Error fetching branches:', error);
-      } finally {
-        setBranchesLoading(false);
+  // Fetch branches - using useCallback to prevent unnecessary re-renders
+  const fetchBranches = React.useCallback(async () => {
+    try {
+      setBranchesLoading(true);
+      setBranchesError(null);
+      const response = await branchesApi.getBranches();
+      if (response.data && response.data.branches) {
+        setBranches(response.data.branches);
+      } else {
+        setBranchesError('Failed to load branches');
       }
-    };
-
-    fetchBranches();
+    } catch (error) {
+      setBranchesError('Error loading branches');
+      console.error('Error fetching branches:', error);
+    } finally {
+      setBranchesLoading(false);
+    }
   }, []);
+
+  useEffect(() => {
+    fetchBranches();
+  }, [fetchBranches]);
 
   // Fetch real data using hooks
   const { messages, loading: messagesLoading, error: messagesError } = useMessages({
@@ -187,9 +135,9 @@ const CrossMessagingMain = () => {
 
   const { analytics, loading: analyticsLoading, error: analyticsError } = useMessageAnalytics();
 
-  const { config: webhookConfig, loading: webhookLoading, error: webhookError, testWebhook } = useWebhookTest();
+  const { loading: webhookLoading, error: webhookError, testWebhook } = useWebhookTest();
 
-  const { formatTimestamp, getStatusColor, getChannelIcon } = useMessageUtils();
+  const { formatTimestamp } = useMessageUtils();
 
   // Transform analytics data to match the expected interface
   const messagingStats = analytics ? {

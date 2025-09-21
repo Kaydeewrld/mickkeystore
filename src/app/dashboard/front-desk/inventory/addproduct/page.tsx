@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import React, { useState } from 'react';
-import { Search, Plus, Download, AlertTriangle } from 'lucide-react';
+import { Plus, Download, AlertTriangle } from 'lucide-react';
 
 const NewItemForm = () => {
   const [showCancelModal, setShowCancelModal] = useState(false);

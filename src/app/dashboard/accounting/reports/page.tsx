@@ -1,8 +1,8 @@
 'use client';
 
 import Link from 'next/link';
-import React, {useState, useEffect} from 'react';
-import { LineChart, Line, XAxis, YAxis, ResponsiveContainer, Tooltip, BarChart, Bar } from 'recharts';
+import React, {useState} from 'react';
+import { LineChart, Line, XAxis, YAxis, ResponsiveContainer, Tooltip } from 'recharts';
 import { TrendingUp, TrendingDown, Package, ShoppingCart, Search, AlertTriangle, Plus, ChevronDown, Download, Loader2, AlertCircle, X } from 'lucide-react';
 import { useDashboardAnalytics } from '../../../../hooks/useDashboardAnalytics';
 import { useFinancialAnalytics } from '../../../../hooks/useFinancialAnalytics';
@@ -53,9 +53,9 @@ const Dashboard = () => {
   };
 
   // Generate sales data from inventory sales analytics
-  const salesData = inventorySalesData?.stockLogs?.slice(0, 12).map((item: any, index: number) => ({
+  const salesData = inventorySalesData?.stockLogs?.slice(0, 12).map((item: {stock_after?: {quantity: number}[]}, index: number) => ({
     name: `${index + 1}k`,
-    value: item.stock_after?.reduce((sum: number, stock: any) => sum + stock.quantity, 0) || 0
+    value: item.stock_after?.reduce((sum: number, stock: {quantity: number}) => sum + stock.quantity, 0) || 0
   })) || [];
 
   // Generate profit/revenue data from financial analytics
@@ -86,7 +86,7 @@ const Dashboard = () => {
           >
             All Branches
           </button>
-          {branches.map((branch: any) => (
+          {branches.map((branch: {_id: string; name: string}) => (
                 <button
               key={branch._id}
               onClick={() => handleLocationChange(branch._id)}
@@ -414,7 +414,7 @@ const Dashboard = () => {
                 <span className="text-sm font-medium text-gray-600">Quantity</span>
             </div>
             
-              {productSalesStats.topSellingProducts.slice(0, 3).map((product, index) => (
+              {productSalesStats.topSellingProducts.slice(0, 3).map((product) => (
                 <div key={product.product_id} className="flex justify-between items-center py-2">
                   <span className="text-sm text-gray-800">{product.product_name}</span>
                   <span className="text-sm text-gray-800">₦{product.revenue.toLocaleString()}</span>
@@ -440,7 +440,7 @@ const Dashboard = () => {
               disabled={branchesLoading}
             >
               <option value="">All Branches</option>
-              {branches.map((branch: any) => (
+              {branches.map((branch: {_id: string; name: string}) => (
                 <option key={branch._id} value={branch._id}>
                   {branch.name}
                 </option>
@@ -471,7 +471,7 @@ const Dashboard = () => {
                     borderRadius: '8px',
                     color: 'white'
                   }}
-                    formatter={(value: any) => [`₦${value.toLocaleString()}`, '']}
+                    formatter={(value: number) => [`₦${value.toLocaleString()}`, '']}
                 />
                 <Line 
                   type="monotone" 

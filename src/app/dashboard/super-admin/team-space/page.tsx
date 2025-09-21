@@ -1,9 +1,8 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { Search, Eye, Edit, Trash2, ChevronDown, Loader2 } from 'lucide-react';
-import { useEmployees, useEmployeeStats, useEmployeeSearch, useEmployeeOperations } from '../hooks/useEmployees';
-import { useAuth } from '../../../../hooks/useAuth';
+import { Search, Eye, Edit, Trash2, ChevronDown } from 'lucide-react';
+import { useEmployees, useEmployeeStats, useEmployeeOperations } from '../hooks/useEmployees';
 import ProtectedRoute from '../../../../components/ProtectedRoute';
 
 const EmployeeManagementMain = () => {
@@ -22,7 +21,6 @@ const EmployeeManagementMain = () => {
     return () => clearTimeout(timer);
   }, [searchTerm]);
 
-  const { user } = useAuth();
   const { deleteEmployee } = useEmployeeOperations();
 
   const filterOptions = [
@@ -35,29 +33,16 @@ const EmployeeManagementMain = () => {
     'Office Assistant'
   ];
 
-  // API hooks - only make calls when needed
-  const { employees, loading: employeesLoading, error: employeesError, pagination, refetch: refetchEmployees } = useEmployees({
+  // Single API hook with all parameters - no more dual hook usage
+  const { employees, loading, error, pagination, refetch: refetchEmployees } = useEmployees({
     page: currentPage,
     limit: 10,
+    search: debouncedSearchTerm.trim() || undefined,
     department: filterStatus !== 'All staff' ? filterStatus : undefined,
     status: 'Active' // Only show active employees by default
   });
 
-  const { stats, loading: statsLoading, error: statsError } = useEmployeeStats();
-
-  // Only search when there's a debounced search term and it's not empty
-  const { employees: searchResults, loading: searchLoading } = useEmployeeSearch(
-    debouncedSearchTerm.trim().length > 0 ? debouncedSearchTerm : '', 
-    {
-      page: currentPage,
-      limit: 10,
-      department: filterStatus !== 'All staff' ? filterStatus : undefined
-    }
-  );
-
-  // Use search results if searching, otherwise use regular employees
-  const displayEmployees = debouncedSearchTerm.trim().length > 0 ? searchResults : employees;
-  const isLoading = debouncedSearchTerm.trim().length > 0 ? searchLoading : employeesLoading;
+  useEmployeeStats();
 
   const getWorkModeColor = (mode: string): string => {
     switch (mode) {
@@ -100,8 +85,6 @@ const EmployeeManagementMain = () => {
     }
   };
 
-  // Remove the useEffect that was causing unnecessary re-renders
-  // The hooks will automatically refetch when their dependencies change
 
   return (
     <div className="space-y-6 bg-gray-50 min-h-screen">
@@ -203,7 +186,7 @@ const EmployeeManagementMain = () => {
               </tr>
             </thead>
             <tbody>
-              {isLoading ? (
+              {loading ? (
                 // Skeleton loading rows to maintain table structure
                 Array.from({ length: 5 }).map((_, index) => (
                   <tr key={`skeleton-${index}`} className="border-b border-gray-50">
@@ -243,20 +226,20 @@ const EmployeeManagementMain = () => {
                     </td>
                   </tr>
                 ))
-              ) : employeesError ? (
+              ) : error ? (
                 <tr>
-                  <td colSpan={9} className="px-6 py-12 text-center text-red-500">
-                    Error loading employees: {employeesError}
+                  <td colSpan={10} className="px-6 py-12 text-center text-red-500">
+                    Error loading employees: {error}
                   </td>
                 </tr>
-              ) : displayEmployees.length === 0 ? (
+              ) : employees.length === 0 ? (
                 <tr>
-                  <td colSpan={9} className="px-6 py-12 text-center text-gray-500">
+                  <td colSpan={10} className="px-6 py-12 text-center text-gray-500">
                     No employees found
                   </td>
                 </tr>
               ) : (
-                displayEmployees.map((employee, index) => (
+                employees.map((employee, index) => (
                   <tr key={employee._id} className="border-b border-gray-50 hover:bg-gray-50 transition-colors">
                     <td className="px-3 py-4 text-xs text-gray-900">{index + 1 + (currentPage - 1) * 10}</td>
                   <td className="px-3 py-4 text-xs text-gray-900">{employee.name}</td>

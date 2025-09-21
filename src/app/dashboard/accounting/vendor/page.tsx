@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { Search, Download, Plus, Filter, User } from 'lucide-react';
 import { useVendors } from '../../../../hooks/useVendors';
 
@@ -9,7 +9,7 @@ const VendorsDashboard = () => {
   const [showNewSupplierModal, setShowNewSupplierModal] = useState(false);
   const [supplierType, setSupplierType] = useState('Not taking return');
   const [searchTerm, setSearchTerm] = useState('');
-  const [selectedType, setSelectedType] = useState<string>('');
+  const [selectedType] = useState<string>('');
   const [currentPage, setCurrentPage] = useState(1);
   
   const [formData, setFormData] = useState({
@@ -28,13 +28,12 @@ const VendorsDashboard = () => {
     loading: vendorsLoading,
     error: vendorsError,
     pagination,
-    createVendor,
-    refetch: refetchVendors
+    createVendor
   } = useVendors({
     page: currentPage,
     limit: 10,
     search: searchTerm || undefined,
-    type: selectedType || undefined
+    type: selectedType as 'not taking return' | 'taking return' | undefined
   });
 
   // Handle search input changes

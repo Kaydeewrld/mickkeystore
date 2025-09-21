@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { Search, ChevronDown, Plus, Download } from 'lucide-react';
-import { useState } from 'react';
+import { useState, useCallback } from 'react';
 import { useInvoices } from '../../../../hooks/useInvoices';
 import { accountingApi } from '../../../../api/accountingApi';
 import { branchesApi, Branch } from '../../../../api/branchesApi';
@@ -22,26 +22,7 @@ interface BranchOption {
   label: string;
 }
 
-interface Transaction {
-  id: string;
-  date: string;
-  description: string;
-  category: string;
-  branch: string;
-  amount: string;
-  status: string;
-}
 
-interface Invoice {
-  date: string;
-  number: string;
-  orderId: string;
-  status: string;
-  customer: string;
-  dueDate: string;
-  balance: string;
-  branch: string;
-}
 
 const TransactionsPage = () => {
   const [locationOpen, setLocationOpen] = useState(false);
@@ -57,15 +38,15 @@ const TransactionsPage = () => {
   const [transactionsPage, setTransactionsPage] = useState(1);
   
   // Transactions API state
-  const [transactions, setTransactions] = useState<any[]>([]);
+  const [transactions, setTransactions] = useState<{_id: string; transaction_id: string; date: string; description: string; category: string; amount: number; status: string; branch: {_id: string; name: string}}[]>([]);
   const [transactionsLoading, setTransactionsLoading] = useState(false);
   const [transactionsError, setTransactionsError] = useState<string | null>(null);
-  const [transactionsPagination, setTransactionsPagination] = useState<any>(null);
+  const [transactionsPagination, setTransactionsPagination] = useState<{page: number; limit: number; total: number; pages: number} | null>(null);
 
   // Branches API state
   const [branches, setBranches] = useState<Branch[]>([]);
   const [branchesLoading, setBranchesLoading] = useState(false);
-  const [branchesError, setBranchesError] = useState<string | null>(null);
+  const [, setBranchesError] = useState<string | null>(null);
 
   // Invoices API integration
   const {
@@ -78,7 +59,7 @@ const TransactionsPage = () => {
     limit: 10,
     search: searchTerm || undefined,
     branch: selectedLocation !== 'All Branches' ? selectedLocation : undefined,
-    status: selectedStatus !== 'All Status' ? selectedStatus.toLowerCase().replace(' ', '_') as any : undefined
+    status: selectedStatus !== 'All Status' ? selectedStatus.toLowerCase().replace(' ', '_') as 'paid' | 'unpaid' | 'overdue' | 'cancelled' : undefined
   });
 
   // Dynamic branch options from API
@@ -94,53 +75,6 @@ const TransactionsPage = () => {
   const categories: string[] = ['All Categories', 'Repairs', 'Expenses', 'Budget', 'Sales'];
   const statuses: string[] = ['All Status', 'Approved', 'Unpaid', 'Paid', 'Pending'];
 
-  const mockTransactions: Transaction[] = [
-    {
-      id: "TXN-10325",
-      date: "06-06-2025",
-      description: "AC Maintenance",
-      category: "Repairs",
-      branch: "Gbagada",
-      amount: "₦15,000.00",
-      status: "approved"
-    },
-    {
-      id: "TXN-10325",
-      date: "06-06-2025",
-      description: "Vendor payment",
-      category: "Expenses",
-      branch: "Gbagada",
-      amount: "₦15,000.00",
-      status: "unpaid"
-    },
-    {
-      id: "TXN-10325",
-      date: "06-06-2025",
-      description: "Instagram Ads Budget",
-      category: "Budget",
-      branch: "Gbagada",
-      amount: "₦15,000.00",
-      status: "paid"
-    },
-    {
-      id: "TXN-10325",
-      date: "06-06-2025",
-      description: "Invoice for Phone Sales",
-      category: "Sales",
-      branch: "Gbagada",
-      amount: "₦15,000.00",
-      status: "paid"
-    },
-    {
-      id: "TXN-10325",
-      date: "06-06-2025",
-      description: "NEPA Bill",
-      category: "Expense",
-      branch: "Gbagada",
-      amount: "₦15,000.00",
-      status: "paid"
-    }
-  ];
 
   // Fetch branches
   const fetchBranches = async () => {
@@ -154,7 +88,7 @@ const TransactionsPage = () => {
       if (response.data?.branches) {
         setBranches(response.data.branches);
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error('Error loading branches:', err);
       setBranchesError('Failed to load branches');
     } finally {
@@ -163,7 +97,7 @@ const TransactionsPage = () => {
   };
 
   // Fetch transactions
-  const fetchTransactions = async () => {
+  const fetchTransactions = useCallback(async () => {
     setTransactionsLoading(true);
     setTransactionsError(null);
     try {
@@ -171,19 +105,27 @@ const TransactionsPage = () => {
         page: transactionsPage,
         limit: 10,
         search: searchTerm || undefined,
-        category: selectedCategory !== 'All Categories' ? selectedCategory.toLowerCase() as any : undefined,
-        status: selectedStatus !== 'All Status' ? selectedStatus.toLowerCase() as any : undefined
+        category: selectedCategory !== 'All Categories' ? selectedCategory.toLowerCase() as 'repairs' | 'expenses' | 'budget' | 'sales' : undefined,
+        status: selectedStatus !== 'All Status' ? selectedStatus.toLowerCase() as 'paid' | 'unpaid' | 'approved' | 'unapproved' : undefined
       };
       
       const response = await accountingApi.getTransactions(params);
       setTransactions(response.data.data);
-      setTransactionsPagination(response.data.pagination);
-    } catch (err: any) {
-      setTransactionsError(err.message || 'Failed to fetch transactions');
+      if (response.data.pagination) {
+        setTransactionsPagination({
+          page: response.data.pagination.current_page || 1,
+          limit: response.data.pagination.items_per_page || 10,
+          total: response.data.pagination.total_items || 0,
+          pages: response.data.pagination.total_pages || 1
+        });
+      }
+    } catch (err: unknown) {
+      const errorMessage = err instanceof Error ? err.message : 'Failed to fetch transactions';
+      setTransactionsError(errorMessage);
     } finally {
       setTransactionsLoading(false);
     }
-  };
+  }, [transactionsPage, searchTerm, selectedCategory, selectedStatus]);
 
   // Fetch branches on mount
   useEffect(() => {
@@ -193,7 +135,7 @@ const TransactionsPage = () => {
   // Fetch transactions on mount and when filters change
   useEffect(() => {
     fetchTransactions();
-  }, [transactionsPage, searchTerm, selectedCategory, selectedStatus]);
+  }, [fetchTransactions]);
 
   // Handle search input changes
   const handleSearchChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -457,11 +399,11 @@ const TransactionsPage = () => {
             Previous
           </button>
           <span className="text-sm text-gray-600">
-            Page {transactionsPagination?.current_page || 1} of {transactionsPagination?.total_pages || 1}
+            Page {transactionsPagination?.page || 1} of {transactionsPagination?.pages || 1}
           </span>
           <button
             onClick={() => setTransactionsPage(prev => prev + 1)}
-            disabled={transactionsPage >= (transactionsPagination?.total_pages || 1)}
+            disabled={transactionsPage >= (transactionsPagination?.pages || 1)}
             className="bg-white border border-gray-200 rounded-md px-3 py-2 text-sm text-gray-600 hover:bg-gray-50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
           >
             Next

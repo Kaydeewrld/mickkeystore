@@ -32,8 +32,8 @@ export const useTasks = (params?: TaskSearchParams) => {
       } else {
         setError(response.data.message || 'Failed to fetch tasks');
       }
-    } catch (err: any) {
-      setError(err.response?.data?.message || err.message || 'Failed to fetch tasks');
+    } catch (err: unknown) {
+      setError((err as { response?: { data?: { message?: string } }; message?: string }).response?.data?.message || (err as { response?: { data?: { message?: string } }; message?: string }).message || 'Failed to fetch tasks');
     } finally {
       setLoading(false);
     }
@@ -69,8 +69,8 @@ export const useMyTasks = (params?: { status?: 'in process' | 'completed'; task_
       } else {
         setError(response.data.message || 'Failed to fetch my tasks');
       }
-    } catch (err: any) {
-      setError(err.response?.data?.message || err.message || 'Failed to fetch my tasks');
+    } catch (err: unknown) {
+      setError((err as { response?: { data?: { message?: string } }; message?: string }).response?.data?.message || (err as { response?: { data?: { message?: string } }; message?: string }).message || 'Failed to fetch my tasks');
     } finally {
       setLoading(false);
     }
@@ -107,8 +107,8 @@ export const useTasksByUser = (userId: string, params?: { status?: 'in process' 
       } else {
         setError(response.data.message || 'Failed to fetch user tasks');
       }
-    } catch (err: any) {
-      setError(err.response?.data?.message || err.message || 'Failed to fetch user tasks');
+    } catch (err: unknown) {
+      setError((err as { response?: { data?: { message?: string } }; message?: string }).response?.data?.message || (err as { response?: { data?: { message?: string } }; message?: string }).message || 'Failed to fetch user tasks');
     } finally {
       setLoading(false);
     }
@@ -145,8 +145,8 @@ export const useTask = (taskId: string) => {
       } else {
         setError(response.data.message || 'Failed to fetch task');
       }
-    } catch (err: any) {
-      setError(err.response?.data?.message || err.message || 'Failed to fetch task');
+    } catch (err: unknown) {
+      setError((err as { response?: { data?: { message?: string } }; message?: string }).response?.data?.message || (err as { response?: { data?: { message?: string } }; message?: string }).message || 'Failed to fetch task');
     } finally {
       setLoading(false);
     }
@@ -180,8 +180,8 @@ export const useTaskOperations = () => {
       } else {
         throw new Error(response.data.message || 'Failed to create task');
       }
-    } catch (err: any) {
-      const errorMessage = err.response?.data?.message || err.message || 'Failed to create task';
+    } catch (err: unknown) {
+      const errorMessage = (err as { response?: { data?: { message?: string } }; message?: string }).response?.data?.message || (err as { response?: { data?: { message?: string } }; message?: string }).message || 'Failed to create task';
       setError(errorMessage);
       throw new Error(errorMessage);
     } finally {
@@ -200,8 +200,8 @@ export const useTaskOperations = () => {
       } else {
         throw new Error(response.data.message || 'Failed to update task');
       }
-    } catch (err: any) {
-      const errorMessage = err.response?.data?.message || err.message || 'Failed to update task';
+    } catch (err: unknown) {
+      const errorMessage = (err as { response?: { data?: { message?: string } }; message?: string }).response?.data?.message || (err as { response?: { data?: { message?: string } }; message?: string }).message || 'Failed to update task';
       setError(errorMessage);
       throw new Error(errorMessage);
     } finally {
@@ -220,8 +220,8 @@ export const useTaskOperations = () => {
       } else {
         throw new Error(response.data.message || 'Failed to delete task');
       }
-    } catch (err: any) {
-      const errorMessage = err.response?.data?.message || err.message || 'Failed to delete task';
+    } catch (err: unknown) {
+      const errorMessage = (err as { response?: { data?: { message?: string } }; message?: string }).response?.data?.message || (err as { response?: { data?: { message?: string } }; message?: string }).message || 'Failed to delete task';
       setError(errorMessage);
       throw new Error(errorMessage);
     } finally {
@@ -240,8 +240,8 @@ export const useTaskOperations = () => {
       } else {
         throw new Error(response.data.message || 'Failed to update task status');
       }
-    } catch (err: any) {
-      const errorMessage = err.response?.data?.message || err.message || 'Failed to update task status';
+    } catch (err: unknown) {
+      const errorMessage = (err as { response?: { data?: { message?: string } }; message?: string }).response?.data?.message || (err as { response?: { data?: { message?: string } }; message?: string }).message || 'Failed to update task status';
       setError(errorMessage);
       throw new Error(errorMessage);
     } finally {
@@ -292,8 +292,8 @@ export const useTaskStats = (params?: { startDate?: string; endDate?: string; us
       } else {
         setError(response.data.message || 'Failed to fetch task statistics');
       }
-    } catch (err: any) {
-      setError(err.response?.data?.message || err.message || 'Failed to fetch task statistics');
+    } catch (err: unknown) {
+      setError((err as { response?: { data?: { message?: string } }; message?: string }).response?.data?.message || (err as { response?: { data?: { message?: string } }; message?: string }).message || 'Failed to fetch task statistics');
     } finally {
       setLoading(false);
     }
@@ -333,8 +333,8 @@ export const useTaskSearch = (searchTerm: string, params?: Omit<TaskSearchParams
       } else {
         setError(response.data.message || 'Failed to search tasks');
       }
-    } catch (err: any) {
-      setError(err.response?.data?.message || err.message || 'Failed to search tasks');
+    } catch (err: unknown) {
+      setError((err as { response?: { data?: { message?: string } }; message?: string }).response?.data?.message || (err as { response?: { data?: { message?: string } }; message?: string }).message || 'Failed to search tasks');
     } finally {
       setLoading(false);
     }
@@ -373,8 +373,8 @@ export const useTasksByStatus = (status: 'in process' | 'completed', params?: Om
       } else {
         setError(response.data.message || 'Failed to fetch tasks by status');
       }
-    } catch (err: any) {
-      setError(err.response?.data?.message || err.message || 'Failed to fetch tasks by status');
+    } catch (err: unknown) {
+      setError((err as { response?: { data?: { message?: string } }; message?: string }).response?.data?.message || (err as { response?: { data?: { message?: string } }; message?: string }).message || 'Failed to fetch tasks by status');
     } finally {
       setLoading(false);
     }
@@ -409,8 +409,8 @@ export const useTasksByType = (taskType: 'repairs' | 'others', params?: Omit<Tas
       } else {
         setError(response.data.message || 'Failed to fetch tasks by type');
       }
-    } catch (err: any) {
-      setError(err.response?.data?.message || err.message || 'Failed to fetch tasks by type');
+    } catch (err: unknown) {
+      setError((err as { response?: { data?: { message?: string } }; message?: string }).response?.data?.message || (err as { response?: { data?: { message?: string } }; message?: string }).message || 'Failed to fetch tasks by type');
     } finally {
       setLoading(false);
     }
@@ -445,8 +445,8 @@ export const useOverdueTasks = (params?: Omit<TaskSearchParams, 'status'>) => {
       } else {
         setError(response.data.message || 'Failed to fetch overdue tasks');
       }
-    } catch (err: any) {
-      setError(err.response?.data?.message || err.message || 'Failed to fetch overdue tasks');
+    } catch (err: unknown) {
+      setError((err as { response?: { data?: { message?: string } }; message?: string }).response?.data?.message || (err as { response?: { data?: { message?: string } }; message?: string }).message || 'Failed to fetch overdue tasks');
     } finally {
       setLoading(false);
     }
@@ -481,8 +481,8 @@ export const useTasksDueToday = (params?: Omit<TaskSearchParams, 'startDate' | '
       } else {
         setError(response.data.message || 'Failed to fetch tasks due today');
       }
-    } catch (err: any) {
-      setError(err.response?.data?.message || err.message || 'Failed to fetch tasks due today');
+    } catch (err: unknown) {
+      setError((err as { response?: { data?: { message?: string } }; message?: string }).response?.data?.message || (err as { response?: { data?: { message?: string } }; message?: string }).message || 'Failed to fetch tasks due today');
     } finally {
       setLoading(false);
     }
@@ -517,8 +517,8 @@ export const useTasksDueThisWeek = (params?: Omit<TaskSearchParams, 'startDate' 
       } else {
         setError(response.data.message || 'Failed to fetch tasks due this week');
       }
-    } catch (err: any) {
-      setError(err.response?.data?.message || err.message || 'Failed to fetch tasks due this week');
+    } catch (err: unknown) {
+      setError((err as { response?: { data?: { message?: string } }; message?: string }).response?.data?.message || (err as { response?: { data?: { message?: string } }; message?: string }).message || 'Failed to fetch tasks due this week');
     } finally {
       setLoading(false);
     }
@@ -558,8 +558,8 @@ export const useTaskExport = () => {
       window.URL.revokeObjectURL(url);
       
       return true;
-    } catch (err: any) {
-      const errorMessage = err.response?.data?.message || err.message || 'Failed to export tasks';
+    } catch (err: unknown) {
+      const errorMessage = (err as { response?: { data?: { message?: string } }; message?: string }).response?.data?.message || (err as { response?: { data?: { message?: string } }; message?: string }).message || 'Failed to export tasks';
       setError(errorMessage);
       throw new Error(errorMessage);
     } finally {

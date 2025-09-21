@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect, useRef } from 'react';
-import { Search, Plus, ChevronDown, Paperclip, Smile, Send, MoreVertical, Menu, X, Users, Edit2, Trash2, Check, CheckCheck } from 'lucide-react';
+import { Search, Plus, ChevronDown, Paperclip, Smile, Send, MoreVertical, Menu, X, Users, Edit2, Trash2, Check } from 'lucide-react';
 import Image from 'next/image';
 import ProtectedRoute from '../../../../components/ProtectedRoute';
 import { useAuth } from '../../../../hooks/useAuth';
@@ -27,7 +27,6 @@ const DeliveryChatApp = () => {
   // Message input state
   const [messageInput, setMessageInput] = useState('');
   const [isTyping, setIsTyping] = useState(false);
-  const [typingUsers, setTypingUsers] = useState<string[]>([]);
   
   // Chat management state
   const [showCreateChat, setShowCreateChat] = useState(false);
@@ -41,11 +40,11 @@ const DeliveryChatApp = () => {
   
   // Search state
   const [searchQuery, setSearchQuery] = useState('');
-  const [filteredConversations, setFilteredConversations] = useState<any[]>([]);
+  const [filteredConversations, setFilteredConversations] = useState<unknown[]>([]);
   
   // Employee selection state
   const [employeeSearchQuery, setEmployeeSearchQuery] = useState('');
-  const [filteredEmployees, setFilteredEmployees] = useState<any[]>([]);
+  const [filteredEmployees, setFilteredEmployees] = useState<unknown[]>([]);
   const [addingMemberId, setAddingMemberId] = useState<string | null>(null);
   const [addedMemberName, setAddedMemberName] = useState<string | null>(null);
   
@@ -56,19 +55,19 @@ const DeliveryChatApp = () => {
   // API hooks
   const { chats: conversations, loading: chatsLoading, error: chatsError, refetch: refetchChats } = useChats();
   const { createGroupChat, loading: createChatLoading } = useCreateGroupChat();
-  const { createDirectChat, loading: createDirectLoading } = useCreateDirectChat();
-  const { addParticipants, removeParticipant, updateChat, deleteChat, loading: chatOpsLoading } = useChatOperations();
+  useCreateDirectChat();
+  const { addParticipants } = useChatOperations();
 
   // Messages API
   const { messages, loading: messagesLoading, error: messagesError, refetch: refetchMessages } = useChatMessages(selectedChat);
   const { sendMessage, loading: sendLoading } = useSendMessage();
-  const { editMessage, deleteMessage, markMessagesAsRead, loading: messageOpsLoading } = useMessageOperations();
+  const { editMessage, deleteMessage } = useMessageOperations();
 
   // Members API
-  const { participants: members, loading: membersLoading, error: membersError, refetch: refetchMembers } = useChatParticipants(selectedChat);
+  const { participants: members, refetch: refetchMembers } = useChatParticipants(selectedChat);
   
   // Unread count API
-  const { unreadCount, loading: unreadLoading, refetch: refetchUnreadCount } = useUnreadCount();
+  const { refetch: refetchUnreadCount } = useUnreadCount();
 
   // Employees API for adding members
   const { employees: allEmployees, loading: employeesLoading, error: employeesError } = useEmployees({
@@ -76,7 +75,7 @@ const DeliveryChatApp = () => {
     limit: 100 // Get more employees for selection
   });
 
-  const [attachments, setAttachments] = useState([
+  const [attachments] = useState([
     { id: '1', name: 'Document', size: '7.5 MB', time: '3.22.22, 1:15 AM', type: 'document' },
     { id: '2', name: 'Document', size: '7.5 MB', time: '3.22.22, 1:13 AM', type: 'document' },
     { id: '3', name: 'Document', size: '7.5 MB', time: '3.22.22, 1:11 AM', type: 'document' },
@@ -341,48 +340,51 @@ const DeliveryChatApp = () => {
               <p className="text-gray-500 text-sm">No chats found</p>
             </div>
           ) : (
-            (searchQuery ? filteredConversations : conversations).map((conv) => (
-            <div
-              key={conv._id}
-              onClick={() => {
-                setSelectedChat(conv._id);
-                setShowSidebar(false);
-              }}
-              className={`flex items-center p-4 hover:bg-gray-50 cursor-pointer ${
-                selectedChat === conv._id ? 'bg-blue-50' : ''
-              }`}
-            >
-              <div className="w-12 h-12 rounded-full bg-gray-200 flex items-center justify-center mr-3 overflow-hidden">
-                <Image
-                  src={`/logo.png`}
-                  alt={conv.name}
-                  width={48}
-                  height={48}
-                  className="w-full h-full object-cover"
-                />
-              </div>
-              <div className="flex-1 min-w-0">
-                <div className="flex items-center justify-between">
-                  <h3 className="font-medium text-gray-900 truncate">{conv.name}</h3>
-                  <span className="text-xs text-gray-500">
-                    {conv.lastMessageAt ? new Date(conv.lastMessageAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : ''}
-                  </span>
+            (searchQuery ? filteredConversations : conversations).map((conv) => {
+              const conversation = conv as { _id: string; name: string; lastMessageAt?: string; lastMessage?: { content?: string }; totalMessages?: number };
+              return (
+              <div
+                key={conversation._id}
+                onClick={() => {
+                  setSelectedChat(conversation._id);
+                  setShowSidebar(false);
+                }}
+                className={`flex items-center p-4 hover:bg-gray-50 cursor-pointer ${
+                  selectedChat === conversation._id ? 'bg-blue-50' : ''
+                }`}
+              >
+                <div className="w-12 h-12 rounded-full bg-gray-200 flex items-center justify-center mr-3 overflow-hidden">
+                  <Image
+                    src={`/logo.png`}
+                    alt={conversation.name}
+                    width={48}
+                    height={48}
+                    className="w-full h-full object-cover"
+                  />
                 </div>
-                <div className="flex items-center justify-between">
-                  <p className="text-sm text-gray-600 truncate">
-                    {conv.lastMessage?.content || 'No messages yet'}
-                  </p>
-                  <div className="flex items-center space-x-1">
-                    {conv.totalMessages > 0 && (
-                      <div className="w-5 h-5 bg-red-500 text-white text-xs rounded-full flex items-center justify-center">
-                        {conv.totalMessages}
-                      </div>
-                    )}
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center justify-between">
+                    <h3 className="font-medium text-gray-900 truncate">{conversation.name}</h3>
+                    <span className="text-xs text-gray-500">
+                      {conversation.lastMessageAt ? new Date(conversation.lastMessageAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : ''}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <p className="text-sm text-gray-600 truncate">
+                      {conversation.lastMessage?.content || 'No messages yet'}
+                    </p>
+                    <div className="flex items-center space-x-1">
+                      {conversation.totalMessages && conversation.totalMessages > 0 && (
+                        <div className="w-5 h-5 bg-red-500 text-white text-xs rounded-full flex items-center justify-center">
+                          {conversation.totalMessages}
+                        </div>
+                      )}
+                    </div>
                   </div>
                 </div>
               </div>
-            </div>
-            ))
+              );
+            })
           )}
         </div>
 
@@ -478,10 +480,10 @@ const DeliveryChatApp = () => {
                     <p className="text-sm text-gray-800">{message.content}</p>
                     {message.attachments && message.attachments.length > 0 && (
                       <div className="flex space-x-2 mt-2 overflow-x-auto">
-                        {message.attachments.map((attachment: any, idx: number) => (
+                        {message.attachments.map((attachment: unknown, idx: number) => (
                           <div key={idx} className="w-20 sm:w-24 h-24 sm:h-32 bg-gray-800 rounded overflow-hidden flex-shrink-0">
                             <div className="w-full h-full bg-gradient-to-b from-gray-700 to-gray-900 flex items-center justify-center text-white text-xs">
-                              {attachment.fileType}
+                              {(attachment as { fileType?: string }).fileType}
                             </div>
                           </div>
                         ))}
@@ -513,29 +515,6 @@ const DeliveryChatApp = () => {
               </div>
             </div>
             ))
-          )}
-          
-          {/* Typing Indicators */}
-          {typingUsers.length > 0 && (
-            <div className="flex items-start space-x-2 sm:space-x-3">
-              <div className="w-6 h-6 sm:w-8 sm:h-8 rounded-full bg-gray-200 flex items-center justify-center overflow-hidden flex-shrink-0">
-                <Image
-                  src="/logo.png"
-                  alt="Typing"
-                  width={32}
-                  height={32}
-                  className="w-full h-full object-cover"
-                />
-              </div>
-              <div className="bg-gray-100 rounded-lg p-2 sm:p-3">
-                <div className="flex space-x-1">
-                  <div className="w-2 h-2 bg-gray-400 rounded-full animate-bounce"></div>
-                  <div className="w-2 h-2 bg-gray-400 rounded-full animate-bounce" style={{ animationDelay: '0.1s' }}></div>
-                  <div className="w-2 h-2 bg-gray-400 rounded-full animate-bounce" style={{ animationDelay: '0.2s' }}></div>
-                </div>
-                <p className="text-xs text-gray-500 mt-1">{typingUsers.join(', ')} is typing...</p>
-              </div>
-            </div>
           )}
           
           {/* Auto-scroll anchor */}
@@ -769,11 +748,12 @@ const DeliveryChatApp = () => {
                 </div>
               ) : (
                 filteredEmployees.map((employee) => {
-                  const isAdding = addingMemberId === employee._id;
+                  const emp = employee as { _id: string; name?: string; email?: string; staffId?: string; role?: string };
+                  const isAdding = addingMemberId === emp._id;
                   return (
                     <div
-                      key={employee._id}
-                      onClick={() => !isAdding && handleAddMember(employee._id)}
+                      key={emp._id}
+                      onClick={() => !isAdding && handleAddMember(emp._id)}
                       className={`flex items-center space-x-3 p-3 rounded border border-gray-100 ${
                         isAdding 
                           ? 'bg-gray-50 cursor-not-allowed opacity-60' 
@@ -782,13 +762,13 @@ const DeliveryChatApp = () => {
                     >
                       <div className="w-10 h-10 rounded-full bg-gray-200 flex items-center justify-center">
                         <div className="w-full h-full bg-blue-500 flex items-center justify-center text-white text-sm font-semibold rounded-full">
-                          {employee.name?.charAt(0) || 'U'}
+                          {emp.name?.charAt(0) || 'U'}
                         </div>
                       </div>
                       <div className="flex-1">
-                        <p className="text-sm font-medium text-gray-900">{employee.name}</p>
-                        <p className="text-xs text-gray-500">{employee.email}</p>
-                        <p className="text-xs text-gray-400">ID: {employee.staffId} • {employee.role}</p>
+                        <p className="text-sm font-medium text-gray-900">{emp.name}</p>
+                        <p className="text-xs text-gray-500">{emp.email}</p>
+                        <p className="text-xs text-gray-400">ID: {emp.staffId} • {emp.role}</p>
                       </div>
                       <div className="text-blue-500">
                         {isAdding ? (

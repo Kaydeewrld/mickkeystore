@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React from 'react';
 import { useRouter } from 'next/navigation';
 import { Shield, ArrowLeft, Home } from 'lucide-react';
 import { useAuth } from '../../hooks/useAuth';
@@ -37,7 +37,7 @@ const UnauthorizedPage = () => {
 
         {/* Message */}
         <p className="text-gray-600 mb-4">
-          You don't have permission to access this page. 
+          You don&apos;t have permission to access this page. 
           {user && (
             <span className="block mt-2 text-sm">
               Your current role: <span className="font-medium">{user.role}</span>

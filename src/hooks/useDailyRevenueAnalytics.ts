@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 import { superAdminApi, FinancialAnalytics } from '../api/superAdminApi';
 
 export interface DailyRevenueData {
@@ -49,7 +49,7 @@ export interface UseDailyRevenueAnalyticsReturn {
 
 // Helper function to generate daily breakdown from financial data
 const generateDailyBreakdown = (financialData: FinancialAnalytics): DailyRevenueData[] => {
-  const { period, revenue } = financialData;
+  const { revenue } = financialData;
   
   // Calculate total revenue for the period
   const totalRevenue = revenue.total;
@@ -106,6 +106,22 @@ export const useDailyRevenueAnalytics = (params?: UseDailyRevenueAnalyticsParams
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
+  // Create a stable reference for params to prevent infinite loops
+  const stableParams = useMemo(() => {
+    if (!params) return undefined;
+    
+    const cleanParams: UseDailyRevenueAnalyticsParams = {};
+    if (params.branch !== undefined) cleanParams.branch = params.branch;
+    if (params.week !== undefined) cleanParams.week = params.week;
+    if (params.month !== undefined) cleanParams.month = params.month;
+    if (params.year !== undefined) cleanParams.year = params.year;
+    if (params.start_date !== undefined) cleanParams.start_date = params.start_date;
+    if (params.end_date !== undefined) cleanParams.end_date = params.end_date;
+    
+    return cleanParams;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [params?.branch, params?.week, params?.month, params?.year, params?.start_date, params?.end_date]);
+
   const fetchData = useCallback(async () => {
     try {
       setLoading(true);
@@ -113,17 +129,17 @@ export const useDailyRevenueAnalytics = (params?: UseDailyRevenueAnalyticsParams
       
       // Use the existing financial analytics endpoint with week period
       console.log('Fetching financial analytics for daily revenue breakdown:', {
-        branch: params?.branch,
+        branch: stableParams?.branch,
         period: 'week',
-        start_date: params?.start_date,
-        end_date: params?.end_date
+        start_date: stableParams?.start_date,
+        end_date: stableParams?.end_date
       });
       
       const response = await superAdminApi.getFinancialAnalytics({
-        branch: params?.branch,
+        branch: stableParams?.branch,
         period: 'week', // Get weekly data to break down into days
-        start_date: params?.start_date,
-        end_date: params?.end_date
+        start_date: stableParams?.start_date,
+        end_date: stableParams?.end_date
       });
       
       if (response.data && response.data.success && response.data.data) {
@@ -165,13 +181,13 @@ export const useDailyRevenueAnalytics = (params?: UseDailyRevenueAnalyticsParams
       } else {
         setError('Failed to fetch daily revenue analytics');
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error('Error fetching daily revenue analytics:', err);
-      setError(err.response?.data?.message || 'Failed to load daily revenue data');
+      setError((err as { response?: { data?: { message?: string } } }).response?.data?.message || 'Failed to load daily revenue data');
     } finally {
       setLoading(false);
     }
-  }, [params?.branch, params?.week, params?.month, params?.year, params?.start_date, params?.end_date]);
+  }, [stableParams]);
 
   const clearError = useCallback(() => {
     setError(null);

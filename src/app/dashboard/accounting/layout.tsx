@@ -16,8 +16,6 @@ import {
   UserCheck,
   BarChart3,
   Calendar,
-  MessageCircle,
-  Settings,
   Shield,
   LogOut,
   X,

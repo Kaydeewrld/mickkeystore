@@ -1,17 +1,21 @@
 import { useState, useEffect, useCallback } from 'react';
-import { accountingApi } from '../api/accountingApi';
-import type {
-  Transaction,
-  Customer,
-  Receipt
-} from '../api/accountingApi';
+import type { Transaction } from '../api/accountingApi';
+import type { Customer } from '../api/customersApi';
+
+// Basic Receipt interface for placeholder implementation
+interface Receipt {
+  id: string;
+  amount: number;
+  date: string;
+  description: string;
+}
 
 // ===== ACCOUNTING HOOKS - CLEANED UP =====
 // All hooks removed - starting fresh
 
 // Basic transaction hook - ready for implementation
-export const useTransactions = (params?: any) => {
-  const [data, setData] = useState<Transaction[]>([]);
+export const useTransactions = () => {
+  const [data] = useState<Transaction[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -20,10 +24,10 @@ export const useTransactions = (params?: any) => {
     setError(null);
     try {
       // TODO: Implement API call
-      // const response = await accountingApi.getTransactions(params);
+      // const response = await accountingApi.getTransactions();
       // setData(response.data.data);
-    } catch (err: any) {
-      setError(err.message || 'Failed to fetch transactions');
+    } catch (err: unknown) {
+      setError((err as { message?: string }).message || 'Failed to fetch transactions');
     } finally {
       setLoading(false);
     }
@@ -37,8 +41,8 @@ export const useTransactions = (params?: any) => {
 };
 
 // Basic customer hook - ready for implementation
-export const useCustomers = (params?: any) => {
-  const [data, setData] = useState<Customer[]>([]);
+export const useCustomers = () => {
+  const [data] = useState<Customer[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -47,10 +51,10 @@ export const useCustomers = (params?: any) => {
     setError(null);
     try {
       // TODO: Implement API call
-      // const response = await accountingApi.getCustomers(params);
+      // const response = await accountingApi.getCustomers();
       // setData(response.data.data);
-    } catch (err: any) {
-      setError(err.message || 'Failed to fetch customers');
+    } catch (err: unknown) {
+      setError((err as { message?: string }).message || 'Failed to fetch customers');
     } finally {
       setLoading(false);
     }
@@ -64,8 +68,8 @@ export const useCustomers = (params?: any) => {
 };
 
 // Basic receipt hook - ready for implementation
-export const useReceipts = (params?: any) => {
-  const [data, setData] = useState<Receipt[]>([]);
+export const useReceipts = () => {
+  const [data] = useState<Receipt[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -74,10 +78,10 @@ export const useReceipts = (params?: any) => {
     setError(null);
     try {
       // TODO: Implement API call
-      // const response = await accountingApi.getReceipts(params);
+      // const response = await accountingApi.getReceipts();
       // setData(response.data.data);
-    } catch (err: any) {
-      setError(err.message || 'Failed to fetch receipts');
+    } catch (err: unknown) {
+      setError((err as { message?: string }).message || 'Failed to fetch receipts');
     } finally {
       setLoading(false);
     }
@@ -90,8 +94,10 @@ export const useReceipts = (params?: any) => {
   return { data, loading, error, refetch: fetchData };
 };
 
-export default {
+const accountingHooks = {
   useTransactions,
   useCustomers,
   useReceipts
 };
+
+export default accountingHooks;

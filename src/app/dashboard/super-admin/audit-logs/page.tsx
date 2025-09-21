@@ -1,9 +1,8 @@
 'use client';
 
 import React, { useState } from 'react';
-import { ChevronDown, Download, AlertTriangle, Calendar, CandlestickChart, Loader2 } from 'lucide-react';
+import { Download, AlertTriangle, Calendar, CandlestickChart, Loader2 } from 'lucide-react';
 import { useActivityLogs, useActivityLogsStats, formatActivityLogForAudit } from '../hooks/useActivityLogs';
-import { useBranches } from '../hooks/useAnalytics';
 import ProtectedRoute from '../../../../components/ProtectedRoute';
 
 const AuditLogsPage = () => {
@@ -32,8 +31,7 @@ const AuditLogsPage = () => {
 
   const { 
     stats: activityStats, 
-    loading: statsLoading, 
-    error: statsError 
+    loading: statsLoading
   } = useActivityLogsStats();
 
   // Transform API data for display
@@ -179,7 +177,7 @@ const AuditLogsPage = () => {
             <div className="flex flex-wrap gap-3">
               <select
                 value={moduleFilter}
-                onChange={(e) => setModuleFilter(e.target.value as any)}
+                onChange={(e) => setModuleFilter(e.target.value as 'product' | 'repair' | 'notification' | '')}
                 className="border rounded px-3 py-1.5 text-sm bg-white"
               >
                 <option value="">All Modules</option>
@@ -190,7 +188,7 @@ const AuditLogsPage = () => {
               
               <select
                 value={severityFilter}
-                onChange={(e) => setSeverityFilter(e.target.value as any)}
+                onChange={(e) => setSeverityFilter(e.target.value as 'low' | 'medium' | 'high' | 'critical' | '')}
                 className="border rounded px-3 py-1.5 text-sm bg-white"
               >
                 <option value="">All Severity</option>
@@ -271,7 +269,7 @@ const AuditLogsPage = () => {
                       </span>
                     </td>
                   <td className="px-4 py-3 text-sm text-gray-600">{item.description}</td>
-                  <td className="px-4 py-3 text-sm text-gray-600">{item.branch}</td>
+                  <td className="px-4 py-3 text-sm text-gray-600">{String(item.branch)}</td>
                   <td className="px-4 py-3 text-sm text-gray-600">{item.timestamp}</td>
                 </tr>
                 ))
@@ -285,9 +283,9 @@ const AuditLogsPage = () => {
           <div className="text-sm text-gray-600">
             {pagination && (
               <>
-                Showing {((pagination.current_page - 1) * pagination.items_per_page) + 1} to{' '}
-                {Math.min(pagination.current_page * pagination.items_per_page, pagination.total_items)} of{' '}
-                {pagination.total_items} results
+                Showing {((pagination.page - 1) * pagination.limit) + 1} to{' '}
+                {Math.min(pagination.page * pagination.limit, pagination.total)} of{' '}
+                {pagination.total} results
               </>
             )}
           </div>
@@ -300,11 +298,11 @@ const AuditLogsPage = () => {
               Previous
             </button>
             <span className="px-3 py-1 text-sm">
-              Page {currentPage} of {pagination?.total_pages || 1}
+              Page {currentPage} of {pagination?.pages || 1}
             </span>
             <button
               onClick={() => setCurrentPage(prev => prev + 1)}
-              disabled={currentPage >= (pagination?.total_pages || 1) || logsLoading}
+              disabled={currentPage >= (pagination?.pages || 1) || logsLoading}
               className="px-3 py-1 border rounded text-sm hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
             >
               Next

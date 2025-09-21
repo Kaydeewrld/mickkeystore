@@ -1,27 +1,24 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
-import { ChevronLeft, ChevronRight, Plus, Loader2, Eye, Edit, Trash2, X } from 'lucide-react';
+import React, { useState } from 'react';
+import { ChevronLeft, ChevronRight, Plus, Loader2, Edit, Trash2, X } from 'lucide-react';
 import { useEvents, useUpcomingEvents, useEventOperations } from '../hooks/useEvents';
 import { useEmployees } from '../hooks/useEmployees';
-import { useAuth } from '../../../../hooks/useAuth';
 import ProtectedRoute from '../../../../components/ProtectedRoute';
 
 const CalendarPage = () => {
   const [currentDate, setCurrentDate] = useState(new Date());
   const [viewMode, setViewMode] = useState<'Day' | 'Week' | 'Month'>('Month');
-  const [selectedEvent, setSelectedEvent] = useState<any>(null);
+  const [selectedEvent, setSelectedEvent] = useState<{_id: string; name: string; time: string; date: string; location: string; additionalInfo?: string; attendees: string[]} | null>(null);
   const [showEventModal, setShowEventModal] = useState(false);
 
-  // Get current user
-  const { user } = useAuth();
 
   // Get current month and year for API calls
   const currentMonth = currentDate.getMonth() + 1;
   const currentYear = currentDate.getFullYear();
 
   // Fetch events for current month
-  const { events, loading: eventsLoading, error: eventsError, refetchEvents } = useEvents({
+  const { events, loading: eventsLoading, refetchEvents } = useEvents({
     month: currentMonth,
     year: currentYear
   });
@@ -58,7 +55,7 @@ const CalendarPage = () => {
   };
 
   // Handle event click
-  const handleEventClick = (event: any) => {
+  const handleEventClick = (event: {_id: string; name: string; time: string; date: string; location: string; additionalInfo?: string; attendees: string[]}) => {
     setSelectedEvent(event);
     setShowEventModal(true);
   };

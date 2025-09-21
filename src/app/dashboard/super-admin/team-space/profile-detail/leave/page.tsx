@@ -1,6 +1,6 @@
 'use client';
 import React, { useState, useEffect } from 'react';
-import { Loader2, Plus, Calendar, Clock } from 'lucide-react';
+import { Loader2, Plus } from 'lucide-react';
 import { useUserLeaveRequests, useLeaveOperations, useLeaveStats } from '../../../hooks/useEmployeeOperations';
 import { useAuth } from '../../../../../../hooks/useAuth';
 import ProtectedRoute from '../../../../../../components/ProtectedRoute';
@@ -12,8 +12,7 @@ function LeaveTable() {
   const [newLeaveData, setNewLeaveData] = useState({
     startDate: '',
     endDate: '',
-    reason: '',
-    leaveType: 'sick' as 'sick' | 'vacation' | 'personal' | 'emergency'
+    reason: ''
   });
 
   const { user } = useAuth();
@@ -27,8 +26,8 @@ function LeaveTable() {
 
   // API hooks
   const { leaveRequests, loading: leaveLoading, error: leaveError, refetch: refetchLeaveRequests } = useUserLeaveRequests(employeeId || '');
-  const { createLeaveRequest, updateLeaveStatus, loading: operationLoading } = useLeaveOperations();
-  const { stats, loading: statsLoading } = useLeaveStats();
+  const { createLeaveRequest, loading: operationLoading } = useLeaveOperations();
+  const { stats } = useLeaveStats();
 
   const handleCreateLeaveRequest = async () => {
     if (!newLeaveData.startDate || !newLeaveData.endDate || !newLeaveData.reason) {
@@ -41,15 +40,13 @@ function LeaveTable() {
         startDate: newLeaveData.startDate,
         endDate: newLeaveData.endDate,
         reason: newLeaveData.reason,
-        leaveType: newLeaveData.leaveType,
-        userId: employeeId || user?.id || ''
+        manager: employeeId || user?.id || ''
       });
       
       setNewLeaveData({
         startDate: '',
         endDate: '',
-        reason: '',
-        leaveType: 'sick'
+        reason: ''
       });
       setShowNewLeaveForm(false);
       refetchLeaveRequests();
@@ -117,19 +114,6 @@ function LeaveTable() {
             <h3 className="text-lg font-semibold text-gray-900 mb-4">New Leave Request</h3>
             
             <div className="space-y-4">
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Leave Type</label>
-                <select
-                  value={newLeaveData.leaveType}
-                  onChange={(e) => setNewLeaveData(prev => ({ ...prev, leaveType: e.target.value as any }))}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm"
-                >
-                  <option value="sick">Sick Leave</option>
-                  <option value="vacation">Vacation</option>
-                  <option value="personal">Personal</option>
-                  <option value="emergency">Emergency</option>
-                </select>
-              </div>
               
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">Start Date</label>
@@ -234,13 +218,13 @@ function LeaveTable() {
                       {calculateDays(request.startDate, request.endDate)} Days
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 capitalize">
-                      {request.leaveType}
+                      {request.reason}
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap">
                     <span className={`inline-flex px-3 py-1 text-xs font-medium rounded-sm ${
-                        request.status === 'approved' 
+                        request.status === 'Approved' 
                         ? 'bg-green-500 text-white' 
-                          : request.status === 'pending'
+                          : request.status === 'Pending'
                         ? 'bg-yellow-500 text-white'
                         : 'bg-red-500 text-white'
                     }`}>

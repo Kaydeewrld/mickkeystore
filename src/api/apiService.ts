@@ -1,12 +1,20 @@
-import axios, { AxiosInstance, AxiosRequestConfig, AxiosResponse } from 'axios';
+import axios, { AxiosInstance, AxiosRequestConfig, AxiosResponse, InternalAxiosRequestConfig } from 'axios';
 
+// Request deduplication map to prevent multiple simultaneous calls to the same endpoint
+const pendingRequests = new Map<string, Promise<InternalAxiosRequestConfig>>();
+
+// Function to clear all pending requests
+export const clearPendingRequests = () => {
+  pendingRequests.clear();
+  console.log('🧹 Cleared all pending requests');
+};
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || 'https://mickkystore.onrender.com/api';
 
 
 const apiService: AxiosInstance = axios.create({
   baseURL: API_BASE_URL,
-  timeout: 10000,
+  timeout: 300000, // Increased timeout to 30 seconds
   headers: {
     'Content-Type': 'application/json',
   },
@@ -15,6 +23,23 @@ const apiService: AxiosInstance = axios.create({
 
 apiService.interceptors.request.use(
   (config) => {
+    // Create a unique key for request deduplication - handle undefined/null values properly
+    const params = config.params || {};
+    const data = config.data || {};
+    
+    // Sort params to ensure consistent key generation
+    const sortedParams = Object.keys(params).sort().reduce((result, key) => {
+      result[key] = params[key];
+      return result;
+    }, {} as Record<string, unknown>);
+    
+    const requestKey = `${config.method?.toUpperCase()}_${config.url}_${JSON.stringify(sortedParams)}_${JSON.stringify(data)}`;
+    
+    // Check if this request is already pending
+    if (pendingRequests.has(requestKey)) {
+      console.log('🔄 Deduplicating request:', requestKey);
+      return pendingRequests.get(requestKey)!;
+    }
   
     const token = typeof window !== 'undefined' 
       ? localStorage.getItem('authToken') 
@@ -35,6 +60,10 @@ apiService.interceptors.request.use(
       });
     }
     
+    // Create a proper promise for the request
+    const requestPromise = Promise.resolve(config);
+    pendingRequests.set(requestKey, requestPromise);
+    
     return config;
   },
   (error) => {
@@ -45,6 +74,18 @@ apiService.interceptors.request.use(
 
 apiService.interceptors.response.use(
   (response: AxiosResponse) => {
+    // Clean up pending request with consistent key generation
+    const params = response.config.params || {};
+    const data = response.config.data || {};
+    
+    const sortedParams = Object.keys(params).sort().reduce((result, key) => {
+      result[key] = params[key];
+      return result;
+    }, {} as Record<string, unknown>);
+    
+    const requestKey = `${response.config.method?.toUpperCase()}_${response.config.url}_${JSON.stringify(sortedParams)}_${JSON.stringify(data)}`;
+    pendingRequests.delete(requestKey);
+    
     console.log(' API Response success:', {
       url: response.config.url,
       status: response.status,
@@ -53,6 +94,20 @@ apiService.interceptors.response.use(
     return response;
   },
   (error) => {
+    // Clean up pending request on error with consistent key generation
+    if (error.config) {
+      const params = error.config.params || {};
+      const data = error.config.data || {};
+      
+      const sortedParams = Object.keys(params).sort().reduce((result, key) => {
+        result[key] = params[key];
+        return result;
+      }, {} as Record<string, unknown>);
+      
+      const requestKey = `${error.config.method?.toUpperCase()}_${error.config.url}_${JSON.stringify(sortedParams)}_${JSON.stringify(data)}`;
+      pendingRequests.delete(requestKey);
+    }
+    
     console.error(' API Response error:', {
       url: error.config?.url,
       status: error.response?.status,
@@ -82,19 +137,19 @@ apiService.interceptors.response.use(
 
 
 export const api = {
-  get: <T = any>(url: string, config?: AxiosRequestConfig): Promise<AxiosResponse<T>> =>
+  get: <T = unknown>(url: string, config?: AxiosRequestConfig): Promise<AxiosResponse<T>> =>
     apiService.get(url, config),
   
-  post: <T = any>(url: string, data?: any, config?: AxiosRequestConfig): Promise<AxiosResponse<T>> =>
+  post: <T = unknown>(url: string, data?: unknown, config?: AxiosRequestConfig): Promise<AxiosResponse<T>> =>
     apiService.post(url, data, config),
   
-  put: <T = any>(url: string, data?: any, config?: AxiosRequestConfig): Promise<AxiosResponse<T>> =>
+  put: <T = unknown>(url: string, data?: unknown, config?: AxiosRequestConfig): Promise<AxiosResponse<T>> =>
     apiService.put(url, data, config),
   
-  patch: <T = any>(url: string, data?: any, config?: AxiosRequestConfig): Promise<AxiosResponse<T>> =>
+  patch: <T = unknown>(url: string, data?: unknown, config?: AxiosRequestConfig): Promise<AxiosResponse<T>> =>
     apiService.patch(url, data, config),
   
-  delete: <T = any>(url: string, config?: AxiosRequestConfig): Promise<AxiosResponse<T>> =>
+  delete: <T = unknown>(url: string, config?: AxiosRequestConfig): Promise<AxiosResponse<T>> =>
     apiService.delete(url, config),
 };
 
@@ -103,7 +158,7 @@ export const authService = {
   setToken: (token: string) => {
     if (typeof window !== 'undefined') {
       localStorage.setItem('authToken', token);
-      console.log('🔐 Token stored in localStorage:', {
+      console.log(' Token stored in localStorage:', {
         tokenLength: token.length,
         firstChars: token.substring(0, 20) + '...'
       });
@@ -127,16 +182,18 @@ export const authService = {
       localStorage.removeItem('authToken');
       localStorage.removeItem('userData');
     }
+    // Clear pending requests when logging out
+    clearPendingRequests();
   },
   
-  setUserData: (userData: any) => {
+  setUserData: (userData: Record<string, unknown>) => {
     if (typeof window !== 'undefined') {
       localStorage.setItem('userData', JSON.stringify(userData));
       console.log('👤 User data stored in localStorage:', userData);
     }
   },
   
-  getUserData: (): any | null => {
+  getUserData: (): Record<string, unknown> | null => {
     if (typeof window !== 'undefined') {
       const userData = localStorage.getItem('userData');
       const parsed = userData ? JSON.parse(userData) : null;
@@ -156,13 +213,13 @@ export const authService = {
   // Get user's branch ID for API calls
   getUserBranch: (): string | null => {
     const userData = authService.getUserData();
-    return userData?.branch || null;
+    return (userData as { branch?: string })?.branch || null;
   },
   
   // Get user's role for authorization
   getUserRole: (): string | null => {
     const userData = authService.getUserData();
-    return userData?.role || null;
+    return (userData as { role?: string })?.role || null;
   },
   
   // Check if user has specific role

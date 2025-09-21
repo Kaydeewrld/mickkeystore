@@ -12,13 +12,38 @@ export * from './useEmployeeOperations';
 export * from './useEvents';
 
 // Internal Messaging hooks
-export * from './useInternalMessaging';
+export { 
+  useChats,
+  useCreateGroupChat,
+  useCreateDirectChat,
+  useChatOperations,
+  useChatParticipants,
+  useSearchChats,
+  useChatMessages,
+  useSendMessage as useInternalSendMessage,
+  useMessageOperations,
+  useSearchMessages,
+  useChatAttachments,
+  useUnreadCount,
+  useUpdateLastSeen
+} from './useInternalMessaging';
 
 // Invoice hooks
 export * from './useInvoices';
 
 // Messaging hooks
-export * from './useMessaging';
+export { 
+  useSendMessage,
+  useMessages,
+  useWhatsAppMessages,
+  useInstagramMessages,
+  useWebhookTest,
+  useWhatsAppWebhook,
+  useInstagramWebhook,
+  useMessagingDashboard,
+  useMessageAnalytics,
+  useMessageUtils
+} from './useMessaging';
 
 // Product hooks
 export * from './useProducts';

@@ -1,15 +1,15 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 import { 
   vendorsApi, 
   Vendor, 
   CreateVendorRequest, 
   UpdateVendorRequest, 
-  VendorSearchParams,
+  VendorsSearchParams,
   VendorStats 
 } from '../../../../api/vendorsApi';
 
 // Hook for fetching vendors with search and filtering
-export const useVendors = (params?: VendorSearchParams) => {
+export const useVendors = (params?: VendorsSearchParams) => {
   const [vendors, setVendors] = useState<Vendor[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -20,27 +20,51 @@ export const useVendors = (params?: VendorSearchParams) => {
     items_per_page: 10
   });
 
-  const fetchVendors = async () => {
+  // Create a stable reference for params to prevent infinite loops
+  const stableParams = useMemo(() => {
+    if (!params) return undefined;
+    
+    const cleanParams: VendorsSearchParams = {};
+    if (params.page !== undefined) cleanParams.page = params.page;
+    if (params.limit !== undefined) cleanParams.limit = params.limit;
+    if (params.search !== undefined && params.search.trim()) cleanParams.search = params.search.trim();
+    if (params.type !== undefined) cleanParams.type = params.type;
+    
+    return cleanParams;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [
+    params?.page,
+    params?.limit,
+    params?.search,
+    params?.type
+  ]);
+
+  const fetchVendors = useCallback(async () => {
     try {
       setLoading(true);
       setError(null);
-      const response = await vendorsApi.getVendors(params);
+      const response = await vendorsApi.getVendors(stableParams);
       if (response.data.success) {
         setVendors(response.data.data);
-        setPagination(response.data.pagination);
+        setPagination(response.data.pagination || {
+          current_page: 1,
+          total_pages: 1,
+          total_items: 0,
+          items_per_page: 10
+        });
       } else {
         setError(response.data.message || 'Failed to fetch vendors');
       }
-    } catch (err: any) {
-      setError(err.message || 'Failed to fetch vendors');
+    } catch (err: unknown) {
+      setError((err as { message?: string }).message || 'Failed to fetch vendors');
     } finally {
       setLoading(false);
     }
-  };
+  }, [stableParams]);
 
   useEffect(() => {
     fetchVendors();
-  }, [JSON.stringify(params)]);
+  }, [fetchVendors]);
 
   return {
     vendors,
@@ -62,8 +86,8 @@ export const useVendorOperations = () => {
       setError(null);
       const response = await vendorsApi.createVendor(vendorData);
       return response.data;
-    } catch (err: any) {
-      setError(err.message || 'Failed to create vendor');
+    } catch (err: unknown) {
+      setError((err as { message?: string }).message || 'Failed to create vendor');
       throw err;
     } finally {
       setLoading(false);
@@ -76,8 +100,8 @@ export const useVendorOperations = () => {
       setError(null);
       const response = await vendorsApi.updateVendor(id, updateData);
       return response.data;
-    } catch (err: any) {
-      setError(err.message || 'Failed to update vendor');
+    } catch (err: unknown) {
+      setError((err as { message?: string }).message || 'Failed to update vendor');
       throw err;
     } finally {
       setLoading(false);
@@ -90,8 +114,8 @@ export const useVendorOperations = () => {
       setError(null);
       const response = await vendorsApi.deleteVendor(id);
       return response.data;
-    } catch (err: any) {
-      setError(err.message || 'Failed to delete vendor');
+    } catch (err: unknown) {
+      setError((err as { message?: string }).message || 'Failed to delete vendor');
       throw err;
     } finally {
       setLoading(false);
@@ -123,8 +147,8 @@ export const useVendorStats = () => {
       } else {
         setError(response.data.message || 'Failed to fetch vendor statistics');
       }
-    } catch (err: any) {
-      setError(err.message || 'Failed to fetch vendor statistics');
+    } catch (err: unknown) {
+      setError((err as { message?: string }).message || 'Failed to fetch vendor statistics');
     } finally {
       setLoading(false);
     }
@@ -148,7 +172,7 @@ export const useVendor = (id: string) => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const fetchVendor = async () => {
+  const fetchVendor = useCallback(async () => {
     if (!id) return;
     
     try {
@@ -160,16 +184,16 @@ export const useVendor = (id: string) => {
       } else {
         setError(response.data.message || 'Failed to fetch vendor');
       }
-    } catch (err: any) {
-      setError(err.message || 'Failed to fetch vendor');
+    } catch (err: unknown) {
+      setError((err as { message?: string }).message || 'Failed to fetch vendor');
     } finally {
       setLoading(false);
     }
-  };
+  }, [id]);
 
   useEffect(() => {
     fetchVendor();
-  }, [id]);
+  }, [fetchVendor]);
 
   return {
     vendor,
@@ -185,7 +209,7 @@ export const useVendorsByType = (type: 'taking return' | 'not taking return') =>
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const fetchVendorsByType = async () => {
+  const fetchVendorsByType = useCallback(async () => {
     try {
       setLoading(true);
       setError(null);
@@ -195,16 +219,16 @@ export const useVendorsByType = (type: 'taking return' | 'not taking return') =>
       } else {
         setError(response.data.message || 'Failed to fetch vendors by type');
       }
-    } catch (err: any) {
-      setError(err.message || 'Failed to fetch vendors by type');
+    } catch (err: unknown) {
+      setError((err as { message?: string }).message || 'Failed to fetch vendors by type');
     } finally {
       setLoading(false);
     }
-  };
+  }, [type]);
 
   useEffect(() => {
     fetchVendorsByType();
-  }, [type]);
+  }, [fetchVendorsByType]);
 
   return {
     vendors,
@@ -215,12 +239,12 @@ export const useVendorsByType = (type: 'taking return' | 'not taking return') =>
 };
 
 // Hook for searching vendors
-export const useVendorSearch = (searchTerm: string, params?: Omit<VendorSearchParams, 'search'>) => {
+export const useVendorSearch = (searchTerm: string, params?: Omit<VendorsSearchParams, 'search'>) => {
   const [vendors, setVendors] = useState<Vendor[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const searchVendors = async () => {
+  const searchVendors = useCallback(async () => {
     if (!searchTerm.trim()) {
       setVendors([]);
       return;
@@ -229,18 +253,18 @@ export const useVendorSearch = (searchTerm: string, params?: Omit<VendorSearchPa
     try {
       setLoading(true);
       setError(null);
-      const response = await vendorsApi.searchVendors(searchTerm, params);
+      const response = await vendorsApi.getVendors({ ...params, search: searchTerm });
       if (response.data.success) {
         setVendors(response.data.data);
       } else {
         setError(response.data.message || 'Search failed');
       }
-    } catch (err: any) {
-      setError(err.message || 'Search failed');
+    } catch (err: unknown) {
+      setError((err as { message?: string }).message || 'Search failed');
     } finally {
       setLoading(false);
     }
-  };
+  }, [searchTerm, params]);
 
   useEffect(() => {
     const timeoutId = setTimeout(() => {
@@ -248,7 +272,7 @@ export const useVendorSearch = (searchTerm: string, params?: Omit<VendorSearchPa
     }, 300); // Debounce search
 
     return () => clearTimeout(timeoutId);
-  }, [searchTerm, JSON.stringify(params)]);
+  }, [searchTerm, searchVendors]);
 
   return {
     vendors,

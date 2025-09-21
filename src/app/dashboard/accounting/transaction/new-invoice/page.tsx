@@ -141,7 +141,7 @@ export default function NewInvoice() {
         sales_person: formData.salesperson // This should be salesperson ID in real implementation
       };
 
-      const response = await createInvoice(invoiceData);
+      await createInvoice(invoiceData);
       setSuccess('Invoice created successfully!');
       
       // Reset form after successful creation
@@ -149,8 +149,8 @@ export default function NewInvoice() {
         window.location.href = '/dashboard/accounting/transaction';
       }, 2000);
 
-    } catch (err: any) {
-      setError(err.message || 'Failed to create invoice');
+    } catch (err: unknown) {
+      setError((err as { message?: string }).message || 'Failed to create invoice');
     } finally {
       setLoading(false);
     }

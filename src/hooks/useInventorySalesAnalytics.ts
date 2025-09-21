@@ -36,9 +36,9 @@ export const useInventorySalesAnalytics = (params?: UseInventorySalesAnalyticsPa
       } else {
         setError('Failed to fetch inventory sales analytics');
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error('Error fetching inventory sales analytics:', err);
-      setError(err.response?.data?.message || 'Failed to load inventory sales analytics');
+      setError((err as { response?: { data?: { message?: string } } }).response?.data?.message || 'Failed to load inventory sales analytics');
     } finally {
       setLoading(false);
     }
@@ -60,4 +60,6 @@ export const useInventorySalesAnalytics = (params?: UseInventorySalesAnalyticsPa
     clearError,
   };
 };
+
+
 

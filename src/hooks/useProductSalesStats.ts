@@ -73,7 +73,7 @@ export const useProductSalesStats = (params?: UseProductSalesStatsParams): UsePr
           totalRevenue: sales.reduce((sum, sale) => {
             let total = 0;
             if (sale.buyer_item && sale.buyer_item.length > 0) {
-              total += sale.buyer_item.reduce((itemSum: number, item: any) => itemSum + (item.price || 0) * item.quantity, 0);
+              total += sale.buyer_item.reduce((itemSum: number, item: { price?: number; quantity?: number }) => itemSum + (item.price || 0) * (item.quantity || 0), 0);
             }
             if (sale.delivery_fee) total += sale.delivery_fee;
             return sum + total;
@@ -99,9 +99,9 @@ export const useProductSalesStats = (params?: UseProductSalesStatsParams): UsePr
       } else {
         setError('Failed to fetch product sales statistics');
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error('Error fetching product sales statistics:', err);
-      setError(err.response?.data?.message || 'Failed to load product sales statistics');
+      setError((err as { response?: { data?: { message?: string } } }).response?.data?.message || 'Failed to load product sales statistics');
     } finally {
       setLoading(false);
     }
@@ -123,4 +123,6 @@ export const useProductSalesStats = (params?: UseProductSalesStatsParams): UsePr
     clearError,
   };
 };
+
+
 

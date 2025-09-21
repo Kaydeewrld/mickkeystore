@@ -5,8 +5,7 @@ import {
   LeaveRequest,
   CreateLeaveRequest,
   AttendanceSearchParams,
-  LeaveSearchParams,
-  UpdateLeaveStatusRequest
+  LeaveSearchParams
 } from '../../../../api/employeeOperationsApi';
 
 // Hook for attendance operations (clock in/out)
@@ -25,8 +24,8 @@ export const useAttendanceOperations = () => {
       } else {
         throw new Error(response.data.message || 'Failed to clock in');
       }
-    } catch (err: any) {
-      const errorMessage = err.response?.data?.message || err.message || 'Failed to clock in';
+    } catch (err: unknown) {
+      const errorMessage = (err as { response?: { data?: { message?: string } }; message?: string }).response?.data?.message || (err as { response?: { data?: { message?: string } }; message?: string }).message || 'Failed to clock in';
       setError(errorMessage);
       throw new Error(errorMessage);
     } finally {
@@ -45,8 +44,8 @@ export const useAttendanceOperations = () => {
       } else {
         throw new Error(response.data.message || 'Failed to clock out');
       }
-    } catch (err: any) {
-      const errorMessage = err.response?.data?.message || err.message || 'Failed to clock out';
+    } catch (err: unknown) {
+      const errorMessage = (err as { response?: { data?: { message?: string } }; message?: string }).response?.data?.message || (err as { response?: { data?: { message?: string } }; message?: string }).message || 'Failed to clock out';
       setError(errorMessage);
       throw new Error(errorMessage);
     } finally {
@@ -65,8 +64,8 @@ export const useAttendanceOperations = () => {
       } else {
         throw new Error(response.data.message || 'Failed to update break time');
       }
-    } catch (err: any) {
-      const errorMessage = err.response?.data?.message || err.message || 'Failed to update break time';
+    } catch (err: unknown) {
+      const errorMessage = (err as { response?: { data?: { message?: string } }; message?: string }).response?.data?.message || (err as { response?: { data?: { message?: string } }; message?: string }).message || 'Failed to update break time';
       setError(errorMessage);
       throw new Error(errorMessage);
     } finally {
@@ -105,8 +104,8 @@ export const useCurrentDayAttendance = () => {
       } else {
         setError(response.data.message || 'Failed to fetch current day attendance');
       }
-    } catch (err: any) {
-      setError(err.response?.data?.message || err.message || 'Failed to fetch current day attendance');
+    } catch (err: unknown) {
+      setError((err as { response?: { data?: { message?: string } }; message?: string }).response?.data?.message || (err as { response?: { data?: { message?: string } }; message?: string }).message || 'Failed to fetch current day attendance');
     } finally {
       setLoading(false);
     }
@@ -145,8 +144,8 @@ export const useUserAttendance = (userId: string, params?: { startDate?: string;
       } else {
         setError(response.data.message || 'Failed to fetch user attendance');
       }
-    } catch (err: any) {
-      setError(err.response?.data?.message || err.message || 'Failed to fetch user attendance');
+    } catch (err: unknown) {
+      setError((err as { response?: { data?: { message?: string } }; message?: string }).response?.data?.message || (err as { response?: { data?: { message?: string } }; message?: string }).message || 'Failed to fetch user attendance');
     } finally {
       setLoading(false);
     }
@@ -188,8 +187,8 @@ export const useAllAttendance = (params?: AttendanceSearchParams) => {
       } else {
         setError(response.data.message || 'Failed to fetch attendance records');
       }
-    } catch (err: any) {
-      setError(err.response?.data?.message || err.message || 'Failed to fetch attendance records');
+    } catch (err: unknown) {
+      setError((err as { response?: { data?: { message?: string } }; message?: string }).response?.data?.message || (err as { response?: { data?: { message?: string } }; message?: string }).message || 'Failed to fetch attendance records');
     } finally {
       setLoading(false);
     }
@@ -224,8 +223,8 @@ export const useLeaveOperations = () => {
       } else {
         throw new Error(response.data.message || 'Failed to create leave request');
       }
-    } catch (err: any) {
-      const errorMessage = err.response?.data?.message || err.message || 'Failed to create leave request';
+    } catch (err: unknown) {
+      const errorMessage = (err as { response?: { data?: { message?: string } }; message?: string }).response?.data?.message || (err as { response?: { data?: { message?: string } }; message?: string }).message || 'Failed to create leave request';
       setError(errorMessage);
       throw new Error(errorMessage);
     } finally {
@@ -244,8 +243,8 @@ export const useLeaveOperations = () => {
       } else {
         throw new Error(response.data.message || 'Failed to update leave status');
       }
-    } catch (err: any) {
-      const errorMessage = err.response?.data?.message || err.message || 'Failed to update leave status';
+    } catch (err: unknown) {
+      const errorMessage = (err as { response?: { data?: { message?: string } }; message?: string }).response?.data?.message || (err as { response?: { data?: { message?: string } }; message?: string }).message || 'Failed to update leave status';
       setError(errorMessage);
       throw new Error(errorMessage);
     } finally {
@@ -286,8 +285,8 @@ export const useAllLeaveRequests = (params?: LeaveSearchParams) => {
       } else {
         setError(response.data.message || 'Failed to fetch leave requests');
       }
-    } catch (err: any) {
-      setError(err.response?.data?.message || err.message || 'Failed to fetch leave requests');
+    } catch (err: unknown) {
+      setError((err as { response?: { data?: { message?: string } }; message?: string }).response?.data?.message || (err as { response?: { data?: { message?: string } }; message?: string }).message || 'Failed to fetch leave requests');
     } finally {
       setLoading(false);
     }
@@ -325,8 +324,8 @@ export const useUserLeaveRequests = (userId: string) => {
       } else {
         setError(response.data.message || 'Failed to fetch user leave requests');
       }
-    } catch (err: any) {
-      setError(err.response?.data?.message || err.message || 'Failed to fetch user leave requests');
+    } catch (err: unknown) {
+      setError((err as { response?: { data?: { message?: string } }; message?: string }).response?.data?.message || (err as { response?: { data?: { message?: string } }; message?: string }).message || 'Failed to fetch user leave requests');
     } finally {
       setLoading(false);
     }
@@ -363,8 +362,8 @@ export const useLeaveRequest = (leaveId: string) => {
       } else {
         setError(response.data.message || 'Failed to fetch leave request');
       }
-    } catch (err: any) {
-      setError(err.response?.data?.message || err.message || 'Failed to fetch leave request');
+    } catch (err: unknown) {
+      setError((err as { response?: { data?: { message?: string } }; message?: string }).response?.data?.message || (err as { response?: { data?: { message?: string } }; message?: string }).message || 'Failed to fetch leave request');
     } finally {
       setLoading(false);
     }
@@ -407,8 +406,8 @@ export const useAttendanceStats = (params?: { startDate?: string; endDate?: stri
       } else {
         setError(response.data.message || 'Failed to fetch attendance statistics');
       }
-    } catch (err: any) {
-      setError(err.response?.data?.message || err.message || 'Failed to fetch attendance statistics');
+    } catch (err: unknown) {
+      setError((err as { response?: { data?: { message?: string } }; message?: string }).response?.data?.message || (err as { response?: { data?: { message?: string } }; message?: string }).message || 'Failed to fetch attendance statistics');
     } finally {
       setLoading(false);
     }
@@ -451,8 +450,8 @@ export const useLeaveStats = (params?: { startDate?: string; endDate?: string; u
       } else {
         setError(response.data.message || 'Failed to fetch leave statistics');
       }
-    } catch (err: any) {
-      setError(err.response?.data?.message || err.message || 'Failed to fetch leave statistics');
+    } catch (err: unknown) {
+      setError((err as { response?: { data?: { message?: string } }; message?: string }).response?.data?.message || (err as { response?: { data?: { message?: string } }; message?: string }).message || 'Failed to fetch leave statistics');
     } finally {
       setLoading(false);
     }
@@ -492,8 +491,8 @@ export const useAttendanceExport = () => {
       window.URL.revokeObjectURL(url);
       
       return true;
-    } catch (err: any) {
-      const errorMessage = err.response?.data?.message || err.message || 'Failed to export attendance data';
+    } catch (err: unknown) {
+      const errorMessage = (err as { response?: { data?: { message?: string } }; message?: string }).response?.data?.message || (err as { response?: { data?: { message?: string } }; message?: string }).message || 'Failed to export attendance data';
       setError(errorMessage);
       throw new Error(errorMessage);
     } finally {
@@ -531,8 +530,8 @@ export const useLeaveExport = () => {
       window.URL.revokeObjectURL(url);
       
       return true;
-    } catch (err: any) {
-      const errorMessage = err.response?.data?.message || err.message || 'Failed to export leave data';
+    } catch (err: unknown) {
+      const errorMessage = (err as { response?: { data?: { message?: string } }; message?: string }).response?.data?.message || (err as { response?: { data?: { message?: string } }; message?: string }).message || 'Failed to export leave data';
       setError(errorMessage);
       throw new Error(errorMessage);
     } finally {

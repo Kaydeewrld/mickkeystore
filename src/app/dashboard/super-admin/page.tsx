@@ -16,7 +16,7 @@ import {
   AlertCircle
 } from 'lucide-react';
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, ResponsiveContainer } from 'recharts';
-import { useDashboardAnalytics, formatCurrency, formatPercentage, getTimeAgo } from './hooks/useAnalytics';
+import { useDashboardAnalytics, formatCurrency, getTimeAgo } from './hooks/useAnalytics';
 import { useAuth } from '../../../hooks/useAuth';
 import { branchesApi } from '../../../api/branchesApi';
 import ProtectedRoute from '../../../components/ProtectedRoute';
@@ -53,33 +53,33 @@ interface AppUsage {
 
 const DashboardPage = () => {
   const [selectedBranch, setSelectedBranch] = useState("All Branches");
-  const [branches, setBranches] = useState<any[]>([]);
+  const [branches, setBranches] = useState<{_id: string; name: string; address: string; state: string}[]>([]);
   const [branchesLoading, setBranchesLoading] = useState(true);
   const [branchesError, setBranchesError] = useState<string | null>(null);
   const { user } = useAuth();
   
-  // Fetch branches
-  React.useEffect(() => {
-    const fetchBranches = async () => {
-      try {
-        setBranchesLoading(true);
-        setBranchesError(null);
-        const response = await branchesApi.getBranches();
-        if (response.data && response.data.branches) {
-          setBranches(response.data.branches);
-        } else {
-          setBranchesError('Failed to load branches');
-        }
-      } catch (error) {
-        setBranchesError('Error loading branches');
-        console.error('Error fetching branches:', error);
-      } finally {
-        setBranchesLoading(false);
+  // Fetch branches - using useCallback to prevent unnecessary re-renders
+  const fetchBranches = React.useCallback(async () => {
+    try {
+      setBranchesLoading(true);
+      setBranchesError(null);
+      const response = await branchesApi.getBranches();
+      if (response.data && response.data.branches) {
+        setBranches(response.data.branches);
+      } else {
+        setBranchesError('Failed to load branches');
       }
-    };
-
-    fetchBranches();
+    } catch (error) {
+      setBranchesError('Error loading branches');
+      console.error('Error fetching branches:', error);
+    } finally {
+      setBranchesLoading(false);
+    }
   }, []);
+
+  React.useEffect(() => {
+    fetchBranches();
+  }, [fetchBranches]);
   
   // Fetch analytics data
   const { data: analyticsData, loading, error } = useDashboardAnalytics({

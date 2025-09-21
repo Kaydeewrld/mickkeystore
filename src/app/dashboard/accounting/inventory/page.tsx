@@ -12,11 +12,11 @@ const AccountingInventoryPage = () => {
   const [locationOpen, setLocationOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
   const [currentPage, setCurrentPage] = useState(1);
-  const [branches, setBranches] = useState<any[]>([]);
+  const [branches, setBranches] = useState<{_id: string; name: string}[]>([]);
   const [branchesLoading, setBranchesLoading] = useState(false);
 
   // Utility functions
-  const { formatPrice, getStockStatus, getTotalQuantity, getBranchQuantity } = useInventoryUtils();
+  const { formatPrice, getStockStatus, getTotalQuantity } = useInventoryUtils();
 
   // Fetch branches
   useEffect(() => {
@@ -42,8 +42,7 @@ const AccountingInventoryPage = () => {
     products, 
     loading: productsLoading, 
     error: productsError, 
-    pagination,
-    refetch: refetchProducts 
+    pagination
   } = useProducts({
     branch: selectedLocation !== 'All Branches' ? selectedLocation : undefined,
     search: searchTerm || undefined,

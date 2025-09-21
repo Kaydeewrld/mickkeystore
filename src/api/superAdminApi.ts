@@ -38,7 +38,7 @@ export interface ActivityLog {
   };
   stock_before: StockInfo[];
   stock_after: StockInfo[];
-  activity_details: Record<string, any>;
+  activity_details: Record<string, unknown>;
 }
 
 export interface StockInfo {
@@ -127,10 +127,10 @@ export interface InventorySalesAnalytics {
     };
   };
   productDetails: {
-    lowStockItems: any[];
-    unpaidItems: any[];
-    repairItems: any[];
-    branches: any[];
+    lowStockItems: unknown[];
+    unpaidItems: unknown[];
+    repairItems: unknown[];
+    branches: unknown[];
   };
   salesOverview: {
     onlineSalesRep: number;
@@ -379,10 +379,10 @@ export interface InventorySalesAnalytics {
     };
   };
   productDetails: {
-    lowStockItems: any[];
-    unpaidItems: any[];
-    repairItems: any[];
-    branches: any[];
+    lowStockItems: unknown[];
+    unpaidItems: unknown[];
+    repairItems: unknown[];
+    branches: unknown[];
   };
   salesOverview: {
     onlineSalesRep: number;

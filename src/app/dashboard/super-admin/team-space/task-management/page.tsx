@@ -1,9 +1,9 @@
 'use client'
 
-import React, { useState, useEffect } from 'react'
+import React, { useState } from 'react'
 import { Search, Filter, Plus, Loader2 } from 'lucide-react'
 import { TaskDetailsModal, StartTaskModal, UpdateTaskModal, AddTaskModal } from './TaskModals';
-import { useTasks, useTaskStats, useTaskOperations, useTaskSearch } from '../../hooks/useTasks';
+import { useTasks, useTaskStats, useTaskOperations } from '../../hooks/useTasks';
 import { useAuth } from '../../../../../hooks/useAuth';
 import ProtectedRoute from '../../../../../components/ProtectedRoute';
 
@@ -21,73 +21,6 @@ interface Task {
   overdue?: boolean
 }
 
-const initialTasks: Task[] = [
-  {
-    id: '1',
-    title: 'Process iPhone 15 shipment',
-    description: 'Check and catalog incoming iPhone 15 units, update inventory system',
-    assignedTo: 'Margaret A',
-    department: 'Accounting',
-    dueDate: 'Aug 7, 2024',
-    priority: 'High',
-    status: 'Pending',
-    overdue: true
-  },
-  {
-    id: '2',
-    title: 'Customer warranty claim review',
-    description: 'Review warranty claim for MacBook Pro - customer reports screen issues',
-    assignedTo: 'Osas A',
-    department: 'Engineer',
-    dueDate: 'Aug 8, 2025',
-    priority: 'Medium',
-    status: 'In Progress',
-    overdue: true
-  },
-  {
-    id: '3',
-    title: 'Monthly sales report preparation',
-    description: 'Compile Q3 sales data and prepare presentation for regional meeting',
-    assignedTo: 'Chineye Deomature',
-    department: 'Sales',
-    dueDate: 'Aug 5, 2024',
-    priority: 'Low',
-    status: 'Completed'
-  },
-  {
-    id: '4',
-    title: 'Budget reconciliation',
-    description: 'Check and catalog incoming iPhone 15 units, update inventory system',
-    assignedTo: 'Margaret A',
-    department: 'Accounting',
-    dueDate: 'Aug 7, 2024',
-    priority: 'Medium',
-    status: 'Pending',
-    overdue: true
-  },
-  {
-    id: '5',
-    title: 'Gaming console display setup',
-    description: 'Set up new PlayStation 5 and Xbox Series X display for showroom',
-    assignedTo: 'Margaret A',
-    department: 'Sales',
-    dueDate: 'Aug 7, 2024',
-    priority: 'High',
-    status: 'Pending',
-    overdue: true
-  },
-  {
-    id: '6',
-    title: 'Repair smartphone - cracked screen',
-    description: 'Replace cracked screen on Samsung Galaxy S24 - customer waiting',
-    assignedTo: 'Margaret A',
-    department: 'Engineer',
-    dueDate: 'Aug 7, 2024',
-    priority: 'High',
-    status: 'Pending',
-    overdue: true
-  }
-]
 
 function TaskManagement() {
   const [searchTerm, setSearchTerm] = useState('')
@@ -101,33 +34,25 @@ function TaskManagement() {
   const [selectedTask, setSelectedTask] = useState<Task | null>(null)
 
   const { user } = useAuth();
-  const { createTask, updateTask, deleteTask, markAsCompleted, markAsInProcess, loading: operationLoading } = useTaskOperations();
+  const { createTask, updateTask, markAsInProcess } = useTaskOperations();
 
-  // API hooks
-  const { tasks, loading: tasksLoading, error: tasksError, refetch: refetchTasks } = useTasks({
-    status: selectedStatus !== 'All Status' ? (selectedStatus.toLowerCase().replace(' ', '_') as 'in_process' | 'completed') : undefined,
+  // Single API hook with all parameters - no more dual hook usage
+  const { tasks, loading, error, refetch: refetchTasks } = useTasks({
+    search: searchTerm.trim() || undefined,
+    status: selectedStatus !== 'All Status' ? (selectedStatus.toLowerCase().replace(' ', '_') as 'in process' | 'completed') : undefined,
     task_type: selectedRole !== 'All Roles' ? (selectedRole.toLowerCase() as 'repairs' | 'others') : undefined,
     page: 1,
     limit: 50
   });
 
-  const { stats, loading: statsLoading, error: statsError } = useTaskStats();
-
-  const { tasks: searchResults, loading: searchLoading } = useTaskSearch(searchTerm, {
-    status: selectedStatus !== 'All Status' ? (selectedStatus.toLowerCase().replace(' ', '_') as 'in_process' | 'completed') : undefined,
-    task_type: selectedRole !== 'All Roles' ? (selectedRole.toLowerCase() as 'repairs' | 'others') : undefined
-  });
-
-  // Use search results if searching, otherwise use regular tasks
-  const displayTasks = searchTerm ? searchResults : tasks;
-  const isLoading = searchTerm ? searchLoading : tasksLoading;
+  const { stats, loading: statsLoading } = useTaskStats();
 
   // Calculate status counts from API data
   const statusCounts = {
-    total: displayTasks.length,
-    pending: displayTasks.filter(t => t.status === 'in process').length,
-    inProgress: displayTasks.filter(t => t.status === 'in process').length,
-    completed: displayTasks.filter(t => t.status === 'completed').length
+    total: tasks.length,
+    pending: tasks.filter(t => t.status === 'in process').length,
+    inProgress: tasks.filter(t => t.status === 'in process').length,
+    completed: tasks.filter(t => t.status === 'completed').length
   }
 
   const handleStartTask = (task: Task) => {
@@ -145,7 +70,7 @@ function TaskManagement() {
     setShowDetailsModal(true)
   }
 
-  const confirmStartTask = async (note?: string) => {
+  const confirmStartTask = async () => {
     if (selectedTask) {
       try {
         await markAsInProcess(selectedTask.id);
@@ -351,27 +276,27 @@ function TaskManagement() {
 
       {/* Task Grid */}
       <div className="grid grid-cols-3 gap-6">
-        {isLoading ? (
+        {loading ? (
           <div className="col-span-3 flex items-center justify-center py-12">
             <div className="text-center">
               <Loader2 className="w-8 h-8 animate-spin text-[#E866B7] mx-auto mb-4" />
               <p className="text-gray-600">Loading tasks...</p>
             </div>
           </div>
-        ) : tasksError ? (
+        ) : error ? (
           <div className="col-span-3 flex items-center justify-center py-12">
             <div className="text-center text-red-500">
-              <p>Error loading tasks: {tasksError}</p>
+              <p>Error loading tasks: {error}</p>
             </div>
           </div>
-        ) : displayTasks.length === 0 ? (
+        ) : tasks.length === 0 ? (
           <div className="col-span-3 flex items-center justify-center py-12">
             <div className="text-center text-gray-500">
               <p>No tasks found</p>
             </div>
           </div>
         ) : (
-          displayTasks.map((task) => (
+          tasks.map((task) => (
             <div key={task._id} className="bg-white rounded-lg shadow-sm border p-6">
               <div className="flex justify-between items-start mb-4">
                 <div className="flex items-center gap-2">

@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 import { 
   messagingApi, 
   Message, 
@@ -32,8 +32,8 @@ export const useSendMessage = () => {
       } else {
         throw new Error('Message sending failed');
       }
-    } catch (err: any) {
-      setError(err.message || 'Failed to send message');
+    } catch (err: unknown) {
+      setError((err as { message?: string }).message || 'Failed to send message');
       throw err;
     } finally {
       setLoading(false);
@@ -60,29 +60,48 @@ export const useMessages = (params?: GetMessagesParams) => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const fetchMessages = async () => {
+  // Create a stable reference for params to prevent infinite loops
+  const stableParams = useMemo(() => {
+    if (!params) return undefined;
+    
+    const cleanParams: GetMessagesParams = {};
+    if (params.channel !== undefined) cleanParams.channel = params.channel;
+    if (params.label !== undefined) cleanParams.label = params.label;
+    if (params.from !== undefined) cleanParams.from = params.from;
+    if (params.to !== undefined) cleanParams.to = params.to;
+    
+    return cleanParams;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [
+    params?.channel,
+    params?.label,
+    params?.from,
+    params?.to
+  ]);
+
+  const fetchMessages = useCallback(async () => {
     try {
       setLoading(true);
       setError(null);
       
-      const response = await messagingApi.getMessages(params);
+      const response = await messagingApi.getMessages(stableParams);
       
       if (response.success) {
         setMessages(response.messages);
       } else {
         throw new Error('Failed to fetch messages');
       }
-    } catch (err: any) {
-      setError(err.message || 'Failed to fetch messages');
+    } catch (err: unknown) {
+      setError((err as { message?: string }).message || 'Failed to fetch messages');
       setMessages([]);
     } finally {
       setLoading(false);
     }
-  };
+  }, [stableParams]);
 
   useEffect(() => {
     fetchMessages();
-  }, [JSON.stringify(params)]);
+  }, [fetchMessages]);
 
   return {
     messages,
@@ -127,8 +146,8 @@ export const useWebhookTest = () => {
       setConfig(response);
       
       return response;
-    } catch (err: any) {
-      setError(err.message || 'Failed to test webhook configuration');
+    } catch (err: unknown) {
+      setError((err as { message?: string }).message || 'Failed to test webhook configuration');
       throw err;
     } finally {
       setLoading(false);
@@ -155,8 +174,8 @@ export const useWhatsAppWebhook = () => {
       
       const challenge = await messagingApi.verifyWhatsAppWebhook(params);
       return challenge;
-    } catch (err: any) {
-      setError(err.message || 'WhatsApp webhook verification failed');
+    } catch (err: unknown) {
+      setError((err as { message?: string }).message || 'WhatsApp webhook verification failed');
       throw err;
     } finally {
       setLoading(false);
@@ -170,8 +189,8 @@ export const useWhatsAppWebhook = () => {
       
       const response = await messagingApi.handleWhatsAppWebhook(payload);
       return response;
-    } catch (err: any) {
-      setError(err.message || 'WhatsApp webhook handling failed');
+    } catch (err: unknown) {
+      setError((err as { message?: string }).message || 'WhatsApp webhook handling failed');
       throw err;
     } finally {
       setLoading(false);
@@ -198,8 +217,8 @@ export const useInstagramWebhook = () => {
       
       const challenge = await messagingApi.verifyInstagramWebhook(params);
       return challenge;
-    } catch (err: any) {
-      setError(err.message || 'Instagram webhook verification failed');
+    } catch (err: unknown) {
+      setError((err as { message?: string }).message || 'Instagram webhook verification failed');
       throw err;
     } finally {
       setLoading(false);
@@ -213,8 +232,8 @@ export const useInstagramWebhook = () => {
       
       const response = await messagingApi.handleInstagramWebhook(payload);
       return response;
-    } catch (err: any) {
-      setError(err.message || 'Instagram webhook handling failed');
+    } catch (err: unknown) {
+      setError((err as { message?: string }).message || 'Instagram webhook handling failed');
       throw err;
     } finally {
       setLoading(false);

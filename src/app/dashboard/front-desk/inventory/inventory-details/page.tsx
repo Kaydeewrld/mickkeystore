@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import React, { useState } from 'react';
-import { Search, Plus, Download, Edit } from 'lucide-react';
+import { Plus, Download, Edit } from 'lucide-react';
 import Image from 'next/image';
 
 const ProductDetailsPage = () => {

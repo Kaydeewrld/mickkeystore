@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 import { invoicesApi, InvoiceStats } from '../api/invoicesApi';
 
 export interface UseInvoiceAnalyticsParams {
@@ -33,12 +33,25 @@ export const useInvoiceAnalytics = (params?: UseInvoiceAnalyticsParams): UseInvo
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
+  // Create a stable reference for params to prevent infinite loops
+  const stableParams = useMemo(() => {
+    if (!params) return undefined;
+    
+    const cleanParams: UseInvoiceAnalyticsParams = {};
+    if (params.branch !== undefined) cleanParams.branch = params.branch;
+    if (params.start_date !== undefined) cleanParams.start_date = params.start_date;
+    if (params.end_date !== undefined) cleanParams.end_date = params.end_date;
+    
+    return cleanParams;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [params?.branch, params?.start_date, params?.end_date]);
+
   const fetchAnalytics = useCallback(async () => {
     try {
       setLoading(true);
       setError(null);
       
-      const response = await invoicesApi.getInvoiceStats(params);
+      const response = await invoicesApi.getInvoiceStats(stableParams);
       
       if (response.data && response.data.success && response.data.data) {
         const invoiceStats = response.data.data;
@@ -67,13 +80,13 @@ export const useInvoiceAnalytics = (params?: UseInvoiceAnalyticsParams): UseInvo
       } else {
         setError('Failed to fetch invoice analytics');
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error('Error fetching invoice analytics:', err);
-      setError(err.response?.data?.message || 'Failed to load invoice data');
+      setError((err as { response?: { data?: { message?: string } } }).response?.data?.message || 'Failed to load invoice data');
     } finally {
       setLoading(false);
     }
-  }, [params?.branch, params?.start_date, params?.end_date]);
+  }, [stableParams]);
 
   const clearError = useCallback(() => {
     setError(null);

@@ -5,7 +5,6 @@ export { superAdminProductsApi } from './superAdminProductsApi';
 export { productTransfersApi } from './productTransfersApi';
 export { branchesApi } from './branchesApi';
 export { accountingApi } from './accountingApi';
-export { frontdeskApi } from './frontdeskApi';
 export { onlinesalesApi } from './onlinesalesApi';
 export { engineerApi } from './engineerApi';
 export { vendorsApi } from './vendorsApi';
@@ -21,9 +20,6 @@ export { loyaltyApi } from './loyaltyApi';
 export { swappedItemsApi } from './swappedItemsApi';
 export { systemFeaturesApi } from './systemFeaturesApi';
 export { customersApi } from './customersApi';
-export { branchesApi } from './branchesApi';
-export { invoicesApi } from './invoicesApi';
-export { superAdminApi } from './superAdminApi';
 export { productSalesApi } from './productSalesApi';
 
 

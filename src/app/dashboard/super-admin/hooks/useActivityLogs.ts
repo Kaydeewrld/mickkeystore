@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 import { 
   activityLogsApi, 
   ActivityLog, 
@@ -14,36 +14,72 @@ export const useActivityLogs = (params?: ActivityLogsSearchParams) => {
   const [summary, setSummary] = useState<ActivityLogsSummary | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [pagination, setPagination] = useState<any>(null);
+  const [pagination, setPagination] = useState<{page: number; limit: number; total: number; pages: number} | null>(null);
 
-  const fetchActivityLogs = async () => {
+  // Create a stable reference for params to prevent infinite loops
+  const stableParams = useMemo(() => {
+    if (!params) return undefined;
+    
+    const cleanParams: ActivityLogsSearchParams = {};
+    if (params.page !== undefined) cleanParams.page = params.page;
+    if (params.limit !== undefined) cleanParams.limit = params.limit;
+    if (params.module !== undefined) cleanParams.module = params.module;
+    if (params.action !== undefined) cleanParams.action = params.action;
+    if (params.severity !== undefined) cleanParams.severity = params.severity;
+    if (params.user_id !== undefined) cleanParams.user_id = params.user_id;
+    if (params.entity_type !== undefined) cleanParams.entity_type = params.entity_type;
+    if (params.start_date !== undefined) cleanParams.start_date = params.start_date;
+    if (params.end_date !== undefined) cleanParams.end_date = params.end_date;
+    if (params.search !== undefined && params.search.trim()) cleanParams.search = params.search.trim();
+    
+    return cleanParams;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [
+    params?.page,
+    params?.limit,
+    params?.module,
+    params?.action,
+    params?.severity,
+    params?.user_id,
+    params?.entity_type,
+    params?.start_date,
+    params?.end_date,
+    params?.search
+  ]);
+
+  const fetchActivityLogs = useCallback(async () => {
     try {
       setLoading(true);
       setError(null);
-      const response = await activityLogsApi.getActivityLogs(params);
+      const response = await activityLogsApi.getActivityLogs(stableParams);
       
       if (response.data?.data) {
         setData(response.data.data);
         setLogs(response.data.data.logs || []);
         setSummary(response.data.data.summary || null);
-        setPagination(response.data.pagination || null);
+        setPagination(response.data.pagination ? {
+          page: response.data.pagination.current_page,
+          limit: response.data.pagination.items_per_page,
+          total: response.data.pagination.total_items,
+          pages: response.data.pagination.total_pages
+        } : null);
       } else {
         setError('No activity logs data received');
         setLogs([]);
         setSummary(null);
       }
-    } catch (err: any) {
-      setError(err.message || 'Failed to fetch activity logs');
+    } catch (err: unknown) {
+      setError((err as { message?: string }).message || 'Failed to fetch activity logs');
       setLogs([]);
       setSummary(null);
     } finally {
       setLoading(false);
     }
-  };
+  }, [stableParams]);
 
   useEffect(() => {
     fetchActivityLogs();
-  }, [JSON.stringify(params)]);
+  }, [fetchActivityLogs]);
 
   return {
     data,
@@ -64,9 +100,9 @@ export const useActivityLogsByModule = (
   const [logs, setLogs] = useState<ActivityLog[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [pagination, setPagination] = useState<any>(null);
+  const [pagination, setPagination] = useState<{page: number; limit: number; total: number; pages: number} | null>(null);
 
-  const fetchModuleLogs = async () => {
+  const fetchModuleLogs = useCallback(async () => {
     try {
       setLoading(true);
       setError(null);
@@ -74,22 +110,29 @@ export const useActivityLogsByModule = (
       
       if (response.data?.data) {
         setLogs(response.data.data);
-        setPagination(response.data.pagination || null);
+        setPagination(response.data.pagination ? {
+          page: response.data.pagination.current_page,
+          limit: response.data.pagination.items_per_page,
+          total: response.data.pagination.total_items,
+          pages: response.data.pagination.total_pages
+        } : null);
       } else {
         setError('No module logs data received');
         setLogs([]);
       }
-    } catch (err: any) {
-      setError(err.message || 'Failed to fetch module logs');
+    } catch (err: unknown) {
+      setError((err as { message?: string }).message || 'Failed to fetch module logs');
       setLogs([]);
     } finally {
       setLoading(false);
     }
-  };
+  }, [module, params]);
+
+  const paramsString = JSON.stringify(params);
 
   useEffect(() => {
     fetchModuleLogs();
-  }, [module, JSON.stringify(params)]);
+  }, [fetchModuleLogs, module, paramsString]);
 
   return {
     logs,
@@ -109,34 +152,51 @@ export const useActivityLogsByEntity = (
   const [logs, setLogs] = useState<ActivityLog[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [pagination, setPagination] = useState<any>(null);
+  const [pagination, setPagination] = useState<{page: number; limit: number; total: number; pages: number} | null>(null);
 
-  const fetchEntityLogs = async () => {
+  // Create a stable reference for params to prevent infinite loops
+  const stableParams = useMemo(() => {
+    if (!params) return undefined;
+    
+    const cleanParams: { page?: number; limit?: number } = {};
+    if (params.page !== undefined) cleanParams.page = params.page;
+    if (params.limit !== undefined) cleanParams.limit = params.limit;
+    
+    return cleanParams;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [params?.page, params?.limit]);
+
+  const fetchEntityLogs = useCallback(async () => {
     if (!entityId) return;
     
     try {
       setLoading(true);
       setError(null);
-      const response = await activityLogsApi.getActivityLogsByEntity(entityType, entityId, params);
+      const response = await activityLogsApi.getActivityLogsByEntity(entityType, entityId, stableParams);
       
       if (response.data?.data) {
         setLogs(response.data.data);
-        setPagination(response.data.pagination || null);
+        setPagination(response.data.pagination ? {
+          page: response.data.pagination.current_page,
+          limit: response.data.pagination.items_per_page,
+          total: response.data.pagination.total_items,
+          pages: response.data.pagination.total_pages
+        } : null);
       } else {
         setError('No entity logs data received');
         setLogs([]);
       }
-    } catch (err: any) {
-      setError(err.message || 'Failed to fetch entity logs');
+    } catch (err: unknown) {
+      setError((err as { message?: string }).message || 'Failed to fetch entity logs');
       setLogs([]);
     } finally {
       setLoading(false);
     }
-  };
+  }, [entityType, entityId, stableParams]);
 
   useEffect(() => {
     fetchEntityLogs();
-  }, [entityType, entityId, JSON.stringify(params)]);
+  }, [fetchEntityLogs]);
 
   return {
     logs,
@@ -166,8 +226,8 @@ export const useActivityLogsStats = () => {
         setError('No stats data received');
         setStats(null);
       }
-    } catch (err: any) {
-      setError(err.message || 'Failed to fetch activity logs stats');
+    } catch (err: unknown) {
+      setError((err as { message?: string }).message || 'Failed to fetch activity logs stats');
       setStats(null);
     } finally {
       setLoading(false);
@@ -217,21 +277,52 @@ export const useRealTimeActivityLogs = (
   const [error, setError] = useState<string | null>(null);
   const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
 
-  const fetchLogs = async () => {
+  // Create a stable reference for params to prevent infinite loops
+  const stableParams = useMemo(() => {
+    if (!params) return undefined;
+    
+    const cleanParams: ActivityLogsSearchParams = {};
+    if (params.page !== undefined) cleanParams.page = params.page;
+    if (params.limit !== undefined) cleanParams.limit = params.limit;
+    if (params.module !== undefined) cleanParams.module = params.module;
+    if (params.action !== undefined) cleanParams.action = params.action;
+    if (params.severity !== undefined) cleanParams.severity = params.severity;
+    if (params.user_id !== undefined) cleanParams.user_id = params.user_id;
+    if (params.entity_type !== undefined) cleanParams.entity_type = params.entity_type;
+    if (params.start_date !== undefined) cleanParams.start_date = params.start_date;
+    if (params.end_date !== undefined) cleanParams.end_date = params.end_date;
+    if (params.search !== undefined && params.search.trim()) cleanParams.search = params.search.trim();
+    
+    return cleanParams;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [
+    params?.page,
+    params?.limit,
+    params?.module,
+    params?.action,
+    params?.severity,
+    params?.user_id,
+    params?.entity_type,
+    params?.start_date,
+    params?.end_date,
+    params?.search
+  ]);
+
+  const fetchLogs = useCallback(async () => {
     try {
       setError(null);
-      const response = await activityLogsApi.getActivityLogs(params);
+      const response = await activityLogsApi.getActivityLogs(stableParams);
       
       if (response.data?.data?.logs) {
         setLogs(response.data.data.logs);
         setLastUpdated(new Date());
       }
-    } catch (err: any) {
-      setError(err.message || 'Failed to fetch activity logs');
+    } catch (err: unknown) {
+      setError((err as { message?: string }).message || 'Failed to fetch activity logs');
     } finally {
       setLoading(false);
     }
-  };
+  }, [stableParams]);
 
   useEffect(() => {
     // Initial fetch
@@ -241,7 +332,7 @@ export const useRealTimeActivityLogs = (
     const interval = setInterval(fetchLogs, pollingInterval);
 
     return () => clearInterval(interval);
-  }, [JSON.stringify(params), pollingInterval]);
+  }, [fetchLogs, pollingInterval]);
 
   return {
     logs,

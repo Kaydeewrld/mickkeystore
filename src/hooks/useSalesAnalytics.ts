@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 import { superAdminApi, InventorySalesAnalytics } from '../api/superAdminApi';
 
 export interface UseSalesAnalyticsParams {
@@ -33,12 +33,25 @@ export const useSalesAnalytics = (params?: UseSalesAnalyticsParams): UseSalesAna
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
+  // Create a stable reference for params to prevent infinite loops
+  const stableParams = useMemo(() => {
+    if (!params) return undefined;
+    
+    const cleanParams: UseSalesAnalyticsParams = {};
+    if (params.branch !== undefined) cleanParams.branch = params.branch;
+    if (params.month !== undefined) cleanParams.month = params.month;
+    if (params.year !== undefined) cleanParams.year = params.year;
+    
+    return cleanParams;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [params?.branch, params?.month, params?.year]);
+
   const fetchAnalytics = useCallback(async () => {
     try {
       setLoading(true);
       setError(null);
       
-      const response = await superAdminApi.getInventorySalesAnalytics(params);
+      const response = await superAdminApi.getInventorySalesAnalytics(stableParams);
       
       if (response.data && response.data.success && response.data.data) {
         const analyticsData = response.data.data;
@@ -61,13 +74,13 @@ export const useSalesAnalytics = (params?: UseSalesAnalyticsParams): UseSalesAna
       } else {
         setError('Failed to fetch sales analytics');
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error('Error fetching sales analytics:', err);
-      setError(err.response?.data?.message || 'Failed to load sales data');
+      setError((err as { response?: { data?: { message?: string } } }).response?.data?.message || 'Failed to load sales data');
     } finally {
       setLoading(false);
     }
-  }, [params?.branch, params?.month, params?.year]);
+  }, [stableParams]);
 
   const clearError = useCallback(() => {
     setError(null);

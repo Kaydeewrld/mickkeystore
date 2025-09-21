@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 import { 
   invoicesApi, 
   Invoice, 
@@ -21,27 +21,54 @@ export const useInvoices = (params?: InvoiceSearchParams) => {
     items_per_page: 10
   });
 
-  const fetchInvoices = async () => {
+  // Create a stable reference for params to prevent infinite loops
+  const stableParams = useMemo(() => {
+    if (!params) return undefined;
+    
+    const cleanParams: InvoiceSearchParams = {};
+    if (params.page !== undefined) cleanParams.page = params.page;
+    if (params.limit !== undefined) cleanParams.limit = params.limit;
+    if (params.search !== undefined && params.search.trim()) cleanParams.search = params.search.trim();
+    if (params.status !== undefined) cleanParams.status = params.status;
+    if (params.invoice_type !== undefined) cleanParams.invoice_type = params.invoice_type;
+    if (params.branch !== undefined) cleanParams.branch = params.branch;
+    if (params.start_date !== undefined) cleanParams.start_date = params.start_date;
+    if (params.end_date !== undefined) cleanParams.end_date = params.end_date;
+    
+    return cleanParams;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [
+    params?.page,
+    params?.limit,
+    params?.search,
+    params?.status,
+    params?.invoice_type,
+    params?.branch,
+    params?.start_date,
+    params?.end_date
+  ]);
+
+  const fetchInvoices = useCallback(async () => {
     try {
       setLoading(true);
       setError(null);
-      const response = await invoicesApi.getInvoices(params);
+      const response = await invoicesApi.getInvoices(stableParams);
       if (response.data.success) {
         setInvoices(response.data.data);
         setPagination(response.data.pagination);
       } else {
         setError(response.data.message || 'Failed to fetch invoices');
       }
-    } catch (err: any) {
-      setError(err.message || 'Failed to fetch invoices');
+    } catch (err: unknown) {
+      setError((err as { message?: string }).message || 'Failed to fetch invoices');
     } finally {
       setLoading(false);
     }
-  };
+  }, [stableParams]);
 
   useEffect(() => {
     fetchInvoices();
-  }, [JSON.stringify(params)]);
+  }, [fetchInvoices]);
 
   return {
     invoices,
@@ -63,8 +90,8 @@ export const useInvoiceOperations = () => {
       setError(null);
       const response = await invoicesApi.createInvoice(invoiceData);
       return response.data;
-    } catch (err: any) {
-      setError(err.message || 'Failed to create invoice');
+    } catch (err: unknown) {
+      setError((err as { message?: string }).message || 'Failed to create invoice');
       throw err;
     } finally {
       setLoading(false);
@@ -77,8 +104,8 @@ export const useInvoiceOperations = () => {
       setError(null);
       const response = await invoicesApi.updateInvoice(id, updateData);
       return response.data;
-    } catch (err: any) {
-      setError(err.message || 'Failed to update invoice');
+    } catch (err: unknown) {
+      setError((err as { message?: string }).message || 'Failed to update invoice');
       throw err;
     } finally {
       setLoading(false);
@@ -91,8 +118,8 @@ export const useInvoiceOperations = () => {
       setError(null);
       const response = await invoicesApi.deleteInvoice(id);
       return response.data;
-    } catch (err: any) {
-      setError(err.message || 'Failed to delete invoice');
+    } catch (err: unknown) {
+      setError((err as { message?: string }).message || 'Failed to delete invoice');
       throw err;
     } finally {
       setLoading(false);
@@ -105,8 +132,8 @@ export const useInvoiceOperations = () => {
       setError(null);
       const response = await invoicesApi.updateInvoiceStatus(id, { status });
       return response.data;
-    } catch (err: any) {
-      setError(err.message || 'Failed to update invoice status');
+    } catch (err: unknown) {
+      setError((err as { message?: string }).message || 'Failed to update invoice status');
       throw err;
     } finally {
       setLoading(false);
@@ -148,7 +175,7 @@ export const useInvoiceStats = (params?: {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const fetchStats = async () => {
+  const fetchStats = useCallback(async () => {
     try {
       setLoading(true);
       setError(null);
@@ -158,16 +185,16 @@ export const useInvoiceStats = (params?: {
       } else {
         setError(response.data.message || 'Failed to fetch invoice statistics');
       }
-    } catch (err: any) {
-      setError(err.message || 'Failed to fetch invoice statistics');
+    } catch (err: unknown) {
+      setError((err as { message?: string }).message || 'Failed to fetch invoice statistics');
     } finally {
       setLoading(false);
     }
-  };
+  }, [params]);
 
   useEffect(() => {
     fetchStats();
-  }, [JSON.stringify(params)]);
+  }, [fetchStats]);
 
   return {
     stats,
@@ -183,7 +210,7 @@ export const useInvoice = (id: string) => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const fetchInvoice = async () => {
+  const fetchInvoice = useCallback(async () => {
     if (!id) return;
     
     try {
@@ -195,16 +222,16 @@ export const useInvoice = (id: string) => {
       } else {
         setError(response.data.message || 'Failed to fetch invoice');
       }
-    } catch (err: any) {
-      setError(err.message || 'Failed to fetch invoice');
+    } catch (err: unknown) {
+      setError((err as { message?: string }).message || 'Failed to fetch invoice');
     } finally {
       setLoading(false);
     }
-  };
+  }, [id]);
 
   useEffect(() => {
     fetchInvoice();
-  }, [id]);
+  }, [fetchInvoice]);
 
   return {
     invoice,
@@ -220,7 +247,7 @@ export const useInvoiceByReceipt = (receipt: string) => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const fetchInvoiceByReceipt = async () => {
+  const fetchInvoiceByReceipt = useCallback(async () => {
     if (!receipt) return;
     
     try {
@@ -232,16 +259,16 @@ export const useInvoiceByReceipt = (receipt: string) => {
       } else {
         setError(response.data.message || 'Failed to fetch invoice');
       }
-    } catch (err: any) {
-      setError(err.message || 'Failed to fetch invoice');
+    } catch (err: unknown) {
+      setError((err as { message?: string }).message || 'Failed to fetch invoice');
     } finally {
       setLoading(false);
     }
-  };
+  }, [receipt]);
 
   useEffect(() => {
     fetchInvoiceByReceipt();
-  }, [receipt]);
+  }, [fetchInvoiceByReceipt]);
 
   return {
     invoice,
@@ -257,26 +284,51 @@ export const useInvoicesByType = (type: 'sales' | 'repair' | 'service' | 'rental
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const fetchInvoicesByType = async () => {
+  // Create a stable reference for params to prevent infinite loops
+  const stableParams = useMemo(() => {
+    if (!params) return undefined;
+    
+    const cleanParams: Omit<InvoiceSearchParams, 'invoice_type'> = {};
+    if (params.page !== undefined) cleanParams.page = params.page;
+    if (params.limit !== undefined) cleanParams.limit = params.limit;
+    if (params.search !== undefined && params.search.trim()) cleanParams.search = params.search.trim();
+    if (params.status !== undefined) cleanParams.status = params.status;
+    if (params.branch !== undefined) cleanParams.branch = params.branch;
+    if (params.start_date !== undefined) cleanParams.start_date = params.start_date;
+    if (params.end_date !== undefined) cleanParams.end_date = params.end_date;
+    
+    return cleanParams;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [
+    params?.page,
+    params?.limit,
+    params?.search,
+    params?.status,
+    params?.branch,
+    params?.start_date,
+    params?.end_date
+  ]);
+
+  const fetchInvoicesByType = useCallback(async () => {
     try {
       setLoading(true);
       setError(null);
-      const response = await invoicesApi.getInvoicesByType(type, params);
+      const response = await invoicesApi.getInvoicesByType(type, stableParams);
       if (response.data.success) {
         setInvoices(response.data.data);
       } else {
         setError(response.data.message || 'Failed to fetch invoices by type');
       }
-    } catch (err: any) {
-      setError(err.message || 'Failed to fetch invoices by type');
+    } catch (err: unknown) {
+      setError((err as { message?: string }).message || 'Failed to fetch invoices by type');
     } finally {
       setLoading(false);
     }
-  };
+  }, [type, stableParams]);
 
   useEffect(() => {
     fetchInvoicesByType();
-  }, [type, JSON.stringify(params)]);
+  }, [fetchInvoicesByType]);
 
   return {
     invoices,
@@ -292,26 +344,51 @@ export const useInvoicesByStatus = (status: 'paid' | 'unpaid' | 'overdue' | 'can
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const fetchInvoicesByStatus = async () => {
+  // Create a stable reference for params to prevent infinite loops
+  const stableParams = useMemo(() => {
+    if (!params) return undefined;
+    
+    const cleanParams: Omit<InvoiceSearchParams, 'status'> = {};
+    if (params.page !== undefined) cleanParams.page = params.page;
+    if (params.limit !== undefined) cleanParams.limit = params.limit;
+    if (params.search !== undefined && params.search.trim()) cleanParams.search = params.search.trim();
+    if (params.invoice_type !== undefined) cleanParams.invoice_type = params.invoice_type;
+    if (params.branch !== undefined) cleanParams.branch = params.branch;
+    if (params.start_date !== undefined) cleanParams.start_date = params.start_date;
+    if (params.end_date !== undefined) cleanParams.end_date = params.end_date;
+    
+    return cleanParams;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [
+    params?.page,
+    params?.limit,
+    params?.search,
+    params?.invoice_type,
+    params?.branch,
+    params?.start_date,
+    params?.end_date
+  ]);
+
+  const fetchInvoicesByStatus = useCallback(async () => {
     try {
       setLoading(true);
       setError(null);
-      const response = await invoicesApi.getInvoicesByStatus(status, params);
+      const response = await invoicesApi.getInvoicesByStatus(status, stableParams);
       if (response.data.success) {
         setInvoices(response.data.data);
       } else {
         setError(response.data.message || 'Failed to fetch invoices by status');
       }
-    } catch (err: any) {
-      setError(err.message || 'Failed to fetch invoices by status');
+    } catch (err: unknown) {
+      setError((err as { message?: string }).message || 'Failed to fetch invoices by status');
     } finally {
       setLoading(false);
     }
-  };
+  }, [status, stableParams]);
 
   useEffect(() => {
     fetchInvoicesByStatus();
-  }, [status, JSON.stringify(params)]);
+  }, [fetchInvoicesByStatus]);
 
   return {
     invoices,
@@ -337,7 +414,7 @@ export const useInvoiceSearch = (searchTerm: string, params?: Omit<InvoiceSearch
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const searchInvoices = async () => {
+  const searchInvoices = useCallback(async () => {
     if (!searchTerm.trim()) {
       setInvoices([]);
       return;
@@ -352,12 +429,12 @@ export const useInvoiceSearch = (searchTerm: string, params?: Omit<InvoiceSearch
       } else {
         setError(response.data.message || 'Search failed');
       }
-    } catch (err: any) {
-      setError(err.message || 'Search failed');
+    } catch (err: unknown) {
+      setError((err as { message?: string }).message || 'Search failed');
     } finally {
       setLoading(false);
     }
-  };
+  }, [searchTerm, params]);
 
   useEffect(() => {
     const timeoutId = setTimeout(() => {
@@ -365,7 +442,7 @@ export const useInvoiceSearch = (searchTerm: string, params?: Omit<InvoiceSearch
     }, 300); // Debounce search
 
     return () => clearTimeout(timeoutId);
-  }, [searchTerm, JSON.stringify(params)]);
+  }, [searchInvoices]);
 
   return {
     invoices,

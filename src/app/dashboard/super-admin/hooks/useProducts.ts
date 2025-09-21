@@ -1,20 +1,15 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 import { 
   superAdminProductsApi, 
   Product, 
   Category, 
-  ProductsResponse, 
-  SearchResponse,
-  BranchProductsResponse,
   ProductSearchParams,
   AdvancedSearchParams,
   ProductSale,
-  ProductSalesResponse,
   ProductSalesHistoryResponse,
   ProductSalesSearchParams,
   ProductSalesHistoryParams,
   ProductLog,
-  ProductLogsResponse,
   ProductLogsSearchParams,
   ProductLogsByProductResponse
 } from '../../../../api/superAdminProductsApi';
@@ -32,11 +27,44 @@ export const useProducts = (params?: ProductSearchParams) => {
     hasPrevPage: false
   });
 
-  const fetchProducts = async () => {
+  // Create a stable reference for params to prevent infinite loops
+  const stableParams = useMemo(() => {
+    if (!params) return undefined;
+    
+    const cleanParams: ProductSearchParams = {};
+    if (params.page !== undefined) cleanParams.page = params.page;
+    if (params.limit !== undefined) cleanParams.limit = params.limit;
+    if (params.search !== undefined && params.search.trim()) cleanParams.search = params.search.trim();
+    if (params.category !== undefined) cleanParams.category = params.category;
+    if (params.vendor !== undefined) cleanParams.vendor = params.vendor;
+    if (params.branch !== undefined) cleanParams.branch = params.branch;
+    if (params.minPrice !== undefined) cleanParams.minPrice = params.minPrice;
+    if (params.maxPrice !== undefined) cleanParams.maxPrice = params.maxPrice;
+    if (params.inStock !== undefined) cleanParams.inStock = params.inStock;
+    if (params.sortBy !== undefined) cleanParams.sortBy = params.sortBy;
+    if (params.sortOrder !== undefined) cleanParams.sortOrder = params.sortOrder;
+    
+    return cleanParams;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [
+    params?.page,
+    params?.limit,
+    params?.search,
+    params?.category,
+    params?.vendor,
+    params?.branch,
+    params?.minPrice,
+    params?.maxPrice,
+    params?.inStock,
+    params?.sortBy,
+    params?.sortOrder
+  ]);
+
+  const fetchProducts = useCallback(async () => {
     try {
       setLoading(true);
       setError(null);
-      const response = await superAdminProductsApi.getProducts(params);
+      const response = await superAdminProductsApi.getProducts(stableParams);
       setProducts(response.data.products);
       setPagination({
         totalCount: response.data.totalCount,
@@ -45,17 +73,17 @@ export const useProducts = (params?: ProductSearchParams) => {
         hasNextPage: response.data.hasNextPage,
         hasPrevPage: response.data.hasPrevPage
       });
-    } catch (err: any) {
-      setError(err.message || 'Failed to fetch products');
+    } catch (err: unknown) {
+      setError((err as { message?: string }).message || 'Failed to fetch products');
       setProducts([]);
     } finally {
       setLoading(false);
     }
-  };
+  }, [stableParams]);
 
   useEffect(() => {
     fetchProducts();
-  }, [JSON.stringify(params)]);
+  }, [fetchProducts]);
 
   return {
     products,
@@ -71,7 +99,7 @@ export const useProductSearch = (params: AdvancedSearchParams) => {
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [searchInfo, setSearchInfo] = useState<any>(null);
+  const [searchInfo, setSearchInfo] = useState<unknown>(null);
 
   const searchProducts = async () => {
     try {
@@ -80,8 +108,8 @@ export const useProductSearch = (params: AdvancedSearchParams) => {
       const response = await superAdminProductsApi.searchProducts(params);
       setProducts(response.data.products);
       setSearchInfo(response.data.searchInfo);
-    } catch (err: any) {
-      setError(err.message || 'Failed to search products');
+    } catch (err: unknown) {
+      setError((err as { message?: string }).message || 'Failed to search products');
       setProducts([]);
     } finally {
       setLoading(false);
@@ -109,8 +137,8 @@ export const useCategories = () => {
       setError(null);
       const response = await superAdminProductsApi.getCategories();
       setCategories(response.data.categories);
-    } catch (err: any) {
-      setError(err.message || 'Failed to fetch categories');
+    } catch (err: unknown) {
+      setError((err as { message?: string }).message || 'Failed to fetch categories');
       setCategories([]);
     } finally {
       setLoading(false);
@@ -135,7 +163,7 @@ export const useProduct = (id: string) => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const fetchProduct = async () => {
+  const fetchProduct = useCallback(async () => {
     if (!id) return;
     
     try {
@@ -143,17 +171,17 @@ export const useProduct = (id: string) => {
       setError(null);
       const response = await superAdminProductsApi.getProductById(id);
       setProduct(response.data.product);
-    } catch (err: any) {
-      setError(err.message || 'Failed to fetch product');
+    } catch (err: unknown) {
+      setError((err as { message?: string }).message || 'Failed to fetch product');
       setProduct(null);
     } finally {
       setLoading(false);
     }
-  };
+  }, [id]);
 
   useEffect(() => {
     fetchProduct();
-  }, [id]);
+  }, [fetchProduct]);
 
   return {
     product,
@@ -170,7 +198,7 @@ export const useProductsByBranch = (branchId: string) => {
   const [error, setError] = useState<string | null>(null);
   const [totalProducts, setTotalProducts] = useState(0);
 
-  const fetchProductsByBranch = async () => {
+  const fetchProductsByBranch = useCallback(async () => {
     if (!branchId) return;
     
     try {
@@ -179,17 +207,17 @@ export const useProductsByBranch = (branchId: string) => {
       const response = await superAdminProductsApi.getProductsByBranch(branchId);
       setProducts(response.data.products);
       setTotalProducts(response.data.totalProducts);
-    } catch (err: any) {
-      setError(err.message || 'Failed to fetch products by branch');
+    } catch (err: unknown) {
+      setError((err as { message?: string }).message || 'Failed to fetch products by branch');
       setProducts([]);
     } finally {
       setLoading(false);
     }
-  };
+  }, [branchId]);
 
   useEffect(() => {
     fetchProductsByBranch();
-  }, [branchId]);
+  }, [fetchProductsByBranch]);
 
   return {
     products,
@@ -212,22 +240,27 @@ export const useProductStats = (branch?: string) => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const fetchStats = async () => {
+  // Create a stable reference for branch to prevent infinite loops
+  const stableBranch = useMemo(() => {
+    return branch || undefined;
+  }, [branch]);
+
+  const fetchStats = useCallback(async () => {
     try {
       setLoading(true);
       setError(null);
-      const response = await superAdminProductsApi.getProductStats(branch);
+      const response = await superAdminProductsApi.getProductStats(stableBranch);
       setStats(response.data);
-    } catch (err: any) {
-      setError(err.message || 'Failed to fetch product statistics');
+    } catch (err: unknown) {
+      setError((err as { message?: string }).message || 'Failed to fetch product statistics');
     } finally {
       setLoading(false);
     }
-  };
+  }, [stableBranch]);
 
   useEffect(() => {
     fetchStats();
-  }, [branch]);
+  }, [fetchStats]);
 
   return {
     stats,
@@ -248,8 +281,8 @@ export const useProductOperations = () => {
       setError(null);
       const response = await superAdminProductsApi.createProduct(productData);
       return response.data;
-    } catch (err: any) {
-      setError(err.message || 'Failed to create product');
+    } catch (err: unknown) {
+      setError((err as { message?: string }).message || 'Failed to create product');
       throw err;
     } finally {
       setLoading(false);
@@ -262,8 +295,8 @@ export const useProductOperations = () => {
       setError(null);
       const response = await superAdminProductsApi.updateProduct(id, productData);
       return response.data;
-    } catch (err: any) {
-      setError(err.message || 'Failed to update product');
+    } catch (err: unknown) {
+      setError((err as { message?: string }).message || 'Failed to update product');
       throw err;
     } finally {
       setLoading(false);
@@ -276,8 +309,8 @@ export const useProductOperations = () => {
       setError(null);
       const response = await superAdminProductsApi.deleteProduct(id);
       return response.data;
-    } catch (err: any) {
-      setError(err.message || 'Failed to delete product');
+    } catch (err: unknown) {
+      setError((err as { message?: string }).message || 'Failed to delete product');
       throw err;
     } finally {
       setLoading(false);
@@ -290,8 +323,8 @@ export const useProductOperations = () => {
       setError(null);
       const response = await superAdminProductsApi.bulkUpdateProducts(productIds, updateData);
       return response.data;
-    } catch (err: any) {
-      setError(err.message || 'Failed to bulk update products');
+    } catch (err: unknown) {
+      setError((err as { message?: string }).message || 'Failed to bulk update products');
       throw err;
     } finally {
       setLoading(false);
@@ -320,24 +353,49 @@ export const useProductSales = (params?: ProductSalesSearchParams) => {
     items_per_page: 20
   });
 
-  const fetchSales = async () => {
+  // Create a stable reference for params to prevent infinite loops
+  const stableParams = useMemo(() => {
+    if (!params) return undefined;
+    
+    const cleanParams: ProductSalesSearchParams = {};
+    if (params.page !== undefined) cleanParams.page = params.page;
+    if (params.limit !== undefined) cleanParams.limit = params.limit;
+    if (params.search !== undefined && params.search.trim()) cleanParams.search = params.search.trim();
+    if (params.sales_type !== undefined) cleanParams.sales_type = params.sales_type;
+    if (params.payment_mode !== undefined) cleanParams.payment_mode = params.payment_mode;
+    if (params.start_date !== undefined) cleanParams.start_date = params.start_date;
+    if (params.end_date !== undefined) cleanParams.end_date = params.end_date;
+    
+    return cleanParams;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [
+    params?.page,
+    params?.limit,
+    params?.search,
+    params?.sales_type,
+    params?.payment_mode,
+    params?.start_date,
+    params?.end_date
+  ]);
+
+  const fetchSales = useCallback(async () => {
     try {
       setLoading(true);
       setError(null);
-      const response = await superAdminProductsApi.getProductSales(params);
+      const response = await superAdminProductsApi.getProductSales(stableParams);
       setSales(response.data.data);
       setPagination(response.data.pagination);
-    } catch (err: any) {
-      setError(err.message || 'Failed to fetch sales');
+    } catch (err: unknown) {
+      setError((err as { message?: string }).message || 'Failed to fetch sales');
       setSales([]);
     } finally {
       setLoading(false);
     }
-  };
+  }, [stableParams]);
 
   useEffect(() => {
     fetchSales();
-  }, [JSON.stringify(params)]);
+  }, [fetchSales]);
 
   return {
     sales,
@@ -354,7 +412,7 @@ export const useProductSale = (id: string) => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const fetchSale = async () => {
+  const fetchSale = useCallback(async () => {
     if (!id) return;
     
     try {
@@ -362,17 +420,17 @@ export const useProductSale = (id: string) => {
       setError(null);
       const response = await superAdminProductsApi.getProductSaleById(id);
       setSale(response.data.data);
-    } catch (err: any) {
-      setError(err.message || 'Failed to fetch sale');
+    } catch (err: unknown) {
+      setError((err as { message?: string }).message || 'Failed to fetch sale');
       setSale(null);
     } finally {
       setLoading(false);
     }
-  };
+  }, [id]);
 
   useEffect(() => {
     fetchSale();
-  }, [id]);
+  }, [fetchSale]);
 
   return {
     sale,
@@ -388,7 +446,7 @@ export const useProductSalesHistory = (productId: string, params?: ProductSalesH
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const fetchHistory = async () => {
+  const fetchHistory = useCallback(async () => {
     if (!productId) return;
     
     try {
@@ -396,17 +454,17 @@ export const useProductSalesHistory = (productId: string, params?: ProductSalesH
       setError(null);
       const response = await superAdminProductsApi.getProductSalesHistory(productId, params);
       setHistory(response.data.data);
-    } catch (err: any) {
-      setError(err.message || 'Failed to fetch sales history');
+    } catch (err: unknown) {
+      setError((err as { message?: string }).message || 'Failed to fetch sales history');
       setHistory(null);
     } finally {
       setLoading(false);
     }
-  };
+  }, [productId, params]);
 
   useEffect(() => {
     fetchHistory();
-  }, [productId, JSON.stringify(params)]);
+  }, [fetchHistory]);
 
   return {
     history,
@@ -452,22 +510,22 @@ export const useSalesStats = (params?: {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const fetchStats = async () => {
+  const fetchStats = useCallback(async () => {
     try {
       setLoading(true);
       setError(null);
       const response = await superAdminProductsApi.getSalesStats(params);
       setStats(response.data.data);
-    } catch (err: any) {
-      setError(err.message || 'Failed to fetch sales statistics');
+    } catch (err: unknown) {
+      setError((err as { message?: string }).message || 'Failed to fetch sales statistics');
     } finally {
       setLoading(false);
     }
-  };
+  }, [params]);
 
   useEffect(() => {
     fetchStats();
-  }, [JSON.stringify(params)]);
+  }, [fetchStats]);
 
   return {
     stats,
@@ -488,8 +546,8 @@ export const useSalesOperations = () => {
       setError(null);
       const response = await superAdminProductsApi.createProductSale(saleData);
       return response.data;
-    } catch (err: any) {
-      setError(err.message || 'Failed to create sale');
+    } catch (err: unknown) {
+      setError((err as { message?: string }).message || 'Failed to create sale');
       throw err;
     } finally {
       setLoading(false);
@@ -502,8 +560,8 @@ export const useSalesOperations = () => {
       setError(null);
       const response = await superAdminProductsApi.updateProductSale(id, saleData);
       return response.data;
-    } catch (err: any) {
-      setError(err.message || 'Failed to update sale');
+    } catch (err: unknown) {
+      setError((err as { message?: string }).message || 'Failed to update sale');
       throw err;
     } finally {
       setLoading(false);
@@ -516,8 +574,8 @@ export const useSalesOperations = () => {
       setError(null);
       const response = await superAdminProductsApi.deleteProductSale(id);
       return response.data;
-    } catch (err: any) {
-      setError(err.message || 'Failed to delete sale');
+    } catch (err: unknown) {
+      setError((err as { message?: string }).message || 'Failed to delete sale');
       throw err;
     } finally {
       setLoading(false);
@@ -530,8 +588,8 @@ export const useSalesOperations = () => {
       setError(null);
       const response = await superAdminProductsApi.exportSales(params);
       return response.data;
-    } catch (err: any) {
-      setError(err.message || 'Failed to export sales');
+    } catch (err: unknown) {
+      setError((err as { message?: string }).message || 'Failed to export sales');
       throw err;
     } finally {
       setLoading(false);
@@ -560,24 +618,51 @@ export const useProductLogs = (params?: ProductLogsSearchParams) => {
     items_per_page: 10
   });
 
-  const fetchLogs = async () => {
+  // Create a stable reference for params to prevent infinite loops
+  const stableParams = useMemo(() => {
+    if (!params) return undefined;
+    
+    const cleanParams: ProductLogsSearchParams = {};
+    if (params.page !== undefined) cleanParams.page = params.page;
+    if (params.limit !== undefined) cleanParams.limit = params.limit;
+    if (params.search !== undefined && params.search.trim()) cleanParams.search = params.search.trim();
+    if (params.product_id !== undefined) cleanParams.product_id = params.product_id;
+    if (params.activity_type !== undefined) cleanParams.activity_type = params.activity_type;
+    if (params.branch !== undefined) cleanParams.branch = params.branch;
+    if (params.start_date !== undefined) cleanParams.start_date = params.start_date;
+    if (params.end_date !== undefined) cleanParams.end_date = params.end_date;
+    
+    return cleanParams;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [
+    params?.page,
+    params?.limit,
+    params?.search,
+    params?.product_id,
+    params?.activity_type,
+    params?.branch,
+    params?.start_date,
+    params?.end_date
+  ]);
+
+  const fetchLogs = useCallback(async () => {
     try {
       setLoading(true);
       setError(null);
-      const response = await superAdminProductsApi.getProductLogs(params);
+      const response = await superAdminProductsApi.getProductLogs(stableParams);
       setLogs(response.data.data);
       setPagination(response.data.pagination);
-    } catch (err: any) {
-      setError(err.message || 'Failed to fetch product logs');
+    } catch (err: unknown) {
+      setError((err as { message?: string }).message || 'Failed to fetch product logs');
       setLogs([]);
     } finally {
       setLoading(false);
     }
-  };
+  }, [stableParams]);
 
   useEffect(() => {
     fetchLogs();
-  }, [JSON.stringify(params)]);
+  }, [fetchLogs]);
 
   return {
     logs,
@@ -594,7 +679,7 @@ export const useProductLog = (id: string) => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const fetchLog = async () => {
+  const fetchLog = useCallback(async () => {
     if (!id) return;
     
     try {
@@ -602,17 +687,17 @@ export const useProductLog = (id: string) => {
       setError(null);
       const response = await superAdminProductsApi.getProductLogById(id);
       setLog(response.data.data);
-    } catch (err: any) {
-      setError(err.message || 'Failed to fetch product log');
+    } catch (err: unknown) {
+      setError((err as { message?: string }).message || 'Failed to fetch product log');
       setLog(null);
     } finally {
       setLoading(false);
     }
-  };
+  }, [id]);
 
   useEffect(() => {
     fetchLog();
-  }, [id]);
+  }, [fetchLog]);
 
   return {
     log,
@@ -635,7 +720,7 @@ export const useProductLogsByProduct = (productId: string, params?: {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const fetchData = async () => {
+  const fetchData = useCallback(async () => {
     if (!productId) return;
     
     try {
@@ -643,17 +728,17 @@ export const useProductLogsByProduct = (productId: string, params?: {
       setError(null);
       const response = await superAdminProductsApi.getProductLogsByProduct(productId, params);
       setData(response.data.data);
-    } catch (err: any) {
-      setError(err.message || 'Failed to fetch product logs');
+    } catch (err: unknown) {
+      setError((err as { message?: string }).message || 'Failed to fetch product logs');
       setData(null);
     } finally {
       setLoading(false);
     }
-  };
+  }, [productId, params]);
 
   useEffect(() => {
     fetchData();
-  }, [productId, JSON.stringify(params)]);
+  }, [fetchData]);
 
   return {
     data,

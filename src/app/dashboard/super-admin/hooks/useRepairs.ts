@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 import { 
   repairsApi, 
   Repair, 
@@ -6,8 +6,6 @@ import {
   UpdateRepairRequest, 
   UpdateRepairStatusRequest,
   RepairSearchParams,
-  RepairResponse,
-  RepairsResponse,
   ActivityLog
 } from '../../../../api/repairsApi';
 
@@ -23,11 +21,38 @@ export const useRepairs = (params?: RepairSearchParams) => {
     items_per_page: 10
   });
 
-  const fetchRepairs = async () => {
+  // Create a stable reference for params to prevent infinite loops
+  const stableParams = useMemo(() => {
+    if (!params) return undefined;
+    
+    const cleanParams: RepairSearchParams = {};
+    if (params.page !== undefined) cleanParams.page = params.page;
+    if (params.limit !== undefined) cleanParams.limit = params.limit;
+    if (params.search !== undefined && params.search.trim()) cleanParams.search = params.search.trim();
+    if (params.status !== undefined) cleanParams.status = params.status;
+    if (params.assignedEngineer !== undefined) cleanParams.assignedEngineer = params.assignedEngineer;
+    if (params.priorityLevel !== undefined) cleanParams.priorityLevel = params.priorityLevel;
+    if (params.start_date !== undefined) cleanParams.start_date = params.start_date;
+    if (params.end_date !== undefined) cleanParams.end_date = params.end_date;
+    
+    return cleanParams;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [
+    params?.page,
+    params?.limit,
+    params?.search,
+    params?.status,
+    params?.assignedEngineer,
+    params?.priorityLevel,
+    params?.start_date,
+    params?.end_date
+  ]);
+
+  const fetchRepairs = useCallback(async () => {
     try {
       setLoading(true);
       setError(null);
-      const response = await repairsApi.getRepairs(params);
+      const response = await repairsApi.getRepairs(stableParams);
       if (response.data.repairs) {
         setRepairs(response.data.repairs);
         if (response.data.pagination) {
@@ -37,17 +62,17 @@ export const useRepairs = (params?: RepairSearchParams) => {
         setError('No repairs found');
         setRepairs([]);
       }
-    } catch (err: any) {
-      setError(err.message || 'Failed to fetch repairs');
+    } catch (err: unknown) {
+      setError((err as { message?: string }).message || 'Failed to fetch repairs');
       setRepairs([]);
     } finally {
       setLoading(false);
     }
-  };
+  }, [stableParams]);
 
   useEffect(() => {
     fetchRepairs();
-  }, [JSON.stringify(params)]);
+  }, [fetchRepairs]);
 
   return {
     repairs,
@@ -69,8 +94,8 @@ export const useRepairOperations = () => {
       setError(null);
       const response = await repairsApi.createRepair(repairData);
       return response.data;
-    } catch (err: any) {
-      setError(err.message || 'Failed to create repair');
+    } catch (err: unknown) {
+      setError((err as { message?: string }).message || 'Failed to create repair');
       throw err;
     } finally {
       setLoading(false);
@@ -83,8 +108,8 @@ export const useRepairOperations = () => {
       setError(null);
       const response = await repairsApi.updateRepair(id, updateData);
       return response.data;
-    } catch (err: any) {
-      setError(err.message || 'Failed to update repair');
+    } catch (err: unknown) {
+      setError((err as { message?: string }).message || 'Failed to update repair');
       throw err;
     } finally {
       setLoading(false);
@@ -97,8 +122,8 @@ export const useRepairOperations = () => {
       setError(null);
       const response = await repairsApi.updateRepairStatus(id, { status });
       return response.data;
-    } catch (err: any) {
-      setError(err.message || 'Failed to update repair status');
+    } catch (err: unknown) {
+      setError((err as { message?: string }).message || 'Failed to update repair status');
       throw err;
     } finally {
       setLoading(false);
@@ -140,7 +165,7 @@ export const useRepair = (id: string) => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const fetchRepair = async () => {
+  const fetchRepair = useCallback(async () => {
     try {
       setLoading(true);
       setError(null);
@@ -150,18 +175,18 @@ export const useRepair = (id: string) => {
       } else {
         setError('Repair not found');
       }
-    } catch (err: any) {
-      setError(err.message || 'Failed to fetch repair');
+    } catch (err: unknown) {
+      setError((err as { message?: string }).message || 'Failed to fetch repair');
     } finally {
       setLoading(false);
     }
-  };
+  }, [id]);
 
   useEffect(() => {
     if (id) {
       fetchRepair();
     }
-  }, [id]);
+  }, [id, fetchRepair]);
 
   return {
     repair,
@@ -177,7 +202,7 @@ export const useRepairByTicketId = (ticketId: string) => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const fetchRepairByTicketId = async () => {
+  const fetchRepairByTicketId = useCallback(async () => {
     try {
       setLoading(true);
       setError(null);
@@ -187,18 +212,18 @@ export const useRepairByTicketId = (ticketId: string) => {
       } else {
         setError('Repair not found');
       }
-    } catch (err: any) {
-      setError(err.message || 'Failed to fetch repair');
+    } catch (err: unknown) {
+      setError((err as { message?: string }).message || 'Failed to fetch repair');
     } finally {
       setLoading(false);
     }
-  };
+  }, [ticketId]);
 
   useEffect(() => {
     if (ticketId) {
       fetchRepairByTicketId();
     }
-  }, [ticketId]);
+  }, [ticketId, fetchRepairByTicketId]);
 
   return {
     repair,
@@ -214,7 +239,7 @@ export const useEngineerRepairs = (params?: { status?: string }) => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const fetchEngineerRepairs = async () => {
+  const fetchEngineerRepairs = useCallback(async () => {
     try {
       setLoading(true);
       setError(null);
@@ -225,17 +250,17 @@ export const useEngineerRepairs = (params?: { status?: string }) => {
         setError('No repairs found');
         setRepairs([]);
       }
-    } catch (err: any) {
-      setError(err.message || 'Failed to fetch engineer repairs');
+    } catch (err: unknown) {
+      setError((err as { message?: string }).message || 'Failed to fetch engineer repairs');
       setRepairs([]);
     } finally {
       setLoading(false);
     }
-  };
+  }, [params]);
 
   useEffect(() => {
     fetchEngineerRepairs();
-  }, [JSON.stringify(params)]);
+  }, [fetchEngineerRepairs]);
 
   return {
     repairs,
@@ -252,30 +277,49 @@ export const useRepairStats = (params?: {
   branch?: string;
   engineer?: string;
 }) => {
-  const [stats, setStats] = useState<any>(null);
+  const [stats, setStats] = useState<unknown>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const fetchStats = async () => {
+  // Create a stable reference for params to prevent infinite loops
+  const stableParams = useMemo(() => {
+    if (!params) return undefined;
+    
+    const cleanParams: typeof params = {};
+    if (params.start_date !== undefined) cleanParams.start_date = params.start_date;
+    if (params.end_date !== undefined) cleanParams.end_date = params.end_date;
+    if (params.branch !== undefined) cleanParams.branch = params.branch;
+    if (params.engineer !== undefined) cleanParams.engineer = params.engineer;
+    
+    return cleanParams;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [
+    params?.start_date,
+    params?.end_date,
+    params?.branch,
+    params?.engineer
+  ]);
+
+  const fetchStats = useCallback(async () => {
     try {
       setLoading(true);
       setError(null);
-      const response = await repairsApi.getRepairStats(params);
+      const response = await repairsApi.getRepairStats(stableParams);
       if (response.data.success) {
         setStats(response.data.data);
       } else {
         setError(response.data.message || 'Failed to fetch repair stats');
       }
-    } catch (err: any) {
-      setError(err.message || 'Failed to fetch repair stats');
+    } catch (err: unknown) {
+      setError((err as { message?: string }).message || 'Failed to fetch repair stats');
     } finally {
       setLoading(false);
     }
-  };
+  }, [stableParams]);
 
   useEffect(() => {
     fetchStats();
-  }, [JSON.stringify(params)]);
+  }, [fetchStats]);
 
   return {
     stats,
@@ -291,30 +335,39 @@ export const useRepairActivityLogs = (repairId: string) => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const fetchActivityLogs = async () => {
+  // Create a stable reference for repairId to prevent infinite loops
+  const stableRepairId = useMemo(() => {
+    return repairId || '';
+  }, [repairId]);
+
+  const fetchActivityLogs = useCallback(async () => {
+    if (!stableRepairId) {
+      setActivityLogs([]);
+      setLoading(false);
+      return;
+    }
+
     try {
       setLoading(true);
       setError(null);
-      const response = await repairsApi.getRepairActivityLogs(repairId);
+      const response = await repairsApi.getRepairActivityLogs(stableRepairId);
       if (response.data.activityLogs) {
         setActivityLogs(response.data.activityLogs);
       } else {
         setError('No activity logs found');
         setActivityLogs([]);
       }
-    } catch (err: any) {
-      setError(err.message || 'Failed to fetch activity logs');
+    } catch (err: unknown) {
+      setError((err as { message?: string }).message || 'Failed to fetch activity logs');
       setActivityLogs([]);
     } finally {
       setLoading(false);
     }
-  };
+  }, [stableRepairId]);
 
   useEffect(() => {
-    if (repairId) {
-      fetchActivityLogs();
-    }
-  }, [repairId]);
+    fetchActivityLogs();
+  }, [fetchActivityLogs]);
 
   return {
     activityLogs,
@@ -330,28 +383,28 @@ export const useRepairsByStatus = (status: string, params?: Omit<RepairSearchPar
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const fetchRepairsByStatus = async () => {
+  const fetchRepairsByStatus = useCallback(async () => {
     try {
       setLoading(true);
       setError(null);
-      const response = await repairsApi.getRepairs({ ...params, status: status as any });
+      const response = await repairsApi.getRepairs({ ...params, status: status as 'Pending' | 'In progress' | 'Repaired' | 'Repaired and sent back' | 'Completed' | 'Completed and ready for pick up' });
       if (response.data.repairs) {
         setRepairs(response.data.repairs);
       } else {
         setError('No repairs found');
         setRepairs([]);
       }
-    } catch (err: any) {
-      setError(err.message || 'Failed to fetch repairs by status');
+    } catch (err: unknown) {
+      setError((err as { message?: string }).message || 'Failed to fetch repairs by status');
       setRepairs([]);
     } finally {
       setLoading(false);
     }
-  };
+  }, [status, params]);
 
   useEffect(() => {
     fetchRepairsByStatus();
-  }, [status, JSON.stringify(params)]);
+  }, [fetchRepairsByStatus]);
 
   return {
     repairs,
@@ -367,7 +420,7 @@ export const useRepairsByEngineer = (engineerId: string, params?: Omit<RepairSea
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const fetchRepairsByEngineer = async () => {
+  const fetchRepairsByEngineer = useCallback(async () => {
     try {
       setLoading(true);
       setError(null);
@@ -378,19 +431,19 @@ export const useRepairsByEngineer = (engineerId: string, params?: Omit<RepairSea
         setError('No repairs found');
         setRepairs([]);
       }
-    } catch (err: any) {
-      setError(err.message || 'Failed to fetch repairs by engineer');
+    } catch (err: unknown) {
+      setError((err as { message?: string }).message || 'Failed to fetch repairs by engineer');
       setRepairs([]);
     } finally {
       setLoading(false);
     }
-  };
+  }, [engineerId, params]);
 
   useEffect(() => {
     if (engineerId) {
       fetchRepairsByEngineer();
     }
-  }, [engineerId, JSON.stringify(params)]);
+  }, [engineerId, fetchRepairsByEngineer]);
 
   return {
     repairs,
@@ -406,6 +459,24 @@ export const useRepairSearch = (searchTerm: string, params?: Omit<RepairSearchPa
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const fetchRepairs = useCallback(async () => {
+    try {
+      setLoading(true);
+      setError(null);
+      const response = await repairsApi.getRepairs({ ...params, search: searchTerm });
+      if (response.data.repairs) {
+        setRepairs(response.data.repairs);
+      } else {
+        setRepairs([]);
+      }
+    } catch (err: unknown) {
+      setError((err as { message?: string }).message || 'Failed to search repairs');
+      setRepairs([]);
+    } finally {
+      setLoading(false);
+    }
+  }, [searchTerm, params]);
+
   useEffect(() => {
     const timeoutId = setTimeout(() => {
       if (searchTerm.trim()) {
@@ -416,25 +487,7 @@ export const useRepairSearch = (searchTerm: string, params?: Omit<RepairSearchPa
     }, 300);
 
     return () => clearTimeout(timeoutId);
-  }, [searchTerm]);
-
-  const fetchRepairs = async () => {
-    try {
-      setLoading(true);
-      setError(null);
-      const response = await repairsApi.getRepairs({ ...params, search: searchTerm });
-      if (response.data.repairs) {
-        setRepairs(response.data.repairs);
-      } else {
-        setRepairs([]);
-      }
-    } catch (err: any) {
-      setError(err.message || 'Failed to search repairs');
-      setRepairs([]);
-    } finally {
-      setLoading(false);
-    }
-  };
+  }, [searchTerm, fetchRepairs]);
 
   return {
     repairs,

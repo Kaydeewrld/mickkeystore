@@ -1,9 +1,8 @@
 'use client';
 
-import Link from 'next/link';
-import { Search, ChevronDown, Calendar, Upload, Check, X } from 'lucide-react';
+import { ChevronDown, Calendar, Upload, Check, X } from 'lucide-react';
 import { useState, useEffect } from 'react';
-import { accountingApi, CreateTransactionRequest, TransactionCategory, TransactionType } from '@/api/accountingApi';
+import { accountingApi, CreateTransactionRequest, TransactionType } from '@/api/accountingApi';
 import { branchesApi, Branch } from '@/api/branchesApi';
 import { useRouter } from 'next/navigation';
 
@@ -44,7 +43,6 @@ const AddTransactionPage = () => {
   const [uploadedFile, setUploadedFile] = useState<File | null>(null);
   
   // Dynamic Data
-  const [categories, setCategories] = useState<TransactionCategory[]>([]);
   const [transactionTypes, setTransactionTypes] = useState<TransactionType[]>([]);
   const [branches, setBranches] = useState<Branch[]>([]);
 
@@ -57,7 +55,6 @@ const AddTransactionPage = () => {
         // Load transaction categories and types
         const categoriesResponse = await accountingApi.getTransactionCategories();
         if (categoriesResponse.data?.data) {
-          setCategories(categoriesResponse.data.data.categories);
           setTransactionTypes(categoriesResponse.data.data.transaction_types);
         }
         
@@ -156,9 +153,9 @@ const AddTransactionPage = () => {
           router.push('/dashboard/accounting/transaction');
         }, 2000);
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error('Error creating transaction:', err);
-      setError(err.response?.data?.message || 'Failed to create transaction');
+      setError((err as { response?: { data?: { message?: string } } }).response?.data?.message || 'Failed to create transaction');
     } finally {
       setSubmitting(false);
     }

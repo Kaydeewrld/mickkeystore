@@ -1,4 +1,4 @@
-import { api, authService } from './apiService';
+import { api } from './apiService';
 
 // ===== TRANSACTION TYPES =====
 

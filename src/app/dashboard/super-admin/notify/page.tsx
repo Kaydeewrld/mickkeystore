@@ -1,8 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { User, MessageSquare, CheckCircle, Lock, Wrench, Bell, Filter, RefreshCw } from 'lucide-react';
-import Image from 'next/image';
+import { MessageSquare, CheckCircle, Lock, Wrench, Bell, Filter, RefreshCw } from 'lucide-react';
 import { systemFeaturesApi, Notification } from '@/api/systemFeaturesApi';
 
 const NotificationsPage = () => {
@@ -233,7 +232,7 @@ const NotificationsPage = () => {
               <div className="flex flex-col items-center justify-center py-12 text-gray-500">
                 <Bell className="w-12 h-12 mb-4 opacity-50" />
                 <h3 className="text-lg font-medium mb-2">No notifications</h3>
-                <p className="text-sm">You're all caught up! Check back later for new notifications.</p>
+                <p className="text-sm">You&apos;re all caught up! Check back later for new notifications.</p>
               </div>
             ) : (
               <div className="divide-y divide-gray-100">
