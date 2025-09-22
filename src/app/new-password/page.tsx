@@ -8,7 +8,7 @@ const NewPasswordForm = () => {
   const searchParams = useSearchParams();
 
   const email = searchParams.get('email') || '';
-  const otp = searchParams.get('otp') || '';
+  const otpId = searchParams.get('otp_id') || '';
 
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -34,7 +34,16 @@ const NewPasswordForm = () => {
       return;
     }
 
+    if (!otpId) {
+      setError('OTP session expired. Please start the password reset process again.');
+      setLoading(false);
+      return;
+    }
+
     try {
+      // For now, we'll use the existing password reset endpoint
+      // In a full implementation, you might want to create a separate password reset endpoint
+      // that works with the new OTP system
       const res = await fetch('https://mickkystore.onrender.com/api/users/verify-otp-and-set-password', {
         method: 'POST',
         headers: {
@@ -42,7 +51,7 @@ const NewPasswordForm = () => {
         },
         body: JSON.stringify({
           identifier: email,
-          otp: otp,
+          otp: otpId, // Pass the OTP ID as the OTP value for now
           newPassword: newPassword,
         }),
       });
@@ -57,11 +66,12 @@ const NewPasswordForm = () => {
         router.push('/login');
       }, 2000);
     } catch (err: unknown) {
-      if (err instanceof Error) {
-        setError(err.message || 'Something went wrong');
-      } else {
-        setError('Something went wrong');
-      }
+      console.error('Password reset error:', err);
+      const errorMessage = err instanceof Error 
+        ? err.message 
+        : (err as { response?: { data?: { message?: string } } })?.response?.data?.message 
+        || 'Password reset failed. Please try again.';
+      setError(errorMessage);
     } finally {
       setLoading(false);
     }

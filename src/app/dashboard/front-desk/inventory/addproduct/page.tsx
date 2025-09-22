@@ -3,10 +3,8 @@
 import Link from 'next/link';
 import React, { useState } from 'react';
 import { Plus, Download, AlertTriangle } from 'lucide-react';
-<<<<<<< HEAD
-=======
 import { frontdeskApi } from '../../../../../api/frontdeskApi';
->>>>>>> refs/remotes/origin/main
+
 
 const NewItemForm = () => {
   const [showCancelModal, setShowCancelModal] = useState(false);

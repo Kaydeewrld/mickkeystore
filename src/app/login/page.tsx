@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import { Eye, EyeOff, Loader2 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import Image from 'next/image';
+import { otpApi } from '../../api/otpApi';
 import { useAuth } from '../../hooks/useAuth';
 
 const LoginPage = () => {
@@ -93,24 +94,24 @@ const LoginPage = () => {
     
     // Check if user needs password change
     if (loginData.needsPasswordChange === 'true') {
-      // Request password reset OTP
-      const otpRes = await fetch('https://mickkystore.onrender.com/api/users/request-password-reset', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ 
-          identifier: email 
-        }),
-      });
-
-      if (!otpRes.ok) {
-        const data = await otpRes.json();
-        throw new Error(data?.message || 'Failed to send OTP');
+      // Request password reset OTP using new API
+      try {
+        const otpResponse = await otpApi.createPasswordResetOTP(email);
+        
+        if (otpResponse.data.success) {
+          // Redirect to OTP verification page with OTP ID
+          router.push(`/verify-otp?email=${encodeURIComponent(email)}&otp_type=password_reset&otp_id=${encodeURIComponent(otpResponse.data.data._id)}`);
+        } else {
+          throw new Error(otpResponse.data.message || 'Failed to send OTP');
+        }
+      } catch (err: unknown) {
+        console.error('OTP creation error:', err);
+        const errorMessage = err instanceof Error 
+          ? err.message 
+          : (err as { response?: { data?: { message?: string } } })?.response?.data?.message 
+          || 'Failed to send OTP';
+        throw new Error(errorMessage);
       }
-
-      // Redirect to verify OTP page
-      router.push(`/verify-otp?email=${encodeURIComponent(email)}`);
     } else {
       // Redirect to appropriate dashboard based on user role
       const userRole = loginData.user?.role || loginData.role;

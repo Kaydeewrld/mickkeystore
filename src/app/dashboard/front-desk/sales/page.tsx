@@ -261,13 +261,13 @@ export default function NewSalesReceipt() {
       quantity: items.quantity || 0,
     });
 
-    const payload: Record<string, unknown> = {
+    const payload = {
       customer_name: customerName,
       customer_phone_number: customerNumber,
       customer_address: '',
       loyalty_id: loyaltyId || undefined,
       branch: branchSold || branch,
-      sales_type: activeTab === 'swap' ? 'swap' : 'sales',
+      sales_type: (activeTab === 'swap' ? 'swap' : 'sales') as 'sales' | 'swap',
       seller_item:
         activeTab === 'swap'
           ? swapItems.slice(0, 1).map(mapItemsToPayload)

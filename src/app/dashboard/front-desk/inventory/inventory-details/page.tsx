@@ -1,11 +1,8 @@
 'use client';
 
 import Link from 'next/link';
-<<<<<<< HEAD
-import React, { useState } from 'react';
-=======
 import React, { useEffect, useState } from 'react';
->>>>>>> refs/remotes/origin/main
+
 import { Plus, Download, Edit } from 'lucide-react';
 import Image from 'next/image';
 import { useSearchParams } from 'next/navigation';

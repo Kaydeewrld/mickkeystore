@@ -124,6 +124,41 @@ export interface RepairActivityLogsResponse {
   activityLogs: ActivityLog[];
 }
 
+export interface RepairStats {
+  totalRepairs: number;
+  pendingRepairs: number;
+  inProgressRepairs: number;
+  completedRepairs: number;
+  averageCompletionTime: string;
+  overdueRepairs: number;
+  repairsByStatus: {
+    Pending: number;
+    'In progress': number;
+    Repaired: number;
+    'Repaired and sent back': number;
+    Completed: number;
+    'Completed and ready for pick up': number;
+  };
+  repairsByPriority: {
+    Low: number;
+    Medium: number;
+    High: number;
+    Urgent: number;
+  };
+  engineerStats: Array<{
+    engineer: string;
+    engineerName: string;
+    repairsDone: number;
+    avgTime: string;
+    completionRate: number;
+  }>;
+  monthlyTrends: Array<{
+    month: string;
+    repairs: number;
+    completed: number;
+  }>;
+}
+
 // API service functions
 export const repairsApi = {
   // Create a new repair ticket
@@ -202,40 +237,7 @@ export const repairsApi = {
     return api.get<{
       success: boolean;
       message: string;
-      data: {
-        totalRepairs: number;
-        pendingRepairs: number;
-        inProgressRepairs: number;
-        completedRepairs: number;
-        averageCompletionTime: string;
-        overdueRepairs: number;
-        repairsByStatus: {
-          Pending: number;
-          'In progress': number;
-          Repaired: number;
-          'Repaired and sent back': number;
-          Completed: number;
-          'Completed and ready for pick up': number;
-        };
-        repairsByPriority: {
-          Low: number;
-          Medium: number;
-          High: number;
-          Urgent: number;
-        };
-        engineerStats: Array<{
-          engineer: string;
-          engineerName: string;
-          repairsDone: number;
-          avgTime: string;
-          completionRate: number;
-        }>;
-        monthlyTrends: Array<{
-          month: string;
-          repairs: number;
-          completed: number;
-        }>;
-      };
+      data: RepairStats;
     }>(url);
   },
 

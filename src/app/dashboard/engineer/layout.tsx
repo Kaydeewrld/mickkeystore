@@ -12,13 +12,10 @@ import {
   User,
   LayoutDashboard,
   Calendar,
-  Calculator,
   ChartNoAxesCombined,
-  Settings,
   Users,
   LogOut,
   LucideIcon,
-  MessageCircle,
 
 } from 'lucide-react'
 
@@ -43,16 +40,16 @@ export default function SalesLayout({ children }: SalesLayoutProps) {
   const mainNavigationItems: NavigationItem[] = [
     { name: 'Dashboard', href: '/dashboard/engineer', icon: LayoutDashboard },
     { name: 'My Repairs', href: '/dashboard/engineer/repairs', icon: ChartNoAxesCombined },
-    { name: 'Parts Requests', href: '/dashboard/engineer/parts', icon: Calculator },
+    // { name: 'Parts Requests', href: '/dashboard/engineer/parts', icon: Calculator },
   ]
 
   const otherItems: NavigationItem[] = [
     { name: 'Calendar', href: '/dashboard/engineer/calendar', icon: Calendar },
-    { name: 'Messages', href: '/dashboard/engineer/messaging', icon: MessageCircle },
+    // { name: 'Messages', href: '/dashboard/engineer/messaging', icon: MessageCircle },
   ]
 
   const bottomItems: NavigationItem[] = [
-    { name: 'Settings', href: '/dashboard/engineer/settings', icon: Settings },
+    // { name: 'Settings', href: '/dashboard/engineer/settings', icon: Settings },
     { name: 'Contact Admin', href: '/dashboard/engineer/contact-admin', icon: Users },
     { name: 'Log Out', href: '/dashboard/engineer/logout', icon: LogOut }
   ]

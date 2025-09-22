@@ -3,6 +3,7 @@
 import React, { useState, useEffect, Suspense } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import Image from 'next/image';
+import { otpApi } from '../../api/otpApi';
 
 const OTPVerification = () => {
   const router = useRouter()
@@ -19,14 +20,41 @@ const OTPVerification = () => {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [resending, setResending] = useState(false)
+  const [otpId, setOtpId] = useState<string>('')
 
   const email = searchParams.get('email') || ''
+  const otpType = searchParams.get('otp_type') || 'password_reset'
 
   useEffect(() => {
     if (!email && mounted) {
       router.push('/login')
     }
   }, [email, router, mounted])
+
+  // Get OTP ID from URL params or create new OTP
+  useEffect(() => {
+    const urlOtpId = searchParams.get('otp_id');
+    if (urlOtpId) {
+      setOtpId(urlOtpId);
+    } else if (email && mounted) {
+      // Create new OTP if not provided in URL
+      const createNewOTP = async () => {
+        try {
+          const response = await otpApi.createOTP({
+            email,
+            otp_type: otpType as 'password_reset' | 'email_verification' | 'user_verification'
+          });
+          if (response.data.success) {
+            setOtpId(response.data.data._id);
+          }
+        } catch (err) {
+          console.error('Failed to create OTP:', err);
+          setError('Failed to create OTP. Please try again.');
+        }
+      };
+      createNewOTP();
+    }
+  }, [email, otpType, mounted, searchParams])
 
   // Don't render until mounted to prevent hydration mismatch
   if (!mounted) {
@@ -59,12 +87,46 @@ const OTPVerification = () => {
       return;
     }
 
+    if (!otpId) {
+      setError('OTP session expired. Please request a new OTP.');
+      return;
+    }
+
     setLoading(true);
     setError('');
 
-    // No API call here, just redirect to new-password page with email and otp
     try {
-      router.push(`/new-password?email=${encodeURIComponent(email)}&otp=${encodeURIComponent(joinedOtp)}`);
+      // Verify OTP using the new API
+      const response = await otpApi.verifyOTP({
+        id: otpId,
+        otp: joinedOtp
+      });
+
+      if (response.data.success) {
+        // Redirect based on OTP type
+        if (otpType === 'password_reset') {
+          router.push(`/new-password?email=${encodeURIComponent(email)}&otp_id=${encodeURIComponent(otpId)}`);
+        } else if (otpType === 'user_verification') {
+          router.push(`/welcome?email=${encodeURIComponent(email)}&verified=true`);
+        } else if (otpType === 'email_verification') {
+          router.push(`/login?email=${encodeURIComponent(email)}&verified=true`);
+        } else {
+          // Default redirect for other OTP types
+          router.push(`/login?verified=true`);
+        }
+      } else {
+        setError(response.data.message || 'OTP verification failed');
+      }
+    } catch (err: unknown) {
+      console.error('OTP verification error:', err);
+      const errorResponse = err as { response?: { status?: number; data?: { message?: string } } };
+      if (errorResponse.response?.status === 410) {
+        setError('OTP has expired. Please request a new one.');
+      } else if (errorResponse.response?.status === 404) {
+        setError('Invalid OTP. Please check and try again.');
+      } else {
+        setError(errorResponse.response?.data?.message || 'OTP verification failed. Please try again.');
+      }
     } finally {
       setLoading(false);
     }
@@ -75,26 +137,25 @@ const OTPVerification = () => {
     setError('')
 
     try {
-      const res = await fetch('https://mickkystore.onrender.com/api/users/request-password-reset', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ 
-          identifier: email }),
-      })
+      // Create new OTP using the new API
+      const response = await otpApi.createOTP({
+        email,
+        otp_type: otpType as 'password_reset' | 'email_verification' | 'user_verification'
+      });
 
-      if (!res.ok) {
-        throw new Error('Failed to resend OTP')
-      }
-
-      alert('OTP resent to your email.')
-    } catch (err: unknown) {
-      if (err instanceof Error) {
-        setError(err.message || 'Could not resend OTP.')
+      if (response.data.success) {
+        setOtpId(response.data.data._id);
+        alert('OTP resent to your email.');
       } else {
-        setError('Could not resend OTP.')
+        setError(response.data.message || 'Failed to resend OTP');
       }
+    } catch (err: unknown) {
+      console.error('Resend OTP error:', err);
+      const errorMessage = err instanceof Error 
+        ? err.message 
+        : (err as { response?: { data?: { message?: string } } })?.response?.data?.message 
+        || 'Could not resend OTP. Please try again.';
+      setError(errorMessage);
     } finally {
       setResending(false)
     }

@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import { Loader2 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import Image from 'next/image';
+import { otpApi } from '../../api/otpApi';
 
 const EmailVerificationPage = () => {
   const router = useRouter();
@@ -26,31 +27,24 @@ const EmailVerificationPage = () => {
     }
 
     try {
-      const res = await fetch('https://mickkystore.onrender.com/api/users/request-password-reset', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ 
-          identifier: email 
-        }),
-      });
-
-      if (!res.ok) {
-        const data = await res.json();
-        throw new Error(data?.message || 'Failed to send OTP');
-      }
-
-      setSuccess('OTP sent successfully! Redirecting to verification...');
-      setTimeout(() => {
-        router.push(`/verify-otp?email=${encodeURIComponent(email)}`);
-      }, 2000);
-    } catch (err: unknown) {
-      if (err && typeof err === 'object' && 'message' in err) {
-        setError((err as { message?: string }).message || 'Something went wrong');
+      // Create email verification OTP using new API
+      const otpResponse = await otpApi.createEmailVerificationOTP(email);
+      
+      if (otpResponse.data.success) {
+        setSuccess('OTP sent successfully! Redirecting to verification...');
+        setTimeout(() => {
+          router.push(`/verify-otp?email=${encodeURIComponent(email)}&otp_type=email_verification&otp_id=${encodeURIComponent(otpResponse.data.data._id)}`);
+        }, 2000);
       } else {
-        setError('Something went wrong');
+        throw new Error(otpResponse.data.message || 'Failed to send OTP');
       }
+    } catch (err: unknown) {
+      console.error('Email verification OTP error:', err);
+      const errorMessage = err instanceof Error 
+        ? err.message 
+        : (err as { response?: { data?: { message?: string } } })?.response?.data?.message 
+        || 'Failed to send OTP';
+      setError(errorMessage);
     } finally {
       setIsLoading(false);
     }

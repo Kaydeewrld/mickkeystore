@@ -39,7 +39,6 @@ interface JobInfo {
   expectedWorkingDays: string[];
   resumptionDate: string;
   branchLocation: string;
-  salary: string;
 }
 
 interface AccountAccess {
@@ -268,8 +267,7 @@ const AddNewEmployee = () => {
       jobTitle: '',
       expectedWorkingDays: [],
       resumptionDate: '',
-      branchLocation: '',
-      salary: ''
+      branchLocation: ''
     },
     accountAccess: {
       emailAddress: '',
@@ -598,14 +596,6 @@ const AddNewEmployee = () => {
           <Calendar className="absolute right-3 top-3.5 h-5 w-5 text-[#FBB906] pointer-events-none" />
         </div>
       </div>
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-      <div className="relative">
-          <InputField
-            label="Salary"
-            value={formData.jobInfo.salary}
-            onChange={(value) => updateJobInfo('salary', value)}
-            type="text"
-          />
 
       <div className="relative">
         <label className="block text-sm font-medium text-gray-700 mb-2">Branch Location</label>
