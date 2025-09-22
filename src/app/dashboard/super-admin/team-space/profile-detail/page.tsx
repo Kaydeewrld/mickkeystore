@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, Suspense } from 'react';
 import { Shield, Briefcase, Users, Loader2, Calendar, Clock } from 'lucide-react';
 import { useEmployee } from '../../hooks/useEmployees';
 import { useAuth } from '../../../../../hooks/useAuth';
@@ -22,7 +22,7 @@ const tabs: TabItem[] = [
   { id: 'leave', label: 'Leave Management', icon: Calendar }
 ];
 
-function EmployeePage() {
+function EmployeePageContent() {
   const [activeTab, setActiveTab] = useState('personal');
   const [employeeId, setEmployeeId] = useState<string | null>(null);
 
@@ -290,6 +290,23 @@ function EmployeePage() {
     </div>
   );
 }
+
+const EmployeePageLoadingFallback = () => (
+  <div className="flex-1 bg-gray-50 min-h-screen flex items-center justify-center">
+    <div className="text-center">
+      <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[#E866B7] mx-auto mb-4"></div>
+      <p className="text-gray-600">Loading employee profile...</p>
+    </div>
+  </div>
+);
+
+const EmployeePage = () => {
+  return (
+    <Suspense fallback={<EmployeePageLoadingFallback />}>
+      <EmployeePageContent />
+    </Suspense>
+  );
+};
 
 const EmployeeProfilePage = () => {
   return (

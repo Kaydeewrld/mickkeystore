@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, Suspense } from 'react';
 
 import { Plus, Download, Edit } from 'lucide-react';
 import Image from 'next/image';
@@ -39,7 +39,7 @@ const formatCurrency = (value?: number) => {
   return new Intl.NumberFormat('en-NG', { style: 'currency', currency: 'NGN' }).format(value);
 };
 
-const ProductDetailsPage: React.FC = () => {
+const ProductDetailsContent: React.FC = () => {
   const [activeTab, setActiveTab] = useState('Overview');
   const [product, setProduct] = useState<Product | null>(null);
   const searchParams = useSearchParams();
@@ -342,6 +342,23 @@ const ProductDetailsPage: React.FC = () => {
         </div>
       </div>
     </div>
+  );
+};
+
+const LoadingFallback: React.FC = () => (
+  <div className="flex-1 bg-gray-50 min-h-screen flex items-center justify-center">
+    <div className="text-center">
+      <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[#E866B7] mx-auto mb-4"></div>
+      <p className="text-gray-600">Loading product details...</p>
+    </div>
+  </div>
+);
+
+const ProductDetailsPage: React.FC = () => {
+  return (
+    <Suspense fallback={<LoadingFallback />}>
+      <ProductDetailsContent />
+    </Suspense>
   );
 };
 

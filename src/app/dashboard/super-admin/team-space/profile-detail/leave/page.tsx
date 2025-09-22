@@ -1,12 +1,12 @@
 'use client';
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, Suspense } from 'react';
 import { Loader2, Plus } from 'lucide-react';
 import { useUserLeaveRequests, useLeaveOperations, useLeaveStats } from '../../../hooks/useEmployeeOperations';
 import { useAuth } from '../../../../../../hooks/useAuth';
 import ProtectedRoute from '../../../../../../components/ProtectedRoute';
 import { useSearchParams } from 'next/navigation';
 
-function LeaveTable() {
+function LeaveTableContent() {
   const [employeeId, setEmployeeId] = useState<string | null>(null);
   const [showNewLeaveForm, setShowNewLeaveForm] = useState(false);
   const [newLeaveData, setNewLeaveData] = useState({
@@ -242,10 +242,21 @@ function LeaveTable() {
   );
 }
 
+const LeaveTableLoadingFallback = () => (
+  <div className="flex-1 bg-gray-50 min-h-screen flex items-center justify-center">
+    <div className="text-center">
+      <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[#E866B7] mx-auto mb-4"></div>
+      <p className="text-gray-600">Loading leave management...</p>
+    </div>
+  </div>
+);
+
 const LeavePage = () => {
   return (
     <ProtectedRoute requiredRoles={['Super Admin', 'Admin', 'Staff']}>
-      <LeaveTable />
+      <Suspense fallback={<LeaveTableLoadingFallback />}>
+        <LeaveTableContent />
+      </Suspense>
     </ProtectedRoute>
   );
 };

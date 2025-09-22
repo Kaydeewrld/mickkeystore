@@ -22,6 +22,12 @@ interface AnalyticsDashboardProps {
   selectedMonth?: string;
 }
 
+interface PieLabelProps {
+  name?: string;
+  value?: number;
+  [key: string]: unknown;
+}
+
 const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
   selectedBranch = "All Branches",
   selectedPeriod = 'month',
@@ -254,12 +260,18 @@ const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
             <ResponsiveContainer width="100%" height="100%">
               <RechartsPieChart>
                 <Pie
-                  data={financialData?.transactionBreakdown || []}
+                  data={(financialData?.transactionBreakdown || []).map(item => ({
+                    name: item._id,
+                    value: item.total,
+                    _id: item._id,
+                    total: item.total,
+                    count: item.count
+                  }))}
                   cx="50%"
                   cy="50%"
                   outerRadius={80}
-                  dataKey="total"
-                  label={({ _id, total }) => `${_id}: ${formatCurrency(total)}`}
+                  dataKey="value"
+                  label={({ name, value }: PieLabelProps) => `${name || 'Unknown'}: ${formatCurrency(value || 0)}`}
                 >
                   {(financialData?.transactionBreakdown || []).map((entry, index) => (
                     <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />

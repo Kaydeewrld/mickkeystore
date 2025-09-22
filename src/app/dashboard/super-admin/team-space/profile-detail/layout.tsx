@@ -1,6 +1,6 @@
 'use client';
 
-import React, { ReactNode, useState, useEffect } from 'react';
+import React, { ReactNode, useState, useEffect, Suspense } from 'react';
 import { User, Calendar, CheckSquare, UserMinus, Mail, Loader2 } from 'lucide-react';
 import { usePathname, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
@@ -19,7 +19,7 @@ const sidebarItems = [
   { id: 'leave', label: 'Leave', icon: UserMinus, href: '/dashboard/super-admin/team-space/profile-detail/leave' }
 ];
 
-export default function EmployeeLayout({ 
+function EmployeeLayoutContent({ 
   children
 }: EmployeeLayoutProps) {
   const pathname = usePathname();
@@ -158,5 +158,26 @@ export default function EmployeeLayout({
         </div>
       </div>
     </div>
+  );
+}
+
+const EmployeeLayoutLoadingFallback = () => (
+  <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+    <div className="text-center">
+      <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[#E866B7] mx-auto mb-4"></div>
+      <p className="text-gray-600">Loading employee layout...</p>
+    </div>
+  </div>
+);
+
+export default function EmployeeLayout({ 
+  children
+}: EmployeeLayoutProps) {
+  return (
+    <Suspense fallback={<EmployeeLayoutLoadingFallback />}>
+      <EmployeeLayoutContent>
+        {children}
+      </EmployeeLayoutContent>
+    </Suspense>
   );
 }

@@ -1,12 +1,12 @@
 'use client';
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, Suspense } from 'react';
 import { Loader2, Play, Square } from 'lucide-react';
 import { useUserAttendance, useCurrentDayAttendance, useAttendanceOperations, useAttendanceStats } from '../../../hooks/useEmployeeOperations';
 import { useAuth } from '../../../../../../hooks/useAuth';
 import ProtectedRoute from '../../../../../../components/ProtectedRoute';
 import { useSearchParams } from 'next/navigation';
 
-function AttendanceTable() {
+function AttendanceTableContent() {
   const [employeeId, setEmployeeId] = useState<string | null>(null);
   const [dateRange, setDateRange] = useState({
     startDate: new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0], // 30 days ago
@@ -250,10 +250,21 @@ function AttendanceTable() {
   );
 }
 
+const AttendanceTableLoadingFallback = () => (
+  <div className="flex-1 bg-gray-50 min-h-screen flex items-center justify-center">
+    <div className="text-center">
+      <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[#E866B7] mx-auto mb-4"></div>
+      <p className="text-gray-600">Loading attendance management...</p>
+    </div>
+  </div>
+);
+
 const AttendancePage = () => {
   return (
     <ProtectedRoute requiredRoles={['Super Admin', 'Admin', 'Staff']}>
-      <AttendanceTable />
+      <Suspense fallback={<AttendanceTableLoadingFallback />}>
+        <AttendanceTableContent />
+      </Suspense>
     </ProtectedRoute>
   );
 };
