@@ -24,21 +24,12 @@ export const useAuth = () => {
       const token = authService.getToken();
       const userData = authService.getUserData();
       
-      console.log('🔍 Checking auth status:', {
-        hasToken: !!token,
-        tokenLength: token?.length || 0,
-        hasUserData: !!userData,
-        userData: userData
-      });
-      
       if (token && userData) {
         setUser(userData as unknown as User);
         setIsAuthenticated(true);
-        console.log('✅ User authenticated successfully');
       } else {
         setUser(null);
         setIsAuthenticated(false);
-        console.log('❌ User not authenticated');
       }
     } catch (error) {
       console.error('Error checking auth status:', error);
@@ -51,17 +42,12 @@ export const useAuth = () => {
 
   const login = (token: string, userData: User) => {
     try {
-      console.log('🔐 Login function called:', {
-        tokenLength: token?.length || 0,
-        userData: userData
-      });
-      
+    
       authService.setToken(token);
       authService.setUserData(userData as unknown as Record<string, unknown>);
       setUser(userData);
       setIsAuthenticated(true);
       
-      console.log('✅ Login successful, token and user data stored');
     } catch (error) {
       console.error('Error during login:', error);
       throw error;

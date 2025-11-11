@@ -1,0 +1,115 @@
+"use client";
+
+import { useState } from "react";
+import { useInventorySalesAnalytics } from "../../hooks/useAnalytics";
+import { DateRangePicker } from "./date-range-picker";
+import {
+  Select,
+  SelectTrigger,
+  SelectItem,
+  SelectContent,
+  SelectValue,
+} from "@/components/ui/select";
+
+interface PurchaseOrderProps {
+  selectedBranch: string;
+}
+
+export function PurchaseOrder({ selectedBranch }: PurchaseOrderProps) {
+  const [filter, setFilter] = useState("current");
+  const [dateRange, setDateRange] = useState({ start: "", end: "" });
+
+  const getDateRange = (filter: string) => {
+    const now = new Date();
+    const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+    const endOfMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0);
+    const startOfLastMonth = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+    const endOfLastMonth = new Date(now.getFullYear(), now.getMonth(), 0);
+
+    switch (filter) {
+      case "previous":
+        return {
+          start_date: startOfLastMonth.toISOString().split("T")[0],
+          end_date: endOfLastMonth.toISOString().split("T")[0],
+        };
+      case "current":
+        return {
+          start_date: startOfMonth.toISOString().split("T")[0],
+          end_date: endOfMonth.toISOString().split("T")[0],
+        };
+      case "custom":
+        return {
+          start_date: dateRange.start,
+          end_date: dateRange.end,
+        };
+      default:
+        return {};
+    }
+  };
+
+  const {
+    data: purchaseOrderData,
+    loading: purchaseOrderLoading,
+    error: purchaseOrderError,
+  } = useInventorySalesAnalytics({
+    branch: selectedBranch !== "All Branches" ? selectedBranch : undefined,
+    ...getDateRange(filter),
+  });
+
+  const formatCurrency = (amount: number, currency: string) => {
+    if (currency === "₦") {
+      return `₦${amount.toLocaleString()}`;
+    }
+    return `${currency}${amount.toLocaleString()}`;
+  };
+
+  return (
+    <div className="bg-white rounded-lg shadow-sm border border-gray-200">
+      <div className="mb-6">
+        <div className="flex px-6 py-2 bg-gray-100 items-center justify-between mb-4">
+          <h2 className="text-lg font-semibold text-gray-900">
+            Purchase Order
+          </h2>
+          <Select value={filter} onValueChange={setFilter}>
+            <SelectTrigger className="flex items-center space-x-1 text-sm text-gray-600 border border-gray-300 px-3 py-2 rounded-md bg-white focus:outline-none focus:ring-2 focus:ring-pink-500 focus:border-transparent w-[170px]">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="current">Current Month</SelectItem>
+              <SelectItem value="previous">Previous Month</SelectItem>
+              <SelectItem value="custom">Custom Range</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
+        {filter === "custom" && (
+          <div className="mb-4">
+            <DateRangePicker
+              startDate={dateRange.start}
+              endDate={dateRange.end}
+              onStartDateChange={(date) =>
+                setDateRange((prev) => ({ ...prev, start: date }))
+              }
+              onEndDateChange={(date) =>
+                setDateRange((prev) => ({ ...prev, end: date }))
+              }
+            />
+          </div>
+        )}
+      </div>
+      <div className="text-center py-4">
+        <h4 className="text-xl font-semibold text-gray-900 mb-4">
+          Total Stocks Purchased
+        </h4>
+        <div className="text-5xl font-bold text-orange-500">
+          {purchaseOrderLoading
+            ? "..."
+            : purchaseOrderError
+            ? "Error"
+            : purchaseOrderData?.totalStockPurchased
+            ? formatCurrency(purchaseOrderData.totalStockPurchased, "₦")
+            : "0"}
+        </div>
+      </div>
+    </div>
+  );
+}

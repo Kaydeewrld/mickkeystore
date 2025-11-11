@@ -1,4 +1,5 @@
 import { api } from './apiService';
+import { createServerApiService } from './serverApiService';
 
 // Type definitions for products
 export interface Product {
@@ -308,11 +309,22 @@ export interface ProductLogsByProductResponse {
   };
 }
 
+export interface ProductStats {
+  totalProducts: number;
+  totalValue: number;
+  lowStockProducts: number;
+  outOfStockProducts: number;
+  categoriesCount: number;
+}
+
 // API service functions
 export const superAdminProductsApi = {
   // Get all categories
   getCategories: async () => {
     return api.get<{ categories: Category[] }>('/categories');
+  },
+  getCategoriesServer: async () => {
+    return (await createServerApiService()).get<{ categories: Category[] }>('/categories');
   },
 
   // Get category by ID
@@ -338,6 +350,26 @@ export const superAdminProductsApi = {
 
     const url = `/products${queryParams.toString() ? `?${queryParams.toString()}` : ''}`;
     return api.get<ProductsResponse>(url);
+  },
+
+  // Get all products with search and filtering using server API service
+  getProductsServer: async (params?: ProductSearchParams) => {
+    const queryParams = new URLSearchParams();
+    
+    if (params?.search) queryParams.append('search', params.search);
+    if (params?.category) queryParams.append('category', params.category);
+    if (params?.vendor) queryParams.append('vendor', params.vendor);
+    if (params?.minPrice) queryParams.append('minPrice', params.minPrice.toString());
+    if (params?.maxPrice) queryParams.append('maxPrice', params.maxPrice.toString());
+    if (params?.inStock) queryParams.append('inStock', params.inStock);
+    if (params?.branch) queryParams.append('branch', params.branch);
+    if (params?.sortBy) queryParams.append('sortBy', params.sortBy);
+    if (params?.sortOrder) queryParams.append('sortOrder', params.sortOrder);
+    if (params?.limit) queryParams.append('limit', params.limit.toString());
+    if (params?.page) queryParams.append('page', params.page.toString());
+
+    const url = `/products${queryParams.toString() ? `?${queryParams.toString()}` : ''}`;
+    return (await createServerApiService()).get<ProductsResponse>(url);
   },
 
   // Search products with advanced filtering
@@ -399,13 +431,14 @@ export const superAdminProductsApi = {
     if (branch) queryParams.append('branch', branch);
     
     const url = `/products/stats${queryParams.toString() ? `?${queryParams.toString()}` : ''}`;
-    return api.get<{
-      totalProducts: number;
-      totalValue: number;
-      lowStockProducts: number;
-      outOfStockProducts: number;
-      categoriesCount: number;
-    }>(url);
+    return api.get<ProductStats>(url);
+  },
+  getProductStatsServer: async (branch?: string) => {
+    const queryParams = new URLSearchParams();
+    if (branch) queryParams.append('branch', branch);
+    
+    const url = `/products/stats${queryParams.toString() ? `?${queryParams.toString()}` : ''}`;
+    return (await createServerApiService()).get<ProductStats>(url);
   },
 
   // Export products
@@ -443,6 +476,20 @@ export const superAdminProductsApi = {
 
     const url = `/product-sales${queryParams.toString() ? `?${queryParams.toString()}` : ''}`;
     return api.get<ProductSalesResponse>(url);
+  },
+  getProductSalesServer: async (params?: ProductSalesSearchParams) => {
+    const queryParams = new URLSearchParams();
+    
+    if (params?.page) queryParams.append('page', params.page.toString());
+    if (params?.limit) queryParams.append('limit', params.limit.toString());
+    if (params?.search) queryParams.append('search', params.search);
+    if (params?.sales_type) queryParams.append('sales_type', params.sales_type);
+    if (params?.payment_mode) queryParams.append('payment_mode', params.payment_mode);
+    if (params?.start_date) queryParams.append('start_date', params.start_date);
+    if (params?.end_date) queryParams.append('end_date', params.end_date);
+
+    const url = `/product-sales${queryParams.toString() ? `?${queryParams.toString()}` : ''}`;
+    return (await createServerApiService()).get<ProductSalesResponse>(url);
   },
 
   // Get product sales by ID

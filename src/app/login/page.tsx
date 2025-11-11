@@ -1,154 +1,144 @@
-'use client';
+"use client";
 
-import React, { useState } from 'react';
-import { Eye, EyeOff, Loader2 } from 'lucide-react';
-import { useRouter } from 'next/navigation';
-import Image from 'next/image';
-import { otpApi } from '../../api/otpApi';
-import { useAuth } from '../../hooks/useAuth';
+import React, { useState } from "react";
+import { Eye, EyeOff, Loader2 } from "lucide-react";
+import { useRouter } from "next/navigation";
+import Image from "next/image";
+import { otpApi } from "../../api/otpApi";
+import { useAuth } from "../../hooks/useAuth";
 
 const LoginPage = () => {
   const router = useRouter();
   const { login } = useAuth();
 
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [rememberMe, setRememberMe] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
-  const [error, setError] = useState('');
-  const [success, setSuccess] = useState('');
-  
+  const [error, setError] = useState("");
+  const [success, setSuccess] = useState("");
 
   const togglePasswordVisibility = () => {
     setShowPassword(!showPassword);
   };
 
   const handleForgotPassword = () => {
-    router.push('/email-verification');
+    router.push("/email-verification");
   };
 
-
   const handleLogin = async (e: React.FormEvent) => {
-  e.preventDefault();
-  setIsLoading(true);
-  setError('');
-  setSuccess('');
+    e.preventDefault();
+    setIsLoading(true);
+    setError("");
+    setSuccess("");
 
-  console.log('🚀 Starting login process...');
+    console.log("🚀 Starting login process...");
 
-  try {
-    // Step 1: Login
-    console.log('📡 Making login request to server...');
-    const loginRes = await fetch('https://mickkystore.onrender.com/api/auth/login', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        identifier: email,
-        password: password,
-      }),
-    });
-
-    console.log('📡 Login response status:', loginRes.status, loginRes.statusText);
-    
-    if (!loginRes.ok) {
-      const data = await loginRes.json();
-      console.error('❌ Login failed:', data);
-      throw new Error(data?.message || 'Invalid login credentials');
-    }
-
-    // Get login response data
-    const loginData = await loginRes.json();
-    
-    // Log the complete login response
-    console.log('🔐 Login Response:', {
-      success: loginData.success,
-      message: loginData.message,
-      hasToken: !!loginData.token,
-      tokenLength: loginData.token?.length || 0,
-      hasUser: !!loginData.user,
-      user: loginData.user,
-      needsPasswordChange: loginData.needsPasswordChange,
-      fullResponse: loginData
-    });
-    
-    // Store authentication data using the auth hook
-    // Check if we have token and user data (success can be undefined but still valid)
-    if (loginData.token && loginData.user) {
-      console.log('✅ Login data valid, calling login function...');
-      try {
-        login(loginData.token, loginData.user);
-        console.log('✅ Login function completed successfully');
-      } catch (error) {
-        console.error('❌ Error in login function:', error);
-      }
-    } else {
-      console.error('❌ Login data invalid:', {
-        success: loginData.success,
-        hasToken: !!loginData.token,
-        hasUser: !!loginData.user
-      });
-    }
-    
-    // Check if user needs password change
-    if (loginData.needsPasswordChange === 'true') {
-      // Request password reset OTP using new API
-      try {
-        const otpResponse = await otpApi.createPasswordResetOTP(email);
-        
-        if (otpResponse.data.success) {
-          // Redirect to OTP verification page with OTP ID
-          router.push(`/verify-otp?email=${encodeURIComponent(email)}&otp_type=password_reset&otp_id=${encodeURIComponent(otpResponse.data.data._id)}`);
-        } else {
-          throw new Error(otpResponse.data.message || 'Failed to send OTP');
+    try {
+      const loginRes = await fetch(
+        "https://mickkystore.onrender.com/api/auth/login",
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            identifier: email,
+            password: password,
+          }),
         }
-      } catch (err: unknown) {
-        console.error('OTP creation error:', err);
-        const errorMessage = err instanceof Error 
-          ? err.message 
-          : (err as { response?: { data?: { message?: string } } })?.response?.data?.message 
-          || 'Failed to send OTP';
-        throw new Error(errorMessage);
+      );
+
+      if (!loginRes.ok) {
+        const data = await loginRes.json();
+        console.error("❌ Login failed:", data);
+        throw new Error(data?.message || "Invalid login credentials");
       }
-    } else {
-      // Redirect to appropriate dashboard based on user role
-      const userRole = loginData.user?.role || loginData.role;
-      let dashboardPath = '/dashboard'; // default fallback
-      
-      switch (userRole) {
-        case 'Super Admin':
-          dashboardPath = '/dashboard/super-admin';
-          break;
-        case 'Accounting':
-          dashboardPath = '/dashboard/accounting';
-          break;
-        case 'Front Desk Officer':
-          dashboardPath = '/dashboard/front-desk';
-          break;
-        case 'Online Sales Person':
-          dashboardPath = '/dashboard/sales-rep';
-          break;
-        case 'Engineer':
-          dashboardPath = '/dashboard/engineer';
-          break;
-        default:
-          dashboardPath = '/dashboard';
+
+      const loginData = await loginRes.json();
+
+      // Check if we have token and user data (success can be undefined but still valid)
+      if (loginData.token && loginData.user) {
+        try {
+          login(loginData.token, loginData.user);
+        } catch (error) {
+          console.error("❌ Error in login function:", error);
+        }
+      } else {
+        console.error("❌ Login data invalid:", {
+          success: loginData.success,
+          hasToken: !!loginData.token,
+          hasUser: !!loginData.user,
+        });
       }
-      
-      router.push(`${dashboardPath}?email=${encodeURIComponent(email)}`);
+
+      // Check if user needs password change
+      if (loginData.needsPasswordChange === "true") {
+        // Request password reset OTP using new API
+        try {
+          const otpResponse = await otpApi.createPasswordResetOTP(email);
+
+          if (otpResponse.data.success) {
+            // Redirect to OTP verification page with OTP ID
+            router.push(
+              `/verify-otp?email=${encodeURIComponent(
+                email
+              )}&otp_type=password_reset&otp_id=${encodeURIComponent(
+                otpResponse.data.data._id
+              )}`
+            );
+          } else {
+            throw new Error(otpResponse.data.message || "Failed to send OTP");
+          }
+        } catch (err: unknown) {
+          console.error("OTP creation error:", err);
+          const errorMessage =
+            err instanceof Error
+              ? err.message
+              : (err as { response?: { data?: { message?: string } } })
+                  ?.response?.data?.message || "Failed to send OTP";
+          throw new Error(errorMessage);
+        }
+      } else {
+        // Redirect to appropriate dashboard based on user role
+        const userRole = loginData.user?.role || loginData.role;
+        let dashboardPath = "/dashboard"; // default fallback
+
+        switch (userRole) {
+          case "Super Admin":
+            dashboardPath = "/dashboard/super-admin";
+            break;
+          case "Accounting":
+            dashboardPath = "/dashboard/accounting";
+            break;
+          case "Front Desk Officer":
+            dashboardPath = "/dashboard/front-desk";
+            break;
+          case "Online Sales Person":
+            dashboardPath = "/dashboard/sales-rep";
+            break;
+          case "Engineer":
+            dashboardPath = "/dashboard/engineer";
+            break;
+          default:
+            dashboardPath = "/dashboard";
+        }
+
+        router.push(`${dashboardPath}?email=${encodeURIComponent(email)}`);
+      }
+    } catch (err: unknown) {
+      if (err && typeof err === "object" && "message" in err) {
+        setError(
+          (err as { message?: string }).message || "Something went wrong"
+        );
+      } else {
+        setError("Something went wrong");
+      }
+    } finally {
+      setIsLoading(false);
     }
-  } catch (err: unknown) {
-    if (err && typeof err === 'object' && 'message' in err) {
-      setError((err as { message?: string }).message || 'Something went wrong');
-    } else {
-      setError('Something went wrong');
-    }
-  } finally {
-    setIsLoading(false);
-  }
-};
+  };
 
   return (
     <div className="min-h-screen text-black">
@@ -193,7 +183,7 @@ const LoginPage = () => {
                 </label>
                 <div className="relative">
                   <input
-                    type={showPassword ? 'text' : 'password'}
+                    type={showPassword ? "text" : "password"}
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 pr-12 bg-white text-black"
@@ -223,7 +213,7 @@ const LoginPage = () => {
                     Processing...
                   </>
                 ) : (
-                  'Proceed'
+                  "Proceed"
                 )}
               </button>
 
@@ -283,10 +273,10 @@ const LoginPage = () => {
         <div className="pt-12 pb-8 px-6 text-center">
           <div className="mb-6">
             <div className="flex items-center justify-center space-x-2">
-            <Image
-                src="/logo.png" 
-                alt="MickkyStore Logo" 
-                width={180} 
+              <Image
+                src="/logo.png"
+                alt="MickkyStore Logo"
+                width={180}
                 height={40}
                 className="h-8 object-contain"
               />
@@ -295,10 +285,10 @@ const LoginPage = () => {
           </div>
 
           <h1 className="text-2xl font-bold text-gray-900 mb-4">Sign in</h1>
-            <p className="text-gray-500 text-sm">
-              Don&apos;t have an account?{' '}
-              <span className="text-[#FBB906] font-medium">Contact Admin</span>
-            </p>
+          <p className="text-gray-500 text-sm">
+            Don&apos;t have an account?{" "}
+            <span className="text-[#FBB906] font-medium">Contact Admin</span>
+          </p>
         </div>
 
         <div className="px-6">
@@ -340,7 +330,7 @@ const LoginPage = () => {
                 </label>
                 <div className="relative">
                   <input
-                    type={showPassword ? 'text' : 'password'}
+                    type={showPassword ? "text" : "password"}
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 pr-12 bg-white text-black"
@@ -391,7 +381,7 @@ const LoginPage = () => {
                     Processing...
                   </>
                 ) : (
-                  'Proceed'
+                  "Proceed"
                 )}
               </button>
             </form>

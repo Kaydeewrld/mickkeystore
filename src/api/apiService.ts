@@ -1,4 +1,5 @@
 import axios, { AxiosInstance, AxiosRequestConfig, AxiosResponse, InternalAxiosRequestConfig } from 'axios';
+import { getCookie, setCookie } from 'cookies-next';
 
 // Request deduplication map to prevent multiple simultaneous calls to the same endpoint
 const pendingRequests = new Map<string, Promise<InternalAxiosRequestConfig>>();
@@ -22,7 +23,7 @@ const apiService: AxiosInstance = axios.create({
 
 
 apiService.interceptors.request.use(
-  (config) => {
+ async (config) => {
     // Create a unique key for request deduplication - handle undefined/null values properly
     const params = config.params || {};
     const data = config.data || {};
@@ -41,9 +42,13 @@ apiService.interceptors.request.use(
       return pendingRequests.get(requestKey)!;
     }
   
-    const token = typeof window !== 'undefined' 
+    console.log('🔍 Getting token from cookies:', getCookie('authToken'));
+    const token = getCookie('authToken') || typeof window !== 'undefined' 
       ? localStorage.getItem('authToken') 
-      : null;
+      : null
+
+    const token11 = await getCookie('authToken');
+    console.log('🔍 Token11:', token11);
     
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;
@@ -86,11 +91,7 @@ apiService.interceptors.response.use(
     const requestKey = `${response.config.method?.toUpperCase()}_${response.config.url}_${JSON.stringify(sortedParams)}_${JSON.stringify(data)}`;
     pendingRequests.delete(requestKey);
     
-    console.log(' API Response success:', {
-      url: response.config.url,
-      status: response.status,
-      data: JSON.stringify(response.data, null, 2)
-    });
+   
     return response;
   },
   (error) => {
@@ -158,10 +159,7 @@ export const authService = {
   setToken: (token: string) => {
     if (typeof window !== 'undefined') {
       localStorage.setItem('authToken', token);
-      console.log(' Token stored in localStorage:', {
-        tokenLength: token.length,
-        firstChars: token.substring(0, 20) + '...'
-      });
+     setCookie('authToken', token);
     }
   },
   
@@ -197,10 +195,6 @@ export const authService = {
     if (typeof window !== 'undefined') {
       const userData = localStorage.getItem('userData');
       const parsed = userData ? JSON.parse(userData) : null;
-      console.log('👤 Getting user data from localStorage:', {
-        hasUserData: !!parsed,
-        userData: parsed
-      });
       return parsed;
     }
     return null;

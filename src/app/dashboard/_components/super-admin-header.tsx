@@ -3,6 +3,7 @@
 import React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { setCookie } from "cookies-next/client";
 import {
   Bell,
   CalendarDays,
@@ -121,7 +122,8 @@ export function SuperAdminHeader({
   isNotificationActive,
 }: SuperAdminHeaderProps) {
   const { user } = useAuth();
-  const { selectedBranch, setSelectedBranch } = useBranchStore();
+  const { selectedBranch, setSelectedBranch, setSelectedBranchId } =
+    useBranchStore();
   const pathname = usePathname();
   const pageTitle = React.useMemo(() => getPageTitle(pathname), [pathname]);
 
@@ -138,7 +140,11 @@ export function SuperAdminHeader({
   });
 
   const handleSelectBranch = (branch: string) => {
+    const branchId = branches.find((b) => b.name === branch)?._id ?? "";
+    setCookie("selectedBranch", branch);
+    setCookie("selectedBranchId", branchId);
     setSelectedBranch(branch);
+    setSelectedBranchId(branchId);
   };
 
   const displayName = user?.name ?? "Michael Oyelola";
