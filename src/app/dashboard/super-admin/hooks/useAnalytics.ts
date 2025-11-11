@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
-import { superAdminApi, DashboardStats, FinancialAnalytics, InventorySalesAnalytics, BusinessAnalytics, YearlyFinancialAnalytics, CashFlowAnalytics } from '../../../../api/superAdminApi';
+import { useQuery } from '@tanstack/react-query';
+import { superAdminApi, FinancialAnalytics, InventorySalesAnalytics, BusinessAnalytics, YearlyFinancialAnalytics, CashFlowAnalytics } from '../../../../api/superAdminApi';
 
 // Custom hook for dashboard analytics
 export const useDashboardAnalytics = (params?: {
@@ -8,10 +9,6 @@ export const useDashboardAnalytics = (params?: {
   month?: string;
   year?: string;
 }) => {
-  const [data, setData] = useState<DashboardStats | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-
   // Create a stable reference for params to prevent infinite loops
   const stableParams = useMemo(() => {
     if (!params) return undefined;
@@ -27,28 +24,25 @@ export const useDashboardAnalytics = (params?: {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [params?.branch, params?.days, params?.month, params?.year]);
 
-  const fetchData = useCallback(async () => {
-    try {
-      setLoading(true);
-      setError(null);
+  const { data, isLoading, error, refetch } = useQuery({
+    queryKey: ['dashboard-analytics', stableParams],
+    queryFn: async () => {
       const response = await superAdminApi.getDashboardAnalytics(stableParams);
       if (response.data.success) {
-        setData(response.data.data);
+        return response.data.data;
       } else {
-        setError(response.data.message || 'Failed to fetch dashboard analytics');
+        throw new Error(response.data.message || 'Failed to fetch dashboard analytics');
       }
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'An error occurred');
-    } finally {
-      setLoading(false);
-    }
-  }, [stableParams]);
+    },
+    enabled: true,
+  });
 
-  useEffect(() => {
-    fetchData();
-  }, [fetchData]);
-
-  return { data, loading, error, refetch: () => fetchData() };
+  return { 
+    data: data || null, 
+    loading: isLoading, 
+    error: error instanceof Error ? error.message : error ? String(error) : null, 
+    refetch 
+  };
 };
 
 // Custom hook for financial analytics

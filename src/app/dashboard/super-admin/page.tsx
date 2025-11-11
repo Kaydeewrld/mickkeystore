@@ -1,33 +1,47 @@
-'use client';
+"use client";
 
-import React, { useState } from 'react';
-import Link from 'next/link';
+import React, { useMemo, useState } from "react";
+import Link from "next/link";
 import {
   Users,
   TrendingUp,
   ArrowRightLeft,
   CheckCircle,
-  Plus,
   Calculator,
   Package,
   MessageSquare,
   Wrench,
   Loader2,
-  AlertCircle
-} from 'lucide-react';
-import { LineChart, Line, XAxis, YAxis, CartesianGrid, ResponsiveContainer } from 'recharts';
-import { useDashboardAnalytics, formatCurrency, getTimeAgo } from './hooks/useAnalytics';
-import { useAuth } from '../../../hooks/useAuth';
-import { branchesApi } from '../../../api/branchesApi';
-import ProtectedRoute from '../../../components/ProtectedRoute';
-
+  AlertCircle,
+} from "lucide-react";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardTitle,
+} from "@/components/ui/card";
+import {
+  ChartContainer,
+  ChartTooltip,
+  ChartTooltipContent,
+} from "@/components/ui/chart";
+import { LineChart, Line, XAxis, YAxis } from "recharts";
+import {
+  useDashboardAnalytics,
+  formatCurrency,
+  getTimeAgo,
+} from "./hooks/useAnalytics";
+import { useAuth } from "../../../hooks/useAuth";
+import ProtectedRoute from "../../../components/ProtectedRoute";
+import { useBranchStore } from "@/stores/branch-store";
+import Image from "next/image";
 
 interface StatCard {
   title: string;
   value: string | number;
   icon: React.ReactNode;
   change: string;
-  changeType: 'positive' | 'negative';
+  changeType: "positive" | "negative";
   bgColor: string;
   iconColor: string;
 }
@@ -47,107 +61,139 @@ interface Activity {
 
 interface AppUsage {
   name: string;
-  icon: React.ReactNode;
+  icon: string;
   route: string;
 }
 
 const DashboardPage = () => {
-  const [selectedBranch, setSelectedBranch] = useState("All Branches");
-  const [branches, setBranches] = useState<{_id: string; name: string; address: string; state: string}[]>([]);
-  const [branchesLoading, setBranchesLoading] = useState(true);
-  const [branchesError, setBranchesError] = useState<string | null>(null);
   const { user } = useAuth();
-  
-  // Fetch branches - using useCallback to prevent unnecessary re-renders
-  const fetchBranches = React.useCallback(async () => {
-    try {
-      setBranchesLoading(true);
-      setBranchesError(null);
-      const response = await branchesApi.getBranches();
-      if (response.data && response.data.branches) {
-        setBranches(response.data.branches);
-      } else {
-        setBranchesError('Failed to load branches');
-      }
-    } catch (error) {
-      setBranchesError('Error loading branches');
-      console.error('Error fetching branches:', error);
-    } finally {
-      setBranchesLoading(false);
-    }
-  }, []);
+  const selectedBranch = useBranchStore((state) => state.selectedBranch);
+  const [period, setPeriod] = useState<"daily" | "monthly">("daily");
 
-  React.useEffect(() => {
-    fetchBranches();
-  }, [fetchBranches]);
-  
+  // Get current month and year for monthly view
+  const currentDate = new Date();
+  const currentMonth = String(currentDate.getMonth() + 1).padStart(2, "0");
+  const currentYear = String(currentDate.getFullYear());
+
   // Fetch analytics data
-  const { data: analyticsData, loading, error } = useDashboardAnalytics({
+  const {
+    data: analyticsData,
+    loading,
+    error,
+  } = useDashboardAnalytics({
     branch: selectedBranch === "All Branches" ? undefined : selectedBranch,
-    days: 7
+    ...(period === "daily"
+      ? { days: 7 }
+      : { month: currentMonth, year: currentYear }),
   });
 
   // Transform API data to component format
-  const statsData: StatCard[] = analyticsData ? [
-    {
-      title: 'Total Staffs',
-      value: analyticsData.totalStaff,
-      icon: <Users className="w-6 h-6" />,
-      change: '2 Staffs resigned', // This would need to be calculated from historical data
-      changeType: 'negative',
-      bgColor: 'bg-blue-100',
-      iconColor: 'text-blue-600'
-    },
-    {
-      title: 'Total Sales',
-      value: formatCurrency(analyticsData.dailySales.revenue),
-      icon: <TrendingUp className="w-6 h-6" />,
-      change: '↗ 1.8% than previous day', // This would need to be calculated from historical data
-      changeType: 'positive',
-      bgColor: 'bg-green-100',
-      iconColor: 'text-green-600'
-    },
-    {
-      title: 'Transferred Items',
-      value: analyticsData.dailyTransfers.count,
-      icon: <ArrowRightLeft className="w-6 h-6" />,
-      change: '↘ 4.3% from yesterday', // This would need to be calculated from historical data
-      changeType: 'negative',
-      bgColor: 'bg-green-100',
-      iconColor: 'text-green-600'
-    },
-    {
-      title: 'Completed repairs',
-      value: analyticsData.completedRepairs,
-      icon: <CheckCircle className="w-6 h-6" />,
-      change: '↘ 8.3% from last week', // This would need to be calculated from historical data
-      changeType: 'negative',
-      bgColor: 'bg-green-100',
-      iconColor: 'text-green-600'
-    }
-  ] : [];
+  const statsData: StatCard[] = analyticsData
+    ? [
+        {
+          title: "Total Staffs",
+          value: analyticsData.totalStaff,
+          icon: <Users className="w-6 h-6" />,
+          change: "2 Staffs resigned", // This would need to be calculated from historical data
+          changeType: "negative",
+          bgColor: "bg-[#FCE5F3]",
+          iconColor: "text-[#ED4A85]",
+        },
+        {
+          title: "Total Sales",
+          value: formatCurrency(analyticsData.dailySales.revenue),
+          icon: <TrendingUp className="w-6 h-6" />,
+          change: "↗ 1.8% than previous day", // This would need to be calculated from historical data
+          changeType: "positive",
+          bgColor: "bg-[#E5F8EF]",
+          iconColor: "text-[#2EAE7D]",
+        },
+        {
+          title: "Transferred Items",
+          value: analyticsData.dailyTransfers.count,
+          icon: <ArrowRightLeft className="w-6 h-6" />,
+          change: "↘ 4.3% from yesterday", // This would need to be calculated from historical data
+          changeType: "negative",
+          bgColor: "bg-[#FDEBEC]",
+          iconColor: "text-[#F27474]",
+        },
+        {
+          title: "Completed repairs",
+          value: analyticsData.completedRepairs,
+          icon: <CheckCircle className="w-6 h-6" />,
+          change: "↘ 8.3% from last week", // This would need to be calculated from historical data
+          changeType: "negative",
+          bgColor: "bg-[#FDEBEC]",
+          iconColor: "text-[#F27474]",
+        },
+      ]
+    : [];
 
   // Transform chart data from API
-  const chartData: ChartData[] = analyticsData?.lineGraphData.dailyBreakdown.map(item => ({
-    name: new Date(item.date).toLocaleDateString('en-US', { weekday: 'short' }),
-    activeUsers: item.activeUsers,
-    tasksCompleted: item.completedTasks,
-    internalMessages: item.internalMessages
-  })) || [];
+  const chartData: ChartData[] =
+    analyticsData?.lineGraphData.dailyBreakdown.map((item) => ({
+      name:
+        period === "daily"
+          ? new Date(item.date).toLocaleDateString("en-US", {
+              weekday: "short",
+            })
+          : new Date(item.date).toLocaleDateString("en-US", {
+              month: "short",
+              day: "numeric",
+            }),
+      activeUsers: item.activeUsers,
+      tasksCompleted: item.completedTasks,
+      internalMessages: item.internalMessages,
+    })) || [];
+
+  // Chart configuration for shadcn
+  const chartConfig = {
+    activeUsers: {
+      label: "Active Users",
+      color: "#f59e0b",
+    },
+    tasksCompleted: {
+      label: "Tasks Completed",
+      color: "#ec4899",
+    },
+    internalMessages: {
+      label: "Internal Messages",
+      color: "#f9a8d4",
+    },
+  };
 
   // Transform recent activities from API
-  const recentActivities: Activity[] = analyticsData?.recentActivityLogs.map(log => ({
-    user: `${log.created_by.firstName} ${log.created_by.lastName}`,
-    action: `${log.activity_type} - ${log.product_id.itemName}`,
-    timestamp: getTimeAgo(log.activity_date)
-  })) || [];
+  const recentActivities: Activity[] =
+    analyticsData?.recentActivityLogs.map((log) => ({
+      user: `${log.created_by.firstName} ${log.created_by.lastName}`,
+      action: `${log.activity_type} - ${log.product_id.itemName}`,
+      timestamp: getTimeAgo(log.activity_date),
+    })) || [];
 
-  const mostUsedApps: AppUsage[] = [
-    { name: 'Accounting', icon: <Calculator className="w-8 h-8 text-pink-500" />, route: '/dashboard/super-admin/accounting' },
-    { name: 'Inventory', icon: <Package className="w-8 h-8 text-pink-500" />, route: '/dashboard/super-admin/inventory' },
-    { name: 'Cross Messaging', icon: <MessageSquare className="w-8 h-8 text-pink-500" />, route: '/dashboard/super-admin/messaging' },
-    { name: 'Repair tracking', icon: <Wrench className="w-8 h-8 text-pink-500" />, route: '/dashboard/super-admin/repair-tracking' }
-  ];
+  const mostUsedApps: AppUsage[] = useMemo(() => {
+    return [
+      {
+        name: "Accounting",
+        icon: "/calculator.svg",
+        route: "/dashboard/super-admin/accounting",
+      },
+      {
+        name: "Inventory",
+        icon: "/box.svg",
+        route: "/dashboard/super-admin/inventory",
+      },
+      {
+        name: "Cross Messaging",
+        icon: "/message.svg",
+        route: "/dashboard/super-admin/messaging",
+      },
+      {
+        name: "Repair tracking",
+        icon: "/check.svg",
+        route: "/dashboard/super-admin/repair-tracking",
+      },
+    ];
+  }, []);
 
   // Loading state
   if (loading) {
@@ -175,134 +221,232 @@ const DashboardPage = () => {
   }
 
   return (
-    <ProtectedRoute requiredRoles={['admin', 'Super Admin']}>
-      <div className="space-y-6">
-        {/* Header Section */}
-        <div className="flex items-center justify-between">
-          <div>
-            <h1 className="text-2xl font-bold text-gray-900">Hello {user?.name || 'User'}</h1>
-            <p className="text-gray-600">Here is an overview of your administrative system.</p>
+    <ProtectedRoute requiredRoles={["admin", "Super Admin"]}>
+      <div className="space-y-8">
+        <Card className="relative overflow-hidden rounded-[32px] border-0 bg-[linear-gradient(135deg,#E866B7_0%,#D840A3_100%)] px-8 py-10 text-white  sm:px-12 sm:py-12 gap-0">
+          <div className="pointer-events-none absolute inset-0 select-none opacity-80">
+            <div
+              className="absolute -top-12 right-20 h-28 w-20 rotate-[18deg] bg-white/25"
+              style={{ clipPath: "polygon(50% 0%, 100% 100%, 0% 100%)" }}
+            />
+            <div
+              className="absolute -top-6 right-52 h-24 w-16 rotate-[12deg] bg-white/18"
+              style={{ clipPath: "polygon(50% 0%, 100% 100%, 0% 100%)" }}
+            />
+            <div
+              className="absolute -bottom-20 right-32 h-32 w-20 rotate-[22deg] bg-white/15"
+              style={{ clipPath: "polygon(50% 0%, 100% 100%, 0% 100%)" }}
+            />
           </div>
+          <div className="relative z-10 flex flex-col gap-8 md:flex-row md:items-center md:justify-between">
+            <div className="space-y-3 font-open-sans">
+              <CardTitle className="text-3xl font-inter font-semibold tracking-tight sm:text-[34px]">
+                Welcome back, {user?.name || "User"}
+              </CardTitle>
+              <CardDescription className="text-base text-white/85">
+                Hope you&apos;re doing great?
+              </CardDescription>
+              <p className="text-lg font-semibold text-white">
+                Here is an overview of your administrative system.
+              </p>
+            </div>
+          </div>
+        </Card>
 
-        {/* Branch Dropdown */}
-        <div className="flex items-center gap-2">
-          <span className="text-sm text-gray-600">Branch:</span>
-          <select
-            value={selectedBranch}
-            onChange={(e) => setSelectedBranch(e.target.value)}
-            className="border rounded px-3 py-1.5 text-sm bg-white text-[#FBB906]"
-            disabled={branchesLoading}
-          >
-            <option>All Branches</option>
-            {branches.map((branch) => (
-              <option key={branch._id} value={branch.name}>
-                {branch.name}
-              </option>
-            ))}
-          </select>
-          {branchesLoading && (
-            <Loader2 className="w-4 h-4 animate-spin text-gray-500" />
-          )}
-          {branchesError && (
-            <span className="text-xs text-red-500">{branchesError}</span>
-          )}
-        </div>
-      </div>
-
-      {/* Stat Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-        {statsData.map((stat, index) => (
-          <div key={index} className="bg-white rounded-lg p-6 shadow-sm border border-gray-200">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-sm text-gray-600 mb-1">{stat.title}</p>
-                <p className="text-2xl font-bold text-gray-900">{stat.value}</p>
-              </div>
-              <div className={`w-12 h-12 ${stat.bgColor} rounded-lg flex items-center justify-center`}>
-                <div className={stat.iconColor}>
-                  {stat.icon}
+        <div className="grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-4">
+          {statsData.map((stat, index) => (
+            <Card
+              key={index}
+              className="rounded-2xl border-0 px-6 py-6 shadow-[0_6px_6px_rgba(0,0,0,0.10)] font-semibold font-nunito-sans"
+            >
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-sm font-medium text-slate-500">
+                    {stat.title}
+                  </p>
+                  <p className="mt-3 text-[32px] font-semibold leading-tight text-slate-900">
+                    {stat.value}
+                  </p>
+                </div>
+                <div
+                  className={`flex h-12 w-12 items-center justify-center rounded-2xl ${stat.bgColor}`}
+                >
+                  <span className={`text-[26px] ${stat.iconColor}`}>
+                    {stat.icon}
+                  </span>
                 </div>
               </div>
+              <CardContent className="mt-6 h-auto p-0">
+                <p
+                  className={`text-sm font-medium ${
+                    stat.changeType === "positive"
+                      ? "text-emerald-500"
+                      : "text-rose-500"
+                  }`}
+                >
+                  {stat.change}
+                </p>
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+
+        {/* Chart and Recent Activity Section */}
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          {/* Chart */}
+          <div className="lg:col-span-2 bg-white rounded-lg p-6 shadow-sm border border-gray-200">
+            <div className="flex items-center justify-between mb-6">
+              <h2 className="text-lg font-semibold text-gray-900">
+                User Activities
+              </h2>
+              <div className="flex items-center space-x-2">
+                <button
+                  onClick={() => setPeriod("daily")}
+                  className={`px-3 py-1.5 text-sm font-medium rounded-md transition-colors ${
+                    period === "daily"
+                      ? "bg-[#E866B7] text-white"
+                      : "text-gray-600 hover:text-gray-900 hover:bg-gray-100"
+                  }`}
+                >
+                  Daily
+                </button>
+                <button
+                  onClick={() => setPeriod("monthly")}
+                  className={`px-3 py-1.5 text-sm font-medium rounded-md transition-colors ${
+                    period === "monthly"
+                      ? "bg-[#E866B7] text-white"
+                      : "text-gray-600 hover:text-gray-900 hover:bg-gray-100"
+                  }`}
+                >
+                  Monthly
+                </button>
+              </div>
             </div>
-            <div className="mt-4 flex items-center">
-              <div className={`flex items-center ${stat.changeType === 'positive' ? 'text-green-500' : 'text-red-500'}`}>
-                {stat.title === 'Total Staffs' && <Plus className="w-4 h-4 mr-1" />}
-                <span className="text-sm font-medium">{stat.change}</span>
+            <div className="h-64 mb-4">
+              <ChartContainer config={chartConfig} className="h-full w-full">
+                <LineChart data={chartData}>
+                  <XAxis
+                    dataKey="name"
+                    axisLine={false}
+                    tickLine={false}
+                    tick={{ fontSize: 12, fill: "#9ca3af" }}
+                  />
+                  <YAxis
+                    axisLine={false}
+                    tickLine={false}
+                    tick={{ fontSize: 12, fill: "#9ca3af" }}
+                  />
+                  <ChartTooltip
+                    content={<ChartTooltipContent />}
+                    cursor={{ stroke: "#e5e7eb", strokeWidth: 1 }}
+                  />
+                  <Line
+                    type="monotone"
+                    dataKey="activeUsers"
+                    stroke="var(--color-activeUsers)"
+                    strokeWidth={3}
+                    dot={{
+                      fill: "var(--color-activeUsers)",
+                      strokeWidth: 2,
+                      r: 4,
+                    }}
+                    activeDot={{ r: 6, fill: "var(--color-activeUsers)" }}
+                  />
+                  <Line
+                    type="monotone"
+                    dataKey="tasksCompleted"
+                    stroke="var(--color-tasksCompleted)"
+                    strokeWidth={3}
+                    dot={{
+                      fill: "var(--color-tasksCompleted)",
+                      strokeWidth: 2,
+                      r: 4,
+                    }}
+                    activeDot={{ r: 6, fill: "var(--color-tasksCompleted)" }}
+                  />
+                  <Line
+                    type="monotone"
+                    dataKey="internalMessages"
+                    stroke="var(--color-internalMessages)"
+                    strokeWidth={3}
+                    dot={{
+                      fill: "var(--color-internalMessages)",
+                      strokeWidth: 2,
+                      r: 4,
+                    }}
+                    activeDot={{ r: 6, fill: "var(--color-internalMessages)" }}
+                  />
+                </LineChart>
+              </ChartContainer>
+            </div>
+            <div className="flex items-center justify-center space-x-6 text-sm">
+              <div className="flex items-center">
+                <div
+                  className="w-3 h-3 rounded-full mr-2"
+                  style={{ backgroundColor: chartConfig.activeUsers.color }}
+                ></div>
+                <span className="text-gray-600">Active Users</span>
+              </div>
+              <div className="flex items-center">
+                <div
+                  className="w-3 h-3 rounded-full mr-2"
+                  style={{ backgroundColor: chartConfig.tasksCompleted.color }}
+                ></div>
+                <span className="text-gray-600">Tasks completed</span>
+              </div>
+              <div className="flex items-center">
+                <div
+                  className="w-3 h-3 rounded-full mr-2"
+                  style={{
+                    backgroundColor: chartConfig.internalMessages.color,
+                  }}
+                ></div>
+                <span className="text-gray-600">Internal Messages</span>
               </div>
             </div>
           </div>
-        ))}
-      </div>
 
-      {/* Chart and Recent Activity Section */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Chart */}
-        <div className="lg:col-span-2 bg-white rounded-lg p-6 shadow-sm border border-gray-200">
-          <div className="flex items-center justify-between mb-6">
-            <h2 className="text-lg font-semibold text-gray-900">User Activities</h2>
-            <div className="flex items-center space-x-4">
-              <button className="text-sm text-gray-600 hover:text-gray-900">Daily</button>
-              <button className="text-sm text-gray-600 hover:text-gray-900">Monthly</button>
-            </div>
-          </div>
-          <div className="h-64 mb-4">
-            <ResponsiveContainer width="100%" height="100%">
-              <LineChart data={chartData}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#f3f4f6" />
-                <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fontSize: 12, fill: '#9ca3af' }} />
-                <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 12, fill: '#9ca3af' }} />
-                <Line type="monotone" dataKey="activeUsers" stroke="#f59e0b" strokeWidth={3} dot={{ fill: '#f59e0b', strokeWidth: 2, r: 4 }} activeDot={{ r: 6, fill: '#f59e0b' }} />
-                <Line type="monotone" dataKey="tasksCompleted" stroke="#ec4899" strokeWidth={3} dot={{ fill: '#ec4899', strokeWidth: 2, r: 4 }} activeDot={{ r: 6, fill: '#ec4899' }} />
-                <Line type="monotone" dataKey="internalMessages" stroke="#f9a8d4" strokeWidth={3} dot={{ fill: '#f9a8d4', strokeWidth: 2, r: 4 }} activeDot={{ r: 6, fill: '#f9a8d4' }} />
-              </LineChart>
-            </ResponsiveContainer>
-          </div>
-          <div className="flex items-center justify-center space-x-6 text-sm">
-            <div className="flex items-center">
-              <div className="w-3 h-3 bg-yellow-400 rounded-full mr-2"></div>
-              <span className="text-gray-600">Active Users</span>
-            </div>
-            <div className="flex items-center">
-              <div className="w-3 h-3 bg-pink-500 rounded-full mr-2"></div>
-              <span className="text-gray-600">Tasks completed</span>
-            </div>
-            <div className="flex items-center">
-              <div className="w-3 h-3 bg-pink-300 rounded-full mr-2"></div>
-              <span className="text-gray-600">Internal Messages</span>
+          {/* Recent Activities */}
+          <div className="bg-white rounded-lg p-6 shadow-sm border border-gray-200">
+            <h2 className="text-lg font-semibold text-gray-900 mb-6">
+              Recent Activity
+            </h2>
+            <div className="space-y-4">
+              {recentActivities.map((activity, index) => (
+                <div key={index} className="flex flex-col">
+                  <p className="text-sm text-gray-900">
+                    <span className="font-medium">{activity.user}</span>{" "}
+                    {activity.action}
+                  </p>
+                  <span className="text-xs text-gray-500">
+                    {activity.timestamp}
+                  </span>
+                </div>
+              ))}
             </div>
           </div>
         </div>
 
-        {/* Recent Activities */}
+        {/* Most Used Apps (with links) */}
         <div className="bg-white rounded-lg p-6 shadow-sm border border-gray-200">
-          <h2 className="text-lg font-semibold text-gray-900 mb-6">Recent Activity</h2>
-          <div className="space-y-4">
-            {recentActivities.map((activity, index) => (
-              <div key={index} className="flex flex-col">
-                <p className="text-sm text-gray-900">
-                  <span className="font-medium">{activity.user}</span> {activity.action}
-                </p>
-                <span className="text-xs text-gray-500">{activity.timestamp}</span>
-              </div>
+          <h2 className="text-lg font-semibold text-gray-900 mb-6">
+            Most Used Apps
+          </h2>
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
+            {mostUsedApps.map((app, index) => (
+              <Link
+                href={app.route}
+                key={index}
+                className="text-center hover:opacity-90 transition-all"
+              >
+                <div className="p-5 h-[84px] w-[82px] border border-[#848484] shadow-[0_4px_4px_rgba(0,0,0,0.30)] rounded-full flex items-center justify-center mx-auto mb-3">
+                  <Image src={app.icon} alt={app.name} width={48} height={48} />
+                </div>
+                <p className="text-sm font-medium text-gray-900">{app.name}</p>
+              </Link>
             ))}
           </div>
         </div>
-      </div>
-
-      {/* Most Used Apps (with links) */}
-      <div className="bg-white rounded-lg p-6 shadow-sm border border-gray-200">
-        <h2 className="text-lg font-semibold text-gray-900 mb-6">Most Used Apps</h2>
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
-          {mostUsedApps.map((app, index) => (
-            <Link href={app.route} key={index} className="text-center hover:opacity-90 transition-all">
-              <div className="w-16 h-16 bg-pink-100 rounded-full flex items-center justify-center mx-auto mb-3">
-                {app.icon}
-              </div>
-              <p className="text-sm font-medium text-gray-900">{app.name}</p>
-            </Link>
-          ))}
-        </div>
-      </div>
       </div>
     </ProtectedRoute>
   );
