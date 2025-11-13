@@ -8,7 +8,14 @@ export interface Event {
   time: string;
   location: string;
   additionalInfo?: string;
-  attendees: string[];
+  attendees: {
+    _id: string;
+    email: string;
+    firstName: string;
+    lastName: string;
+    name: string;
+    staffId: string;
+  }[];
   createdBy: string;
   createdAt: string;
   updatedAt: string;

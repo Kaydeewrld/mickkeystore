@@ -30,6 +30,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
+import { toast } from "sonner";
 
 interface EmployeeFormData {
   // Personal Info
@@ -167,11 +168,13 @@ const AddNewEmployee = () => {
       return await employeesApi.createEmployee(data);
     },
     onSuccess: () => {
-      alert("Employee created successfully!");
+      toast.success("Employee created successfully!");
       router.push("/dashboard/super-admin/team-space");
     },
     onError: (error: AxiosError<{ message?: string }>) => {
-      alert(error?.response?.data?.message || "Failed to create employee");
+      toast.error(
+        error?.response?.data?.message || "Failed to create employee"
+      );
     },
   });
 
@@ -187,11 +190,13 @@ const AddNewEmployee = () => {
       return await employeesApi.updateEmployee(id, data);
     },
     onSuccess: () => {
-      alert("Employee updated successfully!");
+      toast.success("Employee updated successfully!");
       router.push("/dashboard/super-admin/team-space");
     },
     onError: (error: AxiosError<{ message?: string }>) => {
-      alert(error?.response?.data?.message || "Failed to update employee");
+      toast.error(
+        error?.response?.data?.message || "Failed to update employee"
+      );
     },
   });
 

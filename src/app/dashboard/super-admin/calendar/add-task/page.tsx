@@ -1,55 +1,69 @@
-'use client'; 
+"use client";
 
-import React, { useState, useEffect } from 'react';
-import { Loader2, X } from 'lucide-react';
-import { useEventOperations, useEvent } from '../../hooks/useEvents';
-import { useEmployees } from '../../hooks/useEmployees';
-import ProtectedRoute from '../../../../../components/ProtectedRoute';
-import { useSearchParams, useRouter } from 'next/navigation';
+import React, { useState, useEffect } from "react";
+import { Loader2, X } from "lucide-react";
+import { useEventOperations, useEvent } from "../../hooks/useEvents";
+import { useEmployees } from "../../hooks/useEmployees";
+import ProtectedRoute from "../../../../../components/ProtectedRoute";
+import { useSearchParams, useRouter } from "next/navigation";
+import { toast } from "sonner";
 
 const AddNewEventPage = () => {
   const searchParams = useSearchParams();
   const router = useRouter();
-  const isEditMode = searchParams.get('edit');
-  
+  const isEditMode = searchParams.get("edit");
+
   const [formData, setFormData] = useState({
-    name: '',
-    time: '',
-    date: '',
-    location: '',
-    additionalInfo: '',
-    attendees: [] as string[]
+    name: "",
+    time: "",
+    date: "",
+    location: "",
+    additionalInfo: "",
+    attendees: [] as string[],
   });
 
   const [timeInput, setTimeInput] = useState({
-    hours: '12',
-    minutes: '00',
-    ampm: 'AM'
+    hours: "12",
+    minutes: "00",
+    ampm: "AM",
   });
 
   const [showAttendeeModal, setShowAttendeeModal] = useState(false);
   const [selectedAttendees, setSelectedAttendees] = useState<string[]>([]);
 
   // Event operations
-  const { createEvent, updateEvent, loading: operationLoading, error: operationError } = useEventOperations();
-  
+  const {
+    createEvent,
+    updateEvent,
+    loading: operationLoading,
+    error: operationError,
+  } = useEventOperations();
+
   // Fetch employees for attendee selection
-  const { employees, loading: employeesLoading, error: employeesError } = useEmployees({ limit: 100 });
-  
+  const {
+    employees,
+    loading: employeesLoading,
+    error: employeesError,
+  } = useEmployees({ limit: 100 });
+
   // Fetch event data if in edit mode
-  const { event, loading: eventLoading, error: eventError } = useEvent(isEditMode || '');
+  const {
+    event,
+    loading: eventLoading,
+    error: eventError,
+  } = useEvent(isEditMode || "");
 
   // Update form data when event is loaded (edit mode)
   useEffect(() => {
     if (event && isEditMode) {
       // Parse 12-hour format time (e.g., "2:30 PM")
       const parseTime12Hour = (time12: string) => {
-        const [time, ampm] = time12.split(' ');
-        const [hours, minutes] = time.split(':');
+        const [time, ampm] = time12.split(" ");
+        const [hours, minutes] = time.split(":");
         return {
           hours: hours,
           minutes: minutes,
-          ampm: ampm
+          ampm: ampm,
         };
       };
 
@@ -61,39 +75,42 @@ const AddNewEventPage = () => {
         time: event.time,
         date: event.date,
         location: event.location,
-        additionalInfo: event.additionalInfo || '',
-        attendees: event.attendees
+        additionalInfo: event.additionalInfo || "",
+        attendees: event.attendees,
       });
       setSelectedAttendees(event.attendees);
     }
   }, [event, isEditMode]);
 
   const handleInputChange = (field: string, value: string) => {
-    setFormData(prev => ({
+    setFormData((prev) => ({
       ...prev,
-      [field]: value
+      [field]: value,
     }));
   };
 
-  const handleTimeChange = (field: 'hours' | 'minutes' | 'ampm', value: string) => {
+  const handleTimeChange = (
+    field: "hours" | "minutes" | "ampm",
+    value: string
+  ) => {
     const newTimeInput = {
       ...timeInput,
-      [field]: value
+      [field]: value,
     };
     setTimeInput(newTimeInput);
-    
+
     // Update formData with the complete time string
     const timeString = `${newTimeInput.hours}:${newTimeInput.minutes} ${newTimeInput.ampm}`;
-    setFormData(prev => ({
+    setFormData((prev) => ({
       ...prev,
-      time: timeString
+      time: timeString,
     }));
   };
 
   const handleAttendeeToggle = (employeeId: string) => {
-    setSelectedAttendees(prev => {
+    setSelectedAttendees((prev) => {
       if (prev.includes(employeeId)) {
-        return prev.filter(id => id !== employeeId);
+        return prev.filter((id) => id !== employeeId);
       } else {
         return [...prev, employeeId];
       }
@@ -102,35 +119,40 @@ const AddNewEventPage = () => {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    
-    if (!formData.name || !formData.time || !formData.date || !formData.location) {
-      alert('Please fill in all required fields');
+
+    if (
+      !formData.name ||
+      !formData.time ||
+      !formData.date ||
+      !formData.location
+    ) {
+      toast.warning("Please fill in all required fields");
       return;
     }
 
     const eventData = {
       ...formData,
-      attendees: selectedAttendees
+      attendees: selectedAttendees,
     };
 
     try {
       if (isEditMode) {
         await updateEvent(isEditMode, eventData);
-        alert('Event updated successfully!');
+        toast.success("Event updated successfully!");
       } else {
         await createEvent(eventData);
-        alert('Event created successfully!');
+        toast.success("Event created successfully!");
       }
-      router.push('/dashboard/super-admin/calendar');
+      router.push("/dashboard/super-admin/calendar");
     } catch (error) {
-      console.error('Failed to save event:', error);
-      alert('Failed to save event. Please try again.');
+      console.error("Failed to save event:", error);
+      toast.error("Failed to save event. Please try again.");
     }
   };
 
   const getEmployeeName = (employeeId: string) => {
-    const employee = employees?.find(emp => emp._id === employeeId);
-    return employee ? `${employee.firstName} ${employee.lastName}` : 'Unknown';
+    const employee = employees?.find((emp) => emp._id === employeeId);
+    return employee ? `${employee.firstName} ${employee.lastName}` : "Unknown";
   };
 
   return (
@@ -139,7 +161,7 @@ const AddNewEventPage = () => {
         {/* Header */}
         <div className="mb-8">
           <h1 className="text-2xl font-semibold text-gray-900">
-            {isEditMode ? 'Edit Event' : 'Add New Event'}
+            {isEditMode ? "Edit Event" : "Add New Event"}
           </h1>
         </div>
 
@@ -175,7 +197,7 @@ const AddNewEventPage = () => {
                     type="text"
                     placeholder="Enter event name"
                     value={formData.name}
-                    onChange={(e) => handleInputChange('name', e.target.value)}
+                    onChange={(e) => handleInputChange("name", e.target.value)}
                     className="w-full text-gray-700 px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition-all placeholder-gray-500"
                     required
                   />
@@ -188,7 +210,9 @@ const AddNewEventPage = () => {
                     {/* Hours */}
                     <select
                       value={timeInput.hours}
-                      onChange={(e) => handleTimeChange('hours', e.target.value)}
+                      onChange={(e) =>
+                        handleTimeChange("hours", e.target.value)
+                      }
                       className="flex-1 text-gray-700 px-3 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition-all"
                       required
                     >
@@ -201,18 +225,20 @@ const AddNewEventPage = () => {
                         );
                       })}
                     </select>
-                    
+
                     <span className="text-gray-500 font-medium">:</span>
-                    
+
                     {/* Minutes */}
                     <select
                       value={timeInput.minutes}
-                      onChange={(e) => handleTimeChange('minutes', e.target.value)}
+                      onChange={(e) =>
+                        handleTimeChange("minutes", e.target.value)
+                      }
                       className="flex-1 text-gray-700 px-3 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition-all"
                       required
                     >
                       {Array.from({ length: 60 }, (_, i) => {
-                        const minute = i.toString().padStart(2, '0');
+                        const minute = i.toString().padStart(2, "0");
                         return (
                           <option key={minute} value={minute}>
                             {minute}
@@ -220,11 +246,11 @@ const AddNewEventPage = () => {
                         );
                       })}
                     </select>
-                    
+
                     {/* AM/PM */}
                     <select
                       value={timeInput.ampm}
-                      onChange={(e) => handleTimeChange('ampm', e.target.value)}
+                      onChange={(e) => handleTimeChange("ampm", e.target.value)}
                       className="flex-1 text-gray-700 px-3 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition-all"
                       required
                     >
@@ -244,7 +270,7 @@ const AddNewEventPage = () => {
                   <input
                     type="date"
                     value={formData.date}
-                    onChange={(e) => handleInputChange('date', e.target.value)}
+                    onChange={(e) => handleInputChange("date", e.target.value)}
                     className="w-full text-gray-700 px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition-all"
                     required
                   />
@@ -257,7 +283,9 @@ const AddNewEventPage = () => {
                     type="text"
                     placeholder="Enter location"
                     value={formData.location}
-                    onChange={(e) => handleInputChange('location', e.target.value)}
+                    onChange={(e) =>
+                      handleInputChange("location", e.target.value)
+                    }
                     className="w-full text-gray-700 px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition-all placeholder-gray-500"
                     required
                   />
@@ -272,7 +300,9 @@ const AddNewEventPage = () => {
                 <textarea
                   placeholder="Enter additional information about the event"
                   value={formData.additionalInfo}
-                  onChange={(e) => handleInputChange('additionalInfo', e.target.value)}
+                  onChange={(e) =>
+                    handleInputChange("additionalInfo", e.target.value)
+                  }
                   rows={3}
                   className="w-full text-gray-700 px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition-all placeholder-gray-500 resize-none"
                 />
@@ -301,11 +331,11 @@ const AddNewEventPage = () => {
                     </button>
                   )}
                 </div>
-                
+
                 {/* Selected Attendees Display */}
                 {selectedAttendees.length > 0 && (
                   <div className="flex flex-wrap gap-2">
-                    {selectedAttendees.map(attendeeId => (
+                    {selectedAttendees.map((attendeeId) => (
                       <span
                         key={attendeeId}
                         className="bg-blue-100 text-blue-800 px-3 py-1 rounded-full text-sm flex items-center gap-2"
@@ -334,10 +364,12 @@ const AddNewEventPage = () => {
                   {operationLoading ? (
                     <>
                       <Loader2 className="w-4 h-4 animate-spin" />
-                      {isEditMode ? 'Updating...' : 'Creating...'}
+                      {isEditMode ? "Updating..." : "Creating..."}
                     </>
+                  ) : isEditMode ? (
+                    "Update Event"
                   ) : (
-                    isEditMode ? 'Update Event' : 'Create Event'
+                    "Create Event"
                   )}
                 </button>
               </div>
@@ -356,7 +388,9 @@ const AddNewEventPage = () => {
           <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
             <div className="bg-white rounded-lg p-6 max-w-2xl w-full mx-4 max-h-96 overflow-hidden flex flex-col">
               <div className="flex justify-between items-center mb-4">
-                <h3 className="text-lg font-semibold text-gray-900">Select Attendees</h3>
+                <h3 className="text-lg font-semibold text-gray-900">
+                  Select Attendees
+                </h3>
                 <button
                   onClick={() => setShowAttendeeModal(false)}
                   className="text-gray-400 hover:text-gray-600"
@@ -364,7 +398,7 @@ const AddNewEventPage = () => {
                   <X className="w-5 h-5" />
                 </button>
               </div>
-              
+
               <div className="flex-1 overflow-y-auto">
                 {employeesLoading ? (
                   <div className="flex items-center justify-center py-8">
@@ -372,8 +406,11 @@ const AddNewEventPage = () => {
                   </div>
                 ) : (
                   <div className="space-y-2">
-                    {employees?.map(employee => (
-                      <label key={employee._id} className="flex items-center space-x-3 p-2 hover:bg-gray-50 rounded">
+                    {employees?.map((employee) => (
+                      <label
+                        key={employee._id}
+                        className="flex items-center space-x-3 p-2 hover:bg-gray-50 rounded"
+                      >
                         <input
                           type="checkbox"
                           checked={selectedAttendees.includes(employee._id)}
@@ -391,7 +428,7 @@ const AddNewEventPage = () => {
                   </div>
                 )}
               </div>
-              
+
               <div className="flex justify-end gap-2 mt-4 pt-4 border-t">
                 <button
                   onClick={() => setShowAttendeeModal(false)}
@@ -416,7 +453,7 @@ const AddNewEventPage = () => {
 
 const AddNewEventPageWithAuth = () => {
   return (
-    <ProtectedRoute requiredRoles={['Super Admin', 'Admin']}>
+    <ProtectedRoute requiredRoles={["Super Admin", "Admin"]}>
       <AddNewEventPage />
     </ProtectedRoute>
   );

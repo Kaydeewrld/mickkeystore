@@ -26,7 +26,6 @@ import { branchesApi } from "@/api";
 import { Branch } from "@/api/branchesApi";
 
 const AuditLogsPage = () => {
-  const [selectedBranch, setSelectedBranch] = useState("All Branches");
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize] = useState(20);
   const [actionTypeFilter, setActionTypeFilter] = useState<string>("");
@@ -51,17 +50,6 @@ const AuditLogsPage = () => {
     module: moduleFilter || undefined,
     action: actionTypeFilter || undefined,
     severity: severityFilter || undefined,
-  });
-  const {
-    data: branches = [],
-    isLoading,
-    isError,
-  } = useQuery({
-    queryKey: ["branches"],
-    queryFn: async (): Promise<Branch[]> => {
-      const response = await branchesApi.getBranches();
-      return response.data?.branches ?? [];
-    },
   });
 
   const { stats: activityStats, loading: statsLoading } =
@@ -104,28 +92,6 @@ const AuditLogsPage = () => {
             Export
             <Download className="w-4 h-4" />
           </button>
-          <div className="flex items-center gap-2">
-            <span className="text-sm text-gray-600">Branch:</span>
-            <Select
-              value={selectedBranch}
-              onValueChange={(value) => setSelectedBranch(value)}
-              disabled={isLoading}
-            >
-              <SelectTrigger className="w-full h-10 rounded-[8px] border border-[#EAE7EC] px-4 text-sm font-medium text-[#FBB906] shadow-none">
-                <SelectValue placeholder="All Branches" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="All Branches">
-                  <span className="text-sm font-medium">All Branches</span>
-                </SelectItem>
-                {branches.map((branch) => (
-                  <SelectItem key={branch._id} value={branch.name}>
-                    {branch.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
         </div>
       </div>
 
@@ -416,12 +382,12 @@ const AuditLogsPage = () => {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Admin Alerts */}
         <div className="bg-white rounded-lg shadow-sm border">
-          <div className="p-4 border-b border-gray-200">
-            <h3 className="text-lg font-semibold text-gray-900">
+          <div className="p-4 border-b border-gray-200 bg-[#F1F4F9]">
+            <h3 className="text-lg font-semibold text-gray-900 font-archivo">
               Admin Alerts
             </h3>
           </div>
-          <div className="p-4">
+          <div className="p-4 font-inter">
             <div className="space-y-3">
               {logsLoading ? (
                 <div className="flex items-center justify-center py-8">
@@ -460,8 +426,8 @@ const AuditLogsPage = () => {
 
         {/* Security Event Log */}
         <div className="bg-white rounded-lg shadow-sm border">
-          <div className="p-4 border-b border-gray-200 flex justify-between items-center">
-            <h3 className="text-lg font-semibold text-gray-900">
+          <div className="p-4 border-b border-gray-200 flex justify-between items-center bg-[#F1F4F9]">
+            <h3 className="text-lg font-semibold text-gray-900 font-archivo">
               Security Event Log
             </h3>
             <button className="flex items-center gap-2 text-sm text-gray-600 hover:text-gray-900">
@@ -469,7 +435,7 @@ const AuditLogsPage = () => {
               <Download className="w-4 h-4" />
             </button>
           </div>
-          <div className="p-4">
+          <div className="p-4 font-inter">
             <div className="space-y-4">
               <div className="grid grid-cols-2 gap-4 text-xs font-medium text-gray-500 uppercase tracking-wider pb-2 border-b border-gray-200">
                 <div>Time</div>

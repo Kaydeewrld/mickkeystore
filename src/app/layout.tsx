@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Inter, Nunito, Archivo, Nunito_Sans } from "next/font/google";
 import "./globals.css";
 import QueryProvider from "@/components/provider";
+import { Toaster } from "@/components/ui/sonner";
 
 const inter = Inter({
   variable: "--font-inter",
@@ -39,6 +40,7 @@ export default function RootLayout({
           className={`${nunito.variable} ${inter.variable} ${archivo.variable} ${nunito_sans.variable} antialiased`}
         >
           {children}
+          <Toaster />
         </body>
       </QueryProvider>
     </html>

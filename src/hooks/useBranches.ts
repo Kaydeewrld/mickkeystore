@@ -1,4 +1,5 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useMemo, useCallback } from 'react';
+import { useQuery, UseQueryOptions } from '@tanstack/react-query';
 import { branchesApi, Branch } from '../api/branchesApi';
 
 export interface UseBranchesParams {
@@ -16,48 +17,65 @@ export interface UseBranchesReturn {
 }
 
 export const useBranches = (params?: UseBranchesParams): UseBranchesReturn => {
-  const [branches, setBranches] = useState<Branch[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-
-  const fetchBranches = useCallback(async () => {
-    try {
-      setLoading(true);
-      setError(null);
-      
+  // Use TanStack Query for data fetching
+  const {
+    data: branches = [],
+    isLoading,
+    error: queryError,
+    refetch: queryRefetch,
+  } = useQuery({
+    queryKey: ['branches', params?.status, params?.search, params?.limit] as const,
+    queryFn: async (): Promise<Branch[]> => {
       const response = await branchesApi.getBranches({
-        status: 'Active', // Only fetch active branches by default
+        status: params?.status || 'Active', // Only fetch active branches by default
         limit: params?.limit || 50,
         sortBy: 'name',
-        sortOrder: 'asc'
+        sortOrder: 'asc',
+        ...(params?.search && { search: params.search }),
       });
-      
-      if (response.data && response.data.branches) {
-        setBranches(response.data.branches);
-      } else {
-        setError('No branches found');
-      }
-    } catch (err: unknown) {
-      console.error('Error fetching branches:', err);
-      setError((err as { response?: { data?: { message?: string } } }).response?.data?.message || 'Failed to load branches');
-    } finally {
-      setLoading(false);
-    }
-  }, [params?.limit]);
 
+      if (response.data && response.data.branches) {
+        return response.data.branches;
+      } else {
+        throw new Error('No branches found');
+      }
+    },
+  } as UseQueryOptions);
+
+  // Convert error to string format for backward compatibility
+  const error = useMemo(() => {
+    if (!queryError) return null;
+    
+    if (queryError instanceof Error) {
+      return queryError.message;
+    }
+    
+    // Handle Axios errors
+    const axiosError = queryError as {
+      response?: { data?: { message?: string } };
+    };
+    return (
+      axiosError.response?.data?.message || 'Failed to load branches'
+    );
+  }, [queryError]);
+
+  // Wrap refetch to match the expected signature
+  const refetch = useCallback(async () => {
+    await queryRefetch();
+  }, [queryRefetch]);
+
+  // clearError is kept for backward compatibility
+  // With TanStack Query, errors are typically cleared on refetch
   const clearError = useCallback(() => {
-    setError(null);
+    // TanStack Query handles error clearing automatically on refetch
+    // This is kept for API compatibility but doesn't need to do anything
   }, []);
 
-  useEffect(() => {
-    fetchBranches();
-  }, [fetchBranches]);
-
   return {
-    branches,
-    loading,
+    branches: branches as Branch[],
+    loading: isLoading,
     error,
-    refetch: fetchBranches,
+    refetch,
     clearError,
   };
 };

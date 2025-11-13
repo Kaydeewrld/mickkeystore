@@ -1,31 +1,39 @@
-'use client';
+"use client";
 
-import { useEffect, useState } from 'react';
-import { ChevronDownIcon, XMarkIcon } from '@heroicons/react/24/outline';
-import { frontdeskApi } from '../../../../../api/frontdeskApi';
+import { useEffect, useState } from "react";
+import { ChevronDownIcon, XMarkIcon } from "@heroicons/react/24/outline";
+import { frontdeskApi } from "../../../../../api/frontdeskApi";
+import { toast } from "sonner";
 
 export default function RepairRequestForm() {
   // Helper to safely extract arrays from API responses
   const extractArray = <T,>(data: unknown, key?: string): T[] => {
     if (!data) return [];
-    if (key && typeof data === 'object' && data !== null && key in (data as Record<string, unknown>)) {
+    if (
+      key &&
+      typeof data === "object" &&
+      data !== null &&
+      key in (data as Record<string, unknown>)
+    ) {
       const maybe = (data as Record<string, unknown>)[key];
       return Array.isArray(maybe) ? (maybe as T[]) : [];
     }
     return Array.isArray(data) ? (data as T[]) : [];
   };
   // const [activeTab, setActiveTab] = useState('new-repair');
-  const [fullName, setFullName] = useState('');
-  const [phoneNumber, setPhoneNumber] = useState('');
-  const [email, setEmail] = useState('');
-  const [fault, setFault] = useState('');
-  const [deviceName, setDeviceName] = useState('');
-  const [serialNumber, setSerialNumber] = useState('');
-  const [tagEngineer, setTagEngineer] = useState('');
-  const [engineers, setEngineers] = useState<Array<{ _id: string; firstName?: string; lastName?: string }>>([]);
-  const [priorityLevel, setPriorityLevel] = useState('');
-  const [diagnosisNotes, setDiagnosisNotes] = useState('');
-  const [estimatedDate, setEstimatedDate] = useState('');
+  const [fullName, setFullName] = useState("");
+  const [phoneNumber, setPhoneNumber] = useState("");
+  const [email, setEmail] = useState("");
+  const [fault, setFault] = useState("");
+  const [deviceName, setDeviceName] = useState("");
+  const [serialNumber, setSerialNumber] = useState("");
+  const [tagEngineer, setTagEngineer] = useState("");
+  const [engineers, setEngineers] = useState<
+    Array<{ _id: string; firstName?: string; lastName?: string }>
+  >([]);
+  const [priorityLevel, setPriorityLevel] = useState("");
+  const [diagnosisNotes, setDiagnosisNotes] = useState("");
+  const [estimatedDate, setEstimatedDate] = useState("");
 
   const [loading, setLoading] = useState(false);
 
@@ -43,17 +51,17 @@ export default function RepairRequestForm() {
         customerName: fullName,
         customerPhoneNumber: phoneNumber,
         customerEmail: email,
-        customerAddress: '',
+        customerAddress: "",
         expectedCompletionDate: estimatedDate,
-        price: ''
+        price: "",
       };
 
       await frontdeskApi.createRepair(payload);
       // redirect to repairs list after successful creation
-      window.location.href = '/dashboard/front-desk/repairs';
+      window.location.href = "/dashboard/front-desk/repairs";
     } catch (err) {
-      console.error('Failed to create repair', err);
-      alert('Failed to create repair ticket. See console for details.');
+      console.error("Failed to create repair", err);
+      toast.error("Failed to create repair ticket. See console for details.");
     } finally {
       setLoading(false);
     }
@@ -62,12 +70,19 @@ export default function RepairRequestForm() {
   useEffect(() => {
     const fetchEngineers = async () => {
       try {
-  const res = await frontdeskApi.getUsers({ role: 'Engineer', limit: 100 });
-  const data: unknown = res?.data;
-  const list = extractArray<{ _id: string; firstName?: string; lastName?: string }>(data, 'users');
-  setEngineers(list);
+        const res = await frontdeskApi.getUsers({
+          role: "Engineer",
+          limit: 100,
+        });
+        const data: unknown = res?.data;
+        const list = extractArray<{
+          _id: string;
+          firstName?: string;
+          lastName?: string;
+        }>(data, "users");
+        setEngineers(list);
       } catch (err) {
-        console.error('Failed to load engineers', err);
+        console.error("Failed to load engineers", err);
       }
     };
 
@@ -75,7 +90,7 @@ export default function RepairRequestForm() {
   }, []);
 
   const handleCancel = () => {
-    console.log('Form cancelled');
+    console.log("Form cancelled");
   };
 
   return (
@@ -105,7 +120,10 @@ export default function RepairRequestForm() {
             {/* Left Column - Full Name and Phone */}
             <div className="space-y-6">
               <div>
-                <label htmlFor="fullName" className="block text-sm font-medium text-red-600 mb-2">
+                <label
+                  htmlFor="fullName"
+                  className="block text-sm font-medium text-red-600 mb-2"
+                >
                   Full name
                 </label>
                 <input
@@ -119,7 +137,10 @@ export default function RepairRequestForm() {
               </div>
 
               <div>
-                <label htmlFor="phoneNumber" className="block text-sm font-medium text-red-600 mb-2">
+                <label
+                  htmlFor="phoneNumber"
+                  className="block text-sm font-medium text-red-600 mb-2"
+                >
                   Phone number
                 </label>
                 <input
@@ -136,7 +157,10 @@ export default function RepairRequestForm() {
             {/* Right Column - Fault and Email */}
             <div className="space-y-6">
               <div>
-                <label htmlFor="fault" className="block text-sm font-medium text-red-600 mb-2">
+                <label
+                  htmlFor="fault"
+                  className="block text-sm font-medium text-red-600 mb-2"
+                >
                   Fault
                 </label>
                 <div className="relative">
@@ -158,7 +182,10 @@ export default function RepairRequestForm() {
               </div>
 
               <div>
-                <label htmlFor="email" className="block text-sm font-medium text-red-600 mb-2">
+                <label
+                  htmlFor="email"
+                  className="block text-sm font-medium text-red-600 mb-2"
+                >
                   Email
                 </label>
                 <input
@@ -177,9 +204,14 @@ export default function RepairRequestForm() {
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
             {/* Item Details */}
             <div>
-              <h2 className="text-lg font-semibold text-gray-900 mb-4">Item Details</h2>
+              <h2 className="text-lg font-semibold text-gray-900 mb-4">
+                Item Details
+              </h2>
               <div>
-                <label htmlFor="deviceName" className="block text-sm font-medium text-red-600 mb-2">
+                <label
+                  htmlFor="deviceName"
+                  className="block text-sm font-medium text-red-600 mb-2"
+                >
                   Device Name
                 </label>
                 <input
@@ -197,7 +229,10 @@ export default function RepairRequestForm() {
             <div>
               <h2 className="text-lg font-semibold text-gray-900 mb-4">Imei</h2>
               <div>
-                <label htmlFor="serialNumber" className="block text-sm font-medium text-gray-700 mb-2">
+                <label
+                  htmlFor="serialNumber"
+                  className="block text-sm font-medium text-gray-700 mb-2"
+                >
                   Serial Number / IMEI (optional)
                 </label>
                 <input
@@ -216,9 +251,14 @@ export default function RepairRequestForm() {
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
             {/* Assignment */}
             <div>
-              <h2 className="text-lg font-semibold text-gray-900 mb-4">Assignment</h2>
+              <h2 className="text-lg font-semibold text-gray-900 mb-4">
+                Assignment
+              </h2>
               <div>
-                <label htmlFor="tagEngineer" className="block text-sm font-medium text-gray-700 mb-2">
+                <label
+                  htmlFor="tagEngineer"
+                  className="block text-sm font-medium text-gray-700 mb-2"
+                >
                   Tag Engineer
                 </label>
                 <div className="relative">
@@ -228,10 +268,14 @@ export default function RepairRequestForm() {
                     onChange={(e) => setTagEngineer(e.target.value)}
                     className="w-full px-3 py-3 text-gray-700 text-sm border border-gray-300 rounded-md shadow-sm bg-white appearance-none focus:outline-none focus:ring-2 focus:ring-pink-500 focus:border-transparent"
                   >
-                    <option value="" className="text-gray-400">Select Engineer</option>
+                    <option value="" className="text-gray-400">
+                      Select Engineer
+                    </option>
                     {engineers.map((eng) => (
                       <option key={eng._id} value={eng._id}>
-                        {`${eng.firstName ?? 'Unknown'} ${eng.lastName ?? ''}`.trim()}
+                        {`${eng.firstName ?? "Unknown"} ${
+                          eng.lastName ?? ""
+                        }`.trim()}
                       </option>
                     ))}
                   </select>
@@ -242,9 +286,14 @@ export default function RepairRequestForm() {
 
             {/* Priority */}
             <div>
-              <h2 className="text-lg font-semibold text-gray-900 mb-4">Priority</h2>
+              <h2 className="text-lg font-semibold text-gray-900 mb-4">
+                Priority
+              </h2>
               <div>
-                <label htmlFor="priorityLevel" className="block text-sm font-medium text-gray-700 mb-2">
+                <label
+                  htmlFor="priorityLevel"
+                  className="block text-sm font-medium text-gray-700 mb-2"
+                >
                   Priority Level
                 </label>
                 <div className="relative">
@@ -254,7 +303,9 @@ export default function RepairRequestForm() {
                     onChange={(e) => setPriorityLevel(e.target.value)}
                     className="w-full px-3 py-3 text-gray-700 text-sm border border-gray-300 rounded-md shadow-sm bg-white appearance-none focus:outline-none focus:ring-2 focus:ring-pink-500 focus:border-transparent"
                   >
-                    <option value="" className="text-gray-400">Priority Level</option>
+                    <option value="" className="text-gray-400">
+                      Priority Level
+                    </option>
                     <option value="low">Low</option>
                     <option value="medium">Medium</option>
                     <option value="high">High</option>
@@ -270,7 +321,9 @@ export default function RepairRequestForm() {
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
             {/* Diagnosis/Notes */}
             <div>
-              <h2 className="text-lg font-semibold text-gray-900 mb-4">Diagnosis/Notes</h2>
+              <h2 className="text-lg font-semibold text-gray-900 mb-4">
+                Diagnosis/Notes
+              </h2>
               <div className="relative">
                 <textarea
                   value={diagnosisNotes}
@@ -292,7 +345,10 @@ export default function RepairRequestForm() {
             <div>
               <h2 className="text-lg font-semibold text-gray-900 mb-4">Date</h2>
               <div>
-                <label htmlFor="estimatedDate" className="block text-sm font-medium text-gray-700 mb-2">
+                <label
+                  htmlFor="estimatedDate"
+                  className="block text-sm font-medium text-gray-700 mb-2"
+                >
                   Estimated completion date
                 </label>
                 <input
@@ -312,9 +368,11 @@ export default function RepairRequestForm() {
             <button
               type="submit"
               disabled={loading}
-              className={`px-7 py-2.5 bg-[#E866B7] text-white font-medium rounded-lg hover:bg-pink-600 focus:outline-none focus:ring-2 focus:ring-pink-500 focus:ring-offset-2 transition-colors ${loading ? 'opacity-60 cursor-not-allowed' : ''}`}
+              className={`px-7 py-2.5 bg-[#E866B7] text-white font-medium rounded-lg hover:bg-pink-600 focus:outline-none focus:ring-2 focus:ring-pink-500 focus:ring-offset-2 transition-colors ${
+                loading ? "opacity-60 cursor-not-allowed" : ""
+              }`}
             >
-              {loading ? 'Creating...' : 'Submit Request'}
+              {loading ? "Creating..." : "Submit Request"}
             </button>
             <button
               type="button"

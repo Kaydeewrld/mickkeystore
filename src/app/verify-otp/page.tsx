@@ -1,39 +1,40 @@
-'use client'
+"use client";
 
-import React, { useState, useEffect, Suspense } from 'react'
-import { useRouter, useSearchParams } from 'next/navigation'
-import Image from 'next/image';
-import { otpApi } from '../../api/otpApi';
+import React, { useState, useEffect, Suspense } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import Image from "next/image";
+import { otpApi } from "../../api/otpApi";
+import { toast } from "sonner";
 
 const OTPVerification = () => {
-  const router = useRouter()
-  const searchParams = useSearchParams()
+  const router = useRouter();
+  const searchParams = useSearchParams();
 
   // Add this to prevent hydration issues
-  const [mounted, setMounted] = useState(false)
-  
+  const [mounted, setMounted] = useState(false);
+
   useEffect(() => {
-    setMounted(true)
-  }, [])
+    setMounted(true);
+  }, []);
 
-  const [otp, setOtp] = useState(Array(6).fill(''))
-  const [loading, setLoading] = useState(false)
-  const [error, setError] = useState('')
-  const [resending, setResending] = useState(false)
-  const [otpId, setOtpId] = useState<string>('')
+  const [otp, setOtp] = useState(Array(6).fill(""));
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+  const [resending, setResending] = useState(false);
+  const [otpId, setOtpId] = useState<string>("");
 
-  const email = searchParams.get('email') || ''
-  const otpType = searchParams.get('otp_type') || 'password_reset'
+  const email = searchParams.get("email") || "";
+  const otpType = searchParams.get("otp_type") || "password_reset";
 
   useEffect(() => {
     if (!email && mounted) {
-      router.push('/login')
+      router.push("/login");
     }
-  }, [email, router, mounted])
+  }, [email, router, mounted]);
 
   // Get OTP ID from URL params or create new OTP
   useEffect(() => {
-    const urlOtpId = searchParams.get('otp_id');
+    const urlOtpId = searchParams.get("otp_id");
     if (urlOtpId) {
       setOtpId(urlOtpId);
     } else if (email && mounted) {
@@ -42,90 +43,117 @@ const OTPVerification = () => {
         try {
           const response = await otpApi.createOTP({
             email,
-            otp_type: otpType as 'password_reset' | 'email_verification' | 'user_verification'
+            otp_type: otpType as
+              | "password_reset"
+              | "email_verification"
+              | "user_verification",
           });
           if (response.data.success) {
             setOtpId(response.data.data._id);
           }
         } catch (err) {
-          console.error('Failed to create OTP:', err);
-          setError('Failed to create OTP. Please try again.');
+          console.error("Failed to create OTP:", err);
+          setError("Failed to create OTP. Please try again.");
         }
       };
       createNewOTP();
     }
-  }, [email, otpType, mounted, searchParams])
+  }, [email, otpType, mounted, searchParams]);
 
   // Don't render until mounted to prevent hydration mismatch
   if (!mounted) {
-    return <div className="min-h-screen flex items-center justify-center">Loading...</div>
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        Loading...
+      </div>
+    );
   }
 
   const handleOtpChange = (index: number, value: string) => {
-    if (!/^\d?$/.test(value)) return
-    const newOtp = [...otp]
-    newOtp[index] = value
-    setOtp(newOtp)
+    if (!/^\d?$/.test(value)) return;
+    const newOtp = [...otp];
+    newOtp[index] = value;
+    setOtp(newOtp);
 
     if (value && index < 5) {
-      const nextInput = document.getElementById(`otp-${index + 1}`) || document.getElementById(`mobile-otp-${index + 1}`)
-      nextInput?.focus()
+      const nextInput =
+        document.getElementById(`otp-${index + 1}`) ||
+        document.getElementById(`mobile-otp-${index + 1}`);
+      nextInput?.focus();
     }
-  }
+  };
 
-  const handleKeyDown = (index: number, e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === 'Backspace' && !otp[index] && index > 0) {
-      const prevInput = document.getElementById(`otp-${index - 1}`) || document.getElementById(`mobile-otp-${index - 1}`)
-      prevInput?.focus()
+  const handleKeyDown = (
+    index: number,
+    e: React.KeyboardEvent<HTMLInputElement>
+  ) => {
+    if (e.key === "Backspace" && !otp[index] && index > 0) {
+      const prevInput =
+        document.getElementById(`otp-${index - 1}`) ||
+        document.getElementById(`mobile-otp-${index - 1}`);
+      prevInput?.focus();
     }
-  }
+  };
 
   const handleSubmit = async () => {
-    const joinedOtp = otp.join('');
+    const joinedOtp = otp.join("");
     if (joinedOtp.length !== 6) {
-      setError('Please enter the full 6-digit code');
+      setError("Please enter the full 6-digit code");
       return;
     }
 
     if (!otpId) {
-      setError('OTP session expired. Please request a new OTP.');
+      setError("OTP session expired. Please request a new OTP.");
       return;
     }
 
     setLoading(true);
-    setError('');
+    setError("");
 
     try {
       // Verify OTP using the new API
       const response = await otpApi.verifyOTP({
         id: otpId,
-        otp: joinedOtp
+        otp: joinedOtp,
       });
 
       if (response.data.success) {
         // Redirect based on OTP type
-        if (otpType === 'password_reset') {
-          router.push(`/new-password?email=${encodeURIComponent(email)}&otp_id=${encodeURIComponent(otpId)}`);
-        } else if (otpType === 'user_verification') {
-          router.push(`/welcome?email=${encodeURIComponent(email)}&verified=true`);
-        } else if (otpType === 'email_verification') {
-          router.push(`/login?email=${encodeURIComponent(email)}&verified=true`);
+        if (otpType === "password_reset") {
+          router.push(
+            `/new-password?email=${encodeURIComponent(
+              email
+            )}&otp_id=${encodeURIComponent(otpId)}`
+          );
+        } else if (otpType === "user_verification") {
+          router.push(
+            `/welcome?email=${encodeURIComponent(email)}&verified=true`
+          );
+        } else if (otpType === "email_verification") {
+          router.push(
+            `/login?email=${encodeURIComponent(email)}&verified=true`
+          );
         } else {
           // Default redirect for other OTP types
           router.push(`/login?verified=true`);
         }
       } else {
-        setError(response.data.message || 'OTP verification failed');
+        setError(response.data.message || "OTP verification failed");
       }
     } catch (err: unknown) {
-      console.error('OTP verification error:', err);
-      const errorResponse = err as { response?: { status?: number; data?: { message?: string } } };
+      console.error("OTP verification error:", err);
+      const errorResponse = err as {
+        response?: { status?: number; data?: { message?: string } };
+      };
       if (errorResponse.response?.status === 410) {
-        setError('OTP has expired. Please request a new one.');
+        setError("OTP has expired. Please request a new one.");
       } else if (errorResponse.response?.status === 404) {
-        setError('Invalid OTP. Please check and try again.');
+        setError("Invalid OTP. Please check and try again.");
       } else {
-        setError(errorResponse.response?.data?.message || 'OTP verification failed. Please try again.');
+        setError(
+          errorResponse.response?.data?.message ||
+            "OTP verification failed. Please try again."
+        );
       }
     } finally {
       setLoading(false);
@@ -133,33 +161,37 @@ const OTPVerification = () => {
   };
 
   const handleResend = async () => {
-    setResending(true)
-    setError('')
+    setResending(true);
+    setError("");
 
     try {
       // Create new OTP using the new API
       const response = await otpApi.createOTP({
         email,
-        otp_type: otpType as 'password_reset' | 'email_verification' | 'user_verification'
+        otp_type: otpType as
+          | "password_reset"
+          | "email_verification"
+          | "user_verification",
       });
 
       if (response.data.success) {
         setOtpId(response.data.data._id);
-        alert('OTP resent to your email.');
+        toast.success("OTP resent to your email.");
       } else {
-        setError(response.data.message || 'Failed to resend OTP');
+        toast.error(response.data.message || "Failed to resend OTP");
       }
     } catch (err: unknown) {
-      console.error('Resend OTP error:', err);
-      const errorMessage = err instanceof Error 
-        ? err.message 
-        : (err as { response?: { data?: { message?: string } } })?.response?.data?.message 
-        || 'Could not resend OTP. Please try again.';
+      console.error("Resend OTP error:", err);
+      const errorMessage =
+        err instanceof Error
+          ? err.message
+          : (err as { response?: { data?: { message?: string } } })?.response
+              ?.data?.message || "Could not resend OTP. Please try again.";
       setError(errorMessage);
     } finally {
-      setResending(false)
+      setResending(false);
     }
-  }
+  };
 
   return (
     <div className="min-h-screen text-black">
@@ -170,7 +202,8 @@ const OTPVerification = () => {
           <div className="w-full max-w-md">
             <h1 className="text-4xl font-bold text-black mb-6">Input otp</h1>
             <p className="text-gray-600 mb-8 text-base leading-relaxed">
-              Please enter the unique code sent to<br />
+              Please enter the unique code sent to
+              <br />
               your email for verification.
             </p>
             {error && (
@@ -179,7 +212,9 @@ const OTPVerification = () => {
               </div>
             )}
             <div className="mb-6">
-              <label className="block text-gray-700 text-sm mb-4">Enter unique code</label>
+              <label className="block text-gray-700 text-sm mb-4">
+                Enter unique code
+              </label>
               <div className="flex space-x-3">
                 {otp.map((digit, index) => (
                   <input
@@ -202,7 +237,7 @@ const OTPVerification = () => {
                 className="text-[#FBB906] hover:text-yellow-600 text-sm font-medium underline"
                 disabled={resending}
               >
-                {resending ? 'Resending...' : 'Resend Link'}
+                {resending ? "Resending..." : "Resend Link"}
               </button>
             </div>
             <button
@@ -210,7 +245,7 @@ const OTPVerification = () => {
               className="w-full bg-gradient-to-r bg-[#E866B7] text-white py-3 rounded-lg font-medium hover:from-[#E866B7] hover:to-pink-600 transition-all duration-200 disabled:opacity-50 flex items-center justify-center"
               disabled={loading}
             >
-              {loading ? 'Verifying...' : 'Reset'}
+              {loading ? "Verifying..." : "Reset"}
             </button>
           </div>
         </div>
@@ -252,10 +287,10 @@ const OTPVerification = () => {
         <div className="pt-12 pb-8 px-6 text-center">
           <div className="mb-6">
             <div className="flex items-center justify-center space-x-2">
-            <Image
-                src="/logo.png" 
-                alt="MickkyStore Logo" 
-                width={180} 
+              <Image
+                src="/logo.png"
+                alt="MickkyStore Logo"
+                width={180}
                 height={40}
                 className="h-8 object-contain"
               />
@@ -302,7 +337,7 @@ const OTPVerification = () => {
                 className="text-[#FBB906] hover:text-yellow-700 text-sm font-medium underline"
                 disabled={resending}
               >
-                {resending ? 'Resending...' : 'Resend Link'}
+                {resending ? "Resending..." : "Resend Link"}
               </button>
             </div>
             <button
@@ -310,7 +345,7 @@ const OTPVerification = () => {
               className="w-full bg-pink-400 hover:bg-pink-500 text-white font-semibold py-4 px-6 rounded-xl transition-colors"
               disabled={loading}
             >
-              {loading ? 'Verifying...' : 'Reset'}
+              {loading ? "Verifying..." : "Reset"}
             </button>
           </div>
         </div>
