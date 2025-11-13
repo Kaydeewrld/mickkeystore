@@ -1,14 +1,44 @@
-'use client';
+"use client";
 
-import React, { useState, useEffect } from 'react';
-import { Search, Eye, Edit, Trash2, ChevronDown } from 'lucide-react';
-import { useEmployees, useEmployeeStats, useEmployeeOperations } from '../hooks/useEmployees';
-import ProtectedRoute from '../../../../components/ProtectedRoute';
+import React, { useState, useEffect } from "react";
+import {
+  Search,
+  Eye,
+  Edit,
+  Trash2,
+  ChevronDown,
+  EllipsisVertical,
+} from "lucide-react";
+import {
+  useEmployees,
+  useEmployeeStats,
+  useEmployeeOperations,
+} from "../hooks/useEmployees";
+import ProtectedRoute from "../../../../components/ProtectedRoute";
+import Link from "next/link";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
+import { Button } from "@/components/ui/button";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupInput,
+} from "@/components/ui/input-group";
 
 const EmployeeManagementMain = () => {
-  const [searchTerm, setSearchTerm] = useState('');
-  const [debouncedSearchTerm, setDebouncedSearchTerm] = useState('');
-  const [filterStatus, setFilterStatus] = useState('All staff');
+  const [searchTerm, setSearchTerm] = useState("");
+  const [debouncedSearchTerm, setDebouncedSearchTerm] = useState("");
+  const [filterStatus, setFilterStatus] = useState("All staff");
   const [currentPage, setCurrentPage] = useState(1);
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
 
@@ -24,47 +54,53 @@ const EmployeeManagementMain = () => {
   const { deleteEmployee } = useEmployeeOperations();
 
   const filterOptions = [
-    'All staff',
-    'Accounting',
-    'I.T',
-    'Online sales',
-    'Front desk officer',
-    'Engineer',
-    'Office Assistant'
+    "All staff",
+    "Accounting",
+    "I.T",
+    "Online sales",
+    "Front desk officer",
+    "Engineer",
+    "Office Assistant",
   ];
 
   // Single API hook with all parameters - no more dual hook usage
-  const { employees, loading, error, pagination, refetch: refetchEmployees } = useEmployees({
+  const {
+    employees,
+    loading,
+    error,
+    pagination,
+    refetch: refetchEmployees,
+  } = useEmployees({
     page: currentPage,
     limit: 10,
     search: debouncedSearchTerm.trim() || undefined,
-    department: filterStatus !== 'All staff' ? filterStatus : undefined,
-    status: 'Active' // Only show active employees by default
+    department: filterStatus !== "All staff" ? filterStatus : undefined,
+    status: "Active", // Only show active employees by default
   });
 
   useEmployeeStats();
 
   const getWorkModeColor = (mode: string): string => {
     switch (mode) {
-      case 'Remote':
-        return 'bg-blue-100 text-blue-700';
-      case 'Office':
-        return 'bg-purple-100 text-purple-700';
-      case 'Hybrid':
-        return 'bg-green-100 text-green-700';
+      case "Remote":
+        return "bg-blue-100 text-blue-700";
+      case "Office":
+        return "bg-purple-100 text-purple-700";
+      case "Hybrid":
+        return "bg-green-100 text-green-700";
       default:
-        return 'bg-gray-100 text-gray-700';
+        return "bg-gray-100 text-gray-700";
     }
   };
 
   const getStatusColor = (status: string): string => {
     switch (status) {
-      case 'Active':
-        return 'bg-green-100 text-green-700';
-      case 'Resigned':
-        return 'bg-orange-100 text-orange-700';
+      case "Active":
+        return "bg-green-100 text-green-700";
+      case "Resigned":
+        return "bg-orange-100 text-orange-700";
       default:
-        return 'bg-gray-100 text-gray-700';
+        return "bg-gray-100 text-gray-700";
     }
   };
 
@@ -75,83 +111,125 @@ const EmployeeManagementMain = () => {
   };
 
   const handleDeleteEmployee = async (employeeId: string) => {
-    if (window.confirm('Are you sure you want to delete this employee?')) {
+    if (window.confirm("Are you sure you want to delete this employee?")) {
       try {
         await deleteEmployee(employeeId);
         refetchEmployees(); // Refresh the list
       } catch (error) {
-        console.error('Error deleting employee:', error);
+        console.error("Error deleting employee:", error);
       }
     }
   };
 
-
   return (
-    <div className="space-y-6 bg-gray-50 min-h-screen">
+    <div className="space-y-6  min-h-screen">
       {/* Top Section */}
-      <div className="flex items-start justify-between gap-6 mb-8">
-        {/* Search Section */}
-        <div className="flex-1 max-w-md">
-          <label className="block text-sm font-medium text-gray-600 mb-2">
-            Quick search for a staff
-          </label>
-          <div className="relative">
-            <input
-              type="text"
-              placeholder="Enter search word"
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              className="w-full pl-4 pr-10 py-3 border border-gray-200 text-black rounded-lg focus:outline-none focus:ring-2 focus:ring-pink-500 focus:border-transparent bg-white"
-            />
-            <Search className="absolute right-3 top-3.5 h-4 w-4 text-gray-400" />
+      <div className="grid grid-cols-1 items-center w-full">
+        <div className="flex flex-col lg:flex-row items-start lg:items-center gap-2 lg:gap-6">
+          <div className="flex justify-between items-center">
+            <article className="flex flex-row lg:flex-col gap-2 items-center lg:items-start min-w-[100px] flex-1">
+              <p className="text-2xl font-bold text-secondary inter">20</p>
+              <p className="w-full">Total Staff</p>
+            </article>
+            {/* Action Links */}
+
+            <Popover>
+              <PopoverTrigger>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="lg:hidden relative h-10 w-10 rounded-full border border-border/70 bg-background transition-colors hover:bg-muted/80"
+                >
+                  <EllipsisVertical className="h-4 w-4" />
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent className="w-fit">
+                <div className="flex flex-col gap-2">
+                  <Button variant={"ghost"}>
+                    <Link href="/dashboard/super-admin/team-space/add-employee">
+                      Add New Employee
+                    </Link>
+                  </Button>
+                  <Button variant={"ghost"}>
+                    <Link href="/dashboard/super-admin/team-space/task-management">
+                      Task Management
+                    </Link>
+                  </Button>
+                  {/* <Button variant={"ghost"}>
+                    <Link href="/dashboard/super-admin/team-space/task-management">
+                      Payroll
+                    </Link>
+                  </Button> */}
+                </div>
+              </PopoverContent>
+            </Popover>
+          </div>
+          {/* Search Section */}
+          <div className="w-full">
+            <label className="block text-sm font-medium text-gray-600 mb-2">
+              Quick search for a staff
+            </label>
+            <div className="relative">
+              <InputGroup>
+                <InputGroupInput
+                  placeholder="Enter search word"
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                />
+                <InputGroupAddon align="inline-end">
+                  <Search className="h-4 w-4" />
+                </InputGroupAddon>
+              </InputGroup>
+            </div>
+          </div>
+
+          {/* Filter Section */}
+          <div className="w-full">
+            <label className="block text-sm font-medium text-gray-600 mb-2">
+              Filter staff
+            </label>
+            <div>
+              <Select
+                value={filterStatus}
+                onValueChange={handleFilterSelect}
+                defaultValue={filterOptions[0]}
+              >
+                <SelectTrigger className="w-full py-3 px-4 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-pink-500 focus:border-transparent bg-white text-gray-900 flex items-center justify-between">
+                  <SelectValue placeholder={filterStatus} />
+                </SelectTrigger>
+                <SelectContent>
+                  {filterOptions.map((option, index) => (
+                    <SelectItem
+                      key={index}
+                      value={option}
+                      className="w-full px-4 py-3 text-left hover:bg-gray-50 text-gray-900 text-sm"
+                    >
+                      {option}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
           </div>
         </div>
-
-        {/* Filter Section */}
-        <div className="flex-1 max-w-xs">
-          <label className="block text-sm font-medium text-gray-600 mb-2">
-            Filter staff
-          </label>
-          <div className="relative">
-            <button
-              onClick={() => setIsDropdownOpen(!isDropdownOpen)}
-              className="w-full py-3 px-4 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-pink-500 focus:border-transparent bg-white flex items-center justify-between text-left"
-            >
-              <span className="text-gray-900">{filterStatus}</span>
-              <ChevronDown className="h-4 w-4 text-gray-400" />
-            </button>
-            
-            {isDropdownOpen && (
-              <div className="absolute top-full left-0 right-0 mt-1 bg-white border border-gray-200 rounded-lg shadow-lg z-50">
-                {filterOptions.map((option, index) => (
-                  <button
-                    key={index}
-                    onClick={() => handleFilterSelect(option)}
-                    className="w-full px-4 py-3 text-left hover:bg-gray-50 text-gray-900 text-sm border-b border-gray-100 last:border-b-0"
-                  >
-                    {option}
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
-        </div>
-
-        {/* Action Links */}
-        <div className="flex gap-3">
-          <a 
-            href="/dashboard/super-admin/team-space/add-employee" 
-            className="bg-[#E866B7] text-white px-6 py-3 rounded-lg font-medium hover:shadow-lg transition-all duration-200 hover:-translate-y-0.5 no-underline"
-          >
+      </div>
+      <div className="hidden lg:flex items-center gap-2">
+        <Button variant={"outline"}>
+          <Link href="/dashboard/super-admin/team-space/add-employee">
             Add New Employee
-          </a>
-          <a 
-            href="/dashboard/super-admin/team-space/task-management" 
-            className="bg-white text-gray-600 px-6 py-3 rounded-lg font-medium border border-gray-200 hover:bg-gray-50 transition-colors no-underline"
-          >
+          </Link>
+        </Button>
+
+        {/* <Button variant={"outline"}>
+          <Link href="/dashboard/super-admin/team-space/task-management">
+            Payroll
+          </Link>
+        </Button> */}
+        <Button>
+          <Link href="/dashboard/super-admin/team-space/task-management">
             Task Management
-          </a>
-        </div>
+          </Link>
+        </Button>
       </div>
 
       {/* Employee Table */}
@@ -161,7 +239,11 @@ const EmployeeManagementMain = () => {
           <h2 className="text-lg font-semibold text-gray-900">All Employee</h2>
           <div className="text-sm text-gray-600">
             {pagination ? (
-              <>Showing <span className="font-medium">{pagination.items_per_page}</span> per page</>
+              <>
+                Showing{" "}
+                <span className="font-medium">{pagination.items_per_page}</span>{" "}
+                per page
+              </>
             ) : (
               <>Loading...</>
             )}
@@ -173,23 +255,46 @@ const EmployeeManagementMain = () => {
           <table className="w-full">
             <thead>
               <tr className="bg-gray-50 border-b border-gray-100">
-                <th className="px-3 py-4 text-left text-xs font-semibold text-black uppercase tracking-wider">S/N</th>
-                <th className="px-3 py-4 text-left text-xs font-semibold text-black uppercase tracking-wider">Name</th>
-                <th className="px-3 py-4 text-left text-xs font-semibold text-black uppercase tracking-wider">Work mode</th>
-                <th className="px-3 py-4 text-left text-xs font-semibold text-black uppercase tracking-wider">Gender</th>
-                <th className="px-3 py-4 text-left text-xs font-semibold text-black uppercase tracking-wider">Staff ID</th>
-                <th className="px-3 py-4 text-left text-xs font-semibold text-black uppercase tracking-wider">Phone Number</th>
-                <th className="px-3 py-4 text-left text-xs font-semibold text-black uppercase tracking-wider">System role</th>
-                <th className="px-3 py-4 text-left text-xs font-semibold text-black uppercase tracking-wider">Job title</th>
-                <th className="px-3 py-4 text-left text-xs font-semibold text-black uppercase tracking-wider">Status</th>
-                <th className="px-3 py-4 text-left text-xs font-semibold text-black uppercase tracking-wider">Action</th>
+                <th className="px-3 py-4 text-left text-xs font-semibold text-black uppercase tracking-wider">
+                  S/N
+                </th>
+                <th className="px-3 py-4 text-left text-xs font-semibold text-black uppercase tracking-wider">
+                  Name
+                </th>
+                <th className="px-3 py-4 text-left text-xs font-semibold text-black uppercase tracking-wider">
+                  Work mode
+                </th>
+                <th className="px-3 py-4 text-left text-xs font-semibold text-black uppercase tracking-wider">
+                  Gender
+                </th>
+                <th className="px-3 py-4 text-left text-xs font-semibold text-black uppercase tracking-wider">
+                  Staff ID
+                </th>
+                <th className="px-3 py-4 text-left text-xs font-semibold text-black uppercase tracking-wider">
+                  Phone Number
+                </th>
+                <th className="px-3 py-4 text-left text-xs font-semibold text-black uppercase tracking-wider">
+                  System role
+                </th>
+                <th className="px-3 py-4 text-left text-xs font-semibold text-black uppercase tracking-wider">
+                  Job title
+                </th>
+                <th className="px-3 py-4 text-left text-xs font-semibold text-black uppercase tracking-wider">
+                  Status
+                </th>
+                <th className="px-3 py-4 text-left text-xs font-semibold text-black uppercase tracking-wider">
+                  Action
+                </th>
               </tr>
             </thead>
             <tbody>
               {loading ? (
                 // Skeleton loading rows to maintain table structure
                 Array.from({ length: 5 }).map((_, index) => (
-                  <tr key={`skeleton-${index}`} className="border-b border-gray-50">
+                  <tr
+                    key={`skeleton-${index}`}
+                    className="border-b border-gray-50"
+                  >
                     <td className="px-3 py-4 text-xs text-gray-900">
                       <div className="h-4 bg-gray-200 rounded animate-pulse"></div>
                     </td>
@@ -228,59 +333,90 @@ const EmployeeManagementMain = () => {
                 ))
               ) : error ? (
                 <tr>
-                  <td colSpan={10} className="px-6 py-12 text-center text-red-500">
+                  <td
+                    colSpan={10}
+                    className="px-6 py-12 text-center text-red-500"
+                  >
                     Error loading employees: {error}
                   </td>
                 </tr>
               ) : employees.length === 0 ? (
                 <tr>
-                  <td colSpan={10} className="px-6 py-12 text-center text-gray-500">
+                  <td
+                    colSpan={10}
+                    className="px-6 py-12 text-center text-gray-500"
+                  >
                     No employees found
                   </td>
                 </tr>
               ) : (
                 employees.map((employee, index) => (
-                  <tr key={employee._id} className="border-b border-gray-50 hover:bg-gray-50 transition-colors">
-                    <td className="px-3 py-4 text-xs text-gray-900">{index + 1 + (currentPage - 1) * 10}</td>
-                  <td className="px-3 py-4 text-xs text-gray-900">{employee.name}</td>
-                  <td className="px-3 py-4">
-                    <span className={`inline-flex px-2 py-1 text-xs font-medium rounded-md ${getWorkModeColor(employee.workMode)}`}>
-                      {employee.workMode}
-                    </span>
-                  </td>
-                  <td className="px-3 py-4 text-xs text-gray-900">{employee.gender}</td>
-                  <td className="px-3 py-4 text-xs text-gray-900">{employee.staffId}</td>
-                    <td className="px-3 py-4 text-xs text-gray-900">{employee.phoneNumber}</td>
-                    <td className="px-3 py-4 text-xs text-gray-900">{employee.role}</td>
-                  <td className="px-3 py-4 text-xs text-gray-900">{employee.jobTitle}</td>
-                  <td className="px-3 py-4">
-                    <span className={`inline-flex px-3 py-1 text-xs font-medium rounded-full ${getStatusColor(employee.status)}`}>
-                      {employee.status}
-                    </span>
-                  </td>
-                  <td className="px-3 py-4">
-                    <div className="flex items-center gap-2">
-                      <a 
+                  <tr
+                    key={employee._id}
+                    className="border-b border-gray-50 hover:bg-gray-50 transition-colors"
+                  >
+                    <td className="px-3 py-4 text-xs text-gray-900">
+                      {index + 1 + (currentPage - 1) * 10}
+                    </td>
+                    <td className="px-3 py-4 text-xs text-gray-900">
+                      {employee.name}
+                    </td>
+                    <td className="px-3 py-4">
+                      <span
+                        className={`inline-flex px-2 py-1 text-xs font-medium rounded-md ${getWorkModeColor(
+                          employee.workMode
+                        )}`}
+                      >
+                        {employee.workMode}
+                      </span>
+                    </td>
+                    <td className="px-3 py-4 text-xs text-gray-900">
+                      {employee.gender}
+                    </td>
+                    <td className="px-3 py-4 text-xs text-gray-900">
+                      {employee.staffId}
+                    </td>
+                    <td className="px-3 py-4 text-xs text-gray-900">
+                      {employee.phoneNumber}
+                    </td>
+                    <td className="px-3 py-4 text-xs text-gray-900">
+                      {employee.role}
+                    </td>
+                    <td className="px-3 py-4 text-xs text-gray-900">
+                      {employee.jobTitle}
+                    </td>
+                    <td className="px-3 py-4">
+                      <span
+                        className={`inline-flex px-3 py-1 text-xs font-medium rounded-full ${getStatusColor(
+                          employee.status
+                        )}`}
+                      >
+                        {employee.status}
+                      </span>
+                    </td>
+                    <td className="px-3 py-4">
+                      <div className="flex items-center gap-2">
+                        <a
                           href={`/dashboard/super-admin/team-space/profile-detail?employeeId=${employee._id}`}
-                        className="p-2 text-pink-500 bg-gray-50 rounded-md hover:bg-pink-500 hover:text-white transition-colors"
-                      >
-                        <Eye className="h-3.5 w-3.5" />
-                      </a>
-                      <a 
+                          className="p-2 text-pink-500 bg-gray-50 rounded-md hover:bg-pink-500 hover:text-white transition-colors"
+                        >
+                          <Eye className="h-3.5 w-3.5" />
+                        </a>
+                        <a
                           href={`/dashboard/super-admin/team-space/add-employee?edit=${employee._id}`}
-                        className="p-2 text-pink-500 bg-gray-50 rounded-md hover:bg-pink-500 hover:text-white transition-colors"
-                      >
-                        <Edit className="h-3.5 w-3.5" />
-                      </a>
-                        <button 
+                          className="p-2 text-pink-500 bg-gray-50 rounded-md hover:bg-pink-500 hover:text-white transition-colors"
+                        >
+                          <Edit className="h-3.5 w-3.5" />
+                        </a>
+                        <button
                           onClick={() => handleDeleteEmployee(employee._id)}
-                        className="p-2 text-pink-500 bg-gray-50 rounded-md hover:bg-pink-500 hover:text-white transition-colors"
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
+                          className="p-2 text-pink-500 bg-gray-50 rounded-md hover:bg-pink-500 hover:text-white transition-colors"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
                         </button>
-                    </div>
-                  </td>
-                </tr>
+                      </div>
+                    </td>
+                  </tr>
                 ))
               )}
             </tbody>
@@ -289,45 +425,52 @@ const EmployeeManagementMain = () => {
 
         {/* Pagination */}
         {pagination && pagination.total_pages > 1 && (
-        <div className="px-6 py-4 border-t border-gray-100">
-          <div className="flex justify-center gap-2">
+          <div className="px-6 py-4 border-t border-gray-100">
+            <div className="flex justify-center gap-2">
               {/* Previous button */}
-            <button 
+              <button
                 onClick={() => setCurrentPage(Math.max(1, currentPage - 1))}
                 disabled={currentPage === 1}
                 className="w-9 h-9 rounded-md border bg-white text-gray-600 border-gray-200 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed text-sm font-medium transition-colors"
               >
                 ‹
-            </button>
-              
+              </button>
+
               {/* Page numbers */}
-              {Array.from({ length: Math.min(5, pagination.total_pages) }, (_, i) => {
-                const pageNum = i + 1;
-                return (
-            <button 
-                    key={pageNum}
-                    onClick={() => setCurrentPage(pageNum)}
-              className={`w-9 h-9 rounded-md border text-sm font-medium transition-colors ${
-                      currentPage === pageNum
-                  ? 'bg-gradient-to-r from-pink-500 to-pink-400 text-white border-pink-500' 
-                  : 'bg-white text-gray-600 border-gray-200 hover:bg-gray-50'
-              }`}
-            >
-                    {pageNum}
-            </button>
-                );
-              })}
-              
+              {Array.from(
+                { length: Math.min(5, pagination.total_pages) },
+                (_, i) => {
+                  const pageNum = i + 1;
+                  return (
+                    <button
+                      key={pageNum}
+                      onClick={() => setCurrentPage(pageNum)}
+                      className={`w-9 h-9 rounded-md border text-sm font-medium transition-colors ${
+                        currentPage === pageNum
+                          ? "bg-gradient-to-r from-pink-500 to-pink-400 text-white border-pink-500"
+                          : "bg-white text-gray-600 border-gray-200 hover:bg-gray-50"
+                      }`}
+                    >
+                      {pageNum}
+                    </button>
+                  );
+                }
+              )}
+
               {/* Next button */}
-            <button 
-                onClick={() => setCurrentPage(Math.min(pagination.total_pages, currentPage + 1))}
+              <button
+                onClick={() =>
+                  setCurrentPage(
+                    Math.min(pagination.total_pages, currentPage + 1)
+                  )
+                }
                 disabled={currentPage === pagination.total_pages}
                 className="w-9 h-9 rounded-md border bg-white text-gray-600 border-gray-200 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed text-sm font-medium transition-colors"
               >
                 ›
-            </button>
+              </button>
+            </div>
           </div>
-        </div>
         )}
       </div>
     </div>
@@ -336,7 +479,7 @@ const EmployeeManagementMain = () => {
 
 const EmployeeManagementPage = () => {
   return (
-    <ProtectedRoute requiredRoles={['Super Admin', 'Admin']}>
+    <ProtectedRoute requiredRoles={["Super Admin", "Admin"]}>
       <EmployeeManagementMain />
     </ProtectedRoute>
   );

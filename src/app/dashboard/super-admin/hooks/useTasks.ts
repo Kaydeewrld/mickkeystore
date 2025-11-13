@@ -1,265 +1,298 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useMemo, useState, useEffect } from 'react';
+import { useQuery, useMutation, useQueryClient, UseQueryOptions } from '@tanstack/react-query';
 import { 
   tasksApi,
   Task,
   CreateTaskRequest,
   UpdateTaskRequest,
   TaskSearchParams,
-  TaskStats
+  TaskStats,
 } from '../../../../api/tasksApi';
 
 // Hook for fetching all tasks with filtering and pagination
 export const useTasks = (params?: TaskSearchParams) => {
-  const [tasks, setTasks] = useState<Task[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [pagination, setPagination] = useState<{
-    current_page: number;
-    total_pages: number;
-    total_items: number;
-    items_per_page: number;
-  } | null>(null);
+  const stableParams = useMemo(() => JSON.stringify(params), [params]);
 
-  const fetchTasks = useCallback(async () => {
-    try {
-      setLoading(true);
-      setError(null);
+  const {
+    data,
+    isLoading: loading,
+    error: queryError,
+    refetch,
+  } = useQuery({
+    queryKey: ['tasks', stableParams] as const,
+    queryFn: async () => {
       const response = await tasksApi.getTasks(params);
-      
       if (response.data.success) {
-        setTasks(response.data.data);
-        setPagination(response.data.pagination || null);
+        return {
+          tasks: response.data.data,
+          pagination: response.data.pagination || null,
+        };
       } else {
-        setError(response.data.message || 'Failed to fetch tasks');
+        throw new Error(response.data.message || 'Failed to fetch tasks');
       }
-    } catch (err: unknown) {
-      setError((err as { response?: { data?: { message?: string } }; message?: string }).response?.data?.message || (err as { response?: { data?: { message?: string } }; message?: string }).message || 'Failed to fetch tasks');
-    } finally {
-      setLoading(false);
-    }
-  }, [params]);
+    },
+    staleTime: 1000 * 60 * 5, // 5 minutes
+    gcTime: 1000 * 60 * 10, // 10 minutes
+  } as UseQueryOptions);
 
-  useEffect(() => {
-    fetchTasks();
-  }, [fetchTasks]);
+  const error = queryError ? (queryError as Error).message : null;
 
   return { 
-    tasks, 
+    tasks: (data as { tasks: Task[]; pagination: { current_page: number; total_pages: number; total_items: number; items_per_page: number } | null } | undefined)?.tasks || [], 
     loading, 
     error, 
-    pagination, 
-    refetch: fetchTasks 
+    pagination: (data as { tasks: Task[]; pagination: { current_page: number; total_pages: number; total_items: number; items_per_page: number } | null } | undefined)?.pagination || null, 
+    refetch 
   };
 };
 
 // Hook for fetching tasks assigned to the authenticated user
 export const useMyTasks = (params?: { status?: 'in process' | 'completed'; task_type?: 'repairs' | 'others' }) => {
-  const [tasks, setTasks] = useState<Task[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const stableParams = useMemo(() => JSON.stringify(params), [params]);
 
-  const fetchMyTasks = useCallback(async () => {
-    try {
-      setLoading(true);
-      setError(null);
+  const {
+    data: tasks,
+    isLoading: loading,
+    error: queryError,
+    refetch,
+  } = useQuery({
+    queryKey: ['my-tasks', stableParams] as const,
+    queryFn: async () => {
       const response = await tasksApi.getMyTasks(params);
-      
       if (response.data.success) {
-        setTasks(response.data.data);
+        return response.data.data;
       } else {
-        setError(response.data.message || 'Failed to fetch my tasks');
+        throw new Error(response.data.message || 'Failed to fetch my tasks');
       }
-    } catch (err: unknown) {
-      setError((err as { response?: { data?: { message?: string } }; message?: string }).response?.data?.message || (err as { response?: { data?: { message?: string } }; message?: string }).message || 'Failed to fetch my tasks');
-    } finally {
-      setLoading(false);
-    }
-  }, [params]);
+    },
+    staleTime: 1000 * 60 * 5,
+    gcTime: 1000 * 60 * 10,
+  } as UseQueryOptions);
 
-  useEffect(() => {
-    fetchMyTasks();
-  }, [fetchMyTasks]);
+  const error = queryError ? (queryError as Error).message : null;
 
   return { 
-    tasks, 
+    tasks: tasks || [], 
     loading, 
     error, 
-    refetch: fetchMyTasks 
+    refetch 
   };
 };
 
 // Hook for fetching tasks assigned to a specific user
 export const useTasksByUser = (userId: string, params?: { status?: 'in process' | 'completed'; task_type?: 'repairs' | 'others' }) => {
-  const [tasks, setTasks] = useState<Task[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const stableParams = useMemo(() => JSON.stringify(params), [params]);
 
-  const fetchTasksByUser = useCallback(async () => {
-    if (!userId) return;
-    
-    try {
-      setLoading(true);
-      setError(null);
+  const {
+    data: tasks,
+    isLoading: loading,
+    error: queryError,
+    refetch,
+  } = useQuery({
+    queryKey: ['tasks-by-user', userId, stableParams] as const,
+    queryFn: async () => {
+      if (!userId) throw new Error('User ID is required');
       const response = await tasksApi.getTasksByUser(userId, params);
-      
       if (response.data.success) {
-        setTasks(response.data.data);
+        return response.data.data;
       } else {
-        setError(response.data.message || 'Failed to fetch user tasks');
+        throw new Error(response.data.message || 'Failed to fetch user tasks');
       }
-    } catch (err: unknown) {
-      setError((err as { response?: { data?: { message?: string } }; message?: string }).response?.data?.message || (err as { response?: { data?: { message?: string } }; message?: string }).message || 'Failed to fetch user tasks');
-    } finally {
-      setLoading(false);
-    }
-  }, [userId, params]);
+    },
+    enabled: !!userId,
+    staleTime: 1000 * 60 * 5,
+    gcTime: 1000 * 60 * 10,
+  } as UseQueryOptions);
 
-  useEffect(() => {
-    fetchTasksByUser();
-  }, [fetchTasksByUser]);
+  const error = queryError ? (queryError as Error).message : null;
 
   return { 
-    tasks, 
+    tasks: tasks || [], 
     loading, 
     error, 
-    refetch: fetchTasksByUser 
+    refetch 
   };
 };
 
 // Hook for fetching a single task by ID
 export const useTask = (taskId: string) => {
-  const [task, setTask] = useState<Task | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-
-  const fetchTask = useCallback(async () => {
-    if (!taskId) return;
-    
-    try {
-      setLoading(true);
-      setError(null);
+  const {
+    data: task,
+    isLoading: loading,
+    error: queryError,
+    refetch,
+  } = useQuery({
+    queryKey: ['task', taskId] as const,
+    queryFn: async () => {
+      if (!taskId) throw new Error('Task ID is required');
       const response = await tasksApi.getTaskById(taskId);
-      
       if (response.data.success) {
-        setTask(response.data.data);
+        return response.data.data;
       } else {
-        setError(response.data.message || 'Failed to fetch task');
+        throw new Error(response.data.message || 'Failed to fetch task');
       }
-    } catch (err: unknown) {
-      setError((err as { response?: { data?: { message?: string } }; message?: string }).response?.data?.message || (err as { response?: { data?: { message?: string } }; message?: string }).message || 'Failed to fetch task');
-    } finally {
-      setLoading(false);
-    }
-  }, [taskId]);
+    },
+    enabled: !!taskId,
+    staleTime: 1000 * 60 * 5,
+    gcTime: 1000 * 60 * 10,
+  } as UseQueryOptions);
 
-  useEffect(() => {
-    fetchTask();
-  }, [fetchTask]);
+  const error = queryError ? (queryError as Error).message : null;
 
   return { 
-    task, 
+    task: task || null, 
     loading, 
     error, 
-    refetch: fetchTask 
+    refetch 
   };
 };
 
 // Hook for task CRUD operations
 export const useTaskOperations = () => {
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const queryClient = useQueryClient();
 
-  const createTask = useCallback(async (taskData: CreateTaskRequest) => {
-    try {
-      setLoading(true);
-      setError(null);
+  const createTaskMutation = useMutation({
+    mutationFn: async (taskData: CreateTaskRequest) => {
       const response = await tasksApi.createTask(taskData);
-      
       if (response.data.success) {
         return response.data.data;
       } else {
         throw new Error(response.data.message || 'Failed to create task');
       }
-    } catch (err: unknown) {
-      const errorMessage = (err as { response?: { data?: { message?: string } }; message?: string }).response?.data?.message || (err as { response?: { data?: { message?: string } }; message?: string }).message || 'Failed to create task';
-      setError(errorMessage);
-      throw new Error(errorMessage);
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+    },
+    onSuccess: () => {
+      // Invalidate all task-related queries
+      queryClient.invalidateQueries({ queryKey: ['tasks'] });
+      queryClient.invalidateQueries({ queryKey: ['my-tasks'] });
+      queryClient.invalidateQueries({ queryKey: ['tasks-by-user'] });
+      queryClient.invalidateQueries({ queryKey: ['task-stats'] });
+      queryClient.invalidateQueries({ queryKey: ['tasks-by-status'] });
+      queryClient.invalidateQueries({ queryKey: ['tasks-by-type'] });
+      queryClient.invalidateQueries({ queryKey: ['overdue-tasks'] });
+      queryClient.invalidateQueries({ queryKey: ['tasks-due-today'] });
+      queryClient.invalidateQueries({ queryKey: ['tasks-due-this-week'] });
+    },
+  });
 
-  const updateTask = useCallback(async (taskId: string, updateData: UpdateTaskRequest) => {
-    try {
-      setLoading(true);
-      setError(null);
+  const updateTaskMutation = useMutation({
+    mutationFn: async ({ taskId, updateData }: { taskId: string; updateData: UpdateTaskRequest }) => {
       const response = await tasksApi.updateTask(taskId, updateData);
-      
       if (response.data.success) {
         return response.data.data;
       } else {
         throw new Error(response.data.message || 'Failed to update task');
       }
-    } catch (err: unknown) {
-      const errorMessage = (err as { response?: { data?: { message?: string } }; message?: string }).response?.data?.message || (err as { response?: { data?: { message?: string } }; message?: string }).message || 'Failed to update task';
-      setError(errorMessage);
-      throw new Error(errorMessage);
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+    },
+    onSuccess: (data, variables) => {
+      // Invalidate specific task and all task lists
+      queryClient.invalidateQueries({ queryKey: ['task', variables.taskId] });
+      queryClient.invalidateQueries({ queryKey: ['tasks'] });
+      queryClient.invalidateQueries({ queryKey: ['my-tasks'] });
+      queryClient.invalidateQueries({ queryKey: ['tasks-by-user'] });
+      queryClient.invalidateQueries({ queryKey: ['task-stats'] });
+      queryClient.invalidateQueries({ queryKey: ['tasks-by-status'] });
+      queryClient.invalidateQueries({ queryKey: ['tasks-by-type'] });
+      queryClient.invalidateQueries({ queryKey: ['overdue-tasks'] });
+      queryClient.invalidateQueries({ queryKey: ['tasks-due-today'] });
+      queryClient.invalidateQueries({ queryKey: ['tasks-due-this-week'] });
+    },
+  });
 
-  const deleteTask = useCallback(async (taskId: string) => {
-    try {
-      setLoading(true);
-      setError(null);
+  const deleteTaskMutation = useMutation({
+    mutationFn: async (taskId: string) => {
       const response = await tasksApi.deleteTask(taskId);
-      
       if (response.data.success) {
         return true;
       } else {
         throw new Error(response.data.message || 'Failed to delete task');
       }
-    } catch (err: unknown) {
-      const errorMessage = (err as { response?: { data?: { message?: string } }; message?: string }).response?.data?.message || (err as { response?: { data?: { message?: string } }; message?: string }).message || 'Failed to delete task';
-      setError(errorMessage);
-      throw new Error(errorMessage);
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+    },
+    onSuccess: (data, taskId) => {
+      // Invalidate specific task and all task lists
+      queryClient.invalidateQueries({ queryKey: ['task', taskId] });
+      queryClient.invalidateQueries({ queryKey: ['tasks'] });
+      queryClient.invalidateQueries({ queryKey: ['my-tasks'] });
+      queryClient.invalidateQueries({ queryKey: ['tasks-by-user'] });
+      queryClient.invalidateQueries({ queryKey: ['task-stats'] });
+      queryClient.invalidateQueries({ queryKey: ['tasks-by-status'] });
+      queryClient.invalidateQueries({ queryKey: ['tasks-by-type'] });
+      queryClient.invalidateQueries({ queryKey: ['overdue-tasks'] });
+      queryClient.invalidateQueries({ queryKey: ['tasks-due-today'] });
+      queryClient.invalidateQueries({ queryKey: ['tasks-due-this-week'] });
+    },
+  });
 
-  const updateTaskStatus = useCallback(async (taskId: string, status: 'in process' | 'completed') => {
-    try {
-      setLoading(true);
-      setError(null);
+  const updateTaskStatusMutation = useMutation({
+    mutationFn: async ({ taskId, status }: { taskId: string; status: 'in process' | 'completed' }) => {
       const response = await tasksApi.updateTaskStatus(taskId, status);
-      
       if (response.data.success) {
         return response.data.data;
       } else {
         throw new Error(response.data.message || 'Failed to update task status');
       }
-    } catch (err: unknown) {
-      const errorMessage = (err as { response?: { data?: { message?: string } }; message?: string }).response?.data?.message || (err as { response?: { data?: { message?: string } }; message?: string }).message || 'Failed to update task status';
-      setError(errorMessage);
-      throw new Error(errorMessage);
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+    },
+    onSuccess: (data, variables) => {
+      // Invalidate specific task and all task lists
+      queryClient.invalidateQueries({ queryKey: ['task', variables.taskId] });
+      queryClient.invalidateQueries({ queryKey: ['tasks'] });
+      queryClient.invalidateQueries({ queryKey: ['my-tasks'] });
+      queryClient.invalidateQueries({ queryKey: ['tasks-by-user'] });
+      queryClient.invalidateQueries({ queryKey: ['task-stats'] });
+      queryClient.invalidateQueries({ queryKey: ['tasks-by-status'] });
+      queryClient.invalidateQueries({ queryKey: ['tasks-by-type'] });
+      queryClient.invalidateQueries({ queryKey: ['overdue-tasks'] });
+      queryClient.invalidateQueries({ queryKey: ['tasks-due-today'] });
+      queryClient.invalidateQueries({ queryKey: ['tasks-due-this-week'] });
+    },
+  });
 
-  const markAsCompleted = useCallback(async (taskId: string) => {
+  const createTask = async (taskData: CreateTaskRequest) => {
+    return createTaskMutation.mutateAsync(taskData);
+  };
+
+  const updateTask = async (taskId: string, updateData: UpdateTaskRequest) => {
+    return updateTaskMutation.mutateAsync({ taskId, updateData });
+  };
+
+  const deleteTask = async (taskId: string) => {
+    return deleteTaskMutation.mutateAsync(taskId);
+  };
+
+  const updateTaskStatus = async (taskId: string, status: 'in process' | 'completed') => {
+    return updateTaskStatusMutation.mutateAsync({ taskId, status });
+  };
+
+  const markAsCompleted = async (taskId: string) => {
     return updateTaskStatus(taskId, 'completed');
-  }, [updateTaskStatus]);
+  };
 
-  const markAsInProcess = useCallback(async (taskId: string) => {
+  const markAsInProcess = async (taskId: string) => {
     return updateTaskStatus(taskId, 'in process');
-  }, [updateTaskStatus]);
+  };
 
-  const assignTask = useCallback(async (taskId: string, userId: string) => {
+  const assignTask = async (taskId: string, userId: string) => {
     return updateTask(taskId, { user: userId });
-  }, [updateTask]);
+  };
+
+  const loading = 
+    createTaskMutation.isPending || 
+    updateTaskMutation.isPending || 
+    deleteTaskMutation.isPending || 
+    updateTaskStatusMutation.isPending;
+
+  const error = 
+    (createTaskMutation.error as Error | null)?.message || 
+    (updateTaskMutation.error as Error | null)?.message || 
+    (deleteTaskMutation.error as Error | null)?.message || 
+    (updateTaskStatusMutation.error as Error | null)?.message || 
+    null;
+
+  const clearError = () => {
+    createTaskMutation.reset();
+    updateTaskMutation.reset();
+    deleteTaskMutation.reset();
+    updateTaskStatusMutation.reset();
+  };
 
   return {
     createTask,
@@ -271,280 +304,259 @@ export const useTaskOperations = () => {
     assignTask,
     loading,
     error,
-    clearError: () => setError(null)
+    clearError,
   };
 };
 
 // Hook for task statistics
 export const useTaskStats = (params?: { startDate?: string; endDate?: string; userId?: string }) => {
-  const [stats, setStats] = useState<TaskStats | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const stableParams = useMemo(() => JSON.stringify(params), [params]);
 
-  const fetchStats = useCallback(async () => {
-    try {
-      setLoading(true);
-      setError(null);
+  const {
+    data: stats,
+    isLoading: loading,
+    error: queryError,
+    refetch,
+  } = useQuery({
+    queryKey: ['task-stats', stableParams] as const,
+    queryFn: async () => {
       const response = await tasksApi.getTaskStats(params);
-      
       if (response.data.success) {
-        setStats(response.data.data);
+        return response.data.data;
       } else {
-        setError(response.data.message || 'Failed to fetch task statistics');
+        throw new Error(response.data.message || 'Failed to fetch task statistics');
       }
-    } catch (err: unknown) {
-      setError((err as { response?: { data?: { message?: string } }; message?: string }).response?.data?.message || (err as { response?: { data?: { message?: string } }; message?: string }).message || 'Failed to fetch task statistics');
-    } finally {
-      setLoading(false);
-    }
-  }, [params]);
+    },
+    staleTime: 1000 * 60 * 5,
+    gcTime: 1000 * 60 * 10,
+  } as UseQueryOptions);
 
-  useEffect(() => {
-    fetchStats();
-  }, [fetchStats]);
+  const error = queryError ? (queryError as Error).message : null;
 
   return { 
-    stats, 
+    stats: stats as TaskStats | null, 
     loading, 
     error, 
-    refetch: fetchStats 
+    refetch 
   };
 };
 
-// Hook for searching tasks
+// Hook for searching tasks with debounce
 export const useTaskSearch = (searchTerm: string, params?: Omit<TaskSearchParams, 'search'>) => {
-  const [tasks, setTasks] = useState<Task[]>([]);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [debouncedSearchTerm, setDebouncedSearchTerm] = useState(searchTerm);
+  const stableParams = useMemo(() => JSON.stringify(params), [params]);
 
-  const searchTasks = useCallback(async () => {
-    if (!searchTerm.trim()) {
-      setTasks([]);
-      return;
-    }
-
-    try {
-      setLoading(true);
-      setError(null);
-      const response = await tasksApi.searchTasks(searchTerm, params);
-      
-      if (response.data.success) {
-        setTasks(response.data.data);
-      } else {
-        setError(response.data.message || 'Failed to search tasks');
-      }
-    } catch (err: unknown) {
-      setError((err as { response?: { data?: { message?: string } }; message?: string }).response?.data?.message || (err as { response?: { data?: { message?: string } }; message?: string }).message || 'Failed to search tasks');
-    } finally {
-      setLoading(false);
-    }
-  }, [searchTerm, params]);
-
+  // Debounce the search term
   useEffect(() => {
     const timeoutId = setTimeout(() => {
-      searchTasks();
-    }, 300); // Debounce search by 300ms
+      setDebouncedSearchTerm(searchTerm);
+    }, 300);
 
     return () => clearTimeout(timeoutId);
-  }, [searchTasks]);
+  }, [searchTerm]);
+
+  const {
+    data: tasks,
+    isLoading: loading,
+    error: queryError,
+    refetch: search,
+  } = useQuery({
+    queryKey: ['task-search', debouncedSearchTerm, stableParams] as const,
+    queryFn: async () => {
+      if (!debouncedSearchTerm.trim()) {
+        return [];
+      }
+      const response = await tasksApi.searchTasks(debouncedSearchTerm, params);
+      if (response.data.success) {
+        return response.data.data;
+      } else {
+        throw new Error(response.data.message || 'Failed to search tasks');
+      }
+    },
+    enabled: !!debouncedSearchTerm.trim(),
+    staleTime: 1000 * 60 * 2, // 2 minutes for search results
+    gcTime: 1000 * 60 * 5,
+  } as UseQueryOptions);
+
+  const error = queryError ? (queryError as Error).message : null;
 
   return { 
-    tasks, 
+    tasks: tasks || [], 
     loading, 
     error, 
-    search: searchTasks 
+    search 
   };
 };
 
 // Hook for tasks by status
 export const useTasksByStatus = (status: 'in process' | 'completed', params?: Omit<TaskSearchParams, 'status'>) => {
-  const [tasks, setTasks] = useState<Task[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const stableParams = useMemo(() => JSON.stringify(params), [params]);
 
-  const fetchTasksByStatus = useCallback(async () => {
-    try {
-      setLoading(true);
-      setError(null);
+  const {
+    data: tasks,
+    isLoading: loading,
+    error: queryError,
+    refetch,
+  } = useQuery({
+    queryKey: ['tasks-by-status', status, stableParams] as const,
+    queryFn: async () => {
       const response = await tasksApi.getTasksByStatus(status, params);
-      
       if (response.data.success) {
-        setTasks(response.data.data);
+        return response.data.data;
       } else {
-        setError(response.data.message || 'Failed to fetch tasks by status');
+        throw new Error(response.data.message || 'Failed to fetch tasks by status');
       }
-    } catch (err: unknown) {
-      setError((err as { response?: { data?: { message?: string } }; message?: string }).response?.data?.message || (err as { response?: { data?: { message?: string } }; message?: string }).message || 'Failed to fetch tasks by status');
-    } finally {
-      setLoading(false);
-    }
-  }, [status, params]);
+    },
+    staleTime: 1000 * 60 * 5,
+    gcTime: 1000 * 60 * 10,
+  } as UseQueryOptions);
 
-  useEffect(() => {
-    fetchTasksByStatus();
-  }, [fetchTasksByStatus]);
+  const error = queryError ? (queryError as Error).message : null;
 
   return { 
-    tasks, 
+    tasks: tasks || [], 
     loading, 
     error, 
-    refetch: fetchTasksByStatus 
+    refetch 
   };
 };
 
 // Hook for tasks by type
 export const useTasksByType = (taskType: 'repairs' | 'others', params?: Omit<TaskSearchParams, 'task_type'>) => {
-  const [tasks, setTasks] = useState<Task[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const stableParams = useMemo(() => JSON.stringify(params), [params]);
 
-  const fetchTasksByType = useCallback(async () => {
-    try {
-      setLoading(true);
-      setError(null);
+  const {
+    data: tasks,
+    isLoading: loading,
+    error: queryError,
+    refetch,
+  } = useQuery({
+    queryKey: ['tasks-by-type', taskType, stableParams] as const,
+    queryFn: async () => {
       const response = await tasksApi.getTasksByType(taskType, params);
-      
       if (response.data.success) {
-        setTasks(response.data.data);
+        return response.data.data;
       } else {
-        setError(response.data.message || 'Failed to fetch tasks by type');
+        throw new Error(response.data.message || 'Failed to fetch tasks by type');
       }
-    } catch (err: unknown) {
-      setError((err as { response?: { data?: { message?: string } }; message?: string }).response?.data?.message || (err as { response?: { data?: { message?: string } }; message?: string }).message || 'Failed to fetch tasks by type');
-    } finally {
-      setLoading(false);
-    }
-  }, [taskType, params]);
+    },
+    staleTime: 1000 * 60 * 5,
+    gcTime: 1000 * 60 * 10,
+  } as UseQueryOptions);
 
-  useEffect(() => {
-    fetchTasksByType();
-  }, [fetchTasksByType]);
+  const error = queryError ? (queryError as Error).message : null;
 
   return { 
-    tasks, 
+    tasks: tasks || [], 
     loading, 
     error, 
-    refetch: fetchTasksByType 
+    refetch 
   };
 };
 
 // Hook for overdue tasks
 export const useOverdueTasks = (params?: Omit<TaskSearchParams, 'status'>) => {
-  const [tasks, setTasks] = useState<Task[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const stableParams = useMemo(() => JSON.stringify(params), [params]);
 
-  const fetchOverdueTasks = useCallback(async () => {
-    try {
-      setLoading(true);
-      setError(null);
+  const {
+    data: tasks,
+    isLoading: loading,
+    error: queryError,
+    refetch,
+  } = useQuery({
+    queryKey: ['overdue-tasks', stableParams] as const,
+    queryFn: async () => {
       const response = await tasksApi.getOverdueTasks(params);
-      
       if (response.data.success) {
-        setTasks(response.data.data);
+        return response.data.data;
       } else {
-        setError(response.data.message || 'Failed to fetch overdue tasks');
+        throw new Error(response.data.message || 'Failed to fetch overdue tasks');
       }
-    } catch (err: unknown) {
-      setError((err as { response?: { data?: { message?: string } }; message?: string }).response?.data?.message || (err as { response?: { data?: { message?: string } }; message?: string }).message || 'Failed to fetch overdue tasks');
-    } finally {
-      setLoading(false);
-    }
-  }, [params]);
+    },
+    staleTime: 1000 * 60 * 3, // 3 minutes (shorter for time-sensitive data)
+    gcTime: 1000 * 60 * 10,
+  } as UseQueryOptions);
 
-  useEffect(() => {
-    fetchOverdueTasks();
-  }, [fetchOverdueTasks]);
+  const error = queryError ? (queryError as Error).message : null;
 
   return { 
-    tasks, 
+    tasks: tasks || [], 
     loading, 
     error, 
-    refetch: fetchOverdueTasks 
+    refetch 
   };
 };
 
 // Hook for tasks due today
 export const useTasksDueToday = (params?: Omit<TaskSearchParams, 'startDate' | 'endDate'>) => {
-  const [tasks, setTasks] = useState<Task[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const stableParams = useMemo(() => JSON.stringify(params), [params]);
 
-  const fetchTasksDueToday = useCallback(async () => {
-    try {
-      setLoading(true);
-      setError(null);
+  const {
+    data: tasks,
+    isLoading: loading,
+    error: queryError,
+    refetch,
+  } = useQuery({
+    queryKey: ['tasks-due-today', stableParams] as const,
+    queryFn: async () => {
       const response = await tasksApi.getTasksDueToday(params);
-      
       if (response.data.success) {
-        setTasks(response.data.data);
+        return response.data.data;
       } else {
-        setError(response.data.message || 'Failed to fetch tasks due today');
+        throw new Error(response.data.message || 'Failed to fetch tasks due today');
       }
-    } catch (err: unknown) {
-      setError((err as { response?: { data?: { message?: string } }; message?: string }).response?.data?.message || (err as { response?: { data?: { message?: string } }; message?: string }).message || 'Failed to fetch tasks due today');
-    } finally {
-      setLoading(false);
-    }
-  }, [params]);
+    },
+    staleTime: 1000 * 60 * 3, // 3 minutes
+    gcTime: 1000 * 60 * 10,
+  } as UseQueryOptions);
 
-  useEffect(() => {
-    fetchTasksDueToday();
-  }, [fetchTasksDueToday]);
+  const error = queryError ? (queryError as Error).message : null;
 
   return { 
-    tasks, 
+    tasks: tasks || [], 
     loading, 
     error, 
-    refetch: fetchTasksDueToday 
+    refetch 
   };
 };
 
 // Hook for tasks due this week
 export const useTasksDueThisWeek = (params?: Omit<TaskSearchParams, 'startDate' | 'endDate'>) => {
-  const [tasks, setTasks] = useState<Task[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const stableParams = useMemo(() => JSON.stringify(params), [params]);
 
-  const fetchTasksDueThisWeek = useCallback(async () => {
-    try {
-      setLoading(true);
-      setError(null);
+  const {
+    data: tasks,
+    isLoading: loading,
+    error: queryError,
+    refetch,
+  } = useQuery({
+    queryKey: ['tasks-due-this-week', stableParams] as const,
+    queryFn: async () => {
       const response = await tasksApi.getTasksDueThisWeek(params);
-      
       if (response.data.success) {
-        setTasks(response.data.data);
+        return response.data.data;
       } else {
-        setError(response.data.message || 'Failed to fetch tasks due this week');
+        throw new Error(response.data.message || 'Failed to fetch tasks due this week');
       }
-    } catch (err: unknown) {
-      setError((err as { response?: { data?: { message?: string } }; message?: string }).response?.data?.message || (err as { response?: { data?: { message?: string } }; message?: string }).message || 'Failed to fetch tasks due this week');
-    } finally {
-      setLoading(false);
-    }
-  }, [params]);
+    },
+    staleTime: 1000 * 60 * 5,
+    gcTime: 1000 * 60 * 10,
+  } as UseQueryOptions);
 
-  useEffect(() => {
-    fetchTasksDueThisWeek();
-  }, [fetchTasksDueThisWeek]);
+  const error = queryError ? (queryError as Error).message : null;
 
   return { 
-    tasks, 
+    tasks: tasks || [], 
     loading, 
     error, 
-    refetch: fetchTasksDueThisWeek 
+    refetch 
   };
 };
 
 // Hook for exporting tasks data
 export const useTaskExport = () => {
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  const exportTasks = useCallback(async (format: 'csv' | 'excel' = 'csv', params?: TaskSearchParams) => {
-    try {
-      setLoading(true);
-      setError(null);
+  const exportTasksMutation = useMutation({
+    mutationFn: async ({ format, params }: { format: 'csv' | 'excel'; params?: TaskSearchParams }) => {
       const response = await tasksApi.exportTasks(format, params);
       
       // Create download link
@@ -558,19 +570,17 @@ export const useTaskExport = () => {
       window.URL.revokeObjectURL(url);
       
       return true;
-    } catch (err: unknown) {
-      const errorMessage = (err as { response?: { data?: { message?: string } }; message?: string }).response?.data?.message || (err as { response?: { data?: { message?: string } }; message?: string }).message || 'Failed to export tasks';
-      setError(errorMessage);
-      throw new Error(errorMessage);
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+    },
+  });
+
+  const exportTasks = async (format: 'csv' | 'excel' = 'csv', params?: TaskSearchParams) => {
+    return exportTasksMutation.mutateAsync({ format, params });
+  };
 
   return {
     exportTasks,
-    loading,
-    error,
-    clearError: () => setError(null)
+    loading: exportTasksMutation.isPending,
+    error: (exportTasksMutation.error as Error | null)?.message || null,
+    clearError: () => exportTasksMutation.reset(),
   };
 };

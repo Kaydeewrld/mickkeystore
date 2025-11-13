@@ -13,6 +13,7 @@ import {
   Star,
   UserCircle,
   ChevronDown,
+  Menu,
 } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 
@@ -33,6 +34,13 @@ import {
 } from "@/components/ui/popover";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { SidebarTrigger } from "@/components/ui/sidebar";
+import {
+  Sheet,
+  SheetContent,
+  SheetHeader,
+  SheetTitle,
+  SheetTrigger,
+} from "@/components/ui/sheet";
 import { useAuth } from "@/hooks/useAuth";
 
 type SuperAdminHeaderProps = {
@@ -170,7 +178,8 @@ export function SuperAdminHeader({
         <span className="text-sm font-medium text-foreground">{pageTitle}</span>
       </div>
 
-      <div className="flex items-center gap-2 sm:gap-3">
+      {/* Desktop Actions - Hidden on mobile */}
+      <div className="hidden md:flex items-center gap-2 sm:gap-3">
         <Select
           value={selectedBranch}
           onValueChange={handleSelectBranch}
@@ -330,6 +339,196 @@ export function SuperAdminHeader({
           </PopoverContent>
         </Popover>
       </div>
+
+      {/* Mobile Actions - Sheet from right */}
+      <Sheet>
+        <SheetTrigger asChild>
+          <Button variant="ghost" size="icon" className="md:hidden h-10 w-10">
+            <Menu className="h-5 w-5" />
+          </Button>
+        </SheetTrigger>
+        <SheetContent side="right" className="w-[85vw] sm:w-[400px] px-6">
+          <SheetHeader>
+            <SheetTitle>Actions</SheetTitle>
+          </SheetHeader>
+          <div className="mt-6 space-y-6">
+            {/* Location Select */}
+            <div className="space-y-2">
+              <label className="text-sm font-medium text-foreground">
+                Location
+              </label>
+              <Select
+                value={selectedBranch}
+                onValueChange={handleSelectBranch}
+                disabled={isLoading}
+              >
+                <SelectTrigger className="w-full h-10 rounded-[8px] border border-[#EAE7EC] px-4 text-sm font-medium text-[#FBB906] shadow-none">
+                  <SelectValue placeholder="All Branches" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="All Branches">
+                    <span className="text-sm font-medium">All Branches</span>
+                  </SelectItem>
+                  {branches.map((branch) => (
+                    <SelectItem key={branch._id} value={branch.name}>
+                      {branch.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              {isLoading && (
+                <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                  <span>Loading branches...</span>
+                </div>
+              )}
+              {isError && (
+                <span className="text-xs text-destructive">
+                  Failed to load branches
+                </span>
+              )}
+            </div>
+
+            {/* Notifications */}
+            <div className="space-y-2">
+              <label className="text-sm font-medium text-foreground">
+                Notifications
+              </label>
+              <Popover>
+                <PopoverTrigger asChild>
+                  <Button
+                    variant="outline"
+                    className={`w-full justify-start relative ${
+                      isNotificationActive
+                        ? "text-primary"
+                        : "text-muted-foreground"
+                    }`}
+                  >
+                    <Bell className="h-4 w-4 mr-2" />
+                    <span>View Notifications</span>
+                    <span className="absolute -top-1 -right-1 h-2.5 w-2.5 rounded-full bg-destructive" />
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent align="end" className="w-80 p-0">
+                  <div className="p-4">
+                    <div className="mb-3 flex items-center justify-between">
+                      <h4 className="text-sm font-semibold text-foreground">
+                        Notifications
+                      </h4>
+                      <span className="text-xs text-muted-foreground">
+                        Today
+                      </span>
+                    </div>
+                    <div className="space-y-3">
+                      {notifications.map((item, index) => (
+                        <div
+                          key={index}
+                          className="rounded-xl border border-border/60 px-3 py-2.5"
+                        >
+                          <p className="text-sm font-medium text-foreground">
+                            {item.title}
+                          </p>
+                          <p className="text-xs text-muted-foreground">
+                            {item.description}
+                          </p>
+                          <span className="mt-1 block text-[11px] uppercase tracking-wide text-muted-foreground/70">
+                            {item.time}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2 border-t border-border/80 bg-muted/40 px-4 py-3">
+                    <Button
+                      className="flex-1 rounded-full bg-primary/10 text-primary hover:bg-primary/20"
+                      size="sm"
+                      variant="ghost"
+                    >
+                      Mark as read
+                    </Button>
+                    <Button
+                      className="flex-1 rounded-full bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                      size="sm"
+                    >
+                      Log Out
+                    </Button>
+                  </div>
+                </PopoverContent>
+              </Popover>
+            </div>
+
+            {/* Profile Settings */}
+            <div className="space-y-2">
+              <label className="text-sm font-medium text-foreground">
+                Profile
+              </label>
+              <div className="flex items-center gap-3 p-3 rounded-lg border border-border/60">
+                <Avatar className="h-10 w-10">
+                  <AvatarImage src={avatarSrc ?? ""} alt={displayName} />
+                  <AvatarFallback className="bg-primary/10 text-primary">
+                    {initials}
+                  </AvatarFallback>
+                </Avatar>
+                <div className="flex-1">
+                  <p className="text-sm font-semibold text-foreground">
+                    {displayName}
+                  </p>
+                </div>
+              </div>
+              <Popover>
+                <PopoverTrigger asChild>
+                  <Button variant="outline" className="w-full justify-start">
+                    <Settings className="h-4 w-4 mr-2" />
+                    Settings
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent align="end" className="w-72 p-0">
+                  <div className="px-5 pb-4 pt-5">
+                    <h4 className="text-base font-semibold text-foreground mb-1">
+                      Settings
+                    </h4>
+                    <p className="text-sm text-muted-foreground">
+                      Manage your dashboard experience
+                    </p>
+                  </div>
+                  <div className="space-y-1 px-3 pb-3">
+                    {profileActions.map(
+                      ({ label, description, icon: Icon, tint }) => (
+                        <button
+                          key={label}
+                          className="flex w-full items-center gap-3 rounded-xl px-3 py-3 transition-colors hover:bg-muted/70"
+                        >
+                          <span
+                            className={`flex h-10 w-10 items-center justify-center rounded-full ${tint}`}
+                          >
+                            <Icon className="h-5 w-5" />
+                          </span>
+                          <span className="text-left">
+                            <span className="block text-sm font-semibold text-foreground">
+                              {label}
+                            </span>
+                            <span className="text-xs text-muted-foreground">
+                              {description}
+                            </span>
+                          </span>
+                        </button>
+                      )
+                    )}
+                  </div>
+                  <div className="border-t border-border/60 px-5 py-3 text-center">
+                    <Link
+                      href="/dashboard/super-admin/notify"
+                      className="text-sm font-medium text-primary hover:underline"
+                    >
+                      See all notifications
+                    </Link>
+                  </div>
+                </PopoverContent>
+              </Popover>
+            </div>
+          </div>
+        </SheetContent>
+      </Sheet>
     </header>
   );
 }

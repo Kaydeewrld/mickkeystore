@@ -1,26 +1,50 @@
-'use client';
+"use client";
 
-import React, { useState } from 'react';
-import { Download, AlertTriangle, Calendar, CandlestickChart, Loader2 } from 'lucide-react';
-import { useActivityLogs, useActivityLogsStats, formatActivityLogForAudit } from '../hooks/useActivityLogs';
-import ProtectedRoute from '../../../../components/ProtectedRoute';
+import React, { useState } from "react";
+import {
+  Download,
+  AlertTriangle,
+  Calendar,
+  CandlestickChart,
+  Loader2,
+} from "lucide-react";
+import {
+  useActivityLogs,
+  useActivityLogsStats,
+  formatActivityLogForAudit,
+} from "../hooks/useActivityLogs";
+import ProtectedRoute from "../../../../components/ProtectedRoute";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { useQuery } from "@tanstack/react-query";
+import { branchesApi } from "@/api";
+import { Branch } from "@/api/branchesApi";
 
 const AuditLogsPage = () => {
   const [selectedBranch, setSelectedBranch] = useState("All Branches");
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize] = useState(20);
-  const [actionTypeFilter, setActionTypeFilter] = useState<string>('');
-  const [moduleFilter, setModuleFilter] = useState<'product' | 'repair' | 'notification' | ''>('');
-  const [severityFilter, setSeverityFilter] = useState<'low' | 'medium' | 'high' | 'critical' | ''>('');
+  const [actionTypeFilter, setActionTypeFilter] = useState<string>("");
+  const [moduleFilter, setModuleFilter] = useState<
+    "product" | "repair" | "notification" | ""
+  >("");
+  const [severityFilter, setSeverityFilter] = useState<
+    "low" | "medium" | "high" | "critical" | ""
+  >("");
 
   // API Hooks
-  const { 
-    logs, 
-    summary, 
-    loading: logsLoading, 
+  const {
+    logs,
+    summary,
+    loading: logsLoading,
     error: logsError,
     pagination,
-    refetch: refetchLogs 
+    refetch: refetchLogs,
   } = useActivityLogs({
     page: currentPage,
     limit: pageSize,
@@ -28,41 +52,52 @@ const AuditLogsPage = () => {
     action: actionTypeFilter || undefined,
     severity: severityFilter || undefined,
   });
+  const {
+    data: branches = [],
+    isLoading,
+    isError,
+  } = useQuery({
+    queryKey: ["branches"],
+    queryFn: async (): Promise<Branch[]> => {
+      const response = await branchesApi.getBranches();
+      return response.data?.branches ?? [];
+    },
+  });
 
-  const { 
-    stats: activityStats, 
-    loading: statsLoading
-  } = useActivityLogsStats();
+  const { stats: activityStats, loading: statsLoading } =
+    useActivityLogsStats();
 
   // Transform API data for display
   const auditData = logs.map(formatActivityLogForAudit);
 
   // Filter security events (high/critical severity)
   const securityEvents = logs
-    .filter(log => log.severity === 'high' || log.severity === 'critical')
+    .filter((log) => log.severity === "high" || log.severity === "critical")
     .slice(0, 5)
-    .map(log => ({
-      time: new Date(log.timestamp).toLocaleTimeString('en-US', {
-        hour: 'numeric',
-        minute: '2-digit',
-        hour12: true
+    .map((log) => ({
+      time: new Date(log.timestamp).toLocaleTimeString("en-US", {
+        hour: "numeric",
+        minute: "2-digit",
+        hour12: true,
       }),
-      event: log.description
+      event: log.description,
     }));
 
   // Generate admin alerts from recent activity
   const adminAlerts = logs
-    .filter(log => log.severity === 'medium' || log.severity === 'high')
+    .filter((log) => log.severity === "medium" || log.severity === "high")
     .slice(0, 3)
-    .map(log => log.description);
+    .map((log) => log.description);
 
   return (
     <div className="space-y-6">
       {/* Header */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-6 gap-4">
-        <div>
+        <div className="font-inter">
           <h1 className="text-2xl font-semibold text-gray-900">Audit Logs</h1>
-          <p className="text-gray-600 text-sm">View the system&apos;s Audit log</p>
+          <p className="text-gray-600 text-sm">
+            View the system&apos;s Audit log
+          </p>
         </div>
         <div className="flex flex-col sm:flex-row gap-3">
           <button className="flex text-black items-center gap-2 px-4 py-2 border border-gray-300 rounded-lg text-sm hover:bg-gray-50">
@@ -71,16 +106,25 @@ const AuditLogsPage = () => {
           </button>
           <div className="flex items-center gap-2">
             <span className="text-sm text-gray-600">Branch:</span>
-            <select
-            value={selectedBranch}
-            onChange={(e) => setSelectedBranch(e.target.value)}
-            className="border rounded px-3 py-1.5 text-sm bg-white text-[#FBB906]"
-          >
-            <option>All Branches</option>
-            <option>Gbagada</option>
-            <option>Ikeja</option>
-            <option>Lekki</option>
-          </select>
+            <Select
+              value={selectedBranch}
+              onValueChange={(value) => setSelectedBranch(value)}
+              disabled={isLoading}
+            >
+              <SelectTrigger className="w-full h-10 rounded-[8px] border border-[#EAE7EC] px-4 text-sm font-medium text-[#FBB906] shadow-none">
+                <SelectValue placeholder="All Branches" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="All Branches">
+                  <span className="text-sm font-medium">All Branches</span>
+                </SelectItem>
+                {branches.map((branch) => (
+                  <SelectItem key={branch._id} value={branch.name}>
+                    {branch.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </div>
         </div>
       </div>
@@ -170,45 +214,63 @@ const AuditLogsPage = () => {
       </div>
 
       {/* Audit Log Table */}
-      <div className="bg-white rounded-lg shadow-sm border mb-6">
-        <div className="p-4 border-b border-gray-200">
+      <div className=" mb-6">
+        <div className="p-4 border-b border-gray-200 bg-white mb-6 rounded-[14px]">
           <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-            <h2 className="text-lg font-semibold text-gray-900">Audit Log</h2>
+            <h2 className="text-lg font-semibold text-gray-900 font-inter">
+              Audit Log
+            </h2>
             <div className="flex flex-wrap gap-3">
-              <select
+              <Select
                 value={moduleFilter}
-                onChange={(e) => setModuleFilter(e.target.value as 'product' | 'repair' | 'notification' | '')}
-                className="border rounded px-3 py-1.5 text-sm bg-white"
+                onValueChange={(value) =>
+                  setModuleFilter(
+                    value as "product" | "repair" | "notification" | ""
+                  )
+                }
               >
-                <option value="">All Modules</option>
-                <option value="product">Product</option>
-                <option value="repair">Repair</option>
-                <option value="notification">Notification</option>
-              </select>
-              
-              <select
+                <SelectTrigger>
+                  <SelectValue placeholder="All Modules" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="All">All Modules</SelectItem>
+                  <SelectItem value="product">Product</SelectItem>
+                  <SelectItem value="repair">Repair</SelectItem>
+                  <SelectItem value="notification">Notification</SelectItem>
+                </SelectContent>
+              </Select>
+
+              <Select
                 value={severityFilter}
-                onChange={(e) => setSeverityFilter(e.target.value as 'low' | 'medium' | 'high' | 'critical' | '')}
-                className="border rounded px-3 py-1.5 text-sm bg-white"
+                onValueChange={(value) =>
+                  setSeverityFilter(
+                    value as "low" | "medium" | "high" | "critical" | ""
+                  )
+                }
               >
-                <option value="">All Severity</option>
-                <option value="low">Low</option>
-                <option value="medium">Medium</option>
-                <option value="high">High</option>
-                <option value="critical">Critical</option>
-              </select>
-              
-              <button 
+                <SelectTrigger>
+                  <SelectValue placeholder="All Severity" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="All">All Severity</SelectItem>
+                  <SelectItem value="low">Low</SelectItem>
+                  <SelectItem value="medium">Medium</SelectItem>
+                  <SelectItem value="high">High</SelectItem>
+                  <SelectItem value="critical">Critical</SelectItem>
+                </SelectContent>
+              </Select>
+
+              <button
                 onClick={() => {
-                  setModuleFilter('');
-                  setSeverityFilter('');
-                  setActionTypeFilter('');
+                  setModuleFilter("");
+                  setSeverityFilter("");
+                  setActionTypeFilter("");
                 }}
                 className="flex items-center gap-1 text-sm text-gray-600 hover:text-gray-900 px-3 py-1.5 border rounded"
               >
                 Clear Filters
               </button>
-              
+
               <button className="flex items-center gap-2 text-sm text-gray-600 hover:text-gray-900 px-3 py-1.5 border rounded">
                 Export
                 <Download className="w-4 h-4" />
@@ -217,81 +279,120 @@ const AuditLogsPage = () => {
           </div>
         </div>
 
-        <div className="overflow-x-auto">
+        <div className="overflow-x-auto bg-white rounded-[14px] border border-[#DFDFDF]">
           <table className="w-full">
-            <thead className="bg-gray-50">
+            <thead className="bg-[#F1F4F9] font-archivo">
               <tr>
-                <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Action ID</th>
-                <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Staff</th>
-                <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Role</th>
-                <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Action Type</th>
-                <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Description</th>
-                <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Branch</th>
-                <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Timestamp</th>
+                <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  Action ID
+                </th>
+                <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  Staff
+                </th>
+                <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  Role
+                </th>
+                <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  Action Type
+                </th>
+                <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  Description
+                </th>
+                <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  Branch
+                </th>
+                <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  Timestamp
+                </th>
               </tr>
             </thead>
-            <tbody className="bg-white divide-y divide-gray-200">
+            <tbody className="bg-white divide-y divide-gray-200 font-inter">
               {logsLoading ? (
                 <tr>
                   <td colSpan={7} className="px-4 py-12 text-center">
                     <div className="flex items-center justify-center">
                       <Loader2 className="w-6 h-6 animate-spin text-[#E866B7] mr-2" />
-                      <span className="text-gray-600">Loading audit logs...</span>
+                      <span className="text-gray-600">
+                        Loading audit logs...
+                      </span>
                     </div>
                   </td>
                 </tr>
               ) : logsError ? (
                 <tr>
-                  <td colSpan={7} className="px-4 py-12 text-center text-red-500">
+                  <td
+                    colSpan={7}
+                    className="px-4 py-12 text-center text-red-500"
+                  >
                     Error loading audit logs: {logsError}
                   </td>
                 </tr>
               ) : auditData.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="px-4 py-12 text-center text-gray-500">
+                  <td
+                    colSpan={7}
+                    className="px-4 py-12 text-center text-gray-500"
+                  >
                     No audit logs found
                   </td>
                 </tr>
               ) : (
                 auditData.map((item, index) => (
-                  <tr key={item.id || index} className="hover:bg-gray-50">
-                  <td className="px-4 py-3 text-sm text-gray-900">{item.id}</td>
-                  <td className="px-4 py-3 text-sm text-gray-900">{item.staff}</td>
-                  <td className="px-4 py-3 text-sm text-gray-600">{item.role}</td>
-                    <td className="px-4 py-3 text-sm text-gray-600">
-                      <span className={`px-2 py-1 rounded-full text-xs font-medium ${
-                        item.severity === 'critical' ? 'bg-red-100 text-red-800' :
-                        item.severity === 'high' ? 'bg-orange-100 text-orange-800' :
-                        item.severity === 'medium' ? 'bg-yellow-100 text-yellow-800' :
-                        'bg-green-100 text-green-800'
-                      }`}>
+                  <tr key={item.id || index} className="hover:bg-gray-50 ">
+                    <td className="px-6 py-5.5 text-sm text-gray-900">
+                      {item.id}
+                    </td>
+                    <td className="px-6 py-5.5 text-sm text-gray-900">
+                      {item.staff}
+                    </td>
+                    <td className="px-6 py-5.5 text-sm text-gray-600">
+                      {item.role}
+                    </td>
+                    <td className="px-6 py-5.5 text-sm text-gray-600">
+                      <span
+                        className={`px-2 py-1 rounded-full text-xs font-medium ${
+                          item.severity === "critical"
+                            ? "bg-red-100 text-red-800"
+                            : item.severity === "high"
+                            ? "bg-orange-100 text-orange-800"
+                            : item.severity === "medium"
+                            ? "bg-yellow-100 text-yellow-800"
+                            : "bg-green-100 text-green-800"
+                        }`}
+                      >
                         {item.actionType}
                       </span>
                     </td>
-                  <td className="px-4 py-3 text-sm text-gray-600">{item.description}</td>
-                  <td className="px-4 py-3 text-sm text-gray-600">{String(item.branch)}</td>
-                  <td className="px-4 py-3 text-sm text-gray-600">{item.timestamp}</td>
-                </tr>
+                    <td className="px-6 py-5.5 text-sm text-gray-600">
+                      {item.description}
+                    </td>
+                    <td className="px-6 py-5.5 text-sm text-gray-600">
+                      {String(item.branch)}
+                    </td>
+                    <td className="px-6 py-5.5 text-sm text-gray-600">
+                      {item.timestamp}
+                    </td>
+                  </tr>
                 ))
               )}
             </tbody>
           </table>
         </div>
-        
+
         {/* Pagination */}
         <div className="p-4 border-t border-gray-200 flex items-center justify-between">
           <div className="text-sm text-gray-600">
             {pagination && (
               <>
-                Showing {((pagination.page - 1) * pagination.limit) + 1} to{' '}
-                {Math.min(pagination.page * pagination.limit, pagination.total)} of{' '}
-                {pagination.total} results
+                Showing {(pagination.page - 1) * pagination.limit + 1} to{" "}
+                {Math.min(pagination.page * pagination.limit, pagination.total)}{" "}
+                of {pagination.total} results
               </>
             )}
           </div>
           <div className="flex items-center gap-2">
             <button
-              onClick={() => setCurrentPage(prev => Math.max(1, prev - 1))}
+              onClick={() => setCurrentPage((prev) => Math.max(1, prev - 1))}
               disabled={currentPage === 1 || logsLoading}
               className="px-3 py-1 border rounded text-sm hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
             >
@@ -301,7 +402,7 @@ const AuditLogsPage = () => {
               Page {currentPage} of {pagination?.pages || 1}
             </span>
             <button
-              onClick={() => setCurrentPage(prev => prev + 1)}
+              onClick={() => setCurrentPage((prev) => prev + 1)}
               disabled={currentPage >= (pagination?.pages || 1) || logsLoading}
               className="px-3 py-1 border rounded text-sm hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
             >
@@ -316,14 +417,18 @@ const AuditLogsPage = () => {
         {/* Admin Alerts */}
         <div className="bg-white rounded-lg shadow-sm border">
           <div className="p-4 border-b border-gray-200">
-            <h3 className="text-lg font-semibold text-gray-900">Admin Alerts</h3>
+            <h3 className="text-lg font-semibold text-gray-900">
+              Admin Alerts
+            </h3>
           </div>
           <div className="p-4">
             <div className="space-y-3">
               {logsLoading ? (
                 <div className="flex items-center justify-center py-8">
                   <Loader2 className="w-5 h-5 animate-spin text-[#E866B7] mr-2" />
-                  <span className="text-gray-600 text-sm">Loading alerts...</span>
+                  <span className="text-gray-600 text-sm">
+                    Loading alerts...
+                  </span>
                 </div>
               ) : adminAlerts.length === 0 ? (
                 <div className="text-center py-8 text-gray-500 text-sm">
@@ -331,21 +436,24 @@ const AuditLogsPage = () => {
                 </div>
               ) : (
                 adminAlerts.map((alert, index) => (
-                <div key={index} className="text-sm text-gray-700 py-2 border-b border-gray-100 last:border-b-0">
-                  {alert}
-                </div>
+                  <div
+                    key={index}
+                    className="text-sm text-gray-700 py-2 border-b border-gray-100 last:border-b-0"
+                  >
+                    {alert}
+                  </div>
                 ))
               )}
             </div>
             {adminAlerts.length > 0 && (
-            <div className="mt-4 text-center">
-                <button 
+              <div className="mt-4 text-center">
+                <button
                   onClick={() => refetchLogs()}
                   className="text-orange-500 text-sm hover:text-orange-600"
                 >
                   Refresh Alerts
                 </button>
-            </div>
+              </div>
             )}
           </div>
         </div>
@@ -353,7 +461,9 @@ const AuditLogsPage = () => {
         {/* Security Event Log */}
         <div className="bg-white rounded-lg shadow-sm border">
           <div className="p-4 border-b border-gray-200 flex justify-between items-center">
-            <h3 className="text-lg font-semibold text-gray-900">Security Event Log</h3>
+            <h3 className="text-lg font-semibold text-gray-900">
+              Security Event Log
+            </h3>
             <button className="flex items-center gap-2 text-sm text-gray-600 hover:text-gray-900">
               Export
               <Download className="w-4 h-4" />
@@ -368,7 +478,9 @@ const AuditLogsPage = () => {
               {logsLoading ? (
                 <div className="flex items-center justify-center py-8">
                   <Loader2 className="w-5 h-5 animate-spin text-[#E866B7] mr-2" />
-                  <span className="text-gray-600 text-sm">Loading security events...</span>
+                  <span className="text-gray-600 text-sm">
+                    Loading security events...
+                  </span>
                 </div>
               ) : securityEvents.length === 0 ? (
                 <div className="text-center py-8 text-gray-500 text-sm">
@@ -376,10 +488,10 @@ const AuditLogsPage = () => {
                 </div>
               ) : (
                 securityEvents.map((event, index) => (
-                <div key={index} className="grid grid-cols-2 gap-4 text-sm">
-                  <div className="text-gray-900">{event.time}</div>
-                  <div className="text-gray-700">{event.event}</div>
-                </div>
+                  <div key={index} className="grid grid-cols-2 gap-4 text-sm">
+                    <div className="text-gray-900">{event.time}</div>
+                    <div className="text-gray-700">{event.event}</div>
+                  </div>
                 ))
               )}
             </div>
@@ -392,7 +504,7 @@ const AuditLogsPage = () => {
 
 const ProtectedAuditLogsPage = () => {
   return (
-    <ProtectedRoute requiredRoles={['Super Admin', 'Admin']}>
+    <ProtectedRoute requiredRoles={["Super Admin", "Admin"]}>
       <AuditLogsPage />
     </ProtectedRoute>
   );
