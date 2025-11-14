@@ -17,6 +17,8 @@ import {
   User,
   ChevronLeft,
   ChevronRight,
+  CircleHelpIcon,
+  LogOutIcon,
 } from "lucide-react";
 import {
   Sidebar,
@@ -33,6 +35,7 @@ import {
   SidebarProvider,
 } from "@/components/ui/sidebar";
 import { SuperAdminHeader } from "@/app/dashboard/_components/super-admin-header";
+import { Button } from "@/components/ui/button";
 
 export default function DashboardLayout({
   children,
@@ -221,39 +224,32 @@ export default function DashboardLayout({
           </SidebarGroup>
         </SidebarContent>
 
-        <SidebarFooter className="border-t border-gray-200">
-          {!shouldCollapseToIcons && (
-            <SidebarGroupLabel className="uppercase text-xs text-gray-500">
-              Preferences
-            </SidebarGroupLabel>
-          )}
-          <SidebarGroupContent>
-            <SidebarMenu>
-              {preferencesItems.map((item) => {
-                const IconComponent = item.icon;
-                const isActive = isActiveRoute(item.href);
-                return (
-                  <SidebarMenuItem key={item.href}>
-                    <SidebarMenuButton
-                      asChild
-                      isActive={isActive && !item.textColor}
-                      tooltip={shouldCollapseToIcons ? item.label : undefined}
-                      className={
-                        isActive && !item.textColor
-                          ? "bg-pink-500 text-white"
-                          : item.textColor
-                      }
-                    >
-                      <Link href={item.href}>
-                        <IconComponent />
-                        <span>{item.label}</span>
-                      </Link>
-                    </SidebarMenuButton>
-                  </SidebarMenuItem>
-                );
-              })}
-            </SidebarMenu>
-          </SidebarGroupContent>
+        <SidebarFooter className="py-4">
+          <SidebarGroup className="">
+            {!shouldCollapseToIcons && (
+              <SidebarGroupContent>
+                <aside className="bg-[#FFFCF4] rounded-[8px] px-[15px] py-[11px] border border-gray-200">
+                  <div className="flex items-center gap-2 mb-2">
+                    <CircleHelpIcon className="text-blue-500" />
+                    <p className="font-inter font-bold">Need Help</p>
+                  </div>
+
+                  <p className="font-inter font-normal text-sm text-black mb-5">
+                    You can message the IT head for issues, or create a ticket.
+                  </p>
+
+                  <Button className="w-full gradient-primary text-white">
+                    Contact Support
+                  </Button>
+                </aside>
+
+                <aside className="flex items-center gap-2.5 text-sm mt-14 text-[#E33E40] bg-[#F5F6F8] py-3 px-4 rounded-[8px]">
+                  <LogOutIcon />
+                  <p className="font-inter font-medium">Log Out</p>
+                </aside>
+              </SidebarGroupContent>
+            )}
+          </SidebarGroup>
         </SidebarFooter>
       </Sidebar>
       <SidebarInset className="relative overflow-auto max-h-svh">

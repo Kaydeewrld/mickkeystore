@@ -7,6 +7,7 @@ import { useInvoices } from "../../../../hooks/useInvoices";
 import { accountingApi } from "../../../../api/accountingApi";
 import { branchesApi, Branch } from "../../../../api/branchesApi";
 import { useEffect } from "react";
+import { Button } from "@/components/ui/button";
 
 interface DropdownProps {
   isOpen: boolean;
@@ -509,7 +510,14 @@ const TransactionsPage = () => {
       </div>
 
       {/* Invoice Section */}
-      <h2 className="text-xl font-semibold text-gray-900 mb-4">Invoice</h2>
+      <div className="flex justify-between items-center">
+        <h3 className="text-xl font-semibold text-gray-900 mb-4">Invoice</h3>
+        <Link href="/dashboard/accounting/transaction/invoice">
+          <Button variant={"ghost"} size={"sm"}>
+            View More
+          </Button>
+        </Link>
+      </div>
 
       <div className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
         <div className="overflow-x-auto">

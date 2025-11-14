@@ -99,7 +99,7 @@
   --chart-3: oklch(0.64 0.09 213);
   --chart-4: oklch(0.74 0.14 25);
   --chart-5: oklch(0.58 0.16 305);
-  --sidebar: oklch(0.982 0.012 330);
+  --sidebar: oklch(1 0 0);
   --sidebar-foreground: oklch(0.2 0.03 327);
   --sidebar-primary: oklch(0.678 0.181 334.53);
   --sidebar-primary-foreground: oklch(0.985 0.01 20);
@@ -134,7 +134,7 @@
   --chart-3: oklch(0.52 0.12 210);
   --chart-4: oklch(0.58 0.16 25);
   --chart-5: oklch(0.46 0.17 296);
-  --sidebar: oklch(0.18 0.03 327);
+  --sidebar: oklch(1 0 0);
   --sidebar-foreground: oklch(0.97 0.02 340);
   --sidebar-primary: oklch(0.809 0.142 342.69);
   --sidebar-primary-foreground: oklch(0.17 0.03 327);
@@ -154,5 +154,15 @@
   .card-shadow {
     @apply shadow-[0_4px_4px_rgba(0,0,0,0.25)];
   }
+ 
 }
 
+/* @layer utilities {
+  .gradient-primary {
+    @apply !bg-gradient-to-r !from-[#E866B7] !to-[#FEA7DD];
+  }
+} */
+
+.gradient-primary {
+  background: linear-gradient(90deg, #E866B7 0%, #FEA7DD 100%);
+}

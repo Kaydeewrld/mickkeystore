@@ -21,9 +21,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { useQuery } from "@tanstack/react-query";
-import { branchesApi } from "@/api";
-import { Branch } from "@/api/branchesApi";
+
 
 const AuditLogsPage = () => {
   const [currentPage, setCurrentPage] = useState(1);

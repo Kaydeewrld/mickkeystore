@@ -41,11 +41,8 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Input } from "@/components/ui/input";
-import { setCookie } from "cookies-next";
-import { useQuery } from "@tanstack/react-query";
-import { branchesApi } from "@/api";
-import { Branch } from "@/api/branchesApi";
 import { Button } from "@/components/ui/button";
+import { getBranchName } from "@/lib/helper-functions";
 
 const Dashboard = () => {
   const [mounted, setMounted] = useState(false);
@@ -179,7 +176,7 @@ const Dashboard = () => {
   }
 
   return (
-    <div className="space-y-6 bg-gray-50">
+    <div className="space-y-6 !font-nunito-sans">
       {/* Error Messages */}
       {financialError && (
         <div className="bg-red-50 border border-red-200 rounded-lg p-4 mb-6">
@@ -304,11 +301,11 @@ const Dashboard = () => {
               onValueChange={handleLocationChange}
               // disabled={isLoading}
             >
-              <SelectTrigger className="h-10 min-w-[140px] rounded-lg border-gray-200 bg-white text-sm shadow-none hover:bg-gray-50">
+              <SelectTrigger className="h-10 min-w-[140px] rounded-lg font-archivo border-gray-200 bg-white text-sm shadow-none hover:bg-gray-50">
                 <div className="flex items-center gap-1.5 font-medium">
                   <span className="text-gray-600">Location:</span>
                   <span className="text-[#FBB906] font-semibold">
-                    {selectedLocation || "All Branches"}
+                    {getBranchName(selectedLocation, branches)}
                   </span>
                 </div>
               </SelectTrigger>
@@ -317,7 +314,7 @@ const Dashboard = () => {
                   <span className="text-sm font-medium">All Branches</span>
                 </SelectItem>
                 {branches.map((branch) => (
-                  <SelectItem key={branch._id} value={branch.name}>
+                  <SelectItem key={branch._id} value={branch._id}>
                     {branch.name}
                   </SelectItem>
                 ))}
@@ -340,7 +337,7 @@ const Dashboard = () => {
       {/* Stats Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
         {/* Total Revenue */}
-        <div className="bg-white p-6 rounded-xl shadow-sm">
+        <div className="card-shadow bg-white p-6 rounded-xl">
           <div className="flex items-center justify-between mb-2">
             <span className="text-xs text-gray-600">Total Revenue</span>
             <select
@@ -374,7 +371,7 @@ const Dashboard = () => {
         </div>
 
         {/* Invoice Revenue */}
-        <div className="bg-white p-6 rounded-xl shadow-sm">
+        <div className="card-shadow bg-white p-6 rounded-xl">
           <div className="flex items-center justify-between mb-2">
             <span className="text-xs text-gray-600">Invoice Revenue</span>
             <select
@@ -406,7 +403,7 @@ const Dashboard = () => {
         </div>
 
         {/* Total Expenses */}
-        <div className="bg-white p-6 rounded-xl shadow-sm">
+        <div className="card-shadow bg-white p-6 rounded-xl">
           <div className="flex items-center justify-between mb-2">
             <span className="text-xs text-gray-600">Total Expenses</span>
             <select
@@ -443,7 +440,7 @@ const Dashboard = () => {
         </div>
 
         {/* Net Profit */}
-        <div className="bg-white p-6 rounded-xl shadow-sm">
+        <div className="card-shadow bg-white p-6 rounded-xl">
           <div className="flex items-center justify-between mb-2">
             <span className="text-xs text-gray-600">Net Profit</span>
             <select
@@ -491,7 +488,7 @@ const Dashboard = () => {
       {/* Charts and Invoice Section */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
         {/* Income vs Expenses Chart */}
-        <div className="lg:col-span-2 bg-white p-6 rounded-xl shadow-sm">
+        <div className="lg:col-span-2 bg-white p-6 rounded-xl card-shadow ">
           <div className="flex items-center justify-between mb-6">
             <h3 className="text-lg font-semibold text-gray-900">
               Income vs Expenses
@@ -501,7 +498,7 @@ const Dashboard = () => {
               onValueChange={(value) => handleLocationChange(value)}
               disabled={branchesLoading}
             >
-              <SelectTrigger>
+              <SelectTrigger className="font-archivo">
                 <SelectValue placeholder="Select a branch" />
               </SelectTrigger>
               <SelectContent>
@@ -575,10 +572,10 @@ const Dashboard = () => {
         </div>
 
         {/* Invoice Status */}
-        <div className="bg-white p-6 rounded-xl shadow-sm">
-          <div className="flex justify-between mb-6">
-            <div className="w-27">
-              <h3 className="text-xs text-gray-900">
+        <div className="bg-white  rounded-xl card-shadow ">
+          <div className="flex justify-between gap-5 mb-6 p-6 items-center rounded-b-xl border-b border-gray-200 shadow-sm">
+            <div className="">
+              <h3 className=" text-gray-800">
                 Monitor all invoices past their due date
               </h3>
             </div>
@@ -591,7 +588,7 @@ const Dashboard = () => {
             </Link>
           </div>
 
-          <div className="space-y-4">
+          <div className="space-y-4 p-6">
             {invoiceLoading ? (
               <div className="space-y-4">
                 {[1, 2, 3].map((i) => (
@@ -707,7 +704,7 @@ const Dashboard = () => {
             )}
           </div>
 
-          <div className="mt-6 pt-4 border-t border-gray-200 space-y-3">
+          <div className="mt-6 border-t border-gray-200 space-y-3 p-6">
             <div className="flex justify-between">
               <span className="text-sm text-gray-600">
                 Total unpaid invoice
@@ -737,7 +734,7 @@ const Dashboard = () => {
       {/* Today's Sales and Low Quantity Stock */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
         {/* Today's Sales */}
-        <div className="lg:col-span-2 bg-white p-6 rounded-xl shadow-sm">
+        <div className="lg:col-span-2 bg-white p-6 rounded-xl card-shadow ">
           <div className="flex items-center justify-between mb-6">
             <div>
               <h3 className="text-xl font-semibold text-gray-900">
@@ -843,7 +840,7 @@ const Dashboard = () => {
         </div>
 
         {/* Low Quantity Stock */}
-        <div className="bg-white p-6 rounded-xl shadow-sm">
+        <div className="bg-white p-6 rounded-xl card-shadow ">
           <h3 className="text-xl font-semibold text-gray-900 mb-6">
             Low Quantity Stock
           </h3>
@@ -896,14 +893,14 @@ const Dashboard = () => {
       </div>
 
       {/* Total Revenue Bar Chart */}
-      <div className="bg-white p-6 rounded-xl shadow-sm">
+      <div className="bg-white p-6 rounded-xl card-shadow ">
         <div className="flex items-center justify-between mb-6">
           <h3 className="text-lg font-semibold text-gray-900">Total Revenue</h3>
           <Select
             value={selectedLocation}
             onValueChange={(value) => handleLocationChange(value)}
           >
-            <SelectTrigger>
+            <SelectTrigger className="font-archivo">
               <SelectValue placeholder="Select a branch" />
             </SelectTrigger>
 

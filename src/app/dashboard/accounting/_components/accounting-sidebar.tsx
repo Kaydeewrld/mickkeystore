@@ -17,6 +17,9 @@ import {
   Shield,
   LogOut,
   LucideIcon,
+  HelpCircle,
+  CircleHelpIcon,
+  LogOutIcon,
 } from "lucide-react";
 import {
   Sidebar,
@@ -31,6 +34,7 @@ import {
   SidebarMenuItem,
   useSidebar,
 } from "@/components/ui/sidebar";
+import { Button } from "@/components/ui/button";
 
 interface NavigationItem {
   name: string;
@@ -107,7 +111,7 @@ export function AccountingSidebar() {
   };
 
   return (
-    <Sidebar collapsible="icon" className="border-r border-gray-200">
+    <Sidebar collapsible="icon" className="border-r border-gray-200 bg-white">
       {/* Logo Header */}
       {!isCollapsed && (
         <SidebarHeader className="border-b border-gray-200 p-4">
@@ -133,7 +137,7 @@ export function AccountingSidebar() {
             </SidebarGroupLabel>
           )}
           <SidebarGroupContent>
-            <SidebarMenu>
+            <SidebarMenu className="gap-3.5">
               {mainNavigationItems.map((item) => {
                 const Icon = item.icon;
                 const active = isActive(item.href);
@@ -145,7 +149,7 @@ export function AccountingSidebar() {
                       tooltip={isCollapsed ? item.name : undefined}
                       className={
                         active
-                          ? "bg-[#E866B7] text-white hover:bg-[#E866B7] hover:text-white data-[active=true]:bg-[#E866B7] data-[active=true]:text-white"
+                          ? "gradient-primary text-white hover:bg-[#E866B7] hover:text-white data-[active=true]:gradient-primary data-[active=true]:text-white"
                           : "text-gray-700 hover:bg-gray-100 hover:text-gray-900"
                       }
                     >
@@ -169,7 +173,7 @@ export function AccountingSidebar() {
             </SidebarGroupLabel>
           )}
           <SidebarGroupContent>
-            <SidebarMenu>
+            <SidebarMenu className="gap-4.5">
               {otherItems.map((item) => {
                 const Icon = item.icon;
                 const active = isActive(item.href);
@@ -199,42 +203,31 @@ export function AccountingSidebar() {
       </SidebarContent>
 
       {/* Bottom Section */}
-      <SidebarFooter className="border-t border-gray-200 py-4">
-        <SidebarGroup>
+      <SidebarFooter className="py-4">
+        <SidebarGroup className="">
           {!isCollapsed && (
-            <SidebarGroupLabel className="px-4 mb-1 text-xs font-semibold text-gray-500 uppercase tracking-wider">
-              Preferences
-            </SidebarGroupLabel>
+            <SidebarGroupContent>
+              <aside className="bg-[#FFFCF4] rounded-[8px] px-[15px] py-[11px] border border-gray-200">
+                <div className="flex items-center gap-2 mb-2">
+                  <CircleHelpIcon className="text-blue-500" />
+                  <p className="font-inter font-bold">Need Help</p>
+                </div>
+
+                <p className="font-inter font-normal text-sm text-black mb-5">
+                  You can message the IT head for issues, or create a ticket.
+                </p>
+
+                <Button className="w-full gradient-primary text-white">
+                  Contact Support
+                </Button>
+              </aside>
+
+              <aside className="flex items-center gap-2.5 text-sm mt-14 text-[#E33E40] bg-[#F5F6F8] py-3 px-4 rounded-[8px]">
+                <LogOutIcon />
+                <p className="font-inter font-medium">Log Out</p>
+              </aside>
+            </SidebarGroupContent>
           )}
-          <SidebarGroupContent>
-            <SidebarMenu>
-              {bottomItems.map((item) => {
-                const Icon = item.icon;
-                const active = isActive(item.href);
-                return (
-                  <SidebarMenuItem key={item.name}>
-                    <SidebarMenuButton
-                      asChild
-                      isActive={active}
-                      tooltip={isCollapsed ? item.name : undefined}
-                      className={
-                        item.isLogout
-                          ? "text-red-600 hover:bg-red-50 hover:text-red-700"
-                          : active
-                          ? "bg-[#E866B7] text-white hover:bg-[#E866B7] hover:text-white data-[active=true]:bg-[#E866B7] data-[active=true]:text-white"
-                          : "text-gray-700 hover:bg-gray-100 hover:text-gray-900"
-                      }
-                    >
-                      <Link href={item.href}>
-                        <Icon className="w-5 h-5" />
-                        <span className="font-medium">{item.name}</span>
-                      </Link>
-                    </SidebarMenuButton>
-                  </SidebarMenuItem>
-                );
-              })}
-            </SidebarMenu>
-          </SidebarGroupContent>
         </SidebarGroup>
       </SidebarFooter>
     </Sidebar>

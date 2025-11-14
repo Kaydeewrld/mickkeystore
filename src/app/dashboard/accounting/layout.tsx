@@ -59,7 +59,9 @@ function SidebarLayout({ children }: SidebarLayoutProps) {
           <AccountingHeader />
 
           {/* Main Content */}
-          <main className="flex-1 overflow-y-auto p-4 lg:p-8">{children}</main>
+          <main className="flex-1 overflow-y-auto p-4 lg:p-8 bg-white">
+            {children}
+          </main>
 
           {/* Footer */}
           <footer className="border-t border-gray-200 bg-white px-4 py-4 lg:px-8">

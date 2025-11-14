@@ -1,27 +1,19 @@
-import { useState, useEffect, useCallback, useMemo } from 'react';
+import { useMemo } from 'react';
+import { useQuery, useMutation, useQueryClient, UseQueryOptions } from '@tanstack/react-query';
 import { invoicesApi } from '../api/invoicesApi';
 import type {
   Invoice,
   CreateInvoiceRequest,
   UpdateInvoiceRequest,
   InvoiceSearchParams,
+  UpdateStatusRequest,
   InvoiceStats,
-  UpdateStatusRequest
+  InvoicesResponse
 } from '../api/invoicesApi';
 
 // ===== INVOICE HOOKS =====
 
 export const useInvoices = (params?: InvoiceSearchParams) => {
-  const [data, setData] = useState<Invoice[]>([]);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [pagination, setPagination] = useState<{
-    current_page: number;
-    total_pages: number;
-    total_items: number;
-    items_per_page: number;
-  } | null>(null);
-
   // Create a stable reference for params to prevent infinite loops
   const stableParams = useMemo(() => {
     if (!params) return undefined;
@@ -49,127 +41,104 @@ export const useInvoices = (params?: InvoiceSearchParams) => {
     params?.end_date
   ]);
 
-  const fetchData = useCallback(async () => {
-    setLoading(true);
-    setError(null);
-    try {
+  const queryOptions: UseQueryOptions<InvoicesResponse, Error> = {
+    queryKey: ['invoices', stableParams] as const,
+    queryFn: async (): Promise<InvoicesResponse> => {
       const response = await invoicesApi.getInvoices(stableParams);
-      setData(response.data.data);
-      setPagination(response.data.pagination);
-    } catch (err: unknown) {
-      setError((err as { message?: string }).message || 'Failed to fetch invoices');
-    } finally {
-      setLoading(false);
-    }
-  }, [stableParams]);
+      if (response.data && response.data.success) {
+        return response.data;
+      } else {
+        throw new Error(response.data?.message || 'Failed to fetch invoices');
+      }
+    },
+    staleTime: 1000 * 60 * 5, // 5 minutes
+    cacheTime: 1000 * 60 * 10, // 10 minutes (v4 uses cacheTime, not gcTime)
+  };
 
-  useEffect(() => {
-    fetchData();
-  }, [fetchData]);
+  const {
+    data: invoiceData,
+    isLoading,
+    error: queryError,
+    refetch: queryRefetch,
+  } = useQuery(queryOptions);
 
-  const createInvoice = useCallback(async (invoiceData: CreateInvoiceRequest) => {
-    try {
-      const response = await invoicesApi.createInvoice(invoiceData);
-      await fetchData(); // Refresh the list
-      return response.data;
-    } catch (err: unknown) {
-      throw new Error((err as { message?: string }).message || 'Failed to create invoice');
-    }
-  }, [fetchData]);
-
-  const updateInvoice = useCallback(async (id: string, updateData: UpdateInvoiceRequest) => {
-    try {
-      const response = await invoicesApi.updateInvoice(id, updateData);
-      await fetchData(); // Refresh the list
-      return response.data;
-    } catch (err: unknown) {
-      throw new Error((err as { message?: string }).message || 'Failed to update invoice');
-    }
-  }, [fetchData]);
-
-  const deleteInvoice = useCallback(async (id: string) => {
-    try {
-      await invoicesApi.deleteInvoice(id);
-      await fetchData(); // Refresh the list
-    } catch (err: unknown) {
-      throw new Error((err as { message?: string }).message || 'Failed to delete invoice');
-    }
-  }, [fetchData]);
-
-  const updateStatus = useCallback(async (id: string, status: UpdateStatusRequest['status']) => {
-    try {
-      await invoicesApi.updateInvoiceStatus(id, { status });
-      await fetchData(); // Refresh the list
-    } catch (err: unknown) {
-      throw new Error((err as { message?: string }).message || 'Failed to update invoice status');
-    }
-  }, [fetchData]);
+  const error = queryError ? (queryError instanceof Error ? queryError.message : 'Failed to fetch invoices') : null;
 
   return {
-    data,
-    loading,
+    data: invoiceData?.data || [],
+    loading: isLoading,
     error,
-    pagination,
-    refetch: fetchData,
-    createInvoice,
-    updateInvoice,
-    deleteInvoice,
-    updateStatus
+    pagination: invoiceData?.pagination || null,
+    refetch: async () => { await queryRefetch(); },
   };
 };
 
-export const useInvoice = (id: string) => {
-  const [data, setData] = useState<Invoice | null>(null);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  const fetchData = useCallback(async () => {
-    if (!id) return;
-    
-    setLoading(true);
-    setError(null);
-    try {
+export const useInvoice = (id?: string) => {
+  const queryOptions: UseQueryOptions<Invoice, Error> = {
+    queryKey: ['invoice', id] as const,
+    queryFn: async (): Promise<Invoice> => {
+      if (!id) throw new Error('Invoice ID is required');
       const response = await invoicesApi.getInvoiceById(id);
-      setData(response.data.data);
-    } catch (err: unknown) {
-      setError((err as { message?: string }).message || 'Failed to fetch invoice');
-    } finally {
-      setLoading(false);
-    }
-  }, [id]);
+      if (response.data && response.data.success) {
+        return response.data.data;
+      } else {
+        throw new Error(response.data?.message || 'Failed to fetch invoice');
+      }
+    },
+    enabled: !!id,
+    staleTime: 1000 * 60 * 5, // 5 minutes
+    cacheTime: 1000 * 60 * 10, // 10 minutes (v4 uses cacheTime, not gcTime)
+  };
 
-  useEffect(() => {
-    fetchData();
-  }, [fetchData]);
+  const {
+    data,
+    isLoading,
+    error: queryError,
+    refetch: queryRefetch,
+  } = useQuery(queryOptions);
 
-  return { data, loading, error, refetch: fetchData };
+  const error = queryError ? (queryError instanceof Error ? queryError.message : 'Failed to fetch invoice') : null;
+
+  return {
+    data: data || null,
+    loading: isLoading,
+    error,
+    refetch: async () => { await queryRefetch(); },
+  };
 };
 
-export const useInvoiceByReceipt = (receipt: string) => {
-  const [data, setData] = useState<Invoice | null>(null);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  const fetchData = useCallback(async () => {
-    if (!receipt) return;
-    
-    setLoading(true);
-    setError(null);
-    try {
+export const useInvoiceByReceipt = (receipt?: string) => {
+  const queryOptions: UseQueryOptions<Invoice, Error> = {
+    queryKey: ['invoice-receipt', receipt] as const,
+    queryFn: async (): Promise<Invoice> => {
+      if (!receipt) throw new Error('Receipt number is required');
       const response = await invoicesApi.getInvoiceByReceipt(receipt);
-      setData(response.data.data);
-    } catch (err: unknown) {
-      setError((err as { message?: string }).message || 'Failed to fetch invoice');
-    } finally {
-      setLoading(false);
-    }
-  }, [receipt]);
+      if (response.data && response.data.success) {
+        return response.data.data;
+      } else {
+        throw new Error(response.data?.message || 'Failed to fetch invoice');
+      }
+    },
+    enabled: !!receipt,
+    staleTime: 1000 * 60 * 5, // 5 minutes
+    cacheTime: 1000 * 60 * 10, // 10 minutes (v4 uses cacheTime, not gcTime)
+  };
 
-  useEffect(() => {
-    fetchData();
-  }, [fetchData]);
+  const {
+    data,
+    isLoading,
+    error: queryError,
+    refetch: queryRefetch,
+  } = useQuery(queryOptions);
 
-  return { data, loading, error, refetch: fetchData };
+  const error = queryError ? (queryError instanceof Error ? queryError.message : 'Failed to fetch invoice') : null;
+
+  return {
+    data: data || null,
+    loading: isLoading,
+    error,
+    refetch: async () => { await queryRefetch(); },
+  };
 };
 
 export const useInvoiceStats = (params?: {
@@ -177,10 +146,6 @@ export const useInvoiceStats = (params?: {
   end_date?: string;
   branch?: string;
 }) => {
-  const [data, setData] = useState<InvoiceStats | null>(null);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
   // Create a stable reference for params to prevent infinite loops
   const stableParams = useMemo(() => {
     if (!params) return undefined;
@@ -193,25 +158,98 @@ export const useInvoiceStats = (params?: {
     return cleanParams;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [params?.start_date, params?.end_date, params?.branch]);
-
-  const fetchData = useCallback(async () => {
-    setLoading(true);
-    setError(null);
-    try {
+  const queryOptions: UseQueryOptions<InvoiceStats, Error> = {
+    queryKey: ['invoice-stats', stableParams] as const,
+    queryFn: async (): Promise<InvoiceStats> => {
       const response = await invoicesApi.getInvoiceStats(stableParams);
-      setData(response.data.data);
-    } catch (err: unknown) {
-      setError((err as { message?: string }).message || 'Failed to fetch invoice stats');
-    } finally {
-      setLoading(false);
-    }
-  }, [stableParams]);
+      if (response.data && response.data.success) {
+        return response.data.data;
+      } else {
+        throw new Error(response.data?.message || 'Failed to fetch invoice stats');
+      }
+    },
+    staleTime: 1000 * 60 * 5, // 5 minutes
+    cacheTime: 1000 * 60 * 10, // 10 minutes (v4 uses cacheTime, not gcTime)
+  };
 
-  useEffect(() => {
-    fetchData();
-  }, [fetchData]);
+  const {
+    data,
+    isLoading,
+    error: queryError,
+    refetch: queryRefetch,
+  } = useQuery(queryOptions);
 
-  return { data, loading, error, refetch: fetchData };
+  const error = queryError ? (queryError instanceof Error ? queryError.message : 'Failed to fetch invoice stats') : null;
+
+  return {
+    data: data || null,
+    loading: isLoading,
+    error,
+    refetch: async () => { await queryRefetch(); },
+  };
+};
+
+// Invoice Operations using useMutation
+export const useInvoiceOperations = () => {
+  const queryClient = useQueryClient();
+
+  const createMutation = useMutation({
+    mutationFn: async (invoiceData: CreateInvoiceRequest) => {
+      const response = await invoicesApi.createInvoice(invoiceData);
+      return response.data;
+    },
+    onSuccess: () => {
+      // Invalidate and refetch
+      queryClient.invalidateQueries({ queryKey: ['invoices'] });
+      queryClient.invalidateQueries({ queryKey: ['invoice-stats'] });
+    },
+  });
+
+  const updateMutation = useMutation({
+    mutationFn: async ({ id, data }: { id: string; data: UpdateInvoiceRequest }) => {
+      const response = await invoicesApi.updateInvoice(id, data);
+      return response.data;
+    },
+    onSuccess: (_, variables) => {
+      // Invalidate and refetch
+      queryClient.invalidateQueries({ queryKey: ['invoices'] });
+      queryClient.invalidateQueries({ queryKey: ['invoice', variables.id] });
+      queryClient.invalidateQueries({ queryKey: ['invoice-stats'] });
+    },
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: async (id: string) => {
+      await invoicesApi.deleteInvoice(id);
+    },
+    onSuccess: (_, id) => {
+      // Invalidate and refetch
+      queryClient.invalidateQueries({ queryKey: ['invoices'] });
+      queryClient.invalidateQueries({ queryKey: ['invoice', id] });
+      queryClient.invalidateQueries({ queryKey: ['invoice-stats'] });
+    },
+  });
+
+  const updateStatusMutation = useMutation({
+    mutationFn: async ({ id, status }: { id: string; status: UpdateStatusRequest['status'] }) => {
+      await invoicesApi.updateInvoiceStatus(id, { status });
+    },
+    onSuccess: (_, variables) => {
+      // Invalidate and refetch
+      queryClient.invalidateQueries({ queryKey: ['invoices'] });
+      queryClient.invalidateQueries({ queryKey: ['invoice', variables.id] });
+      queryClient.invalidateQueries({ queryKey: ['invoice-stats'] });
+    },
+  });
+
+  return {
+    createInvoice: createMutation.mutateAsync,
+    updateInvoice: updateMutation.mutateAsync,
+    deleteInvoice: deleteMutation.mutateAsync,
+    updateStatus: updateStatusMutation.mutateAsync,
+    loading: createMutation.isPending || updateMutation.isPending || deleteMutation.isPending || updateStatusMutation.isPending,
+    error: createMutation.error || updateMutation.error || deleteMutation.error || updateStatusMutation.error,
+  };
 };
 
 // Specialized hooks for common operations
@@ -231,36 +269,49 @@ export const useOverdueInvoices = (params?: Omit<InvoiceSearchParams, 'status'>)
   return useInvoicesByStatus('overdue', params);
 };
 
-// Quick action hooks
+// Quick action hooks using mutations
 export const useInvoiceActions = () => {
-  const markAsPaid = useCallback(async (id: string) => {
-    try {
+  const queryClient = useQueryClient();
+
+  const markAsPaidMutation = useMutation({
+    mutationFn: async (id: string) => {
       await invoicesApi.markAsPaid(id);
-    } catch (err: unknown) {
-      throw new Error((err as { message?: string }).message || 'Failed to mark invoice as paid');
-    }
-  }, []);
+    },
+    onSuccess: (_, id) => {
+      queryClient.invalidateQueries({ queryKey: ['invoices'] });
+      queryClient.invalidateQueries({ queryKey: ['invoice', id] });
+      queryClient.invalidateQueries({ queryKey: ['invoice-stats'] });
+    },
+  });
 
-  const markAsUnpaid = useCallback(async (id: string) => {
-    try {
+  const markAsUnpaidMutation = useMutation({
+    mutationFn: async (id: string) => {
       await invoicesApi.markAsUnpaid(id);
-    } catch (err: unknown) {
-      throw new Error((err as { message?: string }).message || 'Failed to mark invoice as unpaid');
-    }
-  }, []);
+    },
+    onSuccess: (_, id) => {
+      queryClient.invalidateQueries({ queryKey: ['invoices'] });
+      queryClient.invalidateQueries({ queryKey: ['invoice', id] });
+      queryClient.invalidateQueries({ queryKey: ['invoice-stats'] });
+    },
+  });
 
-  const cancelInvoice = useCallback(async (id: string) => {
-    try {
+  const cancelInvoiceMutation = useMutation({
+    mutationFn: async (id: string) => {
       await invoicesApi.cancelInvoice(id);
-    } catch (err: unknown) {
-      throw new Error((err as { message?: string }).message || 'Failed to cancel invoice');
-    }
-  }, []);
+    },
+    onSuccess: (_, id) => {
+      queryClient.invalidateQueries({ queryKey: ['invoices'] });
+      queryClient.invalidateQueries({ queryKey: ['invoice', id] });
+      queryClient.invalidateQueries({ queryKey: ['invoice-stats'] });
+    },
+  });
 
   return {
-    markAsPaid,
-    markAsUnpaid,
-    cancelInvoice
+    markAsPaid: markAsPaidMutation.mutateAsync,
+    markAsUnpaid: markAsUnpaidMutation.mutateAsync,
+    cancelInvoice: cancelInvoiceMutation.mutateAsync,
+    loading: markAsPaidMutation.isPending || markAsUnpaidMutation.isPending || cancelInvoiceMutation.isPending,
+    error: markAsPaidMutation.error || markAsUnpaidMutation.error || cancelInvoiceMutation.error,
   };
 };
 
@@ -273,6 +324,7 @@ const invoiceHooks = {
   useInvoicesByStatus,
   useUnpaidInvoices,
   useOverdueInvoices,
+  useInvoiceOperations,
   useInvoiceActions
 };
 
