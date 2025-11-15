@@ -1,62 +1,97 @@
-'use client';
+"use client";
 
-import Link from 'next/link';
-import React, { useState, useEffect } from 'react';
-import { Search, Plus, Download, ChevronLeft, ChevronRight, Loader2, AlertCircle, X } from 'lucide-react';
-import { useProductSales } from '../../../../hooks/useProductSales';
-import { useBranches } from '../../../../hooks/useBranches';
+import Link from "next/link";
+import React, { useState, useEffect } from "react";
+import {
+  Search,
+  Plus,
+  Download,
+  ChevronLeft,
+  ChevronRight,
+  Loader2,
+  AlertCircle,
+  X,
+} from "lucide-react";
+import { useProductSales } from "../../../../hooks/useProductSales";
+import { useBranches } from "../../../../hooks/useBranches";
+import {
+  Select,
+  SelectTrigger,
+  SelectValue,
+  SelectItem,
+  SelectContent,
+} from "@/components/ui/select";
 
 // Helper function to calculate total amount for a sale
-const calculateSaleAmount = (sale: {seller_item?: {price?: number; quantity: number}[]; buyer_item?: {price?: number; quantity: number}[]; delivery_fee?: number}): number => {
+const calculateSaleAmount = (sale: {
+  seller_item?: { price?: number; quantity: number }[];
+  buyer_item?: { price?: number; quantity: number }[];
+  delivery_fee?: number;
+}): number => {
   let total = 0;
-  
+
   // Calculate seller items total (what customer is selling to us)
   if (sale.seller_item && sale.seller_item.length > 0) {
-    total += sale.seller_item.reduce((sum: number, item: {price?: number; quantity: number}) => sum + (item.price || 0) * item.quantity, 0);
+    total += sale.seller_item.reduce(
+      (sum: number, item: { price?: number; quantity: number }) =>
+        sum + (item.price || 0) * item.quantity,
+      0
+    );
   }
-  
+
   // Calculate buyer items total (what customer is buying from us)
   if (sale.buyer_item && sale.buyer_item.length > 0) {
-    total += sale.buyer_item.reduce((sum: number, item: {price?: number; quantity: number}) => sum + (item.price || 0) * item.quantity, 0);
+    total += sale.buyer_item.reduce(
+      (sum: number, item: { price?: number; quantity: number }) =>
+        sum + (item.price || 0) * item.quantity,
+      0
+    );
   }
-  
+
   // Add delivery fee if applicable
   if (sale.delivery_fee) {
     total += sale.delivery_fee;
   }
-  
+
   return total;
 };
 
 // Helper function to get branch name
-const getBranchName = (branchId: string, branches: {_id: string; name: string}[]): string => {
-  const branch = branches.find(b => b._id === branchId);
-  return branch ? branch.name : 'Unknown Branch';
+const getBranchName = (
+  branchId: string,
+  branches: { _id: string; name: string }[]
+): string => {
+  const branch = branches.find((b) => b._id === branchId);
+  return branch ? branch.name : "Unknown Branch";
 };
 
 export default function AccountingDashboard() {
   const [selectedReceipts, setSelectedReceipts] = useState<string[]>([]);
-  const [searchTerm, setSearchTerm] = useState('');
+  const [searchTerm, setSearchTerm] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
-  const [selectedBranch, setSelectedBranch] = useState('');
-  const [selectedSalesType, setSelectedSalesType] = useState<'sale' | 'swap' | ''>('');
-  const [selectedPaymentMode, setSelectedPaymentMode] = useState<'Bank Transfer' | 'POS' | 'cash' | ''>('');
-  
+  const [selectedBranch, setSelectedBranch] = useState("");
+  const [selectedSalesType, setSelectedSalesType] = useState<
+    "sale" | "swap" | ""
+  >("");
+  const [selectedPaymentMode, setSelectedPaymentMode] = useState<
+    "Bank Transfer" | "POS" | "cash" | ""
+  >("");
+
   // API hooks
   const { branches, loading: branchesLoading } = useBranches();
-  const { 
-    sales, 
-    loading: salesLoading, 
-    error: salesError, 
+  const {
+    sales,
+    loading: salesLoading,
+    error: salesError,
     pagination,
-    clearError: clearSalesError 
+    clearError: clearSalesError,
   } = useProductSales({
     page: currentPage,
     limit: 10,
     search: searchTerm || undefined,
     branch: selectedBranch || undefined,
     sales_type: selectedSalesType || undefined,
-    payment_mode: selectedPaymentMode || undefined
+    payment_mode: selectedPaymentMode || undefined,
   });
 
   // Handle search with debouncing
@@ -76,48 +111,35 @@ export default function AccountingDashboard() {
   // Handle filter changes
   const handleFilterChange = (filterType: string, value: string) => {
     switch (filterType) {
-      case 'branch':
+      case "branch":
         setSelectedBranch(value);
         break;
-      case 'sales_type':
-        setSelectedSalesType(value as 'sale' | 'swap' | '');
+      case "sales_type":
+        setSelectedSalesType(value as "sale" | "swap" | "");
         break;
-      case 'payment_mode':
-        setSelectedPaymentMode(value as 'Bank Transfer' | 'POS' | 'cash' | '');
+      case "payment_mode":
+        setSelectedPaymentMode(value as "Bank Transfer" | "POS" | "cash" | "");
         break;
     }
     setCurrentPage(1); // Reset to first page when filtering
   };
 
   const toggleReceipt = (id: string) => {
-    setSelectedReceipts(prev => 
-      prev.includes(id) 
-        ? prev.filter(receiptId => receiptId !== id)
+    setSelectedReceipts((prev) =>
+      prev.includes(id)
+        ? prev.filter((receiptId) => receiptId !== id)
         : [...prev, id]
     );
   };
 
   const toggleAll = () => {
-    setSelectedReceipts(prev => 
-      prev.length === sales.length ? [] : sales.map(s => s._id || '')
+    setSelectedReceipts((prev) =>
+      prev.length === sales.length ? [] : sales.map((s) => s._id || "")
     );
   };
 
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div className="mb-6 sm:mb-8">
-        <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between mb-4">
-          <div>
-            <h1 className="text-xl sm:text-2xl font-bold text-gray-900 mb-2">Accounting Dashboard</h1>
-            <p className="text-gray-600 text-sm">Monitor all financial activities, revenue, expenses, and invoices.</p>
-          </div>
-          <div className="text-sm text-gray-500 mt-4 lg:mt-0">
-            Last Update: Current date and time
-          </div>
-        </div>
-      </div>
-
+    <div className="space-y-6 font-inter">
       {/* Controls */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
         {/* Search */}
@@ -157,7 +179,9 @@ export default function AccountingDashboard() {
           <div className="flex items-center">
             <AlertCircle className="w-5 h-5 text-red-500 mr-2" />
             <div className="flex-1">
-              <p className="text-red-800 font-medium">Error Loading Sales Data</p>
+              <p className="text-red-800 font-medium">
+                Error Loading Sales Data
+              </p>
               <p className="text-red-600 text-sm">{salesError}</p>
             </div>
             <button
@@ -175,7 +199,7 @@ export default function AccountingDashboard() {
         {/* Products Header */}
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 p-6 border-b">
           <h2 className="text-xl font-semibold text-gray-900">Products</h2>
-          
+
           <div className="flex flex-wrap gap-3">
             <Link
               href="/dashboard/accounting/sales/new-receipt"
@@ -183,44 +207,60 @@ export default function AccountingDashboard() {
             >
               New Receipt
             </Link>
-            
+
             {/* Branch Filter */}
-            <select
+            <Select
               value={selectedBranch}
-              onChange={(e) => handleFilterChange('branch', e.target.value)}
-              className="border border-gray-300 hover:bg-gray-50 text-gray-700 px-4 py-2 rounded-lg transition-colors focus:outline-none focus:ring-2 focus:ring-[#E866B7]"
+              onValueChange={(value) => handleFilterChange("branch", value)}
               disabled={branchesLoading}
             >
-              <option value="">All Branches</option>
-              {branches.map((branch: {_id: string; name: string}) => (
-                <option key={branch._id} value={branch._id}>
-                  {branch.name}
-                </option>
-              ))}
-            </select>
+              <SelectTrigger>
+                <SelectValue placeholder="Select a branch" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="All Branches">All Branches</SelectItem>
+                {branches.map((branch: { _id: string; name: string }) => (
+                  <SelectItem key={branch._id} value={branch._id}>
+                    {branch.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
 
             {/* Sales Type Filter */}
-            <select
+            <Select
               value={selectedSalesType}
-              onChange={(e) => handleFilterChange('sales_type', e.target.value)}
-              className="border border-gray-300 hover:bg-gray-50 text-gray-700 px-4 py-2 rounded-lg transition-colors focus:outline-none focus:ring-2 focus:ring-[#E866B7]"
+              onValueChange={(value) => handleFilterChange("sales_type", value)}
             >
-              <option value="">All Types</option>
-              <option value="sale">Sale</option>
-              <option value="swap">Swap</option>
-            </select>
+              <SelectTrigger>
+                <SelectValue placeholder="Select a sales type" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="All Types">All Types</SelectItem>
+                <SelectItem value="sale">Sale</SelectItem>
+                <SelectItem value="swap">Swap</SelectItem>
+              </SelectContent>
+            </Select>
 
             {/* Payment Mode Filter */}
-            <select
+            <Select
               value={selectedPaymentMode}
-              onChange={(e) => handleFilterChange('payment_mode', e.target.value)}
-              className="border border-gray-300 hover:bg-gray-50 text-gray-700 px-4 py-2 rounded-lg transition-colors focus:outline-none focus:ring-2 focus:ring-[#E866B7]"
+              onValueChange={(value) =>
+                handleFilterChange("payment_mode", value)
+              }
             >
-              <option value="">All Payment Modes</option>
-              <option value="cash">Cash</option>
-              <option value="POS">POS</option>
-              <option value="Bank Transfer">Bank Transfer</option>
-            </select>
+              <SelectTrigger>
+                <SelectValue placeholder="Select a payment mode" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="All Payment Modes">
+                  All Payment Modes
+                </SelectItem>
+                <SelectItem value="cash">Cash</SelectItem>
+                <SelectItem value="POS">POS</SelectItem>
+                <SelectItem value="Bank Transfer">Bank Transfer</SelectItem>
+              </SelectContent>
+            </Select>
 
             <button className="flex items-center gap-2 border border-gray-300 hover:bg-gray-50 text-gray-700 px-4 py-2 rounded-lg transition-colors">
               Download all
@@ -236,19 +276,38 @@ export default function AccountingDashboard() {
                 <th className="w-12 p-4">
                   <input
                     type="checkbox"
-                    checked={selectedReceipts.length === sales.length && sales.length > 0}
+                    checked={
+                      selectedReceipts.length === sales.length &&
+                      sales.length > 0
+                    }
                     onChange={toggleAll}
                     className="rounded border-gray-300 text-pink-600 focus:ring-pink-500"
                   />
                 </th>
-                <th className="text-left p-4 font-medium text-sm text-gray-700 min-w-[100px]">Receipt date#</th>
-                <th className="text-left p-4 font-medium text-sm text-gray-700 min-w-[120px]">Payment Mode</th>
-                <th className="text-left p-4 font-medium text-sm text-gray-700 min-w-[120px]">Receipt number#</th>
-                <th className="text-left p-4 font-medium text-sm text-gray-700 min-w-[80px]">Status</th>
-                <th className="text-left p-4 font-medium text-sm text-gray-700 min-w-[120px]">Customer Name</th>
-                <th className="text-left p-4 font-medium text-sm text-gray-700 min-w-[100px]">Branch</th>
-                <th className="text-left p-4 font-medium text-sm text-gray-700 min-w-[120px]">Amount</th>
-                <th className="text-left p-4 font-medium text-sm text-gray-700 min-w-[120px]">Salesperson</th>
+                <th className="text-left p-4 font-medium text-sm text-gray-700 min-w-[100px]">
+                  Receipt date#
+                </th>
+                <th className="text-left p-4 font-medium text-sm text-gray-700 min-w-[120px]">
+                  Payment Mode
+                </th>
+                <th className="text-left p-4 font-medium text-sm text-gray-700 min-w-[120px]">
+                  Receipt number#
+                </th>
+                <th className="text-left p-4 font-medium text-sm text-gray-700 min-w-[80px]">
+                  Status
+                </th>
+                <th className="text-left p-4 font-medium text-sm text-gray-700 min-w-[120px]">
+                  Customer Name
+                </th>
+                <th className="text-left p-4 font-medium text-sm text-gray-700 min-w-[100px]">
+                  Branch
+                </th>
+                <th className="text-left p-4 font-medium text-sm text-gray-700 min-w-[120px]">
+                  Amount
+                </th>
+                <th className="text-left p-4 font-medium text-sm text-gray-700 min-w-[120px]">
+                  Salesperson
+                </th>
               </tr>
             </thead>
             <tbody>
@@ -257,7 +316,9 @@ export default function AccountingDashboard() {
                   <td colSpan={9} className="p-8 text-center">
                     <div className="flex items-center justify-center">
                       <Loader2 className="w-6 h-6 animate-spin text-gray-400 mr-2" />
-                      <span className="text-gray-600">Loading sales data...</span>
+                      <span className="text-gray-600">
+                        Loading sales data...
+                      </span>
                     </div>
                   </td>
                 </tr>
@@ -265,35 +326,59 @@ export default function AccountingDashboard() {
                 sales.map((sale, index) => {
                   const saleAmount = calculateSaleAmount(sale);
                   const branchName = getBranchName(sale.branch, branches);
-                  const saleDate = sale.createdAt ? new Date(sale.createdAt).toLocaleDateString() : 'N/A';
-                  
+                  const saleDate = sale.createdAt
+                    ? new Date(sale.createdAt).toLocaleDateString()
+                    : "N/A";
+
                   return (
-                    <tr key={sale._id} className={`border-b hover:bg-gray-50 ${index % 2 === 0 ? 'bg-white' : 'bg-gray-50/50'}`}>
-                  <td className="p-4">
-                    <input
-                      type="checkbox"
-                          checked={selectedReceipts.includes(sale._id || '')}
-                          onChange={() => toggleReceipt(sale._id || '')}
-                      className="rounded border-gray-300 text-pink-600 focus:ring-pink-500"
-                    />
-                  </td>
-                      <td className="p-4 text-xs text-gray-900">{saleDate}</td>
-                      <td className="p-4 text-xs text-gray-900">{sale.payment_mode}</td>
-                      <td className="p-4 text-xs text-gray-900">{sale.reference || 'N/A'}</td>
-                  <td className="p-4">
-                        <span className={`inline-flex items-center px-2.5 py-0.5 text-xs font-medium rounded-full ${
-                          sale.delivery_status === 'Delivered' ? 'text-green-700 bg-green-100' :
-                          sale.delivery_status === 'In Transit' ? 'text-yellow-700 bg-yellow-100' :
-                          sale.delivery_status === 'Pending' ? 'text-orange-700 bg-orange-100' :
-                          'text-red-700 bg-red-100'
-                        }`}>
-                          {sale.delivery_status || 'Pending'}
-                    </span>
+                    <tr
+                      key={sale._id}
+                      className={`border-b hover:bg-gray-50 ${
+                        index % 2 === 0 ? "bg-white" : "bg-gray-50/50"
+                      }`}
+                    >
+                      <td className="p-4">
+                        <input
+                          type="checkbox"
+                          checked={selectedReceipts.includes(sale._id || "")}
+                          onChange={() => toggleReceipt(sale._id || "")}
+                          className="rounded border-gray-300 text-pink-600 focus:ring-pink-500"
+                        />
                       </td>
-                      <td className="p-4 text-xs text-gray-900">{sale.customer_name}</td>
-                      <td className="p-4 text-xs text-gray-900">{branchName}</td>
-                      <td className="p-4 text-xs text-gray-900">₦{saleAmount.toLocaleString()}</td>
-                      <td className="p-4 text-xs text-gray-900">{sale.sales_type}</td>
+                      <td className="p-4 text-xs text-gray-900">{saleDate}</td>
+                      <td className="p-4 text-xs text-gray-900">
+                        {sale.payment_mode}
+                      </td>
+                      <td className="p-4 text-xs text-gray-900">
+                        {sale.reference || "N/A"}
+                      </td>
+                      <td className="p-4">
+                        <span
+                          className={`inline-flex items-center px-2.5 py-0.5 text-xs font-medium rounded-full ${
+                            sale.delivery_status === "Delivered"
+                              ? "text-green-700 bg-green-100"
+                              : sale.delivery_status === "In Transit"
+                              ? "text-yellow-700 bg-yellow-100"
+                              : sale.delivery_status === "Pending"
+                              ? "text-orange-700 bg-orange-100"
+                              : "text-red-700 bg-red-100"
+                          }`}
+                        >
+                          {sale.delivery_status || "Pending"}
+                        </span>
+                      </td>
+                      <td className="p-4 text-xs text-gray-900">
+                        {sale.customer_name}
+                      </td>
+                      <td className="p-4 text-xs text-gray-900">
+                        {branchName}
+                      </td>
+                      <td className="p-4 text-xs text-gray-900">
+                        ₦{saleAmount.toLocaleString()}
+                      </td>
+                      <td className="p-4 text-xs text-gray-900">
+                        {sale.sales_type}
+                      </td>
                     </tr>
                   );
                 })
@@ -310,29 +395,30 @@ export default function AccountingDashboard() {
 
         {/* Pagination */}
         {pagination && (
-        <div className="flex flex-col sm:flex-row justify-between items-center gap-4 p-6 border-t">
-            <button 
+          <div className="flex flex-col sm:flex-row justify-between items-center gap-4 p-6 border-t">
+            <button
               onClick={() => handlePageChange(currentPage - 1)}
               disabled={currentPage <= 1 || salesLoading}
               className="flex items-center gap-2 px-4 py-2 text-gray-500 hover:text-gray-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
             >
-            <ChevronLeft className="h-4 w-4" />
-            Previous
-          </button>
-          
-          <span className="text-sm text-gray-700">
-              Page {pagination.current_page} of {pagination.total_pages} ({pagination.total_items} total items)
-          </span>
-          
-            <button 
+              <ChevronLeft className="h-4 w-4" />
+              Previous
+            </button>
+
+            <span className="text-sm text-gray-700">
+              Page {pagination.current_page} of {pagination.total_pages} (
+              {pagination.total_items} total items)
+            </span>
+
+            <button
               onClick={() => handlePageChange(currentPage + 1)}
               disabled={currentPage >= pagination.total_pages || salesLoading}
               className="flex items-center gap-2 px-4 py-2 text-gray-700 hover:text-gray-900 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
             >
-            Next
-            <ChevronRight className="h-4 w-4" />
-          </button>
-        </div>
+              Next
+              <ChevronRight className="h-4 w-4" />
+            </button>
+          </div>
         )}
       </div>
     </div>
