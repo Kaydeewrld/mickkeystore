@@ -1,4 +1,10 @@
-import { useState, useEffect, useCallback, useMemo } from 'react';
+import { useMemo, useState } from 'react';
+import {
+  useMutation,
+  useQuery,
+  useQueryClient,
+  type UseQueryOptions,
+} from '@tanstack/react-query';
 import { repairsApi, Repair, RepairStats, UpdateRepairRequest } from '../api/repairsApi';
 import { authService } from '../api/apiService';
 
@@ -25,17 +31,6 @@ export interface UseEngineerRepairsReturn {
 }
 
 export const useEngineerRepairs = (params?: UseEngineerRepairsParams): UseEngineerRepairsReturn => {
-  const [repairs, setRepairs] = useState<Repair[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [pagination, setPagination] = useState<{
-    current_page: number;
-    total_pages: number;
-    total_items: number;
-    items_per_page: number;
-  } | null>(null);
-
-  // Create a stable reference for params to prevent infinite loops
   const stableParams = useMemo(() => {
     if (!params) return undefined;
     
@@ -49,41 +44,56 @@ export const useEngineerRepairs = (params?: UseEngineerRepairsParams): UseEngine
     return cleanParams;
   }, [params]);
 
-  const fetchRepairs = useCallback(async () => {
-    try {
-      setLoading(true);
-      setError(null);
-      
+  const [error, setError] = useState<string | null>(null);
+
+  type EngineerRepairsResponse = {
+    repairs: Repair[];
+    pagination?: {
+      current_page: number;
+      total_pages: number;
+      total_items: number;
+      items_per_page: number;
+    } | null;
+  };
+
+  const queryOptions: UseQueryOptions<EngineerRepairsResponse> = {
+    queryKey: ['engineer-repairs', stableParams] as const,
+    queryFn: async () => {
       const response = await repairsApi.getEngineerRepairs(stableParams);
-      
       if (response.data && response.data.repairs) {
-        setRepairs(response.data.repairs);
-        setPagination(response.data.pagination || null);
-      } else {
-        setError('Failed to fetch repairs');
+        return {
+          repairs: response.data.repairs,
+          pagination: response.data.pagination || null,
+        };
       }
-    } catch (err: unknown) {
+      throw new Error('Failed to fetch repairs');
+    },
+    onSuccess: () => setError(null),
+    onError: (err: unknown) => {
       console.error('Error fetching engineer repairs:', err);
-      setError((err as { response?: { data?: { message?: string } } }).response?.data?.message || 'Failed to load repairs');
-    } finally {
-      setLoading(false);
-    }
-  }, [stableParams]);
+      setError(
+        (err as { response?: { data?: { message?: string } } }).response?.data?.message ||
+          (err as Error).message ||
+          'Failed to load repairs'
+      );
+    },
+    staleTime: 1000 * 60,
+  };
 
-  const clearError = useCallback(() => {
-    setError(null);
-  }, []);
+  const { data, isLoading, refetch: refetchQuery } = useQuery(queryOptions);
 
-  useEffect(() => {
-    fetchRepairs();
-  }, [fetchRepairs]);
+  const refetch = async () => {
+    await refetchQuery();
+  };
+
+  const clearError = () => setError(null);
 
   return {
-    repairs,
-    loading,
+    repairs: data?.repairs ?? [],
+    loading: isLoading,
     error,
-    pagination,
-    refetch: fetchRepairs,
+    pagination: data?.pagination ?? null,
+    refetch,
     clearError,
   };
 };
@@ -101,11 +111,8 @@ export const useRepairStats = (params?: {
   end_date?: string;
   branch?: string;
 }): UseRepairStatsReturn => {
-  const [stats, setStats] = useState<RepairStats | null>(null);
-  const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  // Create a stable reference for params to prevent infinite loops
   const stableParams = useMemo(() => {
     if (!params) return undefined;
     
@@ -117,46 +124,48 @@ export const useRepairStats = (params?: {
     return cleanParams;
   }, [params]);
 
-  const fetchStats = useCallback(async () => {
-    try {
-      setLoading(true);
-      setError(null);
-      
-      // Get current user's ID for engineer-specific stats
-      const userData = authService.getUserData();
-      const engineerId = (userData?.id || userData?._id) as string | undefined;
-      
+  const userData = authService.getUserData();
+  const engineerId = (userData?.id || userData?._id) as string | undefined;
+
+  const queryOptions: UseQueryOptions<RepairStats | null> = {
+    queryKey: ['repair-stats', stableParams, engineerId] as const,
+    queryFn: async () => {
       const response = await repairsApi.getRepairStats({
         ...stableParams,
-        engineer: engineerId
+        engineer: engineerId,
       });
-      
+
       if (response.data && response.data.success) {
-        setStats(response.data.data);
-      } else {
-        setError('Failed to fetch repair statistics');
+        return response.data.data;
       }
-    } catch (err: unknown) {
+
+      throw new Error('Failed to fetch repair statistics');
+    },
+    onSuccess: () => setError(null),
+    onError: (err: unknown) => {
       console.error('Error fetching repair stats:', err);
-      setError((err as { response?: { data?: { message?: string } } }).response?.data?.message || 'Failed to load statistics');
-    } finally {
-      setLoading(false);
-    }
-  }, [stableParams]);
+      setError(
+        (err as { response?: { data?: { message?: string } } }).response?.data?.message ||
+          (err as Error).message ||
+          'Failed to load statistics'
+      );
+    },
+    staleTime: 1000 * 60,
+  };
 
-  const clearError = useCallback(() => {
-    setError(null);
-  }, []);
+  const { data, isLoading, refetch: refetchQuery } = useQuery(queryOptions);
 
-  useEffect(() => {
-    fetchStats();
-  }, [fetchStats]);
+  const refetch = async () => {
+    await refetchQuery();
+  };
+
+  const clearError = () => setError(null);
 
   return {
-    stats,
-    loading,
+    stats: data ?? null,
+    loading: isLoading,
     error,
-    refetch: fetchStats,
+    refetch,
     clearError,
   };
 };
@@ -172,97 +181,135 @@ export interface UseRepairDetailReturn {
 }
 
 export const useRepairDetail = (repairId: string | null): UseRepairDetailReturn => {
-  const [repair, setRepair] = useState<Repair | null>(null);
-  const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const queryClient = useQueryClient();
 
-  const fetchRepair = useCallback(async () => {
-    if (!repairId) return;
-    
-    try {
-      setLoading(true);
-      setError(null);
-      
+  const queryKey = ['repair-detail', repairId] as const;
+
+  const queryOptions: UseQueryOptions<Repair | null> = {
+    queryKey,
+    queryFn: async () => {
+      if (!repairId) return null;
+
       const response = await repairsApi.getRepairById(repairId);
-      
+
       if (response.data && response.data.repair) {
-        setRepair(response.data.repair);
-      } else {
-        setError('Failed to fetch repair details');
+        return response.data.repair;
       }
-    } catch (err: unknown) {
+
+      throw new Error('Failed to fetch repair details');
+    },
+    enabled: !!repairId,
+    onSuccess: () => setError(null),
+    onError: (err: unknown) => {
       console.error('Error fetching repair detail:', err);
-      setError((err as { response?: { data?: { message?: string } } }).response?.data?.message || 'Failed to load repair details');
-    } finally {
-      setLoading(false);
-    }
-  }, [repairId]);
+      setError(
+        (err as { response?: { data?: { message?: string } } }).response?.data?.message ||
+          (err as Error).message ||
+          'Failed to load repair details'
+      );
+    },
+    staleTime: 1000 * 60,
+  };
 
-  const updateRepair = useCallback(async (updateData: UpdateRepairRequest): Promise<boolean> => {
-    if (!repairId) return false;
-    
-    try {
-      setLoading(true);
-      setError(null);
-      
-      const response = await repairsApi.updateRepair(repairId, updateData);
-      
-      if (response.data && response.data.repair) {
-        setRepair(response.data.repair);
-        return true;
-      } else {
-        setError('Failed to update repair');
-        return false;
+  const {
+    data: repairData,
+    isLoading: isQueryLoading,
+    isFetching: isQueryFetching,
+    refetch: refetchQuery,
+  } = useQuery(queryOptions);
+
+  const refetch = async () => {
+    await refetchQuery();
+  };
+
+  const updateRepairMutation = useMutation({
+    mutationFn: async (updateData: UpdateRepairRequest) => {
+      if (!repairId) {
+        throw new Error('Repair ID is required');
       }
-    } catch (err: unknown) {
+      return repairsApi.updateRepair(repairId, updateData);
+    },
+    onSuccess: (response) => {
+      if (response.data?.repair) {
+        queryClient.setQueryData(queryKey, response.data.repair);
+      }
+      setError(null);
+    },
+    onError: (err: unknown) => {
       console.error('Error updating repair:', err);
-      setError((err as { response?: { data?: { message?: string } } }).response?.data?.message || 'Failed to update repair');
-      return false;
-    } finally {
-      setLoading(false);
-    }
-  }, [repairId]);
+      setError(
+        (err as { response?: { data?: { message?: string } } }).response?.data?.message ||
+          (err as Error).message ||
+          'Failed to update repair'
+      );
+    },
+  });
 
-  const updateStatus = useCallback(async (status: string): Promise<boolean> => {
-    if (!repairId) return false;
-    
-    try {
-      setLoading(true);
-      setError(null);
-      
-      const response = await repairsApi.updateRepairStatus(repairId, { status: status as 'Pending' | 'In progress' | 'Repaired' | 'Repaired and sent back' | 'Completed' | 'Completed and ready for pick up' });
-      
-      if (response.data && response.data.repair) {
-        setRepair(response.data.repair);
-        return true;
-      } else {
-        setError('Failed to update repair status');
-        return false;
+  const updateStatusMutation = useMutation({
+    mutationFn: async (status: string) => {
+      if (!repairId) {
+        throw new Error('Repair ID is required');
       }
-    } catch (err: unknown) {
+      return repairsApi.updateRepairStatus(repairId, {
+        status: status as
+          | 'Pending'
+          | 'In progress'
+          | 'Repaired'
+          | 'Repaired and sent back'
+          | 'Completed'
+          | 'Completed and ready for pick up',
+      });
+    },
+    onSuccess: (response) => {
+      if (response.data?.repair) {
+        queryClient.setQueryData(queryKey, response.data.repair);
+      }
+      setError(null);
+    },
+    onError: (err: unknown) => {
       console.error('Error updating repair status:', err);
-      setError((err as { response?: { data?: { message?: string } } }).response?.data?.message || 'Failed to update repair status');
+      setError(
+        (err as { response?: { data?: { message?: string } } }).response?.data?.message ||
+          (err as Error).message ||
+          'Failed to update repair status'
+      );
+    },
+  });
+
+  const loading =
+    isQueryLoading ||
+    isQueryFetching ||
+    updateRepairMutation.isPending ||
+    updateStatusMutation.isPending;
+
+  const updateRepair = async (updateData: UpdateRepairRequest): Promise<boolean> => {
+    try {
+      const response = await updateRepairMutation.mutateAsync(updateData);
+      return !!response.data?.repair;
+    } catch {
       return false;
-    } finally {
-      setLoading(false);
     }
-  }, [repairId]);
+  };
 
-  const clearError = useCallback(() => {
-    setError(null);
-  }, []);
+  const updateStatus = async (status: string): Promise<boolean> => {
+    try {
+      const response = await updateStatusMutation.mutateAsync(status);
+      return !!response.data?.repair;
+    } catch {
+      return false;
+    }
+  };
 
-  useEffect(() => {
-    fetchRepair();
-  }, [fetchRepair]);
+  const clearError = () => setError(null);
 
   return {
-    repair,
+    repair: repairData ?? null,
     loading,
     error,
     updateRepair,
     updateStatus,
-    refetch: fetchRepair,
+    refetch,
     clearError,
   };
 };

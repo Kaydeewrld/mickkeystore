@@ -1,25 +1,17 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useMemo } from "react";
 import {
   ChartContainer,
   ChartTooltip,
   ChartTooltipContent,
 } from "@/components/ui/chart";
 import { LineChart, Line, XAxis, YAxis, CartesianGrid } from "recharts";
-import {
-  ChevronDown,
-  TrendingUp,
-  TrendingDown,
-  CreditCard,
-  BarChart3,
-  FileText,
-} from "lucide-react";
+import { TrendingUp, CreditCard, BarChart3, FileText } from "lucide-react";
 import { useFinancialAnalytics } from "../hooks/useAnalytics";
 import { useVendors } from "../hooks/useVendors";
 import { useUnpaidInvoices } from "../hooks/useInvoices";
 import { useTransferRequests } from "../hooks/useProductTransfers";
-import { branchesApi } from "../../../../api/branchesApi";
 import { useAuth } from "../../../../hooks/useAuth";
 import { useBranchStore } from "@/stores/branch-store";
 import {
@@ -30,6 +22,10 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { PeriodFilter, PeriodType } from "./_components/period-filter";
+import { ExportButton } from "./_components/export-button";
+import { Skeleton } from "@/components/ui/skeleton";
+import { format } from "date-fns";
 
 // Sample data for the chart (keeping for now until we implement chart data formatting)
 const salesData = [
@@ -44,20 +40,11 @@ const salesData = [
 interface MetricCardProps {
   title: string;
   amount: string;
-  percentage: string;
-  trend: "up" | "down";
   icon: React.ReactNode;
   bgColor: string;
 }
 
-const MetricCard = ({
-  title,
-  amount,
-  percentage,
-  trend,
-  icon,
-  bgColor,
-}: MetricCardProps) => (
+const MetricCard = ({ title, amount, icon, bgColor }: MetricCardProps) => (
   <div className="bg-white p-6 rounded-lg card-shadow border border-gray-200">
     <div className="flex items-center justify-between">
       <div>
@@ -70,7 +57,7 @@ const MetricCard = ({
         {icon}
       </div>
     </div>
-    <div className="mt-4 flex items-center">
+    {/* <div className="mt-4 flex items-center">
       {trend === "up" ? (
         <TrendingUp className="w-4 h-4 mr-1 text-green-500" />
       ) : (
@@ -83,7 +70,7 @@ const MetricCard = ({
       >
         {percentage}
       </span>
-    </div>
+    </div> */}
   </div>
 );
 
@@ -126,6 +113,21 @@ const Dashboard = () => {
   // User authentication
   const { user, isLoading: userLoading } = useAuth();
 
+  // Period and date range state
+  const [period, setPeriod] = useState<PeriodType | null>("month");
+  const [startDate, setStartDate] = useState<Date | undefined>(undefined);
+  const [endDate, setEndDate] = useState<Date | undefined>(undefined);
+
+  // Format dates for API (YYYY-MM-DD)
+  const startDateString = useMemo(
+    () => (startDate ? format(startDate, "yyyy-MM-dd") : undefined),
+    [startDate]
+  );
+  const endDateString = useMemo(
+    () => (endDate ? format(endDate, "yyyy-MM-dd") : undefined),
+    [endDate]
+  );
+
   // API hooks
   const {
     data: financialData,
@@ -133,7 +135,11 @@ const Dashboard = () => {
     error: financialError,
   } = useFinancialAnalytics({
     branch: selectedBranch !== "All Branches" ? selectedBranch : undefined,
-    period: "month",
+    ...(period && period !== "custom"
+      ? { period }
+      : startDateString && endDateString
+      ? { start_date: startDateString, end_date: endDateString }
+      : {}),
   });
 
   const {
@@ -158,37 +164,6 @@ const Dashboard = () => {
     limit: 6,
     page: 1,
   });
-
-  // Branches state management
-  const [branches, setBranches] = useState<
-    { _id: string; name: string; address: string; state: string }[]
-  >([]);
-  const [branchesLoading, setBranchesLoading] = useState(true);
-  const [, setBranchesError] = useState<string | null>(null);
-
-  // Fetch branches - using useCallback to prevent unnecessary re-renders
-  const fetchBranches = React.useCallback(async () => {
-    try {
-      setBranchesLoading(true);
-      setBranchesError(null);
-      const response = await branchesApi.getBranches();
-      if (response.data.branches) {
-        setBranches(response.data.branches);
-      } else {
-        setBranchesError("Failed to fetch branches");
-      }
-    } catch (err: unknown) {
-      setBranchesError(
-        (err as { message?: string }).message || "Failed to fetch branches"
-      );
-    } finally {
-      setBranchesLoading(false);
-    }
-  }, []);
-
-  React.useEffect(() => {
-    fetchBranches();
-  }, [fetchBranches]);
 
   // Format currency
   const formatCurrency = (amount: number) => {
@@ -219,16 +194,38 @@ const Dashboard = () => {
       : 0;
 
   // Format chart data from financial analytics
-  const chartData =
-    financialData?.monthlyTrend?.map(
+  const chartData = useMemo(() => {
+    if (!financialData?.monthlyTrend) return salesData;
+    return financialData.monthlyTrend.map(
       (trend: { month: string; revenue: number; expenses: number }) => ({
         day: new Date(trend.month).toLocaleDateString("en-US", {
           weekday: "short",
         }),
         Sales: Math.round(trend.revenue / 1000), // Convert to thousands
         Expenses: Math.round(trend.expenses / 1000), // Convert to thousands
+        month: trend.month,
+        revenue: trend.revenue,
+        expenses: trend.expenses,
+        profit: trend.revenue - trend.expenses,
       })
-    ) || salesData; // Fallback to sample data if no real data
+    );
+  }, [financialData?.monthlyTrend]);
+
+  // Export data for financial analytics
+  const exportFinancialData = useMemo(() => {
+    if (!financialData?.monthlyTrend) return [];
+    return financialData.monthlyTrend.map(
+      (trend: { month: string; revenue: number; expenses: number }) => ({
+        Month: new Date(trend.month).toLocaleDateString("en-US", {
+          month: "long",
+          year: "numeric",
+        }),
+        Revenue: trend.revenue,
+        Expenses: trend.expenses,
+        Profit: trend.revenue - trend.expenses,
+      })
+    );
+  }, [financialData?.monthlyTrend]);
 
   // Chart configuration for shadcn
   const chartConfig = {
@@ -262,50 +259,49 @@ const Dashboard = () => {
 
       {/* Stats Cards */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-        <MetricCard
-          title="Total Sales"
-          amount={
-            financialLoading
-              ? "Loading..."
-              : formatCurrency(financialData?.revenue?.total || 0)
-          }
-          percentage="1.8%"
-          trend="up"
-          bgColor="bg-green-100"
-          icon={<TrendingUp className="w-6 h-6 text-green-600" />}
-        />
-        <MetricCard
-          title="Expenses"
-          amount={
-            financialLoading
-              ? "Loading..."
-              : formatCurrency(financialData?.expenses?.total || 0)
-          }
-          percentage="4.3%"
-          trend="down"
-          bgColor="bg-red-100"
-          icon={<CreditCard className="w-6 h-6 text-red-600" />}
-        />
-        <MetricCard
-          title="Profit/Loss"
-          amount={
-            financialLoading
-              ? "Loading..."
-              : formatCurrency(financialData?.profitLoss?.amount || 0)
-          }
-          percentage="4.3%"
-          trend={financialData?.profitLoss?.isProfit ? "up" : "down"}
-          bgColor="bg-blue-100"
-          icon={<BarChart3 className="w-6 h-6 text-blue-600" />}
-        />
-        <MetricCard
-          title="Unpaid invoice"
-          amount={unpaidLoading ? "Loading..." : formatCurrency(unpaidAmount)}
-          percentage="8.3%"
-          trend="down"
-          bgColor="bg-yellow-100"
-          icon={<FileText className="w-6 h-6 text-yellow-600" />}
-        />
+        {financialLoading ? (
+          <>
+            {Array.from({ length: 4 }).map((_, i) => (
+              <div
+                key={i}
+                className="bg-white p-6 rounded-lg card-shadow border border-gray-200"
+              >
+                <Skeleton className="h-4 w-24 mb-4" />
+                <Skeleton className="h-8 w-32 mb-2" />
+                <Skeleton className="h-12 w-12 rounded-lg absolute right-6 top-6" />
+              </div>
+            ))}
+          </>
+        ) : (
+          <>
+            <MetricCard
+              title="Total Sales"
+              amount={formatCurrency(financialData?.revenue?.total || 0)}
+              bgColor="bg-green-100"
+              icon={<TrendingUp className="w-6 h-6 text-green-600" />}
+            />
+            <MetricCard
+              title="Expenses"
+              amount={formatCurrency(financialData?.expenses?.total || 0)}
+              bgColor="bg-red-100"
+              icon={<CreditCard className="w-6 h-6 text-red-600" />}
+            />
+            <MetricCard
+              title="Profit/Loss"
+              amount={formatCurrency(financialData?.profitLoss?.amount || 0)}
+              bgColor="bg-blue-100"
+              icon={<BarChart3 className="w-6 h-6 text-blue-600" />}
+            />
+            <MetricCard
+              title="Unpaid invoice"
+              amount={
+                unpaidLoading ? "Loading..." : formatCurrency(unpaidAmount)
+              }
+              bgColor="bg-yellow-100"
+              icon={<FileText className="w-6 h-6 text-yellow-600" />}
+            />
+          </>
+        )}
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
@@ -316,26 +312,26 @@ const Dashboard = () => {
               Sales & Expenses
             </h2>
             <div className="flex items-center space-x-4">
-              <button className="flex items-center space-x-1 text-sm text-gray-600 border border-gray-300 px-3 py-1 rounded">
-                <span>Export</span>
-                <ChevronDown className="w-4 h-4" />
-              </button>
-              <button className="flex items-center space-x-1 text-sm text-gray-600 border border-gray-300 px-3 py-1 rounded">
-                <span>Monthly</span>
-                <ChevronDown className="w-4 h-4" />
-              </button>
+              <ExportButton
+                data={exportFinancialData}
+                filename="financial-analytics"
+                disabled={financialLoading || !financialData}
+              />
+              <PeriodFilter
+                period={period}
+                startDate={startDate}
+                endDate={endDate}
+                onPeriodChange={setPeriod}
+                onStartDateChange={setStartDate}
+                onEndDateChange={setEndDate}
+              />
             </div>
           </div>
           <div className="h-auto">
             {financialLoading ? (
-              <div className="flex items-center justify-center h-full">
-                <div className="text-center">
-                  <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-pink-500 mx-auto mb-4"></div>
-                  <p className="text-gray-600">Loading chart data...</p>
-                </div>
-              </div>
+              <Skeleton className="h-64 w-full" />
             ) : financialError ? (
-              <div className="flex items-center justify-center h-full">
+              <div className="flex items-center justify-center h-full min-h-[256px]">
                 <div className="text-center text-red-500">
                   <p>Error loading chart data: {financialError}</p>
                 </div>
@@ -437,14 +433,17 @@ const Dashboard = () => {
               Stock Transfer
             </h2>
             <div className="flex items-center space-x-4">
-              <button className="flex items-center space-x-1 text-sm text-gray-600 border border-gray-300 px-3 py-1 rounded">
-                <span>Export</span>
-                <ChevronDown className="w-4 h-4" />
-              </button>
-              <button className="flex items-center space-x-1 text-sm text-gray-600 border border-gray-300 px-3 py-1 rounded">
-                <span>Monthly</span>
-                <ChevronDown className="w-4 h-4" />
-              </button>
+              <ExportButton
+                data={transfers.map((t) => ({
+                  Name: t.created_by?.name || "Unknown",
+                  Date: t.created_at ? formatDate(t.created_at) : "N/A",
+                  From: t.transfer_from?.name || "Unknown",
+                  To: t.transfer_to?.name || "Unknown",
+                  Status: t.request_status,
+                }))}
+                filename="stock-transfers"
+                disabled={transfersLoading}
+              />
             </div>
           </div>
           <Table>
@@ -469,17 +468,15 @@ const Dashboard = () => {
             </TableHeader>
             <TableBody>
               {transfersLoading ? (
-                <TableRow>
-                  <TableCell
-                    colSpan={5}
-                    className="py-8 text-center text-gray-500"
-                  >
-                    <div className="flex flex-col items-center justify-center">
-                      <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-pink-500 mb-2"></div>
-                      <span>Loading transfers...</span>
-                    </div>
-                  </TableCell>
-                </TableRow>
+                <>
+                  {Array.from({ length: 5 }).map((_, i) => (
+                    <TableRow key={i}>
+                      <TableCell colSpan={5} className="py-4">
+                        <Skeleton className="h-4 w-full" />
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </>
               ) : transfersError ? (
                 <TableRow>
                   <TableCell
@@ -533,14 +530,18 @@ const Dashboard = () => {
             Vendor & supplier
           </h2>
           <div className="flex items-center space-x-4">
-            <button className="flex items-center space-x-1 text-sm text-gray-600 border border-gray-300 px-3 py-1 rounded">
-              <span>Export</span>
-              <ChevronDown className="w-4 h-4" />
-            </button>
-            <button className="flex items-center space-x-1 text-sm text-gray-600 border border-gray-300 px-3 py-1 rounded">
-              <span>Monthly</span>
-              <ChevronDown className="w-4 h-4" />
-            </button>
+            <ExportButton
+              data={vendors.map((v) => ({
+                Name: v.name,
+                Date: formatDate(v.createdAt),
+                Item: v.products.join(", "),
+                Price: formatCurrency(v.buying_price),
+                "IMEI/SKU": v.phone_number,
+                Status: v.type === "taking return" ? "Paid" : "Owing",
+              }))}
+              filename="vendors-suppliers"
+              disabled={vendorsLoading}
+            />
           </div>
         </div>
         <div className="overflow-x-auto">
@@ -569,12 +570,15 @@ const Dashboard = () => {
             </TableHeader>
             <TableBody>
               {vendorsLoading ? (
-                <TableRow>
-                  <td colSpan={6} className="py-8 text-center text-gray-500">
-                    <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-pink-500 mx-auto mb-2"></div>
-                    Loading vendors...
-                  </td>
-                </TableRow>
+                <>
+                  {Array.from({ length: 5 }).map((_, i) => (
+                    <TableRow key={i}>
+                      <TableCell colSpan={6} className="py-4">
+                        <Skeleton className="h-4 w-full" />
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </>
               ) : vendorsError ? (
                 <TableRow>
                   <td colSpan={6} className="py-8 text-center text-red-500">
