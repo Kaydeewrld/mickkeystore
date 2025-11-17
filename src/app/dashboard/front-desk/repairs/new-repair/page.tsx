@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { ChevronDownIcon, XMarkIcon } from "@heroicons/react/24/outline";
 import { frontdeskApi } from "../../../../../api/frontdeskApi";
 import { toast } from "sonner";
+import { useRouter } from "next/navigation";
 
 export default function RepairRequestForm() {
   // Helper to safely extract arrays from API responses
@@ -22,6 +23,7 @@ export default function RepairRequestForm() {
   };
   // const [activeTab, setActiveTab] = useState('new-repair');
   const [fullName, setFullName] = useState("");
+  const router = useRouter();
   const [phoneNumber, setPhoneNumber] = useState("");
   const [email, setEmail] = useState("");
   const [fault, setFault] = useState("");
@@ -58,7 +60,7 @@ export default function RepairRequestForm() {
 
       await frontdeskApi.createRepair(payload);
       // redirect to repairs list after successful creation
-      window.location.href = "/dashboard/front-desk/repairs";
+      router.push("/dashboard/front-desk/repairs");
     } catch (err) {
       console.error("Failed to create repair", err);
       toast.error("Failed to create repair ticket. See console for details.");
@@ -99,10 +101,6 @@ export default function RepairRequestForm() {
         {/* Breadcrumb */}
         <nav className="flex items-center space-x-2 text-sm text-gray-500 mb-6">
           <span>New Repair</span>
-          <span>›</span>
-          <span>Repair ID</span>
-          <span>›</span>
-          <span className="text-gray-900">MSR-00086532</span>
         </nav>
 
         <div className="flex space-x-8 mb-8 border-b border-gray-200 pb-4">

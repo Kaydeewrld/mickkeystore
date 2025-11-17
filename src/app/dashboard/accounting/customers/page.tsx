@@ -1,22 +1,32 @@
-'use client';
-import Link from 'next/link';
-import React, { useState, useEffect } from 'react';
-import { Search, Download, Plus, Filter, User, X, Loader2, AlertCircle, CheckCircle } from 'lucide-react';
-import { useCustomers } from '../../../../hooks/useCustomers';
-import { CreateCustomerRequest } from '../../../../api/customersApi';
+"use client";
+import Link from "next/link";
+import React, { useState, useEffect } from "react";
+import {
+  Search,
+  Download,
+  Plus,
+  Filter,
+  User,
+  X,
+  Loader2,
+  AlertCircle,
+  CheckCircle,
+} from "lucide-react";
+import { useCustomers } from "../../../../hooks/useCustomers";
+import { CreateCustomerRequest } from "../../../../api/customersApi";
 
 const AccountingDashboard = () => {
   const [showNewCustomerModal, setShowNewCustomerModal] = useState(false);
-  const [customerType, setCustomerType] = useState('Business');
-  const [searchQuery, setSearchQuery] = useState('');
+  const [customerType, setCustomerType] = useState("Business");
+  const [searchQuery, setSearchQuery] = useState("");
   const [showSuccessMessage, setShowSuccessMessage] = useState(false);
   const [formData, setFormData] = useState({
-    firstName: '',
-    lastName: '',
-    address: '',
-    email: '',
-    contactNumber: '',
-    type: 'Business'
+    firstName: "",
+    lastName: "",
+    address: "",
+    email: "",
+    contactNumber: "",
+    type: "Business",
   });
 
   // Use the customers hook
@@ -28,7 +38,7 @@ const AccountingDashboard = () => {
     createLoading,
     searchCustomers,
     createCustomer,
-    clearError
+    clearError,
   } = useCustomers();
 
   // Handle search with debouncing
@@ -42,9 +52,9 @@ const AccountingDashboard = () => {
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target;
-    setFormData(prev => ({
+    setFormData((prev) => ({
       ...prev,
-      [name]: value
+      [name]: value,
     }));
   };
 
@@ -54,7 +64,12 @@ const AccountingDashboard = () => {
 
   const handleAddCustomer = async () => {
     // Basic validation
-    if (!formData.firstName || !formData.lastName || !formData.email || !formData.contactNumber) {
+    if (
+      !formData.firstName ||
+      !formData.lastName ||
+      !formData.email ||
+      !formData.contactNumber
+    ) {
       return;
     }
 
@@ -63,23 +78,23 @@ const AccountingDashboard = () => {
       email: formData.email,
       phoneNumber: formData.contactNumber,
       address: formData.address,
-      type: customerType.toLowerCase() as 'individual' | 'business'
+      type: customerType.toLowerCase() as "individual" | "business",
     };
 
     const success = await createCustomer(customerData);
-    
+
     if (success) {
       setShowNewCustomerModal(false);
       setFormData({
-        firstName: '',
-        lastName: '',
-        address: '',
-        email: '',
-        contactNumber: '',
-        type: 'Business'
+        firstName: "",
+        lastName: "",
+        address: "",
+        email: "",
+        contactNumber: "",
+        type: "Business",
       });
-      setCustomerType('Business');
-      
+      setCustomerType("Business");
+
       // Show success message
       setShowSuccessMessage(true);
       setTimeout(() => setShowSuccessMessage(false), 3000);
@@ -89,14 +104,14 @@ const AccountingDashboard = () => {
   const handleDiscard = () => {
     setShowNewCustomerModal(false);
     setFormData({
-      firstName: '',
-      lastName: '',
-      address: '',
-      email: '',
-      contactNumber: '',
-      type: 'Business'
+      firstName: "",
+      lastName: "",
+      address: "",
+      email: "",
+      contactNumber: "",
+      type: "Business",
     });
-    setCustomerType('Business');
+    setCustomerType("Business");
     clearError();
   };
 
@@ -114,19 +129,6 @@ const AccountingDashboard = () => {
 
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <div className="mb-6 sm:mb-8">
-        <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between mb-4">
-          <div>
-            <h1 className="text-xl sm:text-2xl font-bold text-gray-900 mb-2">Accounting Dashboard</h1>
-            <p className="text-gray-600 text-sm">Monitor all financial activities, revenue, expenses, and invoices.</p>
-          </div>
-          <div className="text-sm text-gray-500 mt-4 lg:mt-0">
-            Last Update: Current date and time
-          </div>
-        </div>
-      </div>
-
       {/* Error Message */}
       {error && (
         <div className="bg-red-50 border border-red-200 rounded-lg p-4 mb-6">
@@ -151,7 +153,9 @@ const AccountingDashboard = () => {
         <div className="bg-green-50 border border-green-200 rounded-lg p-4 mb-6">
           <div className="flex items-center">
             <CheckCircle className="w-5 h-5 text-green-500 mr-2" />
-            <p className="text-green-800 font-medium">Customer added successfully!</p>
+            <p className="text-green-800 font-medium">
+              Customer added successfully!
+            </p>
           </div>
         </div>
       )}
@@ -199,9 +203,9 @@ const AccountingDashboard = () => {
           <div className="flex items-center gap-4 mb-4 sm:mb-0">
             <h2 className="text-lg font-medium text-gray-900">Customers</h2>
           </div>
-          
+
           <div className="flex gap-2">
-            <button 
+            <button
               onClick={() => setShowNewCustomerModal(true)}
               className="bg-[#FBB906] text-white px-4 py-2.5 rounded-lg font-medium text-sm flex items-center justify-center gap-2 hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200"
             >
@@ -225,14 +229,30 @@ const AccountingDashboard = () => {
                 <th className="w-8 p-4">
                   <input type="checkbox" className="rounded border-gray-300" />
                 </th>
-                <th className="text-left p-4 text-sm font-medium text-gray-700">First name</th>
-                <th className="text-left p-4 text-sm font-medium text-gray-700">Last name</th>
-                <th className="text-left p-4 text-sm font-medium text-gray-700">Address</th>
-                <th className="text-left p-4 text-sm font-medium text-gray-700">Email</th>
-                <th className="text-left p-4 text-sm font-medium text-gray-700">Contact number</th>
-                <th className="text-left p-4 text-sm font-medium text-gray-700">Type</th>
-                <th className="text-left p-4 text-sm font-medium text-gray-700">Paid</th>
-                <th className="text-left p-4 text-sm font-medium text-gray-700">Unpaid</th>
+                <th className="text-left p-4 text-sm font-medium text-gray-700">
+                  First name
+                </th>
+                <th className="text-left p-4 text-sm font-medium text-gray-700">
+                  Last name
+                </th>
+                <th className="text-left p-4 text-sm font-medium text-gray-700">
+                  Address
+                </th>
+                <th className="text-left p-4 text-sm font-medium text-gray-700">
+                  Email
+                </th>
+                <th className="text-left p-4 text-sm font-medium text-gray-700">
+                  Contact number
+                </th>
+                <th className="text-left p-4 text-sm font-medium text-gray-700">
+                  Type
+                </th>
+                <th className="text-left p-4 text-sm font-medium text-gray-700">
+                  Paid
+                </th>
+                <th className="text-left p-4 text-sm font-medium text-gray-700">
+                  Unpaid
+                </th>
               </tr>
             </thead>
             <tbody>
@@ -241,9 +261,13 @@ const AccountingDashboard = () => {
                   <td colSpan={9} className="p-8 text-center text-gray-500">
                     <div className="flex flex-col items-center">
                       <User className="w-12 h-12 text-gray-300 mb-2" />
-                      <p className="text-lg font-medium mb-1">No customers found</p>
+                      <p className="text-lg font-medium mb-1">
+                        No customers found
+                      </p>
                       <p className="text-sm">
-                        {searchQuery ? 'Try adjusting your search terms' : 'Get started by adding your first customer'}
+                        {searchQuery
+                          ? "Try adjusting your search terms"
+                          : "Get started by adding your first customer"}
                       </p>
                     </div>
                   </td>
@@ -251,38 +275,55 @@ const AccountingDashboard = () => {
               ) : (
                 customers.map((customer) => {
                   // Split name into first and last name
-                  const nameParts = customer.name.split(' ');
-                  const firstName = nameParts[0] || '';
-                  const lastName = nameParts.slice(1).join(' ') || '';
-                  
+                  const nameParts = customer.name.split(" ");
+                  const firstName = nameParts[0] || "";
+                  const lastName = nameParts.slice(1).join(" ") || "";
+
                   return (
                     <Link
-                      key={customer._id} 
-                      href={`/dashboard/accounting/customers/customer-profile?id=${customer._id}`}
-                      className="table-row border-b border-gray-100 hover:bg-gray-50">
+                      key={customer._id}
+                      href={`/dashboard/accounting/customers/${customer._id}`}
+                      className="table-row border-b border-gray-100 hover:bg-gray-50"
+                    >
                       <td className="p-4">
-                        <input type="checkbox" className="rounded border-gray-300" />
+                        <input
+                          type="checkbox"
+                          className="rounded border-gray-300"
+                        />
                       </td>
-                      <td className="p-4 text-blue-600 text-sm font-medium">{firstName}</td>
+                      <td className="p-4 text-blue-600 text-sm font-medium">
+                        {firstName}
+                      </td>
                       <td className="p-4 text-sm text-gray-900">{lastName}</td>
-                      <td className="p-4 text-sm text-gray-900">{customer.address}</td>
-                      <td className="p-4 text-sm text-gray-900">{customer.email}</td>
-                      <td className="p-4 text-sm text-gray-900">{customer.phoneNumber}</td>
+                      <td className="p-4 text-sm text-gray-900">
+                        {customer.address}
+                      </td>
+                      <td className="p-4 text-sm text-gray-900">
+                        {customer.email}
+                      </td>
+                      <td className="p-4 text-sm text-gray-900">
+                        {customer.phoneNumber}
+                      </td>
                       <td className="p-4 text-sm">
-                        <span className={`px-2 py-1 rounded-full text-xs font-medium ${
-                          customer.type === 'business' 
-                            ? 'bg-blue-100 text-blue-800' 
-                            : 'bg-green-100 text-green-800'
-                        }`}>
-                          {customer.type.charAt(0).toUpperCase() + customer.type.slice(1)}
+                        <span
+                          className={`px-2 py-1 rounded-full text-xs font-medium ${
+                            customer.type === "business"
+                              ? "bg-blue-100 text-blue-800"
+                              : "bg-green-100 text-green-800"
+                          }`}
+                        >
+                          {customer.type.charAt(0).toUpperCase() +
+                            customer.type.slice(1)}
                         </span>
                       </td>
                       <td className="p-4 text-sm text-teal-600 font-medium">
-                        NGN 0 {/* This would come from customer analytics API */}
+                        NGN 0{" "}
+                        {/* This would come from customer analytics API */}
                       </td>
                       <td className="p-4 text-sm font-medium">
                         <span className="text-gray-900">
-                          NGN 0 {/* This would come from customer analytics API */}
+                          NGN 0{" "}
+                          {/* This would come from customer analytics API */}
                         </span>
                       </td>
                     </Link>
@@ -298,7 +339,9 @@ const AccountingDashboard = () => {
           <button className="text-gray-600 hover:text-gray-800 px-3 py-2 rounded mb-2 sm:mb-0 transition-colors">
             Previous
           </button>
-          <span className="text-sm text-gray-600 mb-2 sm:mb-0">Page 1 of 10</span>
+          <span className="text-sm text-gray-600 mb-2 sm:mb-0">
+            Page 1 of 10
+          </span>
           <button className="text-gray-600 hover:text-gray-800 px-3 py-2 rounded transition-colors">
             Next
           </button>
@@ -311,7 +354,9 @@ const AccountingDashboard = () => {
           <div className="bg-white rounded-lg shadow-xl w-full max-w-md max-h-[90vh] overflow-y-auto">
             {/* Modal Header */}
             <div className="p-4">
-              <h3 className="text-lg font-semibold text-gray-900">New Customer</h3>
+              <h3 className="text-lg font-semibold text-gray-900">
+                New Customer
+              </h3>
             </div>
 
             {/* Modal Body */}
@@ -323,13 +368,17 @@ const AccountingDashboard = () => {
                 </div>
                 <p className="text-sm text-gray-500 mb-1">Drag image here</p>
                 <p className="text-sm text-gray-500 mb-2">or</p>
-                <button className="text-blue-600 text-sm hover:underline">Browse image</button>
+                <button className="text-blue-600 text-sm hover:underline">
+                  Browse image
+                </button>
               </div>
 
               {/* Form Fields */}
               <div className="space-y-4">
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">First Name</label>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">
+                    First Name
+                  </label>
                   <input
                     type="text"
                     name="firstName"
@@ -341,7 +390,9 @@ const AccountingDashboard = () => {
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Last Name</label>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">
+                    Last Name
+                  </label>
                   <input
                     type="text"
                     name="lastName"
@@ -353,7 +404,9 @@ const AccountingDashboard = () => {
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Address</label>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">
+                    Address
+                  </label>
                   <input
                     type="text"
                     name="address"
@@ -365,7 +418,9 @@ const AccountingDashboard = () => {
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Email Address</label>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">
+                    Email Address
+                  </label>
                   <input
                     type="email"
                     name="email"
@@ -377,7 +432,9 @@ const AccountingDashboard = () => {
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Contact Number</label>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">
+                    Contact Number
+                  </label>
                   <input
                     type="tel"
                     name="contactNumber"
@@ -389,30 +446,35 @@ const AccountingDashboard = () => {
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Type</label>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                    Type
+                  </label>
                   <div className="flex gap-2">
                     <button
                       onClick={() => {
-                        setCustomerType('Business');
-                        setFormData(prev => ({ ...prev, type: 'Business' }));
+                        setCustomerType("Business");
+                        setFormData((prev) => ({ ...prev, type: "Business" }));
                       }}
                       className={`px-4 py-2 rounded-lg border text-sm font-medium transition-colors ${
-                        customerType === 'Business'
-                          ? 'border-pink-500 bg-pink-50 text-pink-700'
-                          : 'border-gray-200 text-gray-700 hover:bg-gray-50'
+                        customerType === "Business"
+                          ? "border-pink-500 bg-pink-50 text-pink-700"
+                          : "border-gray-200 text-gray-700 hover:bg-gray-50"
                       }`}
                     >
                       Business
                     </button>
                     <button
                       onClick={() => {
-                        setCustomerType('Individual');
-                        setFormData(prev => ({ ...prev, type: 'Individual' }));
+                        setCustomerType("Individual");
+                        setFormData((prev) => ({
+                          ...prev,
+                          type: "Individual",
+                        }));
                       }}
                       className={`px-4 py-2 rounded-lg border text-sm font-medium transition-colors ${
-                        customerType === 'Individual'
-                          ? 'border-pink-500 bg-pink-50 text-pink-700'
-                          : 'border-gray-200 text-gray-700 hover:bg-gray-50'
+                        customerType === "Individual"
+                          ? "border-pink-500 bg-pink-50 text-pink-700"
+                          : "border-gray-200 text-gray-700 hover:bg-gray-50"
                       }`}
                     >
                       Individual
@@ -433,7 +495,13 @@ const AccountingDashboard = () => {
               </button>
               <button
                 onClick={handleAddCustomer}
-                disabled={createLoading || !formData.firstName || !formData.lastName || !formData.email || !formData.contactNumber}
+                disabled={
+                  createLoading ||
+                  !formData.firstName ||
+                  !formData.lastName ||
+                  !formData.email ||
+                  !formData.contactNumber
+                }
                 className="flex-1 px-4 py-2 bg-pink-500 text-white rounded-lg hover:bg-pink-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
               >
                 {createLoading ? (
@@ -442,7 +510,7 @@ const AccountingDashboard = () => {
                     Adding...
                   </>
                 ) : (
-                  'Add Customer'
+                  "Add Customer"
                 )}
               </button>
             </div>

@@ -16,6 +16,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { useRouter } from "next/navigation";
 
 const NewItemForm = () => {
   const [showCancelModal, setShowCancelModal] = useState(false);
@@ -24,6 +25,8 @@ const NewItemForm = () => {
     loading: branchesLoading,
     error: branchesError,
   } = useBranches();
+
+  const router = useRouter();
 
   // Categories state
   const [categories, setCategories] = useState<Category[]>([]);
@@ -284,7 +287,7 @@ const NewItemForm = () => {
 
         // Redirect to inventory page after 2 seconds
         setTimeout(() => {
-          window.location.href = "/dashboard/accounting/inventory";
+          router.push("/dashboard/accounting/inventory");
         }, 2000);
       }
     } catch (err: unknown) {

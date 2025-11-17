@@ -44,3 +44,12 @@ export interface UserInfo {
   role: string;
   avatar?: string;
 } 
+
+export interface Attendee {
+    _id: string;
+      email: string;
+      firstName: string;
+      lastName: string;
+      name: string;
+      staffId: string;
+}

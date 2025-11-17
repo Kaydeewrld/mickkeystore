@@ -17,10 +17,20 @@ import {
 } from "../hooks/useEvents";
 import { useEmployees } from "../hooks/useEmployees";
 import ProtectedRoute from "../../../../components/ProtectedRoute";
+import { useRouter } from "next/navigation";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 
 const CalendarPage = () => {
   const [currentDate, setCurrentDate] = useState(new Date());
-  const [viewMode, setViewMode] = useState<"Day" | "Week" | "Month">("Month");
   const [selectedEvent, setSelectedEvent] = useState<{
     _id: string;
     name: string;
@@ -38,7 +48,9 @@ const CalendarPage = () => {
     }[];
   } | null>(null);
   const [showEventModal, setShowEventModal] = useState(false);
-
+  const [showDeleteDialog, setShowDeleteDialog] = useState(false);
+  const [eventToDelete, setEventToDelete] = useState<string | null>(null);
+  const router = useRouter();
   // Get current month and year for API calls
   const currentMonth = currentDate.getMonth() + 1;
   const currentYear = currentDate.getFullYear();
@@ -62,6 +74,27 @@ const CalendarPage = () => {
 
   // Event operations
   const { deleteEvent, loading: operationLoading } = useEventOperations();
+
+  // Handle delete event confirmation
+  const handleDeleteClick = (eventId: string) => {
+    setEventToDelete(eventId);
+    setShowDeleteDialog(true);
+  };
+
+  // Handle delete event
+  const handleDeleteEvent = async () => {
+    if (!eventToDelete) return;
+
+    try {
+      await deleteEvent(eventToDelete);
+      refetchEvents();
+      setShowEventModal(false);
+      setShowDeleteDialog(false);
+      setEventToDelete(null);
+    } catch (error) {
+      console.error("Failed to delete event:", error);
+    }
+  };
 
   // Event colors based on type or random
   const getEventColor = (index: number) => {
@@ -95,19 +128,6 @@ const CalendarPage = () => {
   }) => {
     setSelectedEvent(event);
     setShowEventModal(true);
-  };
-
-  // Handle delete event
-  const handleDeleteEvent = async (eventId: string) => {
-    if (window.confirm("Are you sure you want to delete this event?")) {
-      try {
-        await deleteEvent(eventId);
-        refetchEvents();
-        setShowEventModal(false);
-      } catch (error) {
-        console.error("Failed to delete event:", error);
-      }
-    }
   };
 
   const monthNames = [
@@ -294,23 +314,6 @@ const CalendarPage = () => {
                     </button>
                   </div>
                 </div>
-                <div className="flex bg-gray-100 rounded-lg p-1">
-                  {(["Day", "Week", "Month"] as const).map((mode) => (
-                    <button
-                      key={mode}
-                      onClick={() => setViewMode(mode)}
-                      className={`px-4 py-2 rounded-md text-sm font-medium transition-colors ${
-                        viewMode === mode
-                          ? mode === "Month"
-                            ? "bg-[#FBB906] text-white"
-                            : "bg-[#FBB906] text-white shadow-sm"
-                          : "text-gray-600 hover:text-gray-900"
-                      }`}
-                    >
-                      {mode}
-                    </button>
-                  ))}
-                </div>
               </div>
             </div>
 
@@ -450,7 +453,9 @@ const CalendarPage = () => {
               <button
                 onClick={() => {
                   // Navigate to edit page or open edit modal
-                  window.location.href = `/dashboard/super-admin/calendar/add-task?edit=${selectedEvent._id}`;
+                  router.push(
+                    `/dashboard/super-admin/calendar/add-task?edit=${selectedEvent._id}`
+                  );
                 }}
                 className="flex-1 bg-blue-500 text-white px-4 py-2 rounded-lg hover:bg-blue-600 flex items-center justify-center gap-2"
               >
@@ -458,21 +463,49 @@ const CalendarPage = () => {
                 Edit
               </button>
               <button
-                onClick={() => handleDeleteEvent(selectedEvent._id)}
+                onClick={() => handleDeleteClick(selectedEvent._id)}
                 disabled={operationLoading}
                 className="flex-1 bg-red-500 text-white px-4 py-2 rounded-lg hover:bg-red-600 flex items-center justify-center gap-2 disabled:opacity-50"
               >
-                {operationLoading ? (
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                ) : (
-                  <Trash2 className="w-4 h-4" />
-                )}
+                <Trash2 className="w-4 h-4" />
                 Delete
               </button>
             </div>
           </div>
         </div>
       )}
+
+      {/* Delete Confirmation Dialog */}
+      <AlertDialog open={showDeleteDialog} onOpenChange={setShowDeleteDialog}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete Event</AlertDialogTitle>
+            <AlertDialogDescription>
+              Are you sure you want to delete this event? This action cannot be
+              undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel onClick={() => setEventToDelete(null)}>
+              Cancel
+            </AlertDialogCancel>
+            <AlertDialogAction
+              onClick={handleDeleteEvent}
+              disabled={operationLoading}
+              className="bg-red-500 hover:bg-red-600 text-white"
+            >
+              {operationLoading ? (
+                <>
+                  <Loader2 className="w-4 h-4 animate-spin mr-2" />
+                  Deleting...
+                </>
+              ) : (
+                "Delete"
+              )}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 };

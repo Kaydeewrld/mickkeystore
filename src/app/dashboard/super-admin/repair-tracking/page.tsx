@@ -6,6 +6,7 @@ import {
   ChevronDown,
   X,
   Loader2,
+  Plus,
 } from "lucide-react";
 import { Calendar } from "@/components/ui/calendar";
 import {
@@ -30,6 +31,8 @@ import { useAuth } from "../../../../hooks/useAuth";
 import ProtectedRoute from "../../../../components/ProtectedRoute";
 import { branchesApi } from "../../../../api/branchesApi";
 import { useBranchStore } from "@/stores/branch-store";
+import { Button } from "@/components/ui/button";
+import Link from "next/link";
 
 interface Branch {
   _id: string;
@@ -168,6 +171,12 @@ const RepairTrackingPage = () => {
               </h1>
               <p className="text-gray-500">Repair tracking</p>
             </div>
+            <Link href="/dashboard/super-admin/repair-tracking/new-repair">
+              <Button>
+                <Plus className="w-4 h-4" />
+                New Repair
+              </Button>
+            </Link>
           </div>
         </div>
 

@@ -189,7 +189,7 @@ export default function DashboardLayout({
               <SidebarGroupLabel>Home</SidebarGroupLabel>
             )}
             <SidebarGroupContent>
-              <SidebarMenu>
+              <SidebarMenu className="gap-4.5">
                 {navItems.map((item, index) => {
                   const IconComponent = item.icon;
                   const isActive = isActiveRoute(item.href);
@@ -208,7 +208,11 @@ export default function DashboardLayout({
                           tooltip={
                             shouldCollapseToIcons ? item.label : undefined
                           }
-                          className={isActive ? "bg-[#E866B7] text-white" : ""}
+                          className={
+                            isActive
+                              ? "gradient-primary text-white hover:bg-gradient-primary hover:text-white data-[active=true]:gradient-primary data-[active=true]:text-white"
+                              : "text-gray-700 hover:bg-gray-100 hover:text-gray-900"
+                          }
                         >
                           <Link href={item.href}>
                             <IconComponent />

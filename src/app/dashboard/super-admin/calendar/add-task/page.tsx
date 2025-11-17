@@ -2,11 +2,15 @@
 
 import React, { useState, useEffect } from "react";
 import { Loader2, X } from "lucide-react";
-import { useEventOperations, useEvent } from "../../hooks/useEvents";
-import { useEmployees } from "../../hooks/useEmployees";
+import {
+  useEventOperations,
+  useEvent,
+} from "../../../super-admin/hooks/useEvents";
+import { useEmployees } from "../../../super-admin/hooks/useEmployees";
 import ProtectedRoute from "../../../../../components/ProtectedRoute";
 import { useSearchParams, useRouter } from "next/navigation";
 import { toast } from "sonner";
+import { Attendee } from "@/app/dashboard/super-admin/types";
 
 const AddNewEventPage = () => {
   const searchParams = useSearchParams();
@@ -19,7 +23,14 @@ const AddNewEventPage = () => {
     date: "",
     location: "",
     additionalInfo: "",
-    attendees: [] as string[],
+    attendees: [] as {
+      _id: string;
+      email: string;
+      firstName: string;
+      lastName: string;
+      name: string;
+      staffId: string;
+    }[],
   });
 
   const [timeInput, setTimeInput] = useState({
@@ -29,7 +40,7 @@ const AddNewEventPage = () => {
   });
 
   const [showAttendeeModal, setShowAttendeeModal] = useState(false);
-  const [selectedAttendees, setSelectedAttendees] = useState<string[]>([]);
+  const [selectedAttendees, setSelectedAttendees] = useState<Attendee[]>([]);
 
   // Event operations
   const {
@@ -109,10 +120,20 @@ const AddNewEventPage = () => {
 
   const handleAttendeeToggle = (employeeId: string) => {
     setSelectedAttendees((prev) => {
-      if (prev.includes(employeeId)) {
-        return prev.filter((id) => id !== employeeId);
+      if (prev.some((attendee) => attendee._id === employeeId)) {
+        return prev.filter((attendee) => attendee._id !== employeeId);
       } else {
-        return [...prev, employeeId];
+        return [
+          ...prev,
+          {
+            _id: employeeId,
+            email: "",
+            firstName: "",
+            lastName: "",
+            name: "",
+            staffId: "",
+          },
+        ];
       }
     });
   };
@@ -137,10 +158,16 @@ const AddNewEventPage = () => {
 
     try {
       if (isEditMode) {
-        await updateEvent(isEditMode, eventData);
+        await updateEvent(isEditMode, {
+          ...eventData,
+          attendees: eventData.attendees.map((attendee) => attendee._id),
+        });
         toast.success("Event updated successfully!");
       } else {
-        await createEvent(eventData);
+        await createEvent({
+          ...eventData,
+          attendees: eventData.attendees.map((attendee) => attendee._id),
+        });
         toast.success("Event created successfully!");
       }
       router.push("/dashboard/super-admin/calendar");
@@ -335,15 +362,15 @@ const AddNewEventPage = () => {
                 {/* Selected Attendees Display */}
                 {selectedAttendees.length > 0 && (
                   <div className="flex flex-wrap gap-2">
-                    {selectedAttendees.map((attendeeId) => (
+                    {selectedAttendees.map((attendee) => (
                       <span
-                        key={attendeeId}
+                        key={attendee._id}
                         className="bg-blue-100 text-blue-800 px-3 py-1 rounded-full text-sm flex items-center gap-2"
                       >
-                        {getEmployeeName(attendeeId)}
+                        {attendee.name}
                         <button
                           type="button"
-                          onClick={() => handleAttendeeToggle(attendeeId)}
+                          onClick={() => handleAttendeeToggle(attendee._id)}
                           className="text-blue-600 hover:text-blue-800"
                         >
                           <X className="w-3 h-3" />
@@ -413,7 +440,9 @@ const AddNewEventPage = () => {
                       >
                         <input
                           type="checkbox"
-                          checked={selectedAttendees.includes(employee._id)}
+                          checked={selectedAttendees.some(
+                            (attendee) => attendee._id === employee._id
+                          )}
                           onChange={() => handleAttendeeToggle(employee._id)}
                           className="rounded border-gray-300 text-blue-600 focus:ring-blue-500"
                         />
