@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
 import { useInventorySalesAnalytics } from "../../hooks/useAnalytics";
 import { useProductStats } from "../../hooks/useProducts";
 import { DateRangePicker } from "./date-range-picker";
@@ -21,6 +20,14 @@ export function ProductDetails({ selectedBranch }: ProductDetailsProps) {
   const [filter, setFilter] = useState("current");
   const [dateRange, setDateRange] = useState({ start: "", end: "" });
 
+  // Helper to format date as YYYY-MM-DD in local time (no timezone conversion)
+  const formatDateLocal = (date: Date): string => {
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, "0");
+    const day = String(date.getDate()).padStart(2, "0");
+    return `${year}-${month}-${day}`;
+  };
+
   const getDateRange = (filter: string) => {
     const now = new Date();
     const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
@@ -31,13 +38,13 @@ export function ProductDetails({ selectedBranch }: ProductDetailsProps) {
     switch (filter) {
       case "previous":
         return {
-          start_date: startOfLastMonth.toISOString().split("T")[0],
-          end_date: endOfLastMonth.toISOString().split("T")[0],
+          start_date: formatDateLocal(startOfLastMonth),
+          end_date: formatDateLocal(endOfLastMonth),
         };
       case "current":
         return {
-          start_date: startOfMonth.toISOString().split("T")[0],
-          end_date: endOfMonth.toISOString().split("T")[0],
+          start_date: formatDateLocal(startOfMonth),
+          end_date: formatDateLocal(endOfMonth),
         };
       case "custom":
         return {

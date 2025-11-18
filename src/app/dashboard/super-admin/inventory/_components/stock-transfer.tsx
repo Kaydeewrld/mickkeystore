@@ -18,6 +18,7 @@ import { Branch } from "@/api/branchesApi";
 import { Product } from "@/api/superAdminProductsApi";
 import { AxiosError } from "axios";
 import { Input } from "@/components/ui/input";
+import { toast } from "sonner";
 
 interface StockTransferProps {
   branches: Branch[];
@@ -49,6 +50,7 @@ export function StockTransfer({ branches, products }: StockTransferProps) {
           quantity: "",
           notes: "",
         });
+        toast.success(response.data.message || "Transfer created successfully");
         setTimeout(() => {
           setTransferSuccess("");
         }, 3000);
@@ -56,14 +58,16 @@ export function StockTransfer({ branches, products }: StockTransferProps) {
         setTransferError(
           response.data.message || "Failed to create transfer request"
         );
+        // toast.error(response.data.message);
       }
     },
     onError: (error: unknown) => {
-      setTransferError(
-        (error as AxiosError<{ message: string }>)?.response?.data?.message ||
-          (error as Error)?.message ||
-          "Failed to create transfer request"
-      );
+      const errorMessage =
+        (error as AxiosError<{ error: string }>)?.response?.data?.error ||
+        (error as Error)?.message ||
+        "Failed to create transfer request";
+      setTransferError(errorMessage);
+      toast.error(errorMessage);
     },
   });
 
@@ -109,20 +113,6 @@ export function StockTransfer({ branches, products }: StockTransferProps) {
       <div className="mb-6 bg-gray-100 px-6 py-3">
         <h2 className="text-lg font-semibold text-gray-900">Stock Transfer</h2>
       </div>
-
-      {/* Success Message */}
-      {transferSuccess && (
-        <div className="mb-4 p-3 bg-green-100 border border-green-300 text-green-700 rounded-lg text-sm">
-          {transferSuccess}
-        </div>
-      )}
-
-      {/* Error Message */}
-      {transferError && (
-        <div className="mb-4 p-3 bg-red-100 border border-red-300 text-red-700 rounded-lg text-sm">
-          {transferError}
-        </div>
-      )}
 
       <div className="space-y-4 px-6 pb-6">
         <div className="grid grid-cols-2 gap-4">

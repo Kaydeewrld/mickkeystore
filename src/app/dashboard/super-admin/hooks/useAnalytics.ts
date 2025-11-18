@@ -1,5 +1,5 @@
-import { useState, useEffect, useCallback, useMemo } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useMemo } from 'react';
+import { useQuery, UseQueryOptions } from '@tanstack/react-query';
 import { superAdminApi, FinancialAnalytics, InventorySalesAnalytics, BusinessAnalytics, YearlyFinancialAnalytics, CashFlowAnalytics } from '../../../../api/superAdminApi';
 
 // Custom hook for dashboard analytics
@@ -52,10 +52,6 @@ export const useFinancialAnalytics = (params?: {
   start_date?: string;
   end_date?: string;
 }) => {
-  const [data, setData] = useState<FinancialAnalytics | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-
   // Create a stable reference for params to prevent infinite loops
   const stableParams = useMemo(() => {
     if (!params) return undefined;
@@ -70,28 +66,28 @@ export const useFinancialAnalytics = (params?: {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [params?.branch, params?.period, params?.start_date, params?.end_date]);
 
-  const fetchData = useCallback(async () => {
-    try {
-      setLoading(true);
-      setError(null);
+  const queryOptions: UseQueryOptions<FinancialAnalytics, Error> = {
+    queryKey: ['financial-analytics', stableParams] as const,
+    queryFn: async (): Promise<FinancialAnalytics> => {
       const response = await superAdminApi.getFinancialAnalytics(stableParams);
       if (response.data.success) {
-        setData(response.data.data);
+        return response.data.data;
       } else {
-        setError(response.data.message || 'Failed to fetch financial analytics');
+        throw new Error(response.data.message || 'Failed to fetch financial analytics');
       }
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'An error occurred');
-    } finally {
-      setLoading(false);
-    }
-  }, [stableParams]);
+    },
+    staleTime: 1000 * 60 * 5, // 5 minutes
+    cacheTime: 1000 * 60 * 10, // 10 minutes
+  };
 
-  useEffect(() => {
-    fetchData();
-  }, [fetchData]);
+  const { data, isLoading, error: queryError, refetch } = useQuery(queryOptions);
 
-  return { data, loading, error, refetch: () => fetchData() };
+  return { 
+    data: data || null, 
+    loading: isLoading, 
+    error: queryError instanceof Error ? queryError.message : queryError ? String(queryError) : null, 
+    refetch: async () => { await refetch(); }
+  };
 };
 
 // Custom hook for inventory and sales analytics
@@ -99,11 +95,9 @@ export const useInventorySalesAnalytics = (params?: {
   branch?: string;
   month?: string;
   year?: string;
+  start_date?: string;
+  end_date?: string;
 }) => {
-  const [data, setData] = useState<InventorySalesAnalytics | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-
   // Create a stable reference for params to prevent infinite loops
   const stableParams = useMemo(() => {
     if (!params) return undefined;
@@ -112,33 +106,53 @@ export const useInventorySalesAnalytics = (params?: {
     if (params.branch !== undefined) cleanParams.branch = params.branch;
     if (params.month !== undefined) cleanParams.month = params.month;
     if (params.year !== undefined) cleanParams.year = params.year;
+    if (params.start_date !== undefined) cleanParams.start_date = params.start_date;
+    if (params.end_date !== undefined) cleanParams.end_date = params.end_date;
     
     return cleanParams;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [params?.branch, params?.month, params?.year]);
+  }, [params?.branch, params?.month, params?.year, params?.start_date, params?.end_date]);
 
-  const fetchData = useCallback(async () => {
-    try {
-      setLoading(true);
-      setError(null);
-      const response = await superAdminApi.getInventorySalesAnalytics(stableParams);
-      if (response.data.success) {
-        setData(response.data.data);
-      } else {
-        setError(response.data.message || 'Failed to fetch inventory sales analytics');
+  const queryOptions: UseQueryOptions<InventorySalesAnalytics, Error> = {
+    queryKey: ['inventory-sales-analytics', stableParams] as const,
+    queryFn: async (): Promise<InventorySalesAnalytics> => {
+      // Convert start_date/end_date to month/year if provided, otherwise use month/year directly
+      const apiParams: { branch?: string; month?: string; year?: string } = {};
+      
+      if (stableParams?.branch) {
+        apiParams.branch = stableParams.branch;
       }
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'An error occurred');
-    } finally {
-      setLoading(false);
-    }
-  }, [stableParams]);
+      
+      if (stableParams?.start_date && stableParams?.end_date) {
+        // Extract month and year from start_date (parse directly to avoid timezone issues)
+        // Format: "YYYY-MM-DD"
+        const [year, month] = stableParams.start_date.split('-').map(Number);
+        apiParams.month = String(month);
+        apiParams.year = String(year);
+      } else if (stableParams?.month && stableParams?.year) {
+        apiParams.month = stableParams.month;
+        apiParams.year = stableParams.year;
+      }
+      
+      const response = await superAdminApi.getInventorySalesAnalytics(apiParams);
+      if (response.data.success) {
+        return response.data.data;
+      } else {
+        throw new Error(response.data.message || 'Failed to fetch inventory sales analytics');
+      }
+    },
+    staleTime: 0, // Always consider data stale to ensure fresh fetches when filters change
+    cacheTime: 1000 * 60 * 10, // 10 minutes
+  };
 
-  useEffect(() => {
-    fetchData();
-  }, [fetchData]);
+  const { data, isLoading, error: queryError, refetch } = useQuery(queryOptions);
 
-  return { data, loading, error, refetch: () => fetchData() };
+  return { 
+    data: data || null, 
+    loading: isLoading, 
+    error: queryError instanceof Error ? queryError.message : queryError ? String(queryError) : null, 
+    refetch: async () => { await refetch(); }
+  };
 };
 
 // Custom hook for business analytics
@@ -148,10 +162,6 @@ export const useBusinessAnalytics = (params?: {
   year?: string;
   product_id?: string;
 }) => {
-  const [data, setData] = useState<BusinessAnalytics | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-
   // Create a stable reference for params to prevent infinite loops
   const stableParams = useMemo(() => {
     if (!params) return undefined;
@@ -166,28 +176,28 @@ export const useBusinessAnalytics = (params?: {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [params?.branch, params?.month, params?.year, params?.product_id]);
 
-  const fetchData = useCallback(async () => {
-    try {
-      setLoading(true);
-      setError(null);
+  const queryOptions: UseQueryOptions<BusinessAnalytics, Error> = {
+    queryKey: ['business-analytics', stableParams] as const,
+    queryFn: async (): Promise<BusinessAnalytics> => {
       const response = await superAdminApi.getBusinessAnalytics(stableParams);
       if (response.data.success) {
-        setData(response.data.data);
+        return response.data.data;
       } else {
-        setError(response.data.message || 'Failed to fetch business analytics');
+        throw new Error(response.data.message || 'Failed to fetch business analytics');
       }
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'An error occurred');
-    } finally {
-      setLoading(false);
-    }
-  }, [stableParams]);
+    },
+    staleTime: 1000 * 60 * 5, // 5 minutes
+    cacheTime: 1000 * 60 * 10, // 10 minutes
+  };
 
-  useEffect(() => {
-    fetchData();
-  }, [fetchData]);
+  const { data, isLoading, error: queryError, refetch } = useQuery(queryOptions);
 
-  return { data, loading, error, refetch: () => fetchData() };
+  return { 
+    data: data || null, 
+    loading: isLoading, 
+    error: queryError instanceof Error ? queryError.message : queryError ? String(queryError) : null, 
+    refetch: async () => { await refetch(); }
+  };
 };
 
 // Custom hook for yearly financial analytics
@@ -195,10 +205,6 @@ export const useYearlyFinancialAnalytics = (params?: {
   branch?: string;
   year?: string;
 }) => {
-  const [data, setData] = useState<YearlyFinancialAnalytics | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-
   // Create a stable reference for params to prevent infinite loops
   const stableParams = useMemo(() => {
     if (!params) return undefined;
@@ -211,28 +217,28 @@ export const useYearlyFinancialAnalytics = (params?: {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [params?.branch, params?.year]);
 
-  const fetchData = useCallback(async () => {
-    try {
-      setLoading(true);
-      setError(null);
+  const queryOptions: UseQueryOptions<YearlyFinancialAnalytics, Error> = {
+    queryKey: ['yearly-financial-analytics', stableParams] as const,
+    queryFn: async (): Promise<YearlyFinancialAnalytics> => {
       const response = await superAdminApi.getYearlyFinancialAnalytics(stableParams);
       if (response.data.success) {
-        setData(response.data.data);
+        return response.data.data;
       } else {
-        setError(response.data.message || 'Failed to fetch yearly financial analytics');
+        throw new Error(response.data.message || 'Failed to fetch yearly financial analytics');
       }
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'An error occurred');
-    } finally {
-      setLoading(false);
-    }
-  }, [stableParams]);
+    },
+    staleTime: 1000 * 60 * 5, // 5 minutes
+    cacheTime: 1000 * 60 * 10, // 10 minutes
+  };
 
-  useEffect(() => {
-    fetchData();
-  }, [fetchData]);
+  const { data, isLoading, error: queryError, refetch } = useQuery(queryOptions);
 
-  return { data, loading, error, refetch: () => fetchData() };
+  return { 
+    data: data || null, 
+    loading: isLoading, 
+    error: queryError instanceof Error ? queryError.message : queryError ? String(queryError) : null, 
+    refetch: async () => { await refetch(); }
+  };
 };
 
 // Custom hook for cash flow analytics
@@ -241,10 +247,6 @@ export const useCashFlowAnalytics = (params?: {
   year?: string;
   month?: string;
 }) => {
-  const [data, setData] = useState<CashFlowAnalytics | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-
   // Create a stable reference for params to prevent infinite loops
   const stableParams = useMemo(() => {
     if (!params) return undefined;
@@ -258,28 +260,28 @@ export const useCashFlowAnalytics = (params?: {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [params?.branch, params?.year, params?.month]);
 
-  const fetchData = useCallback(async () => {
-    try {
-      setLoading(true);
-      setError(null);
+  const queryOptions: UseQueryOptions<CashFlowAnalytics, Error> = {
+    queryKey: ['cash-flow-analytics', stableParams] as const,
+    queryFn: async (): Promise<CashFlowAnalytics> => {
       const response = await superAdminApi.getCashFlowAnalytics(stableParams);
       if (response.data.success) {
-        setData(response.data.data);
+        return response.data.data;
       } else {
-        setError(response.data.message || 'Failed to fetch cash flow analytics');
+        throw new Error(response.data.message || 'Failed to fetch cash flow analytics');
       }
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'An error occurred');
-    } finally {
-      setLoading(false);
-    }
-  }, [stableParams]);
+    },
+    staleTime: 1000 * 60 * 5, // 5 minutes
+    cacheTime: 1000 * 60 * 10, // 10 minutes
+  };
 
-  useEffect(() => {
-    fetchData();
-  }, [fetchData]);
+  const { data, isLoading, error: queryError, refetch } = useQuery(queryOptions);
 
-  return { data, loading, error, refetch: () => fetchData() };
+  return { 
+    data: data || null, 
+    loading: isLoading, 
+    error: queryError instanceof Error ? queryError.message : queryError ? String(queryError) : null, 
+    refetch: async () => { await refetch(); }
+  };
 };
 
 // Utility function to format currency

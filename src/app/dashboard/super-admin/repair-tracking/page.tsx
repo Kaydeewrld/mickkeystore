@@ -1,12 +1,14 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import {
   Calendar as CalendarIcon,
   ChevronDown,
   X,
   Loader2,
   Plus,
+  Check,
+  ChevronsUpDown,
 } from "lucide-react";
 import { Calendar } from "@/components/ui/calendar";
 import {
@@ -21,6 +23,14 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
+import {
+  Command,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+  CommandList,
+} from "@/components/ui/command";
 import { format } from "date-fns";
 import {
   useRepairs,
@@ -29,19 +39,12 @@ import {
 } from "../hooks/useRepairs";
 import { useAuth } from "../../../../hooks/useAuth";
 import ProtectedRoute from "../../../../components/ProtectedRoute";
-import { branchesApi } from "../../../../api/branchesApi";
+import { frontdeskApi } from "../../../../api/frontdeskApi";
 import { useBranchStore } from "@/stores/branch-store";
 import { Button } from "@/components/ui/button";
+import { useQuery } from "@tanstack/react-query";
+import { cn } from "@/lib/utils";
 import Link from "next/link";
-
-interface Branch {
-  _id: string;
-  name: string;
-  address: string;
-  state: string;
-  country: string;
-  zipCode?: string;
-}
 
 interface Repair {
   _id: string;
@@ -68,9 +71,47 @@ const RepairTrackingPage = () => {
   const [statusFilter, setStatusFilter] = useState("");
   const [engineerFilter, setEngineerFilter] = useState("");
   const [dateFilter, setDateFilter] = useState<Date | undefined>(undefined);
+  const [engineerComboboxOpen, setEngineerComboboxOpen] = useState(false);
 
   // Get current user
   const { isLoading: userLoading } = useAuth();
+
+  // Fetch engineers using useQuery
+  const { data: engineers = [], isLoading: engineersLoading } = useQuery({
+    queryKey: ["engineers"],
+    queryFn: async () => {
+      const res = await frontdeskApi.getUsers({
+        role: "Engineer",
+        limit: 100,
+      });
+      const data: unknown = res?.data;
+      if (
+        data &&
+        typeof data === "object" &&
+        "users" in data &&
+        Array.isArray((data as { users: unknown }).users)
+      ) {
+        return (
+          data as {
+            users: Array<{
+              _id: string;
+              firstName?: string;
+              lastName?: string;
+            }>;
+          }
+        ).users;
+      }
+      return [];
+    },
+  });
+
+  // Get selected engineer name for display
+  const selectedEngineer = engineers.find((eng) => eng._id === engineerFilter);
+  const selectedEngineerName = selectedEngineer
+    ? `${selectedEngineer.firstName ?? "Unknown"} ${
+        selectedEngineer.lastName ?? ""
+      }`.trim()
+    : "";
 
   // Fetch repairs with filters
   const {
@@ -152,7 +193,6 @@ const RepairTrackingPage = () => {
 
   const closeModal = () => {
     setShowModal(false);
-    setSelectedTicket(null);
   };
 
   return (
@@ -232,15 +272,75 @@ const RepairTrackingPage = () => {
                     </SelectItem>
                   </SelectContent>
                 </Select>
-                <div className="flex items-center gap-1">
-                  <input
-                    type="text"
-                    placeholder="Engineer name"
-                    value={engineerFilter}
-                    onChange={(e) => setEngineerFilter(e.target.value)}
-                    className="text-sm text-gray-600 border border-gray-300 rounded px-2 py-1"
-                  />
-                </div>
+                <Popover
+                  open={engineerComboboxOpen}
+                  onOpenChange={setEngineerComboboxOpen}
+                >
+                  <PopoverTrigger asChild>
+                    <Button
+                      variant="outline"
+                      role="combobox"
+                      aria-expanded={engineerComboboxOpen}
+                      className="w-[200px] justify-between text-sm text-gray-600 border border-gray-300 rounded px-2 py-1 h-auto"
+                    >
+                      {selectedEngineerName || "Select engineer..."}
+                      <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                    </Button>
+                  </PopoverTrigger>
+                  <PopoverContent className="w-[200px] p-0" align="start">
+                    <Command>
+                      <CommandInput placeholder="Search engineer..." />
+                      <CommandList>
+                        <CommandEmpty>
+                          {engineersLoading
+                            ? "Loading..."
+                            : "No engineer found."}
+                        </CommandEmpty>
+                        <CommandGroup>
+                          {engineers.map((engineer) => {
+                            const engineerName = `${
+                              engineer.firstName ?? "Unknown"
+                            } ${engineer.lastName ?? ""}`.trim();
+                            return (
+                              <CommandItem
+                                key={engineer._id}
+                                value={engineerName}
+                                onSelect={() => {
+                                  setEngineerFilter(
+                                    engineer._id === engineerFilter
+                                      ? ""
+                                      : engineer._id
+                                  );
+                                  setEngineerComboboxOpen(false);
+                                }}
+                              >
+                                <Check
+                                  className={cn(
+                                    "mr-2 h-4 w-4",
+                                    engineerFilter === engineer._id
+                                      ? "opacity-100"
+                                      : "opacity-0"
+                                  )}
+                                />
+                                {engineerName}
+                              </CommandItem>
+                            );
+                          })}
+                        </CommandGroup>
+                      </CommandList>
+                    </Command>
+                  </PopoverContent>
+                </Popover>
+                {engineerFilter && (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => setEngineerFilter("")}
+                    className="h-auto p-1"
+                  >
+                    <X className="h-4 w-4" />
+                  </Button>
+                )}
               </div>
             </div>
           </div>
@@ -376,7 +476,6 @@ const RepairTrackingPage = () => {
                   ? formatDate(selectedTicket.createdAt)
                   : "Select a repair"}
               </span>
-              <ChevronDown className="w-4 h-4 text-gray-400" />
             </div>
           </div>
           <div className="overflow-x-auto">

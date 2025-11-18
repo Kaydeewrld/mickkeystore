@@ -1,9 +1,9 @@
 import { cookies } from "next/headers";
-import { redirect } from "next/navigation";
 import { InventoryContainer } from "./_components/inventory-container";
 import ProtectedRoute from "../../../../components/ProtectedRoute";
 import { superAdminProductsApi } from "@/api";
-import { getCookie } from "cookies-next/server";
+import { createServerApiService } from "@/api/serverApiService";
+import { InventorySalesAnalytics } from "@/api/superAdminApi";
 
 // Server-side data fetching functions
 async function getProducts() {
@@ -37,19 +37,67 @@ async function getCategories() {
   }
 }
 
-async function getProductStats() {
-  const value = (await cookies()).get("selectedBranchId")?.value;
+async function getInventoryAnalytics() {
+  const cookieStore = await cookies();
+  const selectedBranchId = cookieStore.get("selectedBranchId")?.value;
+
   try {
-    const response = await superAdminProductsApi.getProductStatsServer(value);
-    return response.data;
+    const api = await createServerApiService();
+    const queryParams = new URLSearchParams();
+
+    if (selectedBranchId) {
+      queryParams.append("branch", selectedBranchId);
+    }
+
+    // Get current month and year for default analytics
+    const now = new Date();
+    const currentMonth = String(now.getMonth() + 1);
+    const currentYear = String(now.getFullYear());
+    queryParams.append("month", currentMonth);
+    queryParams.append("year", currentYear);
+
+    const url = `/analytics/inventory-sales${
+      queryParams.toString() ? `?${queryParams.toString()}` : ""
+    }`;
+    const response = await api.get<{
+      success: boolean;
+      message: string;
+      data: InventorySalesAnalytics;
+    }>(url);
+
+    if (response.data.success && response.data.data) {
+      const analytics = response.data.data;
+
+      // Transform InventorySalesAnalytics to ProductStats format
+      // Calculate out of stock products from low stock items (items with quantity 0)
+      const outOfStockCount = analytics.productDetails?.lowStockItems
+        ? (
+            analytics.productDetails.lowStockItems as Array<{
+              quantity?: number;
+            }>
+          ).filter((item) => item.quantity === 0).length
+        : 0;
+
+      return {
+        totalProducts: analytics.inventory?.totalStock || 0,
+        lowStockProducts: analytics.inventory?.lowStockAlert?.count || 0,
+        totalValue: analytics.inventory?.totalStockValue || 0,
+        outOfStockProducts: outOfStockCount,
+        categoriesCount: 0, // Not available in analytics, keeping 0 for now
+        analytics: analytics, // Pass full analytics for other components
+      };
+    }
+
+    throw new Error("Failed to fetch inventory analytics");
   } catch (error) {
-    console.error("Error fetching product stats:", error);
+    console.error("Error fetching inventory analytics:", error);
     return {
       totalProducts: 0,
       lowStockProducts: 0,
       totalValue: 0,
       outOfStockProducts: 0,
       categoriesCount: 0,
+      analytics: null,
     };
   }
 }
@@ -85,13 +133,20 @@ async function getProductSales() {
 
 export default async function InventoryPage() {
   // Fetch all data in parallel on the server
-  const [products, categories, stats, { sales, pagination: salesPagination }] =
-    await Promise.all([
-      getProducts(),
-      getCategories(),
-      getProductStats(),
-      getProductSales(),
-    ]);
+  const [
+    products,
+    categories,
+    statsData,
+    { sales, pagination: salesPagination },
+  ] = await Promise.all([
+    getProducts(),
+    getCategories(),
+    getInventoryAnalytics(),
+    getProductSales(),
+  ]);
+
+  // Extract stats and analytics from the response
+  const { analytics, ...stats } = statsData;
 
   const initialData = {
     products,
@@ -99,6 +154,7 @@ export default async function InventoryPage() {
     stats,
     sales,
     salesPagination,
+    analytics, // Pass analytics for components that need it
   };
 
   return (

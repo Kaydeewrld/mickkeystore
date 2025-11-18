@@ -1,6 +1,5 @@
 "use client";
 
-import { useState } from "react";
 import { MetricCards } from "./metric-cards";
 import { ProductDetails } from "./product-details";
 import { SalesOverview } from "./sales-overview";
@@ -10,12 +9,12 @@ import { StockLogs } from "./stock-logs";
 import { useBranchStore } from "@/stores/branch-store";
 import {
   Category,
-  Product,
   ProductSale,
   ProductSalesResponse,
   ProductsResponse,
   ProductStats,
 } from "@/api/superAdminProductsApi";
+import { InventorySalesAnalytics } from "@/api/superAdminApi";
 import { useAuth } from "@/hooks/useAuth";
 import { Branch, branchesApi } from "@/api/branchesApi";
 import { useQuery } from "@tanstack/react-query";
@@ -27,19 +26,14 @@ interface InventoryContainerProps {
     stats: ProductStats;
     sales: ProductSale[];
     salesPagination: ProductSalesResponse["pagination"];
+    analytics?: InventorySalesAnalytics | null;
   };
 }
 
 export function InventoryContainer({ initialData }: InventoryContainerProps) {
-  const { selectedBranch, selectedBranchId } = useBranchStore();
+  const { selectedBranchId } = useBranchStore();
   const { user } = useAuth();
-  const [searchQuery, setSearchQuery] = useState("");
-  const [selectedCategory, setSelectedCategory] = useState("");
-  const {
-    data: branches = [],
-    isLoading,
-    isError,
-  } = useQuery({
+  const { data: branches = [] } = useQuery({
     queryKey: ["branches"],
     queryFn: async (): Promise<Branch[]> => {
       const response = await branchesApi.getBranches();

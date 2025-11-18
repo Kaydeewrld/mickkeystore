@@ -40,7 +40,7 @@ export default function RootLayout({
           className={`${nunito.variable} ${inter.variable} ${archivo.variable} ${nunito_sans.variable} antialiased`}
         >
           {children}
-          <Toaster />
+          <Toaster richColors />
         </body>
       </QueryProvider>
     </html>
