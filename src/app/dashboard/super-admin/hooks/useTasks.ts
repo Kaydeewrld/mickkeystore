@@ -309,37 +309,37 @@ export const useTaskOperations = () => {
 };
 
 // Hook for task statistics
-export const useTaskStats = (params?: { startDate?: string; endDate?: string; userId?: string }) => {
-  const stableParams = useMemo(() => JSON.stringify(params), [params]);
+// export const useTaskStats = (params?: { startDate?: string; endDate?: string; userId?: string }) => {
+//   const stableParams = useMemo(() => JSON.stringify(params), [params]);
 
-  const {
-    data: stats,
-    isLoading: loading,
-    error: queryError,
-    refetch,
-  } = useQuery({
-    queryKey: ['task-stats', stableParams] as const,
-    queryFn: async () => {
-      const response = await tasksApi.getTaskStats(params);
-      if (response.data.success) {
-        return response.data.data;
-      } else {
-        throw new Error(response.data.message || 'Failed to fetch task statistics');
-      }
-    },
-    staleTime: 1000 * 60 * 5,
-    gcTime: 1000 * 60 * 10,
-  } as UseQueryOptions);
+//   const {
+//     data: stats,
+//     isLoading: loading,
+//     error: queryError,
+//     refetch,
+//   } = useQuery({
+//     queryKey: ['task-stats', stableParams] as const,
+//     queryFn: async () => {
+//       const response = await tasksApi.getTaskStats(params);
+//       if (response.data.success) {
+//         return response.data.data;
+//       } else {
+//         throw new Error(response.data.message || 'Failed to fetch task statistics');
+//       }
+//     },
+//     staleTime: 1000 * 60 * 5,
+//     gcTime: 1000 * 60 * 10,
+//   } as UseQueryOptions);
 
-  const error = queryError ? (queryError as Error).message : null;
+//   const error = queryError ? (queryError as Error).message : null;
 
-  return { 
-    stats: stats as TaskStats | null, 
-    loading, 
-    error, 
-    refetch 
-  };
-};
+//   return { 
+//     stats: stats as TaskStats | null, 
+//     loading, 
+//     error, 
+//     refetch 
+//   };
+// };
 
 // Hook for searching tasks with debounce
 export const useTaskSearch = (searchTerm: string, params?: Omit<TaskSearchParams, 'search'>) => {

@@ -21,7 +21,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-
+import { exportTableData } from "@/utils/exportData";
+import { toast } from "sonner";
 
 const AuditLogsPage = () => {
   const [currentPage, setCurrentPage] = useState(1);
@@ -75,6 +76,35 @@ const AuditLogsPage = () => {
     .slice(0, 3)
     .map((log) => log.description);
 
+  // Handle export functionality
+  const handleExportAuditLogs = () => {
+    if (!auditData || auditData.length === 0) {
+      toast.error("No audit logs to export");
+      return;
+    }
+
+    try {
+      const columnMapping = {
+        id: "Action ID",
+        staff: "Staff",
+        role: "Role",
+        actionType: "Action Type",
+        description: "Description",
+        branch: "Branch",
+        timestamp: "Timestamp",
+      };
+
+      exportTableData(auditData, columnMapping, {
+        filename: `audit-logs-${new Date().toISOString().split("T")[0]}`,
+      });
+
+      toast.success("Audit logs exported successfully");
+    } catch (error) {
+      console.error("Export error:", error);
+      toast.error("Failed to export audit logs");
+    }
+  };
+
   return (
     <div className="space-y-6">
       {/* Header */}
@@ -86,7 +116,11 @@ const AuditLogsPage = () => {
           </p>
         </div>
         <div className="flex flex-col sm:flex-row gap-3">
-          <button className="flex text-black items-center gap-2 px-4 py-2 border border-gray-300 rounded-lg text-sm hover:bg-gray-50">
+          <button
+            onClick={handleExportAuditLogs}
+            disabled={!auditData || auditData.length === 0 || logsLoading}
+            className="flex text-black items-center gap-2 px-4 py-2 border border-gray-300 rounded-lg text-sm hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
+          >
             Export
             <Download className="w-4 h-4" />
           </button>
@@ -235,7 +269,11 @@ const AuditLogsPage = () => {
                 Clear Filters
               </button>
 
-              <button className="flex items-center gap-2 text-sm text-gray-600 hover:text-gray-900 px-3 py-1.5 border rounded">
+              <button
+                onClick={handleExportAuditLogs}
+                disabled={!auditData || auditData.length === 0 || logsLoading}
+                className="flex items-center gap-2 text-sm text-gray-600 hover:text-gray-900 px-3 py-1.5 border rounded disabled:opacity-50 disabled:cursor-not-allowed"
+              >
                 Export
                 <Download className="w-4 h-4" />
               </button>
@@ -428,7 +466,37 @@ const AuditLogsPage = () => {
             <h3 className="text-lg font-semibold text-gray-900 font-archivo">
               Security Event Log
             </h3>
-            <button className="flex items-center gap-2 text-sm text-gray-600 hover:text-gray-900">
+            <button
+              onClick={() => {
+                if (securityEvents.length === 0) {
+                  toast.error("No security events to export");
+                  return;
+                }
+                try {
+                  exportTableData(
+                    securityEvents.map((event) => ({
+                      time: event.time,
+                      event: event.event,
+                    })),
+                    {
+                      time: "Time",
+                      event: "Event",
+                    },
+                    {
+                      filename: `security-events-${
+                        new Date().toISOString().split("T")[0]
+                      }`,
+                    }
+                  );
+                  toast.success("Security events exported successfully");
+                } catch (error) {
+                  console.error("Export error:", error);
+                  toast.error("Failed to export security events");
+                }
+              }}
+              disabled={securityEvents.length === 0 || logsLoading}
+              className="flex items-center gap-2 text-sm text-gray-600 hover:text-gray-900 disabled:opacity-50 disabled:cursor-not-allowed"
+            >
               Export
               <Download className="w-4 h-4" />
             </button>

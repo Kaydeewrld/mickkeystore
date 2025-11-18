@@ -213,18 +213,12 @@ const EmployeeManagementMain = () => {
           </div>
         </div>
       </div>
-      <div className="hidden lg:flex items-center gap-2">
+      <div className="hidden lg:flex items-center gap-2 justify-end">
         <Button variant={"outline"}>
           <Link href="/dashboard/super-admin/team-space/add-employee">
             Add New Employee
           </Link>
         </Button>
-
-        {/* <Button variant={"outline"}>
-          <Link href="/dashboard/super-admin/team-space/task-management">
-            Payroll
-          </Link>
-        </Button> */}
         <Button>
           <Link href="/dashboard/super-admin/team-space/task-management">
             Task Management

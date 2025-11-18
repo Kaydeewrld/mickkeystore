@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Search, Filter, Plus, Loader2 } from "lucide-react";
 import {
   TaskDetailsModal,
@@ -8,11 +8,7 @@ import {
   UpdateTaskModal,
   AddTaskModal,
 } from "./TaskModals";
-import {
-  useTasks,
-  useTaskStats,
-  useTaskOperations,
-} from "../../hooks/useTasks";
+import { useTasks, useTaskOperations } from "../../hooks/useTasks";
 import { useAuth } from "../../../../../hooks/useAuth";
 import ProtectedRoute from "../../../../../components/ProtectedRoute";
 import {
@@ -22,6 +18,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { toast } from "sonner";
+import { AxiosError } from "axios";
 
 interface Task {
   id: string;
@@ -47,6 +45,7 @@ function TaskManagement() {
   const [showDetailsModal, setShowDetailsModal] = useState(false);
   const [showAddModal, setShowAddModal] = useState(false);
   const [selectedTask, setSelectedTask] = useState<Task | null>(null);
+  const [debouncedSearchTerm, setDebouncedSearchTerm] = useState("");
 
   const { user } = useAuth();
   const { createTask, updateTask, markAsInProcess } = useTaskOperations();
@@ -58,7 +57,7 @@ function TaskManagement() {
     error,
     refetch: refetchTasks,
   } = useTasks({
-    search: searchTerm.trim() || undefined,
+    user: debouncedSearchTerm.trim() || undefined,
     status:
       selectedStatus !== "All Status"
         ? (selectedStatus.toLowerCase().replace(" ", "_") as
@@ -72,8 +71,6 @@ function TaskManagement() {
     page: 1,
     limit: 50,
   });
-
-  const { stats, loading: statsLoading } = useTaskStats();
 
   // Calculate status counts from API data
   const statusCounts = {
@@ -102,8 +99,13 @@ function TaskManagement() {
     if (selectedTask) {
       try {
         await markAsInProcess(selectedTask.id);
+        toast.success("Task started successfully!");
         refetchTasks(); // Refresh the task list
       } catch (error) {
+        toast.error(
+          (error as AxiosError<{ error?: string }>)?.response?.data?.error ||
+            "Failed to start task"
+        );
         console.error("Error starting task:", error);
       }
     }
@@ -119,8 +121,13 @@ function TaskManagement() {
         task_type: updatedTask.department === "Engineer" ? "repairs" : "others",
       });
       setShowUpdateModal(false);
+      toast.success("Task updated successfully!");
       refetchTasks(); // Refresh the task list
     } catch (error) {
+      toast.error(
+        (error as AxiosError<{ error?: string }>)?.response?.data?.error ||
+          "Failed to update task"
+      );
       console.error("Error updating task:", error);
     }
   };
@@ -138,9 +145,14 @@ function TaskManagement() {
         user: user?.id || "", // Assign to current user or get from form
         task_type: newTask.department === "Engineer" ? "repairs" : "others",
       });
+      toast.success("Task created successfully!");
       refetchTasks(); // Refresh the task list
     } catch (error) {
       console.error("Error creating task:", error);
+      toast.error(
+        (error as AxiosError<{ error?: string }>)?.response?.data?.error ||
+          "Failed to create task"
+      );
     }
   };
 
@@ -170,6 +182,13 @@ function TaskManagement() {
     }
   };
 
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedSearchTerm(searchTerm);
+    }, 500);
+    return () => clearTimeout(timer);
+  }, [searchTerm]);
+
   return (
     <div className="space-y-6">
       {/* Header */}
@@ -195,13 +214,10 @@ function TaskManagement() {
           <div className="flex justify-between items-center">
             <div>
               <p className="text-sm text-gray-600">Total Tasks</p>
-              {statsLoading ? (
-                <Loader2 className="w-6 h-6 animate-spin text-[#E866B7] mt-2" />
-              ) : (
-                <p className="text-2xl text-black font-semibold">
-                  {stats?.totalTasks || statusCounts.total}
-                </p>
-              )}
+
+              <p className="text-2xl text-black font-semibold">
+                {statusCounts.total}
+              </p>
             </div>
             <div className="bg-gray-100 text-black px-2 py-1 rounded text-sm font-medium">
               {statusCounts.total}
@@ -213,13 +229,10 @@ function TaskManagement() {
           <div className="flex justify-between items-center">
             <div>
               <p className="text-sm text-gray-600">In Progress</p>
-              {statsLoading ? (
-                <Loader2 className="w-6 h-6 animate-spin text-[#E866B7] mt-2" />
-              ) : (
-                <p className="text-2xl text-black font-semibold">
-                  {stats?.inProcessTasks || statusCounts.inProgress}
-                </p>
-              )}
+
+              <p className="text-2xl text-black font-semibold">
+                {statusCounts.inProgress}
+              </p>
             </div>
             <div className="bg-[#FBB906] text-white px-2 py-1 rounded text-sm font-medium">
               {statusCounts.inProgress}
@@ -231,13 +244,10 @@ function TaskManagement() {
           <div className="flex justify-between items-center">
             <div>
               <p className="text-sm text-gray-600">Completed</p>
-              {statsLoading ? (
-                <Loader2 className="w-6 h-6 animate-spin text-[#E866B7] mt-2" />
-              ) : (
-                <p className="text-2xl text-black font-semibold">
-                  {stats?.completedTasks || statusCounts.completed}
-                </p>
-              )}
+
+              <p className="text-2xl text-black font-semibold">
+                {statusCounts.completed}
+              </p>
             </div>
             <div className="bg-green-600 text-white px-2 py-1 rounded text-sm font-medium">
               {statusCounts.completed}
@@ -249,16 +259,11 @@ function TaskManagement() {
           <div className="flex justify-between items-center">
             <div>
               <p className="text-sm text-gray-600">Overdue</p>
-              {statsLoading ? (
-                <Loader2 className="w-6 h-6 animate-spin text-[#E866B7] mt-2" />
-              ) : (
-                <p className="text-2xl text-black font-semibold">
-                  {stats?.overdueTasks || 0}
-                </p>
-              )}
+
+              <p className="text-2xl text-black font-semibold">{0}</p>
             </div>
             <div className="bg-red-500 text-white px-2 py-1 rounded text-sm font-medium">
-              {stats?.overdueTasks || 0}
+              {0}
             </div>
           </div>
         </div>

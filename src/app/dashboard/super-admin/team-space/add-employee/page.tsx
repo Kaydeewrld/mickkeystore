@@ -11,6 +11,8 @@ import {
 } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useForm } from "react-hook-form";
+import { z } from "zod";
+import { zodResolver } from "@hookform/resolvers/zod";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import ProtectedRoute from "../../../../../components/ProtectedRoute";
 import { branchesApi, Branch } from "../../../../../api/branchesApi";
@@ -31,33 +33,63 @@ import {
 } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
+import { Calendar } from "@/components/ui/calendar";
+import { format } from "date-fns";
 
-interface EmployeeFormData {
-  // Personal Info
-  firstName: string;
-  lastName: string;
-  phoneNumber: string;
-  emailAddress: string;
-  dateOfBirth: string;
-  maritalStatus: string;
-  gender: string;
-  nationality: string;
-  address: string;
-  city: string;
-  state: string;
-  zipCode: string;
-  // Job Info
-  staffId: string;
-  username: string;
-  workType: string;
-  department: string;
-  jobTitle: string;
-  expectedWorkingDays: string[];
-  resumptionDate: string;
-  branchLocation: string;
-  // Account Access
-  systemRole: string;
-}
+const employeeSchema = z.object({
+  firstName: z.string().min(1, "First name is required"),
+  lastName: z.string().min(1, "Last name is required"),
+  phoneNumber: z.string().min(1, "Phone number is required"),
+  emailAddress: z.string().email("Valid email is required"),
+  dateOfBirth: z.string().min(1, "Date of birth is required"),
+  maritalStatus: z.string().min(1, "Marital status is required"),
+  gender: z.string().min(1, "Gender is required"),
+  nationality: z.string().min(1, "Nationality is required"),
+  address: z.string().min(1, "Address is required"),
+  city: z.string().min(1, "City is required"),
+  state: z.string().min(1, "State is required"),
+  zipCode: z.string().min(1, "ZIP code is required"),
+  staffId: z.string().min(1, "Staff ID is required"),
+  username: z.string().min(1, "Username is required"),
+  workType: z.string().min(1, "Work mode is required"),
+  department: z.string().min(1, "Department is required"),
+  jobTitle: z.string().min(1, "Job title is required"),
+  expectedWorkingDays: z
+    .array(z.string().min(1))
+    .min(1, "Select at least one working day"),
+  resumptionDate: z.string().min(1, "Start date is required"),
+  branchLocation: z.string().min(1, "Branch location is required"),
+  systemRole: z.string().min(1, "System role is required"),
+});
+
+type EmployeeFormData = z.infer<typeof employeeSchema>;
+
+const generateStaffId = (): string => {
+  const letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+  const numbers = "0123456789";
+  const chars = letters + numbers;
+  let id = "";
+  let hasLetter = false;
+  let hasNumber = false;
+
+  while (id.length < 6) {
+    const char = chars[Math.floor(Math.random() * chars.length)];
+    if (letters.includes(char)) hasLetter = true;
+    if (numbers.includes(char)) hasNumber = true;
+    id += char;
+  }
+
+  if (!hasLetter || !hasNumber) {
+    return generateStaffId();
+  }
+
+  return id;
+};
 
 type TabType = "personal" | "job" | "account";
 
@@ -70,6 +102,7 @@ const AddNewEmployee = () => {
 
   // Initialize react-hook-form
   const form = useForm<EmployeeFormData>({
+    resolver: zodResolver(employeeSchema),
     defaultValues: {
       firstName: "",
       lastName: "",
@@ -104,6 +137,18 @@ const AddNewEmployee = () => {
     reset,
   } = form;
   const formValues = watch();
+  const firstNameWatch = watch("firstName");
+
+  useEffect(() => {
+    if (!isEditMode) {
+      const newStaffId = generateStaffId();
+      setValue("staffId", newStaffId, { shouldValidate: true });
+    }
+  }, [isEditMode, setValue]);
+
+  useEffect(() => {
+    setValue("username", firstNameWatch || "", { shouldValidate: true });
+  }, [firstNameWatch, setValue]);
 
   // Fetch branches using useQuery
   const {
@@ -171,10 +216,8 @@ const AddNewEmployee = () => {
       toast.success("Employee created successfully!");
       router.push("/dashboard/super-admin/team-space");
     },
-    onError: (error: AxiosError<{ message?: string }>) => {
-      toast.error(
-        error?.response?.data?.message || "Failed to create employee"
-      );
+    onError: (error: AxiosError<{ error?: string }>) => {
+      toast.error(error?.response?.data?.error || "Failed to create employee");
     },
   });
 
@@ -193,10 +236,8 @@ const AddNewEmployee = () => {
       toast.success("Employee updated successfully!");
       router.push("/dashboard/super-admin/team-space");
     },
-    onError: (error: AxiosError<{ message?: string }>) => {
-      toast.error(
-        error?.response?.data?.message || "Failed to update employee"
-      );
+    onError: (error: AxiosError<{ error?: string }>) => {
+      toast.error(error?.response?.data?.error || "Failed to update employee");
     },
   });
 
@@ -258,10 +299,13 @@ const AddNewEmployee = () => {
     if (currentDays.includes(day)) {
       setValue(
         "expectedWorkingDays",
-        currentDays.filter((d) => d !== day)
+        currentDays.filter((d) => d !== day),
+        { shouldValidate: true }
       );
     } else {
-      setValue("expectedWorkingDays", [...currentDays, day]);
+      setValue("expectedWorkingDays", [...currentDays, day], {
+        shouldValidate: true,
+      });
     }
   };
 
@@ -278,7 +322,14 @@ const AddNewEmployee = () => {
       {/* Name Fields */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         <div className="space-y-2">
+          <label
+            htmlFor="firstName"
+            className="block text-sm font-medium text-gray-700"
+          >
+            First Name
+          </label>
           <Input
+            id="firstName"
             placeholder="First Name"
             {...register("firstName", { required: "First name is required" })}
           />
@@ -287,7 +338,14 @@ const AddNewEmployee = () => {
           )}
         </div>
         <div className="space-y-2">
+          <label
+            htmlFor="lastName"
+            className="block text-sm font-medium text-gray-700"
+          >
+            Last Name
+          </label>
           <Input
+            id="lastName"
             placeholder="Last Name"
             {...register("lastName", { required: "Last name is required" })}
           />
@@ -300,7 +358,14 @@ const AddNewEmployee = () => {
       {/* Contact Fields */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         <div className="space-y-2">
+          <label
+            htmlFor="phoneNumber"
+            className="block text-sm font-medium text-gray-700"
+          >
+            Phone Number
+          </label>
           <Input
+            id="phoneNumber"
             type="tel"
             placeholder="Phone Number"
             {...register("phoneNumber", {
@@ -312,7 +377,14 @@ const AddNewEmployee = () => {
           )}
         </div>
         <div className="space-y-2">
+          <label
+            htmlFor="emailAddress"
+            className="block text-sm font-medium text-gray-700"
+          >
+            Email Address
+          </label>
           <Input
+            id="emailAddress"
             type="email"
             placeholder="Email Address"
             {...register("emailAddress", { required: "Email is required" })}
@@ -328,16 +400,31 @@ const AddNewEmployee = () => {
       {/* Personal Details */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         <div className="relative space-y-2">
+          <label
+            htmlFor="dateOfBirth"
+            className="block text-sm font-medium text-gray-700"
+          >
+            Date of Birth
+          </label>
           <Input
+            id="dateOfBirth"
             type="date"
             placeholder="Date of Birth"
             {...register("dateOfBirth")}
           />
+          {errors.dateOfBirth && (
+            <p className="text-xs text-red-500">{errors.dateOfBirth.message}</p>
+          )}
         </div>
         <div className="space-y-2">
+          <label className="block text-sm font-medium text-gray-700">
+            Marital Status
+          </label>
           <Select
             value={formValues.maritalStatus}
-            onValueChange={(value) => setValue("maritalStatus", value)}
+            onValueChange={(value) =>
+              setValue("maritalStatus", value, { shouldValidate: true })
+            }
           >
             <SelectTrigger className="w-full lg:!h-14">
               <SelectValue placeholder="Marital Status" />
@@ -347,14 +434,24 @@ const AddNewEmployee = () => {
               <SelectItem value="married">Married</SelectItem>
             </SelectContent>
           </Select>
+          {errors.maritalStatus && (
+            <p className="text-xs text-red-500">
+              {errors.maritalStatus.message}
+            </p>
+          )}
         </div>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         <div className="space-y-2">
+          <label className="block text-sm font-medium text-gray-700">
+            Gender
+          </label>
           <Select
             value={formValues.gender}
-            onValueChange={(value) => setValue("gender", value)}
+            onValueChange={(value) =>
+              setValue("gender", value, { shouldValidate: true })
+            }
           >
             <SelectTrigger className="w-full lg:!h-14">
               <SelectValue placeholder="Gender" />
@@ -365,11 +462,19 @@ const AddNewEmployee = () => {
               <SelectItem value="Other">Other</SelectItem>
             </SelectContent>
           </Select>
+          {errors.gender && (
+            <p className="text-xs text-red-500">{errors.gender.message}</p>
+          )}
         </div>
         <div className="space-y-2">
+          <label className="block text-sm font-medium text-gray-700">
+            Nationality
+          </label>
           <Select
             value={formValues.nationality}
-            onValueChange={(value) => setValue("nationality", value)}
+            onValueChange={(value) =>
+              setValue("nationality", value, { shouldValidate: true })
+            }
           >
             <SelectTrigger className="w-full lg:!h-14">
               <SelectValue placeholder="Nationality" />
@@ -378,19 +483,36 @@ const AddNewEmployee = () => {
               <SelectItem value="Nigeria">Nigeria</SelectItem>
             </SelectContent>
           </Select>
+          {errors.nationality && (
+            <p className="text-xs text-red-500">{errors.nationality.message}</p>
+          )}
         </div>
       </div>
 
       {/* Address */}
       <div className="space-y-2">
+        <label
+          htmlFor="address"
+          className="block text-sm font-medium text-gray-700"
+        >
+          Address
+        </label>
         <Input placeholder="Address" {...register("address")} />
+        {errors.address && (
+          <p className="text-xs text-red-500">{errors.address.message}</p>
+        )}
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         <div className="space-y-2">
+          <label className="block text-sm font-medium text-gray-700">
+            City
+          </label>
           <Select
             value={formValues.city}
-            onValueChange={(value) => setValue("city", value)}
+            onValueChange={(value) =>
+              setValue("city", value, { shouldValidate: true })
+            }
           >
             <SelectTrigger className="w-full lg:!h-14">
               <SelectValue placeholder="City" />
@@ -402,11 +524,19 @@ const AddNewEmployee = () => {
               <SelectItem value="Kano">Kano</SelectItem>
             </SelectContent>
           </Select>
+          {errors.city && (
+            <p className="text-xs text-red-500">{errors.city.message}</p>
+          )}
         </div>
         <div className="space-y-2">
+          <label className="block text-sm font-medium text-gray-700">
+            State
+          </label>
           <Select
             value={formValues.state}
-            onValueChange={(value) => setValue("state", value)}
+            onValueChange={(value) =>
+              setValue("state", value, { shouldValidate: true })
+            }
           >
             <SelectTrigger className="w-full lg:!h-14">
               <SelectValue placeholder="State" />
@@ -418,168 +548,300 @@ const AddNewEmployee = () => {
               <SelectItem value="Kano">Kano</SelectItem>
             </SelectContent>
           </Select>
+          {errors.state && (
+            <p className="text-xs text-red-500">{errors.state.message}</p>
+          )}
         </div>
         <div className="space-y-2">
+          <label
+            htmlFor="zipCode"
+            className="block text-sm font-medium text-gray-700"
+          >
+            ZIP Code
+          </label>
           <Input placeholder="ZIP Code" {...register("zipCode")} />
+          {errors.zipCode && (
+            <p className="text-xs text-red-500">{errors.zipCode.message}</p>
+          )}
         </div>
       </div>
     </div>
   );
 
   // Job Information Tab
-  const JobInfoTab = () => (
-    <div className="space-y-6">
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <div className="space-y-2">
-          <Input
-            placeholder="Staff ID"
-            {...register("staffId", { required: "Staff ID is required" })}
-          />
-          {errors.staffId && (
-            <p className="text-xs text-red-500">{errors.staffId.message}</p>
-          )}
-        </div>
-        <div className="space-y-2">
-          <Input
-            placeholder="Username (First name of staff)"
-            {...register("username")}
-          />
-        </div>
-      </div>
+  const JobInfoTab = () => {
+    const resumptionDateValue = formValues.resumptionDate
+      ? new Date(formValues.resumptionDate)
+      : undefined;
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <div className="space-y-2">
-          <Select
-            value={formValues.workType}
-            onValueChange={(value) => setValue("workType", value)}
-          >
-            <SelectTrigger className="w-full lg:!h-14">
-              <SelectValue placeholder="Work Mode" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="Office">Office</SelectItem>
-              <SelectItem value="Remote">Remote</SelectItem>
-              <SelectItem value="Hybrid">Hybrid</SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
-        <div className="space-y-2">
-          <Input
-            type="email"
-            placeholder="Email Address"
-            value={formValues.emailAddress}
-            disabled
-            className="bg-gray-50"
-          />
-        </div>
-      </div>
-
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <div className="space-y-2">
-          <Select
-            value={formValues.department}
-            onValueChange={(value) => setValue("department", value)}
-          >
-            <SelectTrigger className="w-full lg:!h-14">
-              <SelectValue placeholder="Department" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="IT">IT</SelectItem>
-              <SelectItem value="Accountant">Accountant</SelectItem>
-              <SelectItem value="Front desk officer">
-                Front desk officer
-              </SelectItem>
-              <SelectItem value="Online sales">Online sales</SelectItem>
-              <SelectItem value="Engineer">Engineer</SelectItem>
-              <SelectItem value="Office assistant">Office assistant</SelectItem>
-              <SelectItem value="Sales">Sales</SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
-        <div className="space-y-2">
-          <Input placeholder="Job Title" {...register("jobTitle")} />
-        </div>
-      </div>
-
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <div className="space-y-2">
-          <label className="block text-sm font-medium text-gray-700 mb-3">
-            Expected Working Days
-          </label>
-          <div className="grid grid-cols-2 gap-3">
-            {[
-              "Monday",
-              "Tuesday",
-              "Wednesday",
-              "Thursday",
-              "Friday",
-              "Saturday",
-              "Sunday",
-            ].map((day) => (
-              <label
-                key={day}
-                className="flex items-center space-x-2 cursor-pointer"
-              >
-                <input
-                  type="checkbox"
-                  checked={formValues.expectedWorkingDays?.includes(day)}
-                  onChange={() => toggleWorkingDay(day)}
-                  className="w-4 h-4 text-[#E866B7] border-gray-300 rounded focus:ring-[#E866B7] focus:ring-2"
-                />
-                <span className="text-sm text-gray-700">{day}</span>
-              </label>
-            ))}
+    return (
+      <div className="space-y-6">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div className="space-y-2">
+            <label
+              htmlFor="staffId"
+              className="block text-sm font-medium text-gray-700"
+            >
+              Staff ID
+            </label>
+            <Input
+              id="staffId"
+              placeholder="Staff ID"
+              {...register("staffId", { required: "Staff ID is required" })}
+              readOnly
+            />
+            {errors.staffId && (
+              <p className="text-xs text-red-500">{errors.staffId.message}</p>
+            )}
+          </div>
+          <div className="space-y-2">
+            <label
+              htmlFor="username"
+              className="block text-sm font-medium text-gray-700"
+            >
+              Username (First name of staff)
+            </label>
+            <Input
+              id="username"
+              placeholder="Username (First name of staff)"
+              {...register("username")}
+              readOnly
+            />
+            {errors.username && (
+              <p className="text-xs text-red-500">{errors.username.message}</p>
+            )}
           </div>
         </div>
-        <div className="relative space-y-2">
-          <Input
-            type="date"
-            placeholder="Resumption Date"
-            {...register("resumptionDate")}
-          />
-          <CalendarIcon className="absolute right-3 top-3 h-5 w-5 text-[#FBB906] pointer-events-none" />
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div className="space-y-2">
+            <label className="block text-sm font-medium text-gray-700">
+              Work Mode
+            </label>
+            <Select
+              value={formValues.workType}
+              onValueChange={(value) =>
+                setValue("workType", value, { shouldValidate: true })
+              }
+            >
+              <SelectTrigger className="w-full lg:!h-14">
+                <SelectValue placeholder="Work Mode" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="Office">Office</SelectItem>
+                <SelectItem value="Remote">Remote</SelectItem>
+                <SelectItem value="Hybrid">Hybrid</SelectItem>
+              </SelectContent>
+            </Select>
+            {errors.workType && (
+              <p className="text-xs text-red-500">{errors.workType.message}</p>
+            )}
+          </div>
+          <div className="space-y-2">
+            <label
+              htmlFor="companyEmail"
+              className="block text-sm font-medium text-gray-700"
+            >
+              Company Email
+            </label>
+            <Input
+              id="companyEmail"
+              type="email"
+              placeholder="Email Address"
+              value={formValues.emailAddress}
+              disabled
+              className="bg-gray-50"
+            />
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div className="space-y-2">
+            <label className="block text-sm font-medium text-gray-700">
+              Department
+            </label>
+            <Select
+              value={formValues.department}
+              onValueChange={(value) =>
+                setValue("department", value, { shouldValidate: true })
+              }
+            >
+              <SelectTrigger className="w-full lg:!h-14">
+                <SelectValue placeholder="Department" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="IT">IT</SelectItem>
+                <SelectItem value="Accountant">Accountant</SelectItem>
+                <SelectItem value="Front desk officer">
+                  Front desk officer
+                </SelectItem>
+                <SelectItem value="Online sales">Online sales</SelectItem>
+                <SelectItem value="Engineer">Engineer</SelectItem>
+                <SelectItem value="Office assistant">
+                  Office assistant
+                </SelectItem>
+                <SelectItem value="Sales">Sales</SelectItem>
+              </SelectContent>
+            </Select>
+            {errors.department && (
+              <p className="text-xs text-red-500">
+                {errors.department.message}
+              </p>
+            )}
+          </div>
+          <div className="space-y-2">
+            <label
+              htmlFor="jobTitle"
+              className="block text-sm font-medium text-gray-700"
+            >
+              Job Title
+            </label>
+            <Input
+              id="jobTitle"
+              placeholder="Job Title"
+              {...register("jobTitle")}
+            />
+            {errors.jobTitle && (
+              <p className="text-xs text-red-500">{errors.jobTitle.message}</p>
+            )}
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div className="space-y-2">
+            <span className="block text-sm font-medium text-gray-700">
+              Expected Working Days
+            </span>
+            <div className="grid grid-cols-2 gap-3">
+              {[
+                "Monday",
+                "Tuesday",
+                "Wednesday",
+                "Thursday",
+                "Friday",
+                "Saturday",
+                "Sunday",
+              ].map((day) => (
+                <label
+                  key={day}
+                  className="flex items-center space-x-2 cursor-pointer"
+                >
+                  <input
+                    type="checkbox"
+                    checked={formValues.expectedWorkingDays?.includes(day)}
+                    onChange={() => toggleWorkingDay(day)}
+                    className="w-4 h-4 text-[#E866B7] border-gray-300 rounded focus:ring-[#E866B7] focus:ring-2"
+                  />
+                  <span className="text-sm text-gray-700">{day}</span>
+                </label>
+              ))}
+            </div>
+            {errors.expectedWorkingDays && (
+              <p className="text-xs text-red-500">
+                {String(errors.expectedWorkingDays.message)}
+              </p>
+            )}
+          </div>
+          <div className="space-y-2">
+            <label className="block text-sm font-medium text-gray-700">
+              Start Date
+            </label>
+            <input
+              type="hidden"
+              {...register("resumptionDate", {
+                required: "Start date is required",
+              })}
+            />
+            <Popover>
+              <PopoverTrigger asChild>
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="w-full justify-between lg:!h-14"
+                >
+                  {resumptionDateValue
+                    ? format(resumptionDateValue, "PPP")
+                    : "Select start date"}
+                  <CalendarIcon className="h-4 w-4 text-[#FBB906]" />
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent className="w-auto p-0" align="start">
+                <Calendar
+                  mode="single"
+                  selected={resumptionDateValue}
+                  onSelect={(date) => {
+                    if (date) {
+                      setValue("resumptionDate", format(date, "yyyy-MM-dd"), {
+                        shouldValidate: true,
+                      });
+                    }
+                  }}
+                  initialFocus
+                />
+              </PopoverContent>
+            </Popover>
+            {errors.resumptionDate && (
+              <p className="text-xs text-red-500">
+                {errors.resumptionDate.message}
+              </p>
+            )}
+          </div>
+        </div>
+
+        <div className="space-y-2">
+          <label className="block text-sm font-medium text-gray-700">
+            Branch Location
+          </label>
+          <Select
+            value={formValues.branchLocation}
+            onValueChange={(value) =>
+              setValue("branchLocation", value, { shouldValidate: true })
+            }
+            disabled={branchesLoading}
+          >
+            <SelectTrigger className="w-full lg:!h-14">
+              <SelectValue
+                placeholder={
+                  branchesLoading
+                    ? "Loading branches..."
+                    : "Select Branch Location"
+                }
+              />
+            </SelectTrigger>
+            <SelectContent>
+              {branches.map((branch) => (
+                <SelectItem key={branch._id} value={branch._id}>
+                  {branch.name} - {branch.city}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          {branchesError && (
+            <p className="text-xs text-red-500">Failed to load branches</p>
+          )}
+          {errors.branchLocation && (
+            <p className="text-xs text-red-500">
+              {errors.branchLocation.message}
+            </p>
+          )}
         </div>
       </div>
-
-      <div className="space-y-2">
-        <label className="block text-sm font-medium text-gray-700">
-          Branch Location
-        </label>
-        <Select
-          value={formValues.branchLocation}
-          onValueChange={(value) => setValue("branchLocation", value)}
-          disabled={branchesLoading}
-        >
-          <SelectTrigger className="w-full lg:!h-14">
-            <SelectValue
-              placeholder={
-                branchesLoading
-                  ? "Loading branches..."
-                  : "Select Branch Location"
-              }
-            />
-          </SelectTrigger>
-          <SelectContent>
-            {branches.map((branch) => (
-              <SelectItem key={branch._id} value={branch._id}>
-                {branch.name} - {branch.city}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-        {branchesError && (
-          <p className="text-xs text-red-500">Failed to load branches</p>
-        )}
-      </div>
-    </div>
-  );
+    );
+  };
 
   // Account Access Tab
   const AccountAccessTab = () => (
     <div className="space-y-6">
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         <div className="space-y-2">
+          <label
+            htmlFor="accountEmail"
+            className="block text-sm font-medium text-gray-700"
+          >
+            Email Address
+          </label>
           <Input
+            id="accountEmail"
             type="email"
             placeholder="Email Address"
             value={formValues.emailAddress}
@@ -588,7 +850,14 @@ const AddNewEmployee = () => {
           />
         </div>
         <div className="space-y-2">
+          <label
+            htmlFor="accountStaffId"
+            className="block text-sm font-medium text-gray-700"
+          >
+            Staff ID
+          </label>
           <Input
+            id="accountStaffId"
             placeholder="Staff ID"
             value={formValues.staffId}
             disabled
@@ -598,9 +867,14 @@ const AddNewEmployee = () => {
       </div>
 
       <div className="space-y-2">
+        <label className="block text-sm font-medium text-gray-700">
+          System Role
+        </label>
         <Select
           value={formValues.systemRole}
-          onValueChange={(value) => setValue("systemRole", value)}
+          onValueChange={(value) =>
+            setValue("systemRole", value, { shouldValidate: true })
+          }
         >
           <SelectTrigger className="w-full lg:!h-14">
             <SelectValue placeholder="Select system role" />
@@ -614,6 +888,9 @@ const AddNewEmployee = () => {
             <SelectItem value="Finance">Finance</SelectItem>
           </SelectContent>
         </Select>
+        {errors.systemRole && (
+          <p className="text-xs text-red-500">{errors.systemRole.message}</p>
+        )}
       </div>
     </div>
   );
@@ -706,7 +983,11 @@ const AddNewEmployee = () => {
         </div>
 
         {/* Tab Content */}
-        <form onSubmit={handleSubmit(onSubmit)}>
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+          }}
+        >
           <div className="p-6">
             {activeTab === "personal" && <PersonalInfoTab />}
             {activeTab === "job" && <JobInfoTab />}
@@ -734,7 +1015,8 @@ const AddNewEmployee = () => {
               </Button>
             ) : (
               <Button
-                type="submit"
+                type="button"
+                onClick={handleSubmit(onSubmit)}
                 disabled={isSubmitting}
                 className="bg-[#E866B7] hover:bg-pink-600"
               >
