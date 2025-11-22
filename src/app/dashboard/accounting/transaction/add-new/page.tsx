@@ -1,452 +1,632 @@
 "use client";
 
-import { ChevronDown, Calendar, Upload, Check, X } from "lucide-react";
-import { useState, useEffect } from "react";
+import React, { useEffect } from "react";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { z } from "zod";
+import { useQuery, useMutation } from "@tanstack/react-query";
+import { useRouter } from "next/navigation";
+import { format } from "date-fns";
+import { CalendarIcon, Upload, Loader2 } from "lucide-react";
+import { toast } from "sonner";
 import {
   accountingApi,
   CreateTransactionRequest,
+  TransactionCategoriesResponse,
   TransactionType,
 } from "@/api/accountingApi";
 import { branchesApi, Branch } from "@/api/branchesApi";
-import { useRouter } from "next/navigation";
+import {
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+  FormDescription,
+} from "@/components/ui/form";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Button } from "@/components/ui/button";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
+import { Calendar } from "@/components/ui/calendar";
+import { cn } from "@/lib/utils";
+import { AxiosError } from "axios";
+import { paymentType } from "@/lib/payment-type";
 
-interface DropdownProps {
-  isOpen: boolean;
-  setIsOpen: (isOpen: boolean) => void;
-  options: string[];
-  selected: string;
-  onSelect: (option: string) => void;
-  placeholder: string;
-}
+// Zod schema with all fields required
+const transactionFormSchema = z.object({
+  date: z
+    .date()
+    .refine((date) => date instanceof Date && !isNaN(date.getTime()), {
+      message: "Date is required",
+    }),
+  branch: z.string().min(1, "Branch selection is required"),
+  transactionType: z.string().min(1, "Transaction type is required"),
+  description: z.string().min(1, "Description is required"),
+  category: z.string().min(1, "Category is required"),
+  category_id: z.string().min(1, "Category ID is required"),
+  paymentMethod: z.string().min(1, "Payment method is required"),
+  amount: z
+    .string()
+    .min(1, "Amount is required")
+    .refine((val) => !isNaN(Number(val)) && Number(val) > 0, {
+      message: "Amount must be a valid positive number",
+    }),
+  status: z.enum(["paid", "unpaid", "approved", "unapproved"], {
+    message: "Status is required",
+  }),
+  dueDate: z.date(),
+  approver: z.string().min(1, "Approver is required"),
+  receiptFile: z.instanceof(File).optional(),
+});
+
+type TransactionFormData = z.infer<typeof transactionFormSchema>;
 
 const AddTransactionPage = () => {
   const router = useRouter();
 
-  // UI State
-  const [branchOpen, setBranchOpen] = useState(false);
-  const [selectedBranch, setSelectedBranch] = useState("");
-  const [transactionTypeOpen, setTransactionTypeOpen] = useState(false);
-  const [selectedTransactionType, setSelectedTransactionType] = useState("");
-
-  // Form State
-  const [formData, setFormData] = useState({
-    description: "",
-    category: "",
-    paymentMethod: "",
-    amount: "",
-    status: "unpaid",
-    approver: "Mr Michael",
-    dueDate: "",
+  // Initialize react-hook-form
+  const form = useForm<TransactionFormData>({
+    resolver: zodResolver(transactionFormSchema),
+    defaultValues: {
+      date: new Date(),
+      branch: "",
+      transactionType: "",
+      description: "",
+      category: "",
+      paymentMethod: "",
+      amount: "",
+      status: "unpaid",
+      dueDate: new Date(),
+      approver: "Mr Michael",
+      receiptFile: undefined,
+    },
   });
 
-  // API State
-  const [loading, setLoading] = useState(false);
-  const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [success, setSuccess] = useState(false);
-  const [uploadedFile, setUploadedFile] = useState<File | null>(null);
+  // Load transaction types and branches
+  const { data: transactionTypes, isLoading: typesLoading } = useQuery({
+    queryKey: ["transactionTypes"],
+    queryFn: async (): Promise<TransactionCategoriesResponse> => {
+      const response = await accountingApi.getTransactionCategories();
+      return response.data?.data;
+    },
+  });
 
-  // Dynamic Data
-  const [transactionTypes, setTransactionTypes] = useState<TransactionType[]>(
-    []
-  );
-  const [branches, setBranches] = useState<Branch[]>([]);
+  const { data: branches = [], isLoading: branchesLoading } = useQuery({
+    queryKey: ["branches"],
+    queryFn: async (): Promise<Branch[]> => {
+      const response = await branchesApi.getBranches({
+        status: "Active",
+        limit: 100,
+      });
+      return response.data?.branches ?? [];
+    },
+  });
 
-  // Load initial data
-  useEffect(() => {
-    const loadInitialData = async () => {
-      setLoading(true);
-      try {
-        // Load transaction categories and types
-        const categoriesResponse =
-          await accountingApi.getTransactionCategories();
-        if (categoriesResponse.data?.data) {
-          setTransactionTypes(categoriesResponse.data.data.transaction_types);
-        }
-
-        // Load branches from API
-        const branchesResponse = await branchesApi.getBranches({
-          status: "Active", // Only load active branches
-          limit: 100, // Get all branches
-        });
-        if (branchesResponse.data?.branches) {
-          setBranches(branchesResponse.data.branches);
-        }
-      } catch (err) {
-        console.error("Error loading initial data:", err);
-        setError("Failed to load form data");
-      } finally {
-        setLoading(false);
+  // Create transaction mutation
+  const createTransactionMutation = useMutation({
+    mutationFn: async (data: CreateTransactionRequest) => {
+      return accountingApi.createTransaction(data);
+    },
+    onSuccess: () => {
+      toast.success("Transaction created successfully");
+      form.reset();
+      setTimeout(() => {
+        router.push("/dashboard/accounting/transaction");
+      }, 1500);
+    },
+    onError: (error: unknown) => {
+      if (error instanceof AxiosError && error.response?.data?.message) {
+        toast.error(error.response.data.message);
+      } else {
+        toast.error("Failed to create transaction");
       }
+    },
+  });
+
+  const onSubmit = (data: TransactionFormData) => {
+    const transactionData: CreateTransactionRequest = {
+      description: data.description,
+      category: data.category,
+      branch: data.branch,
+      amount: Number(data.amount),
+      status: data.status,
+      payment_method: data.paymentMethod,
+      approver: data.approver,
+      due_date: data.dueDate
+        ? format(data.dueDate as Date, "yyyy-MM-dd")
+        : undefined,
+      category_id: data.category,
+      transaction_type: data.transactionType,
     };
 
-    loadInitialData();
-  }, []);
-
-  const handleInputChange = (field: string, value: string) => {
-    setFormData((prev) => ({ ...prev, [field]: value }));
-    setError(null); // Clear error when user starts typing
+    createTransactionMutation.mutate(transactionData);
   };
 
-  const handleFileUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    if (file) {
-      setUploadedFile(file);
+  useEffect(() => {
+    const category = form.watch("category");
+    const category_id = transactionTypes?.categories?.find(
+      (c) => c.value === category
+    )?.id;
+
+    console.log({ category, category_id });
+    if (category_id) {
+      form.setValue("category_id", category_id);
     }
-  };
-
-  const validateForm = () => {
-    if (!formData.description.trim()) {
-      setError("Description is required");
-      return false;
-    }
-    if (!formData.category.trim()) {
-      setError("Category is required");
-      return false;
-    }
-    if (!formData.amount.trim() || isNaN(Number(formData.amount))) {
-      setError("Valid amount is required");
-      return false;
-    }
-    if (!selectedBranch) {
-      setError("Branch selection is required");
-      return false;
-    }
-    return true;
-  };
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-
-    if (!validateForm()) return;
-
-    setSubmitting(true);
-    setError(null);
-
-    try {
-      const transactionData: CreateTransactionRequest = {
-        description: formData.description,
-        category: formData.category,
-        branch: selectedBranch,
-        amount: Number(formData.amount),
-        status: formData.status as
-          | "paid"
-          | "unpaid"
-          | "approved"
-          | "unapproved",
-        payment_method: formData.paymentMethod,
-        approver: formData.approver,
-        due_date: formData.dueDate || undefined,
-        category_id: formData.category, // Using category as category_id for now
-      };
-
-      const response = await accountingApi.createTransaction(transactionData);
-
-      if (response.data?.success) {
-        setSuccess(true);
-        // Reset form
-        setFormData({
-          description: "",
-          category: "",
-          paymentMethod: "",
-          amount: "",
-          status: "unpaid",
-          approver: "Mr Michael",
-          dueDate: "",
-        });
-        setSelectedBranch("");
-        setSelectedTransactionType("");
-        setUploadedFile(null);
-
-        // Redirect after success
-        setTimeout(() => {
-          router.push("/dashboard/accounting/transaction");
-        }, 2000);
-      }
-    } catch (err: unknown) {
-      console.error("Error creating transaction:", err);
-      setError(
-        (err as { response?: { data?: { message?: string } } }).response?.data
-          ?.message || "Failed to create transaction"
-      );
-    } finally {
-      setSubmitting(false);
-    }
-  };
-
-  const Dropdown: React.FC<DropdownProps> = ({
-    isOpen,
-    setIsOpen,
-    options,
-    selected,
-    onSelect,
-    placeholder,
-  }) => (
-    <div className="relative">
-      <button
-        onClick={() => setIsOpen(!isOpen)}
-        className="w-full bg-white border border-gray-200 rounded-lg px-4 py-3 text-left text-sm text-gray-600 hover:border-gray-300 transition-colors flex items-center justify-between"
-      >
-        <span className={selected ? "text-gray-900" : "text-gray-400"}>
-          {selected || placeholder}
-        </span>
-        <ChevronDown
-          className={`w-4 h-4 text-gray-400 transition-transform ${
-            isOpen ? "rotate-180" : ""
-          }`}
-        />
-      </button>
-      {isOpen && (
-        <div className="absolute top-full left-0 mt-1 w-full bg-white border border-gray-200 rounded-lg shadow-lg z-10 max-h-48 overflow-y-auto">
-          {options.map((option) => (
-            <button
-              key={option}
-              onClick={() => {
-                onSelect(option);
-                setIsOpen(false);
-              }}
-              className="w-full text-left px-4 py-3 text-sm text-gray-700 hover:bg-gray-50 first:rounded-t-lg last:rounded-b-lg"
-            >
-              {option}
-            </button>
-          ))}
-        </div>
-      )}
-    </div>
-  );
+  }, [transactionTypes, form.watch("category")]);
 
   return (
-    <div className="space-y-6">
-      {/* Error/Success Messages */}
-      {error && (
-        <div className="bg-red-50 border border-red-200 rounded-lg p-4 flex items-center gap-3">
-          <X className="w-5 h-5 text-red-500" />
-          <p className="text-red-700">{error}</p>
-        </div>
-      )}
-
-      {success && (
-        <div className="bg-green-50 border border-green-200 rounded-lg p-4 flex items-center gap-3">
-          <Check className="w-5 h-5 text-green-500" />
-          <p className="text-green-700">
-            Transaction created successfully! Redirecting...
-          </p>
-        </div>
-      )}
+    <div className="space-y-6 max-w-5xl mx-auto">
+      {/* Page Header */}
+      <div>
+        <h1 className="text-2xl font-semibold text-gray-900">
+          Add New Transaction
+        </h1>
+        <p className="text-sm text-gray-600 mt-1">
+          Fill in the form below to create a new transaction
+        </p>
+      </div>
 
       {/* Form */}
-      <form
-        onSubmit={handleSubmit}
-        className="bg-white rounded-xl border border-gray-100 overflow-hidden"
-      >
-        {/* Basic Info Section */}
-        <div className="p-6 border-b border-gray-100">
-          <h2 className="text-xl font-semibold text-gray-900 mb-2">
-            Basic Info
-          </h2>
-          <p className="text-sm text-gray-600 mb-6">
-            Kindly fill in the form below to create a budget
-          </p>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            {/* Date */}
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
-                Date
-              </label>
-              <div className="relative">
-                <input
-                  type="date"
-                  className="w-full border text-gray-800 border-gray-200 rounded-lg px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#E866B7] focus:border-transparent"
-                />
-              </div>
+      <Form {...form}>
+        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+          {/* Basic Info Section */}
+          <div className="bg-white rounded-lg border border-gray-200 p-6">
+            <div className="mb-6">
+              <h2 className="text-lg font-semibold text-gray-900 mb-1">
+                Basic Information
+              </h2>
+              <p className="text-sm text-gray-600">
+                Provide the essential details for this transaction
+              </p>
             </div>
 
-            {/* Receiving Branch */}
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
-                Receiving branch
-              </label>
-              <Dropdown
-                isOpen={branchOpen}
-                setIsOpen={setBranchOpen}
-                options={branches.map((b) => b.name)}
-                selected={
-                  branches.find((b) => b._id === selectedBranch)?.name || ""
-                }
-                onSelect={(branchName) => {
-                  const branch = branches.find((b) => b.name === branchName);
-                  setSelectedBranch(branch?._id || "");
-                }}
-                placeholder={loading ? "Loading branches..." : "Select branch"}
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+              {/* Date */}
+              <FormField
+                control={form.control}
+                name="date"
+                render={({ field }) => (
+                  <FormItem className="flex flex-col">
+                    <FormLabel className="text-sm font-medium text-gray-700">
+                      Date <span className="text-red-500">*</span>
+                    </FormLabel>
+                    <Popover>
+                      <PopoverTrigger asChild>
+                        <FormControl>
+                          <Button
+                            variant={"outline"}
+                            className={cn(
+                              "w-full pl-3 text-left font-normal",
+                              !field.value && "text-gray-500"
+                            )}
+                          >
+                            {field.value ? (
+                              format(field.value, "PPP")
+                            ) : (
+                              <span>Pick a date</span>
+                            )}
+                            <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
+                          </Button>
+                        </FormControl>
+                      </PopoverTrigger>
+                      <PopoverContent className="w-auto p-0" align="start">
+                        <Calendar
+                          mode="single"
+                          selected={field.value}
+                          onSelect={field.onChange}
+                          disabled={(date) =>
+                            date > new Date() || date < new Date("1900-01-01")
+                          }
+                          initialFocus
+                        />
+                      </PopoverContent>
+                    </Popover>
+                    <FormMessage />
+                  </FormItem>
+                )}
               />
-            </div>
 
-            {/* Transaction Type */}
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
-                Transaction Type
-              </label>
-              <Dropdown
-                isOpen={transactionTypeOpen}
-                setIsOpen={setTransactionTypeOpen}
-                options={transactionTypes.map((t) => t.label)}
-                selected={selectedTransactionType}
-                onSelect={(typeLabel) => {
-                  const type = transactionTypes.find(
-                    (t) => t.label === typeLabel
-                  );
-                  setSelectedTransactionType(typeLabel);
-                  if (type) {
-                    handleInputChange("category", type.value);
-                  }
-                }}
-                placeholder="Sale, Expense, Budget, Invoice"
+              {/* Receiving Branch */}
+              <FormField
+                control={form.control}
+                name="branch"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel className="text-sm font-medium text-gray-700">
+                      Receiving Branch <span className="text-red-500">*</span>
+                    </FormLabel>
+                    <Select
+                      onValueChange={field.onChange}
+                      value={field.value}
+                      disabled={branchesLoading}
+                    >
+                      <FormControl>
+                        <SelectTrigger className="w-full">
+                          <SelectValue
+                            placeholder={
+                              branchesLoading
+                                ? "Loading branches..."
+                                : "Select branch"
+                            }
+                          />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        {branches.map((branch) => (
+                          <SelectItem key={branch._id} value={branch._id}>
+                            {branch.name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              {/* Transaction Type */}
+              <FormField
+                control={form.control}
+                name="transactionType"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel className="text-sm font-medium text-gray-700">
+                      Transaction Type <span className="text-red-500">*</span>
+                    </FormLabel>
+                    <Select
+                      onValueChange={field.onChange}
+                      value={field.value}
+                      disabled={typesLoading}
+                    >
+                      <FormControl>
+                        <SelectTrigger className="w-full">
+                          <SelectValue
+                            placeholder={
+                              typesLoading
+                                ? "Loading types..."
+                                : "Select transaction type"
+                            }
+                          />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        {transactionTypes?.transaction_types?.map((type) => (
+                          <SelectItem key={type.id} value={type.value}>
+                            {type.label}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    <FormMessage />
+                  </FormItem>
+                )}
               />
             </div>
           </div>
-        </div>
 
-        {/* Details Section */}
-        <div className="p-6 border-b border-gray-100">
-          <h2 className="text-xl font-semibold text-gray-900 mb-6">Details</h2>
+          {/* Details Section */}
+          <div className="bg-white rounded-lg border border-gray-200 p-6">
+            <div className="mb-6">
+              <h2 className="text-lg font-semibold text-gray-900 mb-1">
+                Transaction Details
+              </h2>
+              <p className="text-sm text-gray-600">
+                Provide detailed information about this transaction
+              </p>
+            </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+              {/* Category */}
+              <FormField
+                control={form.control}
+                name="category"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel className="text-sm font-medium text-gray-700">
+                      Category <span className="text-red-500">*</span>
+                    </FormLabel>
+                    <Select
+                      onValueChange={field.onChange}
+                      value={field.value}
+                      disabled={typesLoading}
+                    >
+                      <FormControl>
+                        <SelectTrigger className="w-full">
+                          <SelectValue
+                            placeholder={
+                              typesLoading
+                                ? "Loading types..."
+                                : "Select transaction type"
+                            }
+                          />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        {transactionTypes?.categories?.map((category) => (
+                          <SelectItem key={category.id} value={category.value}>
+                            {category.label}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              {/* Payment Method */}
+              <FormField
+                control={form.control}
+                name="paymentMethod"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel className="text-sm font-medium text-gray-700">
+                      Payment Method <span className="text-red-500">*</span>
+                    </FormLabel>
+                    <Select onValueChange={field.onChange} value={field.value}>
+                      <FormControl>
+                        <SelectTrigger className="w-full">
+                          <SelectValue placeholder="Select status" />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        {paymentType.map((payment) => (
+                          <SelectItem key={payment.id} value={payment.value}>
+                            {payment.label}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </div>
             {/* Description */}
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
-                Description
-              </label>
-              <textarea
-                placeholder="Enter description"
-                value={formData.description}
-                onChange={(e) =>
-                  handleInputChange("description", e.target.value)
-                }
-                rows={4}
-                className="w-full border text-gray-800 border-gray-200 rounded-lg px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#E866B7] focus:border-transparent resize-none"
-              />
-            </div>
-
-            {/* Category */}
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
-                Category
-              </label>
-              <textarea
-                placeholder="(auto-adapts to type: Sales, Repairs, Office Supplies, Staff Salary, etc."
-                value={formData.category}
-                onChange={(e) => handleInputChange("category", e.target.value)}
-                rows={4}
-                className="w-full border text-gray-800 border-gray-200 rounded-lg px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#E866B7] focus:border-transparent resize-none"
-              />
-            </div>
-          </div>
-
-          {/* Payment Method */}
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">
-              Payment Method
-            </label>
-            <input
-              type="text"
-              placeholder="Cash, Bank Transfer, POS, etc."
-              value={formData.paymentMethod}
-              onChange={(e) =>
-                handleInputChange("paymentMethod", e.target.value)
-              }
-              className="w-full md:w-1/2 border text-gray-800 border-gray-200 rounded-lg px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#E866B7] focus:border-transparent"
+            <FormField
+              control={form.control}
+              name="description"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel className="text-sm font-medium text-gray-700">
+                    Description <span className="text-red-500">*</span>
+                  </FormLabel>
+                  <FormControl>
+                    <Textarea
+                      placeholder="Enter transaction description"
+                      rows={4}
+                      className="resize-none"
+                      {...field}
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
             />
           </div>
-        </div>
 
-        {/* Finance Section */}
-        <div className="p-6 border-b border-gray-100">
-          <h2 className="text-xl font-semibold text-gray-900 mb-6">Finance</h2>
+          {/* Finance Section */}
+          <div className="bg-white rounded-lg border border-gray-200 p-6">
+            <div className="mb-6">
+              <h2 className="text-lg font-semibold text-gray-900 mb-1">
+                Financial Information
+              </h2>
+              <p className="text-sm text-gray-600">
+                Enter the financial details for this transaction
+              </p>
+            </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
-            {/* Amount */}
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
-                Amount
-              </label>
-              <input
-                type="text"
-                placeholder="Type in the amount"
-                value={formData.amount}
-                onChange={(e) => handleInputChange("amount", e.target.value)}
-                className="w-full border text-gray-800 border-gray-200 rounded-lg px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#E866B7] focus:border-transparent"
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+              {/* Amount */}
+              <FormField
+                control={form.control}
+                name="amount"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel className="text-sm font-medium text-gray-700">
+                      Amount <span className="text-red-500">*</span>
+                    </FormLabel>
+                    <FormControl>
+                      <Input
+                        type="text"
+                        placeholder="Enter amount"
+                        {...field}
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              {/* Status */}
+              <FormField
+                control={form.control}
+                name="status"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel className="text-sm font-medium text-gray-700">
+                      Status <span className="text-red-500">*</span>
+                    </FormLabel>
+                    <Select onValueChange={field.onChange} value={field.value}>
+                      <FormControl>
+                        <SelectTrigger className="w-full">
+                          <SelectValue placeholder="Select status" />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        <SelectItem value="paid">Paid</SelectItem>
+                        <SelectItem value="unpaid">Unpaid</SelectItem>
+                        <SelectItem value="approved">Approved</SelectItem>
+                        <SelectItem value="unapproved">Unapproved</SelectItem>
+                      </SelectContent>
+                    </Select>
+                    <FormMessage />
+                  </FormItem>
+                )}
               />
             </div>
 
             {/* Due Date */}
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
-                Due Date (if invoice or budget)
-              </label>
-              <div className="relative">
-                <input
-                  type="text"
-                  placeholder="Status (Paid, Unpaid, Pending, Overdue)"
-                  value={formData.status}
-                  onChange={(e) => handleInputChange("status", e.target.value)}
-                  className="w-full border text-gray-800 border-gray-200 rounded-lg px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#E866B7] focus:border-transparent pr-10"
-                />
-                <Calendar className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
-              </div>
-            </div>
-          </div>
-
-          {/* Upload Receipt */}
-          <div>
-            <input
-              type="file"
-              id="receipt-upload"
-              accept=".pdf,.jpg,.jpeg,.png"
-              onChange={handleFileUpload}
-              className="hidden"
+            <FormField
+              control={form.control}
+              name="dueDate"
+              render={({ field }) => (
+                <FormItem className="flex flex-col md:w-1/2">
+                  <FormLabel className="text-sm font-medium text-gray-700">
+                    Due Date (Optional)
+                  </FormLabel>
+                  <Popover>
+                    <PopoverTrigger asChild>
+                      <FormControl>
+                        <Button
+                          variant={"outline"}
+                          className={cn(
+                            "w-full pl-3 text-left font-normal",
+                            !field.value && "text-gray-500"
+                          )}
+                        >
+                          {field.value ? (
+                            format(field.value as Date, "PPP")
+                          ) : (
+                            <span>Pick a due date (if invoice or budget)</span>
+                          )}
+                          <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
+                        </Button>
+                      </FormControl>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-auto p-0" align="start">
+                      <Calendar
+                        mode="single"
+                        selected={field.value as Date | undefined}
+                        onSelect={field.onChange}
+                        disabled={(date) => date < new Date()}
+                      />
+                    </PopoverContent>
+                  </Popover>
+                  <FormDescription className="text-xs text-gray-500">
+                    Required for invoices or budgets
+                  </FormDescription>
+                  <FormMessage />
+                </FormItem>
+              )}
             />
-            <label
-              htmlFor="receipt-upload"
-              className="flex items-center gap-2 bg-[#E866B7] text-white px-4 py-2.5 rounded-lg font-medium text-sm hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200 cursor-pointer"
-            >
-              <Upload className="w-4 h-4" />
-              {uploadedFile
-                ? `Uploaded: ${uploadedFile.name}`
-                : "Upload Receipt or Invoice (PDF/Image)"}
-            </label>
+
+            {/* Upload Receipt */}
+            <FormField
+              control={form.control}
+              name="receiptFile"
+              render={({ field: { value, onChange, ...field } }) => (
+                <FormItem className="mt-6">
+                  <FormLabel className="text-sm font-medium text-gray-700">
+                    Receipt or Invoice (Optional)
+                  </FormLabel>
+                  <FormControl>
+                    <div className="flex items-center gap-3">
+                      <Input
+                        type="file"
+                        accept=".pdf,.jpg,.jpeg,.png"
+                        {...field}
+                        onChange={(e) => {
+                          const file = e.target.files?.[0];
+                          onChange(file);
+                        }}
+                        className="hidden"
+                        id="receipt-upload"
+                      />
+                      <label
+                        htmlFor="receipt-upload"
+                        className="flex items-center gap-2 border border-gray-200 rounded-lg px-4 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50 cursor-pointer transition-colors"
+                      >
+                        <Upload className="w-4 h-4" />
+                        {value ? value.name : "Upload Receipt or Invoice"}
+                      </label>
+                      {value && (
+                        <span className="text-sm text-gray-600">
+                          {value.name}
+                        </span>
+                      )}
+                    </div>
+                  </FormControl>
+                  <FormDescription className="text-xs text-gray-500">
+                    PDF, JPG, JPEG, or PNG format
+                  </FormDescription>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
           </div>
-        </div>
 
-        {/* Request Approval Section */}
-        <div className="p-6">
-          <h2 className="text-xl font-semibold text-gray-900 mb-6">
-            Request Approval
-          </h2>
+          {/* Request Approval Section */}
+          <div className="bg-white rounded-lg border border-gray-200 p-6">
+            <div className="mb-6">
+              <h2 className="text-lg font-semibold text-gray-900 mb-1">
+                Approval Information
+              </h2>
+              <p className="text-sm text-gray-600">
+                Approver details for this transaction
+              </p>
+            </div>
 
-          <div className="mb-8">
-            <label className="block text-sm font-medium text-gray-700 mb-2">
-              Approver
-            </label>
-            <input
-              type="text"
-              value={formData.approver}
-              onChange={(e) => handleInputChange("approver", e.target.value)}
-              className="w-full md:w-1/2 text-gray-800 border border-gray-200 rounded-lg px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#E866B7] focus:border-transparent bg-gray-50"
-              readOnly
+            <FormField
+              control={form.control}
+              name="approver"
+              render={({ field }) => (
+                <FormItem className="md:w-1/2">
+                  <FormLabel className="text-sm font-medium text-gray-700">
+                    Approver <span className="text-red-500">*</span>
+                  </FormLabel>
+                  <FormControl>
+                    <Input
+                      {...field}
+                      readOnly
+                      className="bg-gray-50 cursor-not-allowed"
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
             />
           </div>
 
           {/* Submit Button */}
-          <button
-            type="submit"
-            disabled={submitting || loading}
-            className="bg-[#E866B7] text-white px-6 py-3 rounded-lg font-medium text-sm hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none"
-          >
-            {submitting ? "Creating..." : " Submit"}
-          </button>
-        </div>
-      </form>
+          <div className="flex items-center justify-end gap-4">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => router.back()}
+            >
+              Cancel
+            </Button>
+            <Button
+              type="submit"
+              disabled={createTransactionMutation.isPending}
+              className="min-w-[120px]"
+            >
+              {createTransactionMutation.isPending ? (
+                <>
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  Creating...
+                </>
+              ) : (
+                "Create Transaction"
+              )}
+            </Button>
+          </div>
+        </form>
+      </Form>
     </div>
   );
 };

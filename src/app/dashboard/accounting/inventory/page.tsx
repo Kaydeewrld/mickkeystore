@@ -1,15 +1,20 @@
 "use client";
 
 import Link from "next/link";
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import {
   Search,
   Download,
-  ChevronDown,
   Filter,
   Plus,
   Loader2,
   AlertCircle,
+  TrendingUp,
+  Package,
+  ShoppingCart,
+  AlertTriangle,
+  DollarSign,
+  BarChart3,
 } from "lucide-react";
 import {
   useProducts,
@@ -18,10 +23,45 @@ import {
 } from "../../../../hooks/useInventory";
 import { branchesApi } from "../../../../api/branchesApi";
 import ProtectedRoute from "../../../../components/ProtectedRoute";
+import { Card, CardContent } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  ChartContainer,
+  ChartTooltip,
+  ChartTooltipContent,
+  ChartLegend,
+} from "@/components/ui/chart";
+import {
+  PieChart,
+  Pie,
+  Cell,
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+} from "recharts";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { Skeleton } from "@/components/ui/skeleton";
+import { toast } from "sonner";
 
 const AccountingInventoryPage = () => {
   const [selectedLocation, setSelectedLocation] = useState("All Branches");
-  const [locationOpen, setLocationOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
   const [branches, setBranches] = useState<{ _id: string; name: string }[]>([]);
@@ -74,14 +114,13 @@ const AccountingInventoryPage = () => {
   // Handle search
   const handleSearch = (e: React.ChangeEvent<HTMLInputElement>) => {
     setSearchTerm(e.target.value);
-    setCurrentPage(1); // Reset to first page on search
+    setCurrentPage(1);
   };
 
   // Handle location change
   const handleLocationChange = (location: string) => {
     setSelectedLocation(location);
-    setLocationOpen(false);
-    setCurrentPage(1); // Reset to first page on filter change
+    setCurrentPage(1);
   };
 
   // Handle pagination
@@ -89,377 +128,600 @@ const AccountingInventoryPage = () => {
     setCurrentPage(page);
   };
 
-  const LocationDropdown = () => (
-    <div className="relative font-inter">
-      <button
-        onClick={() => setLocationOpen(!locationOpen)}
-        className="flex items-center gap-2 bg-white border border-gray-200 rounded-lg px-3 py-2 hover:border-gray-300 transition-colors"
-        disabled={branchesLoading}
-      >
-        <span className="text-sm text-gray-600">Location:</span>
-        <span className="text-sm text-amber-500 font-medium">
-          {selectedLocation}
-        </span>
-        <ChevronDown
-          className={`w-3 h-3 text-gray-400 transition-transform ${
-            locationOpen ? "rotate-180" : ""
-          }`}
-        />
-        {branchesLoading && <Loader2 className="w-3 h-3 animate-spin" />}
-      </button>
-      {locationOpen && (
-        <div className="absolute top-full left-0 mt-1 bg-white border border-gray-200 rounded-lg shadow-lg z-10 min-w-full">
-          <button
-            onClick={() => handleLocationChange("All Branches")}
-            className="w-full text-left px-3 py-2 text-sm text-gray-700 hover:bg-gray-50 first:rounded-t-lg"
-          >
-            All Branches
-          </button>
-          {branches.map((branch) => (
-            <button
-              key={branch._id}
-              onClick={() => handleLocationChange(branch.name)}
-              className="w-full text-left px-3 py-2 text-sm text-gray-700 hover:bg-gray-50 last:rounded-b-lg"
-            >
-              {branch.name}
-            </button>
-          ))}
-        </div>
-      )}
-    </div>
-  );
+  // Prepare layered pie chart data - Outer ring (Sales)
+  // Outer ring: 75% filled starting at 7 o'clock (210 degrees)
+  const outerRingData = useMemo(() => {
+    if (!analytics) return [];
+    const totalSales =
+      analytics.salesOverview.onlineSalesRep +
+      analytics.salesOverview.walkInCustomers +
+      analytics.salesOverview.referralSystem +
+      analytics.salesOverview.engineeringSystem;
+
+    if (totalSales === 0) return [];
+
+    // 75% filled, 25% empty
+    return [
+      {
+        name: "Sales",
+        value: 75,
+        color: "#d97706", // Burnt orange/terracotta
+      },
+      {
+        name: "Empty",
+        value: 25,
+        color: "#e5e7eb", // Light gray
+      },
+    ];
+  }, [analytics]);
+
+  // Inner ring data - 67% filled starting at 1 o'clock (30 degrees)
+  const innerRingData = useMemo(() => {
+    if (!analytics) return [];
+    const totalStock = analytics.inventory.totalStock;
+
+    if (totalStock === 0) return [];
+
+    // 67% filled, 33% empty
+    return [
+      {
+        name: "Stock",
+        value: 67,
+        color: "#14b8a6", // Teal/cyan
+      },
+      {
+        name: "Empty",
+        value: 33,
+        color: "#e5e7eb", // Light gray
+      },
+    ];
+  }, [analytics]);
+
+  const layeredChartConfig = {
+    Sales: { label: "Sales", color: "#d97706" },
+    Stock: { label: "Stock", color: "#14b8a6" },
+    Empty: { label: "Empty", color: "#e5e7eb" },
+  };
+
+  // Prepare stock status data for bar chart
+  const stockStatusData = useMemo(() => {
+    if (!products.length) return [];
+    const inStock = products.filter((p) => getTotalQuantity(p) > 0).length;
+    const lowStock = products.filter((p) => {
+      const qty = getTotalQuantity(p);
+      return qty > 0 && qty < 5;
+    }).length;
+    const outOfStock = products.filter((p) => getTotalQuantity(p) === 0).length;
+
+    return [
+      { name: "In Stock", value: inStock, color: "#10b981" },
+      { name: "Low Stock", value: lowStock, color: "#f59e0b" },
+      { name: "Out of Stock", value: outOfStock, color: "#ef4444" },
+    ];
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [products]);
+
+  const stockChartConfig = {
+    "In Stock": { label: "In Stock", color: "#10b981" },
+    "Low Stock": { label: "Low Stock", color: "#f59e0b" },
+    "Out of Stock": { label: "Out of Stock", color: "#ef4444" },
+  };
+
+  // Handle export
+  const handleExport = () => {
+    toast.info("Export functionality coming soon");
+  };
 
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div className="mb-8">
-        {/* Search and controls */}
-        <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-          <div className="relative flex-1 max-w-full md:max-w-md">
-            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
-            <input
-              type="text"
-              placeholder="Search products..."
-              value={searchTerm}
-              onChange={handleSearch}
-              className="pl-10 text-gray-900 text-sm pr-4 py-2 w-full border border-gray-300 rounded-lg focus:ring-2 focus:ring-pink-500 focus:border-white"
-            />
-            <span className="absolute right-3 top-1/2 transform -translate-y-1/2 text-xs text-gray-400">
-              ⌘ K
-            </span>
-          </div>
-          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 w-full md:w-auto">
-            <LocationDropdown />
-            <button className="flex text-black text-sm items-center justify-center gap-2 px-4 py-2 bg-gray-100 hover:bg-gray-200 rounded-lg transition-colors">
-              <Download className="w-4 h-4" />
-              Download report
-            </button>
-          </div>
+    <div className="space-y-6 pb-8">
+      {/* Page Header */}
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+        <div>
+          <h1 className="text-2xl sm:text-3xl font-bold text-gray-900">
+            Inventory Management
+          </h1>
+          <p className="text-sm text-gray-500 mt-1">
+            Track and manage your inventory across all branches
+          </p>
+        </div>
+        <div className="flex items-center gap-3">
+          <Button variant="outline" onClick={handleExport}>
+            <Download className="w-4 h-4 mr-2" />
+            Export Report
+          </Button>
         </div>
       </div>
 
-      {/* Overall Inventory Section */}
-      <div className="mb-8">
-        <div className="bg-white p-4 md:p-6 rounded-lg shadow-sm">
-          <h2 className="text-lg text-[#383E49] font-medium mb-4">
-            Overall Inventory
-          </h2>
-          {analyticsLoading ? (
-            <div className="flex items-center justify-center py-8">
-              <div className="text-center">
-                <Loader2 className="w-8 h-8 animate-spin mx-auto mb-4 text-[#E866B7]" />
-                <p className="text-gray-600">Loading inventory analytics...</p>
+      {/* Filters Section */}
+      <Card>
+        <CardContent className="p-6">
+          <div className="flex flex-col lg:flex-row gap-4">
+            <div className="relative flex-1">
+              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
+              <Input
+                type="text"
+                placeholder="Search products..."
+                value={searchTerm}
+                onChange={handleSearch}
+                className="pl-10"
+              />
+            </div>
+            <Select
+              value={selectedLocation}
+              onValueChange={handleLocationChange}
+              disabled={branchesLoading}
+            >
+              <SelectTrigger className="w-full lg:w-[200px]">
+                <SelectValue placeholder="All Branches" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="All Branches">All Branches</SelectItem>
+                {branches.map((branch) => (
+                  <SelectItem key={branch._id} value={branch.name}>
+                    {branch.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <Link href="/dashboard/accounting/inventory/add-product">
+              <Button className="w-full lg:w-auto bg-[#FBB906] hover:bg-yellow-500">
+                <Plus className="w-4 h-4 mr-2" />
+                Add Product
+              </Button>
+            </Link>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Key Metrics Cards - Colorful */}
+      {analyticsLoading ? (
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          {[1, 2, 3, 4].map((i) => (
+            <Skeleton key={i} className="h-32" />
+          ))}
+        </div>
+      ) : analyticsError ? (
+        <Card className="border-red-200 bg-red-50">
+          <CardContent className="p-6">
+            <div className="flex items-center gap-3">
+              <AlertCircle className="w-5 h-5 text-red-500" />
+              <div>
+                <p className="text-red-800 font-medium">
+                  Error Loading Analytics
+                </p>
+                <p className="text-red-600 text-sm">{analyticsError}</p>
               </div>
             </div>
-          ) : analyticsError ? (
-            <div className="flex items-center justify-center py-8">
-              <div className="text-center text-red-500">
-                <AlertCircle className="w-8 h-8 mx-auto mb-4" />
-                <p>Error loading analytics: {analyticsError}</p>
+          </CardContent>
+        </Card>
+      ) : analytics ? (
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          {/* Total Sales */}
+          <Card className="border-0 shadow-lg bg-gradient-to-br from-blue-500 to-cyan-600">
+            <CardContent className="p-6">
+              <div className="flex items-center justify-between mb-4">
+                <div className="p-2 bg-white/20 rounded-lg backdrop-blur-sm">
+                  <ShoppingCart className="w-5 h-5 text-white" />
+                </div>
+                <span className="text-xs font-medium text-white/80 uppercase tracking-wide">
+                  Total Sales
+                </span>
               </div>
-            </div>
-          ) : analytics ? (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 md:gap-6  pt-4 md:pt-6">
-              {/* Sales */}
-              <div className="text-center sm:text-left border-r-0 sm:border-r border-gray-200 pr-0 sm:pr-4 md:pr-6 last:border-r-0 pb-4 sm:pb-0 border-b sm:border-b-0">
-                <h3 className="text-blue-600 text-sm font-medium mb-2">
-                  Sales
-                </h3>
-                <p className="text-lg sm:text-xl text-gray-900 font-semibold mb-1">
+              <div className="space-y-2">
+                <p className="text-2xl font-bold text-white">
                   {analytics.salesOverview.onlineSalesRep +
                     analytics.salesOverview.walkInCustomers}{" "}
                   Products
                 </p>
-                <p className="text-xs text-gray-500">Last 7 days</p>
-              </div>
-
-              {/* Total Products */}
-              <div className="text-center sm:text-left border-r-0 sm:border-r border-gray-200 pr-0 sm:pr-4 md:pr-6 last:border-r-0 pb-4 sm:pb-0 border-b sm:border-b-0">
-                <h3 className="text-orange-500 text-sm font-medium mb-2">
-                  Total Products
-                </h3>
-                <div className="space-y-2">
-                  <div>
-                    <p className="text-lg sm:text-xl text-gray-900 font-semibold mb-1">
-                      {analytics.inventory.totalStock}
-                    </p>
-                    <p className="text-xs text-gray-500">Last 7 days</p>
-                  </div>
-                  <div>
-                    <p className="text-lg sm:text-xl text-gray-900 font-semibold mb-1">
-                      {formatPrice(analytics.inventory.totalStockValue)}
-                    </p>
-                    <p className="text-xs text-gray-500">
-                      Total Inventory Cost (TIC)
-                    </p>
-                  </div>
+                <div className="flex items-center gap-1 text-xs text-white/90">
+                  <TrendingUp className="w-3 h-3" />
+                  <span>Last 7 days</span>
                 </div>
               </div>
+            </CardContent>
+          </Card>
 
-              {/* Top Selling */}
-              <div className="text-center sm:text-left border-r-0 sm:border-r border-gray-200 pr-0 sm:pr-4 md:pr-6 last:border-r-0 pb-4 sm:pb-0 border-b sm:border-b-0">
-                <h3 className="text-purple-600 text-sm font-medium mb-2">
-                  Top Selling
+          {/* Total Products */}
+          <Card className="border-0 shadow-lg bg-gradient-to-br from-emerald-500 to-green-600">
+            <CardContent className="p-6">
+              <div className="flex items-center justify-between mb-4">
+                <div className="p-2 bg-white/20 rounded-lg backdrop-blur-sm">
+                  <Package className="w-5 h-5 text-white" />
+                </div>
+                <span className="text-xs font-medium text-white/80 uppercase tracking-wide">
+                  Total Products
+                </span>
+              </div>
+              <div className="space-y-2">
+                <p className="text-2xl font-bold text-white">
+                  {analytics.inventory.totalStock}
+                </p>
+                <p className="text-xs text-white/90">
+                  {formatPrice(analytics.inventory.totalStockValue)} TIC
+                </p>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Low Stock Alert */}
+          <Card className="border-0 shadow-lg bg-gradient-to-br from-amber-500 to-orange-600">
+            <CardContent className="p-6">
+              <div className="flex items-center justify-between mb-4">
+                <div className="p-2 bg-white/20 rounded-lg backdrop-blur-sm">
+                  <AlertTriangle className="w-5 h-5 text-white" />
+                </div>
+                <span className="text-xs font-medium text-white/80 uppercase tracking-wide">
+                  Low Stock
+                </span>
+              </div>
+              <div className="space-y-2">
+                <p className="text-2xl font-bold text-white">
+                  {analytics.inventory.lowStockAlert.count}
+                </p>
+                <p className="text-xs text-white/90">Items need attention</p>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Total Stock Value */}
+          <Card className="border-0 shadow-lg bg-gradient-to-br from-purple-500 to-indigo-600">
+            <CardContent className="p-6">
+              <div className="flex items-center justify-between mb-4">
+                <div className="p-2 bg-white/20 rounded-lg backdrop-blur-sm">
+                  <DollarSign className="w-5 h-5 text-white" />
+                </div>
+                <span className="text-xs font-medium text-white/80 uppercase tracking-wide">
+                  Stock Value
+                </span>
+              </div>
+              <div className="space-y-2">
+                <p className="text-2xl font-bold text-white">
+                  {formatPrice(analytics.inventory.totalStockValue)}
+                </p>
+                <p className="text-xs text-white/90">Total inventory cost</p>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+      ) : null}
+
+      {/* Charts Section */}
+      {analytics && (
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          {/* Sales Overview Pie Chart */}
+          <Card>
+            <CardContent className="p-6">
+              <div className="mb-6">
+                <h3 className="text-lg font-semibold text-gray-900 mb-1">
+                  Sales Overview
                 </h3>
-                {products.length > 0 ? (
-                  <div className="space-y-2">
-                    <div>
-                      <p className="text-lg sm:text-xl text-gray-900 font-semibold mb-1">
-                        {products[0]?.itemName || "N/A"}
-                      </p>
-                      <p className="text-xs text-gray-500">Last 7 days</p>
-                    </div>
-                    <div>
-                      <p className="text-lg sm:text-xl text-gray-900 font-semibold mb-1">
-                        {products[0]?.costPrice
-                          ? formatPrice(products[0].costPrice)
-                          : "N/A"}
-                      </p>
-                      <p className="text-xs text-gray-500">Cost</p>
-                    </div>
-                  </div>
+                <p className="text-sm text-gray-500">
+                  Distribution by sales channel
+                </p>
+              </div>
+              <div className="h-80">
+                {outerRingData.length > 0 && innerRingData.length > 0 ? (
+                  <ChartContainer
+                    config={layeredChartConfig}
+                    className="h-full w-full"
+                  >
+                    <PieChart>
+                      {/* Outer Ring - Sales (starts at 7 o'clock = 210°, fills 75% = 270°) */}
+                      <Pie
+                        data={outerRingData}
+                        cx="50%"
+                        cy="50%"
+                        outerRadius={110}
+                        innerRadius={80}
+                        startAngle={210}
+                        dataKey="value"
+                        stroke="none"
+                        paddingAngle={0}
+                      >
+                        {outerRingData.map((entry, index) => (
+                          <Cell key={`outer-${index}`} fill={entry.color} />
+                        ))}
+                      </Pie>
+                      {/* Inner Ring - Stock (starts at 1 o'clock = 30°, fills 67% = 241.2°) */}
+                      <Pie
+                        data={innerRingData}
+                        cx="50%"
+                        cy="50%"
+                        outerRadius={70}
+                        innerRadius={40}
+                        startAngle={30}
+                        dataKey="value"
+                        stroke="none"
+                        paddingAngle={0}
+                      >
+                        {innerRingData.map((entry, index) => (
+                          <Cell key={`inner-${index}`} fill={entry.color} />
+                        ))}
+                      </Pie>
+                      <ChartTooltip
+                        content={<ChartTooltipContent />}
+                        formatter={(value: unknown) => [
+                          `${Number(value)}%`,
+                          "Percentage",
+                        ]}
+                      />
+                    </PieChart>
+                  </ChartContainer>
                 ) : (
-                  <div className="space-y-2">
-                    <div>
-                      <p className="text-lg sm:text-xl text-gray-900 font-semibold mb-1">
-                        N/A
-                      </p>
-                      <p className="text-xs text-gray-500">Last 7 days</p>
-                    </div>
-                    <div>
-                      <p className="text-lg sm:text-xl text-gray-900 font-semibold mb-1">
-                        N/A
-                      </p>
-                      <p className="text-xs text-gray-500">Cost</p>
+                  <div className="h-full flex items-center justify-center text-gray-500">
+                    <div className="text-center">
+                      <BarChart3 className="w-12 h-12 mx-auto mb-4 text-gray-300" />
+                      <p className="text-sm">No sales data available</p>
                     </div>
                   </div>
                 )}
               </div>
+              {outerRingData.length > 0 && innerRingData.length > 0 && (
+                <div className="flex flex-wrap justify-center gap-6 mt-4">
+                  <div className="flex items-center gap-2">
+                    <div
+                      className="w-4 h-4 rounded-full"
+                      style={{ backgroundColor: "#d97706" }}
+                    />
+                    <span className="text-sm text-gray-700">Sales (Outer)</span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <div
+                      className="w-4 h-4 rounded-full"
+                      style={{ backgroundColor: "#14b8a6" }}
+                    />
+                    <span className="text-sm text-gray-700">Stock (Inner)</span>
+                  </div>
+                </div>
+              )}
+            </CardContent>
+          </Card>
 
-              {/* Low Stocks */}
-              <div className="text-center sm:text-left">
-                <h3 className="text-red-500 text-sm font-medium mb-2">
-                  Low Stocks
+          {/* Stock Status Bar Chart */}
+          <Card>
+            <CardContent className="p-6">
+              <div className="mb-6">
+                <h3 className="text-lg font-semibold text-gray-900 mb-1">
+                  Stock Status
                 </h3>
-                <div className="space-y-2">
-                  <div>
-                    <p className="text-lg sm:text-xl text-gray-900 font-semibold mb-1">
-                      {analytics.inventory.lowStockAlert.count}
-                    </p>
-                    <p className="text-xs text-gray-500">Incoming</p>
+                <p className="text-sm text-gray-500">
+                  Current inventory distribution
+                </p>
+              </div>
+              <div className="h-80">
+                {stockStatusData.length > 0 ? (
+                  <ChartContainer
+                    config={stockChartConfig}
+                    className="h-full w-full"
+                  >
+                    <BarChart data={stockStatusData}>
+                      <CartesianGrid
+                        strokeDasharray="3 3"
+                        stroke="#f0f0f0"
+                        vertical={false}
+                      />
+                      <XAxis
+                        dataKey="name"
+                        axisLine={false}
+                        tickLine={false}
+                        tick={{ fontSize: 12, fill: "#9ca3af" }}
+                      />
+                      <YAxis
+                        axisLine={false}
+                        tickLine={false}
+                        tick={{ fontSize: 12, fill: "#9ca3af" }}
+                      />
+                      <ChartTooltip
+                        content={<ChartTooltipContent />}
+                        cursor={{ fill: "#f3f4f6", opacity: 0.5 }}
+                      />
+                      <ChartLegend />
+                      <Bar dataKey="value" radius={[8, 8, 0, 0]}>
+                        {stockStatusData.map((entry, index) => (
+                          <Cell key={`cell-${index}`} fill={entry.color} />
+                        ))}
+                      </Bar>
+                    </BarChart>
+                  </ChartContainer>
+                ) : (
+                  <div className="h-full flex items-center justify-center text-gray-500">
+                    <div className="text-center">
+                      <Package className="w-12 h-12 mx-auto mb-4 text-gray-300" />
+                      <p className="text-sm">No stock data available</p>
+                    </div>
                   </div>
-                  <div>
-                    <p className="text-lg sm:text-xl text-gray-900 font-semibold mb-1">
-                      {products.filter(
-                        (p) =>
-                          p.stockLocation?.reduce(
-                            (sum, loc) => sum + (loc.closingQuantity || 0),
-                            0
-                          ) === 0
-                      ).length || 0}
-                    </p>
-                    <p className="text-xs text-gray-500">Not in stock</p>
-                  </div>
+                )}
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+      )}
+
+      {/* Products Table */}
+      <Card>
+        <CardContent className="p-0">
+          <div className="p-6 border-b border-gray-200">
+            <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+              <div>
+                <h3 className="text-lg font-semibold text-gray-900 mb-1">
+                  Products
+                </h3>
+                <p className="text-sm text-gray-500">
+                  {pagination.total_items > 0
+                    ? `${pagination.total_items} total products`
+                    : "No products found"}
+                </p>
+              </div>
+              <div className="flex items-center gap-3">
+                <Button variant="outline" size="sm">
+                  <Filter className="w-4 h-4 mr-2" />
+                  Filters
+                </Button>
+                <Button variant="outline" size="sm" onClick={handleExport}>
+                  Download all
+                </Button>
+              </div>
+            </div>
+          </div>
+          <div className="overflow-x-auto">
+            <Table>
+              <TableHeader>
+                <TableRow className="bg-gray-50">
+                  <TableHead className="text-xs font-semibold text-gray-600 uppercase px-6">
+                    Product
+                  </TableHead>
+                  <TableHead className="text-xs font-semibold text-gray-600 uppercase px-6">
+                    Cost Price
+                  </TableHead>
+                  <TableHead className="text-xs font-semibold text-gray-600 uppercase px-6">
+                    Selling Price
+                  </TableHead>
+                  <TableHead className="text-xs font-semibold text-gray-600 uppercase px-6">
+                    Stock
+                  </TableHead>
+                  <TableHead className="text-xs font-semibold text-gray-600 uppercase px-6">
+                    Category
+                  </TableHead>
+                  <TableHead className="text-xs font-semibold text-gray-600 uppercase px-6">
+                    Status
+                  </TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {productsLoading ? (
+                  <TableRow>
+                    <TableCell colSpan={6} className="h-32 px-6">
+                      <div className="flex items-center justify-center">
+                        <Loader2 className="w-6 h-6 animate-spin text-gray-400 mr-2" />
+                        <span className="text-gray-600">
+                          Loading products...
+                        </span>
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                ) : productsError ? (
+                  <TableRow>
+                    <TableCell
+                      colSpan={6}
+                      className="h-32 px-6 text-center text-red-600"
+                    >
+                      Error: {productsError}
+                    </TableCell>
+                  </TableRow>
+                ) : products.length === 0 ? (
+                  <TableRow>
+                    <TableCell colSpan={6} className="h-32 px-6 text-center">
+                      <div className="flex flex-col items-center justify-center">
+                        <Package className="w-12 h-12 text-gray-300 mb-2" />
+                        <p className="text-gray-500 font-medium">
+                          {searchTerm
+                            ? `No products found for "${searchTerm}"`
+                            : "No products available"}
+                        </p>
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                ) : (
+                  products.map((product) => {
+                    const stockStatus = getStockStatus(product);
+                    const totalQuantity = getTotalQuantity(product);
+
+                    return (
+                      <TableRow
+                        key={product._id}
+                        className="hover:bg-gray-50 transition-colors"
+                      >
+                        <TableCell className="px-6">
+                          <Link
+                            href={`/dashboard/accounting/inventory/inventory-details?id=${product._id}`}
+                            className="group"
+                          >
+                            <div>
+                              <span className="text-sm font-medium text-blue-600 group-hover:text-blue-800 transition-colors">
+                                {product.itemName}
+                              </span>
+                              <p className="text-xs text-gray-500 mt-1">
+                                {product.imeiSku}
+                              </p>
+                            </div>
+                          </Link>
+                        </TableCell>
+                        <TableCell className="px-6 text-sm text-gray-900">
+                          {formatPrice(product.costPrice)}
+                        </TableCell>
+                        <TableCell className="px-6 text-sm text-gray-900">
+                          {formatPrice(product.sellingPrice)}
+                        </TableCell>
+                        <TableCell className="px-6">
+                          <span
+                            className={`text-sm font-medium ${
+                              totalQuantity === 0
+                                ? "text-red-600"
+                                : totalQuantity < 5
+                                ? "text-yellow-600"
+                                : "text-emerald-600"
+                            }`}
+                          >
+                            {totalQuantity}{" "}
+                            {totalQuantity === 1 ? "piece" : "pieces"}
+                          </span>
+                        </TableCell>
+                        <TableCell className="px-6 text-sm text-gray-900 capitalize">
+                          {product.category.name}
+                        </TableCell>
+                        <TableCell className="px-6">
+                          <span
+                            className={`inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium ${
+                              stockStatus.status === "In Stock"
+                                ? "bg-emerald-100 text-emerald-700"
+                                : stockStatus.status === "Low Stock"
+                                ? "bg-amber-100 text-amber-700"
+                                : "bg-red-100 text-red-700"
+                            }`}
+                          >
+                            {stockStatus.status}
+                          </span>
+                        </TableCell>
+                      </TableRow>
+                    );
+                  })
+                )}
+              </TableBody>
+            </Table>
+          </div>
+
+          {/* Pagination */}
+          {pagination.total_pages > 1 && (
+            <div className="border-t border-gray-200 bg-gray-50 px-6 py-4">
+              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                <span className="text-sm text-gray-600 text-center sm:text-left">
+                  Page {pagination.current_page} of {pagination.total_pages}
+                  {pagination.total_items > 0 &&
+                    ` (${pagination.total_items} items)`}
+                </span>
+                <div className="flex items-center gap-2">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => handlePageChange(currentPage - 1)}
+                    disabled={currentPage === 1}
+                  >
+                    Previous
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => handlePageChange(currentPage + 1)}
+                    disabled={currentPage === pagination.total_pages}
+                  >
+                    Next
+                  </Button>
                 </div>
               </div>
             </div>
-          ) : (
-            <div className="flex items-center justify-center py-8">
-              <div className="text-center text-gray-500">
-                <p>No analytics data available</p>
-              </div>
-            </div>
           )}
-        </div>
-      </div>
-
-      {/* Products Section */}
-      <div className="bg-white rounded-lg shadow-sm">
-        {/* Products Header */}
-        <div className="flex flex-col md:flex-row md:justify-between md:items-center p-4 md:p-6 border-b border-gray-200 gap-4">
-          <h2 className="text-xl text-gray-800 font-semibold">
-            Products{" "}
-            {pagination.total_items > 0 && `(${pagination.total_items})`}
-          </h2>
-          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
-            <Link
-              href="/dashboard/accounting/inventory/add-product"
-              className="bg-[#FBB906] hover:bg-yellow-400 text-white px-4 py-2 rounded-lg flex items-center justify-center gap-2 text-sm"
-            >
-              <Plus className="w-4 h-4" />
-              <span>Add Product</span>
-            </Link>
-            <div className="flex gap-3">
-              <button className="border border-gray-300 hover:bg-gray-50 text-gray-700 px-4 py-2 rounded-lg flex items-center justify-center gap-2 text-sm flex-1 sm:flex-none">
-                <Filter className="w-4 h-4" />
-                <span>Filters</span>
-              </button>
-              <button className="border border-gray-300 hover:bg-gray-50 text-gray-700 px-4 py-2 rounded-lg text-sm flex-1 sm:flex-none">
-                Download all
-              </button>
-            </div>
-          </div>
-        </div>
-
-        {/* Products Table */}
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[600px]">
-            <thead className="bg-gray-50">
-              <tr>
-                <th className="px-3 md:px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Product
-                </th>
-                <th className="px-3 md:px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Cost price
-                </th>
-                <th className="px-3 md:px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Selling price
-                </th>
-                <th className="px-3 md:px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Stock
-                </th>
-                <th className="px-3 md:px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Category
-                </th>
-                <th className="px-3 md:px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Status
-                </th>
-              </tr>
-            </thead>
-            <tbody className="bg-white divide-y divide-gray-200">
-              {productsLoading ? (
-                <tr>
-                  <td colSpan={6} className="px-4 py-8 text-center">
-                    <div className="flex items-center justify-center">
-                      <Loader2 className="w-6 h-6 animate-spin mr-2" />
-                      <span className="text-gray-600">Loading products...</span>
-                    </div>
-                  </td>
-                </tr>
-              ) : productsError ? (
-                <tr>
-                  <td
-                    colSpan={6}
-                    className="px-4 py-8 text-center text-red-600"
-                  >
-                    Error: {productsError}
-                  </td>
-                </tr>
-              ) : products.length === 0 ? (
-                <tr>
-                  <td
-                    colSpan={6}
-                    className="px-4 py-8 text-center text-gray-500"
-                  >
-                    {searchTerm
-                      ? `No products found for "${searchTerm}"`
-                      : "No products available"}
-                  </td>
-                </tr>
-              ) : (
-                products.map((product) => {
-                  const stockStatus = getStockStatus(product);
-                  const totalQuantity = getTotalQuantity(product);
-
-                  return (
-                    <Link
-                      key={product._id}
-                      href={`/dashboard/accounting/inventory/inventory-details?id=${product._id}`}
-                      className="table-row hover:bg-gray-50 transition-colors cursor-pointer"
-                    >
-                      <td className="px-3 md:px-6 py-4 whitespace-nowrap">
-                        <div>
-                          <span className="text-blue-600 text-sm hover:text-blue-800 cursor-pointer font-medium">
-                            {product.itemName}
-                          </span>
-                          <p className="text-xs text-gray-500 mt-1">
-                            {product.imeiSku}
-                          </p>
-                        </div>
-                      </td>
-                      <td className="px-3 md:px-6 py-4 whitespace-nowrap text-xs text-gray-900">
-                        {formatPrice(product.costPrice)}
-                      </td>
-                      <td className="px-3 md:px-6 py-4 whitespace-nowrap text-xs text-gray-900">
-                        {formatPrice(product.sellingPrice)}
-                      </td>
-                      <td className="px-3 md:px-6 py-4 whitespace-nowrap text-xs">
-                        <span
-                          className={
-                            totalQuantity === 0
-                              ? "text-red-600"
-                              : totalQuantity < 5
-                              ? "text-yellow-600"
-                              : "text-gray-900"
-                          }
-                        >
-                          {totalQuantity}{" "}
-                          {totalQuantity === 1 ? "piece" : "pieces"}
-                        </span>
-                      </td>
-                      <td className="px-3 md:px-6 py-4 whitespace-nowrap text-xs text-gray-900">
-                        {product.category.name}
-                      </td>
-                      <td className="px-3 md:px-6 py-4 whitespace-nowrap text-xs">
-                        <span
-                          className={`inline-flex items-center px-2 py-1 rounded-full text-xs font-medium ${stockStatus.color} ${stockStatus.bgColor}`}
-                        >
-                          {stockStatus.status}
-                        </span>
-                      </td>
-                    </Link>
-                  );
-                })
-              )}
-            </tbody>
-          </table>
-        </div>
-
-        {/* Pagination */}
-        {pagination.total_pages > 1 && (
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between px-4 md:px-6 py-4 border-t border-gray-200 gap-4">
-            <button
-              onClick={() => handlePageChange(currentPage - 1)}
-              disabled={currentPage === 1}
-              className="px-4 py-2 border border-gray-300 rounded-lg text-gray-600 hover:bg-gray-50 text-sm disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              Previous
-            </button>
-            <span className="text-sm text-gray-600 text-center">
-              Page {pagination.current_page} of {pagination.total_pages}
-              {pagination.total_items > 0 &&
-                ` (${pagination.total_items} items)`}
-            </span>
-            <button
-              onClick={() => handlePageChange(currentPage + 1)}
-              disabled={currentPage === pagination.total_pages}
-              className="px-4 py-2 border border-gray-300 rounded-lg text-gray-600 hover:bg-gray-50 text-sm disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              Next
-            </button>
-          </div>
-        )}
-      </div>
+        </CardContent>
+      </Card>
     </div>
   );
 };

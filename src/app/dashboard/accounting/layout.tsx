@@ -64,7 +64,7 @@ function SidebarLayout({ children }: SidebarLayoutProps) {
           </main>
 
           {/* Footer */}
-          <footer className="border-t border-gray-200 bg-white px-4 py-4 lg:px-8">
+          {/* <footer className="border-t border-gray-200 bg-white px-4 py-4 lg:px-8">
             <div className="flex flex-col items-center gap-4 sm:flex-row sm:justify-between">
               <div className="text-sm text-gray-500">
                 © 2025 MickkyStore. All rights reserved.
@@ -75,7 +75,7 @@ function SidebarLayout({ children }: SidebarLayoutProps) {
                 <span>Last updated: {new Date().toLocaleDateString()}</span>
               </div>
             </div>
-          </footer>
+          </footer> */}
         </SidebarInset>
       </div>
     </SidebarProvider>

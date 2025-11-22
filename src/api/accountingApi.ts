@@ -42,6 +42,7 @@ export interface CreateTransactionRequest {
   approver: string;
   due_date?: string;
   category_id: string;
+  transaction_type: string;
 }
 
 export interface UpdateTransactionRequest {

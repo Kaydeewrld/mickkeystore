@@ -33,7 +33,7 @@ export const useCustomers = (): UseCustomersReturn => {
       }
     } catch (err: unknown) {
       console.error('Error fetching customers:', err);
-      setError((err as { response?: { data?: { message?: string } } }).response?.data?.message || 'Failed to fetch customers');
+      setError((err as { response?: { data?: { error?: string } } }).response?.data?.error || 'Failed to fetch customers');
     } finally {
       setLoading(false);
     }

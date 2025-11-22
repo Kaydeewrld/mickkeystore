@@ -4,7 +4,6 @@ import Link from "next/link";
 import React, { useState, useEffect } from "react";
 import {
   Search,
-  ChevronDown,
   Download,
   Plus,
   ArrowUpRight,
@@ -43,6 +42,8 @@ import {
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { getBranchName } from "@/lib/helper-functions";
+import { exportData } from "@/utils/exportData";
+import { toast } from "sonner";
 
 const Dashboard = () => {
   const [mounted, setMounted] = useState(false);
@@ -50,7 +51,6 @@ const Dashboard = () => {
   const [selectedPeriod, setSelectedPeriod] = useState<
     "week" | "month" | "quarter" | "year"
   >("month");
-  const [locationOpen, setLocationOpen] = useState(false);
 
   // Use branches hook to fetch real branch data
   const {
@@ -59,15 +59,6 @@ const Dashboard = () => {
     error: branchesError,
     clearError: clearBranchesError,
   } = useBranches();
-
-  // Create branch options from API data
-  const branchOptions = [
-    { value: "All Branches", label: "All Branches" },
-    ...branches.map((branch) => ({
-      value: branch._id,
-      label: branch.name,
-    })),
-  ];
 
   // Use financial analytics hook
   const {
@@ -130,7 +121,109 @@ const Dashboard = () => {
   // Handle location change
   const handleLocationChange = (location: string) => {
     setSelectedLocation(location);
-    setLocationOpen(false);
+  };
+
+  // Handle download report - export comprehensive dashboard data
+  const handleDownloadReport = () => {
+    try {
+      const reportData = [
+        {
+          Period: selectedPeriod,
+          Branch: getBranchName(selectedLocation, branches),
+          "Total Revenue": formatCurrency(financialData?.revenue?.total || 0),
+          "Invoice Revenue": formatCurrency(
+            financialData?.revenue?.invoiceRevenue || 0
+          ),
+          "Total Expenses": formatCurrency(financialData?.expenses?.total || 0),
+          "Net Profit": formatCurrency(financialData?.profitLoss?.amount || 0),
+          "Profit Margin": financialData?.profitLoss?.margin
+            ? `${financialData.profitLoss.margin.toFixed(1)}%`
+            : "0%",
+          "Total Unpaid Invoices": formatCurrency(
+            invoiceData?.totalUnpaidAmount || 0
+          ),
+          "Total Overdue": formatCurrency(invoiceData?.totalOverdueAmount || 0),
+          "Overdue 1-30 days": invoiceData?.overdueBreakdown?.["1-30"] || 0,
+          "Overdue 31-60 days": invoiceData?.overdueBreakdown?.["31-60"] || 0,
+          "Overdue 61-90 days": invoiceData?.overdueBreakdown?.["61-90"] || 0,
+          "Today's Total Sales": formatCurrency(todaySales?.totalSales || 0),
+          "Today's Total Orders": todaySales?.totalOrders || 0,
+          "Today's Products Sold": todaySales?.productsSold || 0,
+          "Today's New Customers": todaySales?.newCustomers || 0,
+        },
+      ];
+
+      exportData(reportData, {
+        filename: `accounting-dashboard-report-${
+          new Date().toISOString().split("T")[0]
+        }`,
+        headers: [
+          "Period",
+          "Branch",
+          "Total Revenue",
+          "Invoice Revenue",
+          "Total Expenses",
+          "Net Profit",
+          "Profit Margin",
+          "Total Unpaid Invoices",
+          "Total Overdue",
+          "Overdue 1-30 days",
+          "Overdue 31-60 days",
+          "Overdue 61-90 days",
+          "Today's Total Sales",
+          "Today's Total Orders",
+          "Today's Products Sold",
+          "Today's New Customers",
+        ],
+      });
+
+      toast.success("Dashboard report exported successfully");
+    } catch (error) {
+      console.error("Export error:", error);
+      toast.error("Failed to export dashboard report");
+    }
+  };
+
+  // Handle export today's sales
+  const handleExportTodaySales = () => {
+    if (!todaySales) {
+      toast.error("No sales data to export");
+      return;
+    }
+
+    try {
+      const salesExportData = [
+        {
+          "Total Sales": formatCurrency(todaySales.totalSales),
+          "Total Orders": todaySales.totalOrders,
+          "Products Sold": todaySales.productsSold,
+          "New Customers": todaySales.newCustomers,
+          "Sales Change (%)": `${todaySales.salesChange}%`,
+          "Orders Change (%)": `${todaySales.ordersChange}%`,
+          "Products Change (%)": `${todaySales.productsChange}%`,
+          "Customers Change (%)": `${todaySales.customersChange}%`,
+        },
+      ];
+
+      exportData(salesExportData, {
+        filename: `today-sales-${new Date().toISOString().split("T")[0]}`,
+        headers: [
+          "Total Sales",
+          "Total Orders",
+          "Products Sold",
+          "New Customers",
+          "Sales Change (%)",
+          "Orders Change (%)",
+          "Products Change (%)",
+          "Customers Change (%)",
+        ],
+      });
+
+      toast.success("Today's sales exported successfully");
+    } catch (error) {
+      console.error("Export error:", error);
+      toast.error("Failed to export today's sales");
+    }
   };
 
   // Chart data for Income vs Expenses - using API data
@@ -327,6 +420,8 @@ const Dashboard = () => {
             variant="outline"
             size="sm"
             className="h-10 gap-2 border-gray-200 bg-white hover:bg-gray-50"
+            onClick={handleDownloadReport}
+            disabled={financialLoading || invoiceLoading || salesLoading}
           >
             <Download className="h-4 w-4" />
             <span className="hidden sm:inline">Download report</span>
@@ -363,7 +458,7 @@ const Dashboard = () => {
             )}
           </div>
           <div className="flex items-center text-sm">
-            <TrendingUp className="w-4 h-4 text-green-500 mr-1" />
+            {/* <TrendingUp className="w-4 h-4 text-green-500 mr-1" /> */}
             <span className="text-green-500">
               {financialData?.revenue?.salesCount || 0} sales
             </span>
@@ -397,7 +492,7 @@ const Dashboard = () => {
             )}
           </div>
           <div className="flex items-center text-sm">
-            <TrendingUp className="w-4 h-4 text-green-500 mr-1" />
+            {/* <TrendingUp className="w-4 h-4 text-green-500 mr-1" /> */}
             <span className="text-green-500">From invoices</span>
           </div>
         </div>
@@ -429,7 +524,7 @@ const Dashboard = () => {
             )}
           </div>
           <div className="flex items-center text-sm">
-            <TrendingDown className="w-4 h-4 text-red-500 mr-1" />
+            {/* <TrendingDown className="w-4 h-4 text-red-500 mr-1" /> */}
             <span className="text-red-500">
               {financialData?.expenses?.vendorExpenses
                 ? formatCurrency(financialData.expenses.vendorExpenses)
@@ -742,7 +837,11 @@ const Dashboard = () => {
               </h3>
               <p className="text-sm text-gray-600">Sales Summary</p>
             </div>
-            <button className="flex text-black text-sm items-center gap-2 px-3 py-2 border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors">
+            <button
+              onClick={handleExportTodaySales}
+              disabled={!todaySales || salesLoading}
+              className="flex text-black text-sm items-center gap-2 px-3 py-2 border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            >
               <ArrowUpRight className="w-4 h-4" />
               Export
             </button>

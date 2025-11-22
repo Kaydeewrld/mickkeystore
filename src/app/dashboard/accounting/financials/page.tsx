@@ -1,26 +1,66 @@
 "use client";
-import React, { useState, useEffect } from "react";
-import {
-  LineChart,
-  Line,
-  XAxis,
-  YAxis,
-  ResponsiveContainer,
-  BarChart,
-  Bar,
-} from "recharts";
+
+import React, { useState, useMemo, useEffect } from "react";
+import { useQuery, UseQueryOptions } from "@tanstack/react-query";
+import { useRouter } from "next/navigation";
 import {
   Search,
   Download,
-  ChevronDown,
-  Menu,
   Loader2,
   AlertCircle,
   X,
+  TrendingUp,
+  DollarSign,
+  ArrowUpRight,
+  ArrowDownRight,
+  Calendar,
+  BarChart3,
+  Activity,
 } from "lucide-react";
 import { useBranches } from "../../../../hooks/useBranches";
 import { useFinancialAnalytics } from "../../../../hooks/useFinancialAnalytics";
 import { accountingApi } from "../../../../api/accountingApi";
+import { Card, CardContent } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  Popover,
+  PopoverContent,
+  PopoverAnchor,
+} from "@/components/ui/popover";
+import {
+  ChartContainer,
+  ChartTooltip,
+  ChartTooltipContent,
+  ChartLegend,
+} from "@/components/ui/chart";
+import {
+  LineChart,
+  Line,
+  PieChart,
+  Pie,
+  Cell,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+} from "recharts";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { Skeleton } from "@/components/ui/skeleton";
+import { toast } from "sonner";
 
 // Transaction interface
 interface Transaction {
@@ -44,13 +84,43 @@ interface Branch {
 }
 
 const FinancialOverview = () => {
+  const router = useRouter();
   const [selectedLocation, setSelectedLocation] = useState("");
-  const [locationOpen, setLocationOpen] = useState(false);
-  const [mobileControlsOpen, setMobileControlsOpen] = useState(false);
   const [selectedPeriod, setSelectedPeriod] = useState<
     "week" | "month" | "quarter" | "year"
   >("month");
-  const [searchQuery] = useState("");
+  const [searchQuery, setSearchQuery] = useState("");
+  const [debouncedSearchQuery, setDebouncedSearchQuery] = useState("");
+  const [debouncedSearchQueryForApi, setDebouncedSearchQueryForApi] =
+    useState("");
+  const [searchPopoverOpen, setSearchPopoverOpen] = useState(false);
+
+  // Debounce search query for main transactions list
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedSearchQuery(searchQuery);
+    }, 500);
+
+    return () => clearTimeout(timer);
+  }, [searchQuery]);
+
+  // Debounce search query for search API call
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedSearchQueryForApi(searchQuery);
+    }, 500);
+
+    return () => clearTimeout(timer);
+  }, [searchQuery]);
+
+  // Control popover open state based on search query and results
+  useEffect(() => {
+    if (debouncedSearchQueryForApi.length >= 2) {
+      setSearchPopoverOpen(true);
+    } else {
+      setSearchPopoverOpen(false);
+    }
+  }, [debouncedSearchQueryForApi]);
 
   // API hooks
   const { branches, loading: branchesLoading } = useBranches();
@@ -60,60 +130,59 @@ const FinancialOverview = () => {
     error: financialError,
     refetch: refetchFinancial,
   } = useFinancialAnalytics({
-    branch: selectedLocation || undefined,
+    branch: selectedLocation === "All Branches" ? undefined : selectedLocation,
     period: selectedPeriod,
   });
 
-  // Transactions state
-  const [transactions, setTransactions] = useState<Transaction[]>([]);
-  const [transactionsLoading, setTransactionsLoading] = useState(true);
-  const [transactionsError, setTransactionsError] = useState<string | null>(
-    null
+  // Fetch transactions with useQuery
+  const {
+    data: transactionsData,
+    isLoading: transactionsLoading,
+    error: transactionsError,
+  } = useQuery({
+    queryKey: ["transactions", debouncedSearchQuery] as const,
+    queryFn: async (): Promise<Transaction[]> => {
+      const response = await accountingApi.getTransactions({
+        search: debouncedSearchQuery || undefined,
+        category: undefined,
+        status: undefined,
+        limit: 50,
+        page: 1,
+      });
+
+      if (response.data.success && response.data.data) {
+        return response.data.data as Transaction[];
+      }
+      throw new Error("Failed to fetch transactions");
+    },
+    staleTime: 1000 * 60 * 5, // 5 minutes
+  } as UseQueryOptions<Transaction[], Error>);
+
+  const transactions: Transaction[] = useMemo(
+    () => transactionsData || [],
+    [transactionsData]
   );
 
-  // Fetch transactions
-  useEffect(() => {
-    const fetchTransactions = async () => {
-      try {
-        setTransactionsLoading(true);
-        setTransactionsError(null);
-        const response = await accountingApi.getTransactions({
-          search: searchQuery || undefined,
-          category: undefined,
-          status: undefined,
-          limit: 50,
-          page: 1,
-        });
+  // Search transactions with useQuery (debounced)
+  const { data: searchResults, isLoading: searchLoading } = useQuery({
+    queryKey: ["transactionSearch", debouncedSearchQueryForApi] as const,
+    queryFn: async (): Promise<Transaction[]> => {
+      if (!debouncedSearchQueryForApi || debouncedSearchQueryForApi.length < 2)
+        return [];
+      const response = await accountingApi.getTransactions({
+        search: debouncedSearchQueryForApi,
+        limit: 10,
+        page: 1,
+      });
 
-        if (response.data.success && response.data.data) {
-          setTransactions(response.data.data as Transaction[]);
-        }
-      } catch (err: unknown) {
-        console.error("Error fetching transactions:", err);
-        setTransactionsError(
-          (err as { response?: { data?: { message?: string } } }).response?.data
-            ?.message || "Failed to load transactions"
-        );
-      } finally {
-        setTransactionsLoading(false);
+      if (response.data.success && response.data.data) {
+        return response.data.data as Transaction[];
       }
-    };
-
-    fetchTransactions();
-  }, [searchQuery]);
-
-  // Handle location change
-  const handleLocationChange = (location: string) => {
-    setSelectedLocation(location);
-    setLocationOpen(false);
-  };
-
-  // Handle period change
-  const handlePeriodChange = (
-    period: "week" | "month" | "quarter" | "year"
-  ) => {
-    setSelectedPeriod(period);
-  };
+      return [];
+    },
+    enabled: debouncedSearchQueryForApi.length >= 2,
+    staleTime: 0,
+  } as UseQueryOptions<Transaction[], Error>);
 
   // Format month string for display (e.g., "2025-11" -> "Nov 2025")
   const formatMonth = (monthString: string) => {
@@ -130,628 +199,825 @@ const FinancialOverview = () => {
   };
 
   // Generate chart data from monthlyTrend
-  const incomeExpensesData = financialData?.monthlyTrend
-    ? financialData.monthlyTrend.map((trend) => ({
-        date: formatMonth(trend.month),
-        income: trend.revenue,
-        expenses: trend.expenses,
-      }))
-    : [];
+  const incomeExpensesData = useMemo(() => {
+    if (!financialData?.monthlyTrend) return [];
+    return financialData.monthlyTrend.map((trend) => ({
+      date: formatMonth(trend.month),
+      income: trend.revenue,
+      expenses: trend.expenses,
+    }));
+  }, [financialData]);
 
-  // Generate inflow vs outflow data from monthlyTrend
-  const inflowOutflowData = financialData?.monthlyTrend
-    ? financialData.monthlyTrend.map((trend) => ({
-        month: formatMonth(trend.month),
-        inflow: trend.revenue,
-        outflow: trend.expenses,
-      }))
-    : [];
+  // Generate pie chart data for inflow vs outflow
+  const pieChartData = useMemo(() => {
+    if (!financialData) return [];
+    const totalInflow = financialData.revenue?.total || 0;
+    const totalOutflow = financialData.expenses?.total || 0;
+
+    if (totalInflow === 0 && totalOutflow === 0) return [];
+
+    return [
+      {
+        name: "Inflow",
+        value: totalInflow,
+        color: "#10b981",
+      },
+      {
+        name: "Outflow",
+        value: totalOutflow,
+        color: "#ef4444",
+      },
+    ];
+  }, [financialData]);
 
   // Calculate totals from transactions
-  const totalIncome = transactions
-    .filter((t) => t.type === "income" || t.type === "sale")
-    .reduce((sum, t) => sum + t.amount, 0);
-
-  const totalExpenses = transactions
-    .filter((t) => t.type === "expense" || t.type === "purchase")
-    .reduce((sum, t) => sum + t.amount, 0);
-
-  const netProfit = totalIncome - totalExpenses;
-
-  const LocationDropdown = () => (
-    <div className="relative">
-      <button
-        onClick={() => setLocationOpen(!locationOpen)}
-        disabled={branchesLoading}
-        className="flex items-center gap-2 bg-white border border-gray-200 rounded-lg px-3 py-2 hover:border-gray-300 transition-colors w-full sm:w-auto disabled:opacity-50 disabled:cursor-not-allowed"
-      >
-        <span className="text-sm text-gray-600">Location:</span>
-        <span className="text-sm text-amber-500 font-medium">
-          {branchesLoading
-            ? "Loading..."
-            : selectedLocation
-            ? branches.find((b: Branch) => b._id === selectedLocation)?.name ||
-              "All Branches"
-            : "All Branches"}
-        </span>
-        <ChevronDown
-          className={`w-3 h-3 text-gray-400 transition-transform ${
-            locationOpen ? "rotate-180" : ""
-          }`}
-        />
-      </button>
-      {locationOpen && !branchesLoading && (
-        <div className="absolute top-full left-0 mt-1 bg-white border border-gray-200 rounded-lg shadow-lg z-10 min-w-full">
-          <button
-            onClick={() => handleLocationChange("")}
-            className="w-full text-left px-3 py-2 text-sm text-gray-700 hover:bg-gray-50 first:rounded-t-lg"
-          >
-            All Branches
-          </button>
-          {branches.map((branch: Branch) => (
-            <button
-              key={branch._id}
-              onClick={() => handleLocationChange(branch._id)}
-              className="w-full text-left px-3 py-2 text-sm text-gray-700 hover:bg-gray-50 last:rounded-b-lg"
-            >
-              {branch.name}
-            </button>
-          ))}
-        </div>
-      )}
-    </div>
+  const totalIncome = useMemo(
+    () =>
+      transactions
+        .filter((t) => t.type === "income" || t.type === "sale")
+        .reduce((sum, t) => sum + t.amount, 0),
+    [transactions]
   );
 
+  const totalExpenses = useMemo(
+    () =>
+      transactions
+        .filter((t) => t.type === "expense" || t.type === "purchase")
+        .reduce((sum, t) => sum + t.amount, 0),
+    [transactions]
+  );
+
+  const netProfit = useMemo(
+    () => totalIncome - totalExpenses,
+    [totalIncome, totalExpenses]
+  );
+
+  // Calculate profit margin
+  const profitMargin = useMemo(() => {
+    if (!financialData?.revenue?.total) return 0;
+    return (
+      ((financialData.revenue.total - (financialData.expenses?.total || 0)) /
+        financialData.revenue.total) *
+      100
+    );
+  }, [financialData]);
+
+  // Chart configurations
+  const lineChartConfig = {
+    income: {
+      label: "Income",
+      color: "#10b981",
+    },
+    expenses: {
+      label: "Expenses",
+      color: "#f59e0b",
+    },
+  };
+
+  const pieChartConfig = {
+    Inflow: {
+      label: "Inflow",
+      color: "#10b981",
+    },
+    Outflow: {
+      label: "Outflow",
+      color: "#ef4444",
+    },
+  };
+
+  // Handle export
+  const handleExport = () => {
+    toast.info("Export functionality coming soon");
+  };
+
+  // Handle search result click
+  const handleSearchResultClick = (transactionId: string) => {
+    router.push(
+      `/dashboard/accounting/transaction/transaction-details/${transactionId}`
+    );
+    setSearchPopoverOpen(false);
+    setSearchQuery("");
+  };
+
   return (
-    <div className="space-y-4 sm:space-y-6 p-4 sm:p-6">
-      {/* Header */}
-      <div className="mb-6 sm:mb-8">
-        {/* Search and Controls */}
-        <div className="flex flex-col lg:flex-row lg:justify-between lg:items-center gap-4 mt-4">
-          {/* Search - Full width on mobile */}
-          <div className="relative w-full lg:w-auto">
-            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
-            <input
-              type="text"
-              placeholder="Search"
-              className="w-full lg:w-64 pl-10 pr-16 py-2 text-gray-700 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-pink-500"
-            />
-            <span className="absolute right-3 top-1/2 transform -translate-y-1/2 text-xs text-gray-400">
-              ⌘ K
-            </span>
-          </div>
-
-          {/* Mobile Controls Toggle */}
-          <div className="lg:hidden">
-            <button
-              onClick={() => setMobileControlsOpen(!mobileControlsOpen)}
-              className="flex items-center gap-2 px-4 py-2 border border-gray-300 rounded-lg bg-white hover:bg-gray-50"
-            >
-              <Menu className="w-4 h-4 text-gray-600" />
-              <span className="text-sm text-gray-700">Controls</span>
-              <ChevronDown
-                className={`w-4 h-4 transition-transform ${
-                  mobileControlsOpen ? "rotate-180" : ""
-                }`}
-              />
-            </button>
-          </div>
-
-          {/* Desktop Controls */}
-          <div className="hidden lg:flex items-center space-x-4">
-            <select className="px-3 py-2 text-gray-800 border border-gray-300 rounded-lg focus:outline-none">
-              <option>This Month</option>
-            </select>
-            <LocationDropdown />
-            <button className="bg-[#E866B7] hover:bg-pink-400 text-white px-4 py-2 rounded-lg flex items-center space-x-2">
-              <Download className="w-4 h-4" />
-              <span>Download report</span>
-            </button>
-          </div>
-
-          {/* Mobile Controls Dropdown */}
-          {mobileControlsOpen && (
-            <div className="lg:hidden bg-white border border-gray-200 rounded-lg p-4 space-y-3 shadow-sm">
-              <select className="w-full px-3 py-2 text-gray-800 border border-gray-300 rounded-lg focus:outline-none">
-                <option>This Month</option>
-              </select>
-              <LocationDropdown />
-              <button className="w-full bg-[#E866B7] hover:bg-pink-400 text-white px-4 py-2 rounded-lg flex items-center justify-center space-x-2">
-                <Download className="w-4 h-4" />
-                <span>Download report</span>
-              </button>
-            </div>
-          )}
+    <div className="space-y-6 pb-8">
+      {/* Page Header */}
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+        <div>
+          <h1 className="text-2xl sm:text-3xl font-bold text-gray-900">
+            Financial Overview
+          </h1>
+          <p className="text-sm text-gray-500 mt-1">
+            Comprehensive financial analytics and insights
+          </p>
+        </div>
+        <div className="flex items-center gap-3">
+          <Button
+            variant="outline"
+            onClick={handleExport}
+            className="border-gray-200"
+          >
+            <Download className="w-4 h-4 mr-2" />
+            Export Report
+          </Button>
         </div>
       </div>
 
       {/* Error Messages */}
       {financialError && (
-        <div className="bg-red-50 border border-red-200 rounded-lg p-4">
-          <div className="flex items-center">
-            <AlertCircle className="w-5 h-5 text-red-500 mr-2" />
-            <div className="flex-1">
-              <p className="text-red-800 font-medium">
-                Error Loading Financial Data
-              </p>
-              <p className="text-red-600 text-sm">{financialError}</p>
+        <Card className="border-red-200 bg-red-50">
+          <CardContent className="p-4">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <AlertCircle className="w-5 h-5 text-red-500" />
+                <div>
+                  <p className="text-red-800 font-medium">
+                    Error Loading Financial Data
+                  </p>
+                  <p className="text-red-600 text-sm">{financialError}</p>
+                </div>
+              </div>
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={() => refetchFinancial()}
+                className="text-red-500 hover:text-red-700"
+              >
+                <X className="w-4 h-4" />
+              </Button>
             </div>
-            <button
-              onClick={() => refetchFinancial()}
-              className="text-red-500 hover:text-red-700"
-            >
-              <X className="w-4 h-4" />
-            </button>
-          </div>
-        </div>
+          </CardContent>
+        </Card>
       )}
 
       {transactionsError && (
-        <div className="bg-red-50 border border-red-200 rounded-lg p-4">
-          <div className="flex items-center">
-            <AlertCircle className="w-5 h-5 text-red-500 mr-2" />
-            <div className="flex-1">
-              <p className="text-red-800 font-medium">
-                Error Loading Transactions
-              </p>
-              <p className="text-red-600 text-sm">{transactionsError}</p>
+        <Card className="border-red-200 bg-red-50">
+          <CardContent className="p-4">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <AlertCircle className="w-5 h-5 text-red-500" />
+                <div>
+                  <p className="text-red-800 font-medium">
+                    Error Loading Transactions
+                  </p>
+                  <p className="text-red-600 text-sm">
+                    {(transactionsError as Error)?.message ||
+                      "Failed to load transactions"}
+                  </p>
+                </div>
+              </div>
             </div>
-            <button
-              onClick={() => setTransactionsError(null)}
-              className="text-red-500 hover:text-red-700"
-            >
-              <X className="w-4 h-4" />
-            </button>
-          </div>
-        </div>
+          </CardContent>
+        </Card>
       )}
 
-      {/* Key Metrics Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-3 sm:gap-4 mb-4 sm:mb-6">
-        <div className="bg-white p-3 sm:p-4 rounded-lg shadow-sm">
-          <p className="text-xs sm:text-sm text-gray-600 mb-1">Total Revenue</p>
-          {financialLoading ? (
-            <div className="flex items-center justify-center h-8">
-              <Loader2 className="w-4 h-4 animate-spin text-gray-400" />
+      {/* Filters Section */}
+      <Card>
+        <CardContent className="p-6">
+          <div className="flex flex-col lg:flex-row gap-4">
+            <Popover
+              open={searchPopoverOpen}
+              onOpenChange={setSearchPopoverOpen}
+              modal={false}
+            >
+              <PopoverAnchor asChild>
+                <div className="relative flex-1">
+                  <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4 z-10 pointer-events-none" />
+                  <Input
+                    type="text"
+                    placeholder="Search by transaction ID or description..."
+                    value={searchQuery}
+                    onChange={(e) => {
+                      setSearchQuery(e.target.value);
+                    }}
+                    onFocus={() => {
+                      if (debouncedSearchQueryForApi.length >= 2) {
+                        setSearchPopoverOpen(true);
+                      }
+                    }}
+                    className="pl-10"
+                  />
+                </div>
+              </PopoverAnchor>
+              {debouncedSearchQueryForApi.length >= 2 && (
+                <PopoverContent
+                  className="w-[400px] p-0"
+                  align="start"
+                  side="bottom"
+                  sideOffset={4}
+                >
+                  <div className="max-h-[300px] overflow-y-auto">
+                    {searchLoading ? (
+                      <div className="p-4 text-center">
+                        <Loader2 className="w-4 h-4 animate-spin mx-auto text-gray-400" />
+                        <p className="text-sm text-gray-500 mt-2">
+                          Searching...
+                        </p>
+                      </div>
+                    ) : searchResults && searchResults.length > 0 ? (
+                      <div className="p-2">
+                        {searchResults.map((transaction) => (
+                          <button
+                            key={transaction._id}
+                            onClick={() =>
+                              handleSearchResultClick(transaction._id)
+                            }
+                            className="w-full text-left p-3 rounded-lg hover:bg-gray-50 transition-colors border-b border-gray-100 last:border-b-0"
+                          >
+                            <div className="flex items-center justify-between">
+                              <div className="flex-1">
+                                <p className="text-sm font-medium text-gray-900">
+                                  {transaction.transaction_id ||
+                                    transaction._id}
+                                </p>
+                                <p className="text-xs text-gray-500 mt-1">
+                                  {transaction.description}
+                                </p>
+                              </div>
+                              <div className="text-right">
+                                <p className="text-sm font-semibold text-gray-900">
+                                  ₦{transaction.amount.toLocaleString()}
+                                </p>
+                                <p className="text-xs text-gray-500">
+                                  {new Date(
+                                    transaction.createdAt
+                                  ).toLocaleDateString()}
+                                </p>
+                              </div>
+                            </div>
+                          </button>
+                        ))}
+                      </div>
+                    ) : (
+                      <div className="p-4 text-center">
+                        <p className="text-sm text-gray-500">
+                          No transactions found
+                        </p>
+                      </div>
+                    )}
+                  </div>
+                </PopoverContent>
+              )}
+            </Popover>
+            <Select
+              value={selectedLocation}
+              onValueChange={setSelectedLocation}
+              disabled={branchesLoading}
+            >
+              <SelectTrigger className="w-full lg:w-[200px]">
+                <SelectValue placeholder="All Branches" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="All Branches">All Branches</SelectItem>
+                {branches.map((branch: Branch) => (
+                  <SelectItem key={branch._id} value={branch._id}>
+                    {branch.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <Select
+              value={selectedPeriod}
+              onValueChange={(value) =>
+                setSelectedPeriod(
+                  value as "week" | "month" | "quarter" | "year"
+                )
+              }
+            >
+              <SelectTrigger className="w-full lg:w-[150px]">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="week">This Week</SelectItem>
+                <SelectItem value="month">This Month</SelectItem>
+                <SelectItem value="quarter">This Quarter</SelectItem>
+                <SelectItem value="year">This Year</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Key Metrics Cards - Colorful */}
+      <div className="flex flex-wrap gap-4">
+        {/* Total Revenue */}
+        <Card className="border-0 shadow-lg bg-gradient-to-br from-emerald-500 to-green-600 min-w-[210px] flex-1">
+          <CardContent className="py-6">
+            <div className="flex items-center justify-between mb-4">
+              <div className="p-2 bg-white/20 rounded-lg backdrop-blur-sm">
+                <DollarSign className="w-5 h-5 text-white" />
+              </div>
+              <span className="text-xs font-medium text-white/80 uppercase tracking-wide">
+                Revenue
+              </span>
             </div>
-          ) : (
-            <>
-              <p className="text-base sm:text-lg text-gray-900 font-semibold">
+            <div className="space-y-2">
+              <p className="text-2xl font-bold text-white">
                 ₦{financialData?.revenue?.total?.toLocaleString() || "0"}
               </p>
-              <p className="text-xs text-green-500 flex items-center mt-1">
-                ↗ Current
-              </p>
-            </>
-          )}
-        </div>
-        <div className="bg-white p-3 sm:p-4 rounded-lg shadow-sm">
-          <p className="text-xs sm:text-sm text-gray-600 mb-1">
-            Total Expenses
-          </p>
-          {financialLoading ? (
-            <div className="flex items-center justify-center h-8">
-              <Loader2 className="w-4 h-4 animate-spin text-gray-400" />
+              <div className="flex items-center gap-1 text-xs text-white/90">
+                <TrendingUp className="w-3 h-3" />
+                <span>Current period</span>
+              </div>
             </div>
-          ) : (
-            <>
-              <p className="text-base sm:text-lg text-gray-900 font-semibold">
+          </CardContent>
+        </Card>
+
+        {/* Total Expenses */}
+        <Card className="border-0 shadow-lg bg-gradient-to-br from-amber-500 to-orange-600 min-w-[210px] flex-1">
+          <CardContent className="p-6">
+            <div className="flex items-center justify-between mb-4">
+              <div className="p-2 bg-white/20 rounded-lg backdrop-blur-sm">
+                <ArrowDownRight className="w-5 h-5 text-white" />
+              </div>
+              <span className="text-xs font-medium text-white/80 uppercase tracking-wide">
+                Expenses
+              </span>
+            </div>
+            <div className="space-y-2">
+              <p className="text-2xl font-bold text-white">
                 ₦{financialData?.expenses?.total?.toLocaleString() || "0"}
               </p>
-              <p className="text-xs text-red-500 flex items-center mt-1">
-                Current
-              </p>
-            </>
-          )}
-        </div>
-        <div className="bg-white p-3 sm:p-4 rounded-lg shadow-sm">
-          <p className="text-xs sm:text-sm text-gray-600 mb-1">Net Profit</p>
-          {financialLoading ? (
-            <div className="flex items-center justify-center h-8">
-              <Loader2 className="w-4 h-4 animate-spin text-gray-400" />
+              <div className="flex items-center gap-1 text-xs text-white/90">
+                <span>Current period</span>
+              </div>
             </div>
-          ) : (
-            <>
-              <p className="text-base sm:text-lg text-gray-900 font-semibold">
+          </CardContent>
+        </Card>
+
+        {/* Net Profit */}
+        <Card
+          className={`border-0 shadow-lg min-w-[210px] flex-1 ${
+            (financialData?.revenue?.total || 0) -
+              (financialData?.expenses?.total || 0) >=
+            0
+              ? "bg-gradient-to-br from-blue-500 to-cyan-600"
+              : "bg-gradient-to-br from-red-500 to-rose-600"
+          }`}
+        >
+          <CardContent className="p-6">
+            <div className="flex items-center justify-between mb-4">
+              <div className="p-2 bg-white/20 rounded-lg backdrop-blur-sm">
+                <TrendingUp className="w-5 h-5 text-white" />
+              </div>
+              <span className="text-xs font-medium text-white/80 uppercase tracking-wide">
+                Net Profit
+              </span>
+            </div>
+            <div className="space-y-2">
+              <p className="text-2xl font-bold text-white">
                 ₦
                 {(
                   (financialData?.revenue?.total || 0) -
                   (financialData?.expenses?.total || 0)
                 )?.toLocaleString() || "0"}
               </p>
-              <p
-                className={`text-xs flex items-center mt-1 ${
-                  (financialData?.revenue?.total || 0) -
-                    (financialData?.expenses?.total || 0) >=
-                  0
-                    ? "text-green-500"
-                    : "text-red-500"
-                }`}
-              >
+              <div className="flex items-center gap-1 text-xs text-white/90">
                 {(financialData?.revenue?.total || 0) -
                   (financialData?.expenses?.total || 0) >=
-                0
-                  ? "↗"
-                  : "↘"}{" "}
-                Current
-              </p>
-            </>
-          )}
-        </div>
-        <div className="bg-white p-3 sm:p-4 rounded-lg shadow-sm">
-          <p className="text-xs sm:text-sm text-gray-600 mb-1">Profit Margin</p>
-          {financialLoading ? (
-            <div className="flex items-center justify-center h-8">
-              <Loader2 className="w-4 h-4 animate-spin text-gray-400" />
+                0 ? (
+                  <ArrowUpRight className="w-3 h-3" />
+                ) : (
+                  <ArrowDownRight className="w-3 h-3" />
+                )}
+                <span>Current period</span>
+              </div>
             </div>
-          ) : (
-            <>
-              <p className="text-base sm:text-lg text-gray-900 font-semibold">
-                {financialData?.revenue?.total
-                  ? (
-                      ((financialData.revenue.total -
-                        (financialData.expenses?.total || 0)) /
-                        financialData.revenue.total) *
-                      100
-                    ).toFixed(1)
-                  : "0"}
-                %
-              </p>
-              <p className="text-xs text-gray-500 flex items-center mt-1">
-                Current
-              </p>
-            </>
-          )}
-        </div>
-        <div className="bg-white p-3 sm:p-4 rounded-lg shadow-sm">
-          <p className="text-xs sm:text-sm text-gray-600 mb-1">Net Inflow</p>
-          {financialLoading ? (
-            <div className="flex items-center justify-center h-8">
-              <Loader2 className="w-4 h-4 animate-spin text-gray-400" />
+          </CardContent>
+        </Card>
+
+        {/* Profit Margin */}
+        <Card className="border-0 shadow-lg bg-gradient-to-br from-purple-500 to-indigo-600 min-w-[210px] flex-1">
+          <CardContent className="p-6">
+            <div className="flex items-center justify-between mb-4">
+              <div className="p-2 bg-white/20 rounded-lg backdrop-blur-sm">
+                <BarChart3 className="w-5 h-5 text-white" />
+              </div>
+              <span className="text-xs font-medium text-white/80 uppercase tracking-wide">
+                Profit Margin
+              </span>
             </div>
-          ) : (
-            <>
-              <p className="text-base sm:text-lg text-gray-900 font-semibold">
+            <div className="space-y-2">
+              <p className="text-2xl font-bold text-white">
+                {profitMargin.toFixed(1)}%
+              </p>
+              <div className="flex items-center gap-1 text-xs text-white/90">
+                <span>Current period</span>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Net Inflow */}
+        <Card
+          className={`border-0 shadow-lg min-w-[210px] flex-1 ${
+            netProfit >= 0
+              ? "bg-gradient-to-br from-teal-500 to-cyan-600"
+              : "bg-gradient-to-br from-red-500 to-pink-600"
+          }`}
+        >
+          <CardContent className="p-6">
+            <div className="flex items-center justify-between mb-4">
+              <div className="p-2 bg-white/20 rounded-lg backdrop-blur-sm">
+                <Activity className="w-5 h-5 text-white" />
+              </div>
+              <span className="text-xs font-medium text-white/80 uppercase tracking-wide">
+                Net Inflow
+              </span>
+            </div>
+            <div className="space-y-2">
+              <p className="text-2xl font-bold text-white">
                 ₦{netProfit?.toLocaleString() || "0"}
               </p>
-              <p
-                className={`text-xs flex items-center mt-1 ${
-                  netProfit >= 0 ? "text-green-500" : "text-red-500"
-                }`}
-              >
-                {netProfit >= 0 ? "↗" : "↘"} Current
-              </p>
-            </>
-          )}
-        </div>
-        <div className="bg-white p-3 sm:p-4 rounded-lg shadow-sm">
-          <p className="text-xs sm:text-sm text-gray-600 mb-1">
-            Closing Balance
-          </p>
-          {financialLoading ? (
-            <div className="flex items-center justify-center h-8">
-              <Loader2 className="w-4 h-4 animate-spin text-gray-400" />
+              <div className="flex items-center gap-1 text-xs text-white/90">
+                {netProfit >= 0 ? (
+                  <ArrowUpRight className="w-3 h-3" />
+                ) : (
+                  <ArrowDownRight className="w-3 h-3" />
+                )}
+                <span>From transactions</span>
+              </div>
             </div>
-          ) : (
-            <>
-              <p className="text-base sm:text-lg text-gray-900 font-semibold">
+          </CardContent>
+        </Card>
+
+        {/* Closing Balance */}
+        <Card className="border-0 shadow-lg bg-gradient-to-br from-slate-600 to-gray-700 min-w-[210px] flex-1">
+          <CardContent className="p-6">
+            <div className="flex items-center justify-between mb-4">
+              <div className="p-2 bg-white/20 rounded-lg backdrop-blur-sm">
+                <DollarSign className="w-5 h-5 text-white" />
+              </div>
+              <span className="text-xs font-medium text-white/80 uppercase tracking-wide">
+                Closing Balance
+              </span>
+            </div>
+            <div className="space-y-2">
+              <p className="text-2xl font-bold text-white">
                 ₦
                 {(
                   (financialData?.revenue?.total || 0) -
                   (financialData?.expenses?.total || 0)
                 )?.toLocaleString() || "0"}
               </p>
-              <p className="text-xs text-green-500 flex items-center mt-1">
-                Current
-              </p>
-            </>
-          )}
-        </div>
+              <div className="flex items-center gap-1 text-xs text-white/90">
+                <span>Current period</span>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
       </div>
 
-      {/* Charts Section */}
-      <div className="grid grid-cols-1 xl:grid-cols-2 gap-4 sm:gap-6 mb-4 sm:mb-6">
+      {/* Charts Section - Side by Side */}
+      <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
         {/* Income vs Expenses Chart */}
-        <div className="bg-white p-4 sm:p-6 rounded-lg shadow-sm">
-          <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center mb-4 gap-3">
-            <h3 className="text-base sm:text-lg text-gray-700 font-semibold">
-              Income vs Expenses
-            </h3>
-            <div className="flex space-x-2 self-start sm:self-auto">
-              <button
-                onClick={() => handlePeriodChange("week")}
-                className={`px-2 sm:px-3 py-1 text-xs sm:text-sm rounded ${
-                  selectedPeriod === "week"
-                    ? "bg-blue-100 text-blue-600"
-                    : "bg-gray-100 text-gray-600"
-                }`}
-              >
-                Week
-              </button>
-              <button
-                onClick={() => handlePeriodChange("month")}
-                className={`px-2 sm:px-3 py-1 text-xs sm:text-sm rounded ${
-                  selectedPeriod === "month"
-                    ? "bg-blue-100 text-blue-600"
-                    : "bg-gray-100 text-gray-600"
-                }`}
-              >
-                Month
-              </button>
-              <button
-                onClick={() => handlePeriodChange("year")}
-                className={`px-2 sm:px-3 py-1 text-xs sm:text-sm rounded ${
-                  selectedPeriod === "year"
-                    ? "bg-blue-100 text-blue-600"
-                    : "bg-gray-100 text-gray-600"
-                }`}
-              >
-                Year
-              </button>
-            </div>
-          </div>
-          <div className="h-48 sm:h-64">
-            {financialLoading ? (
-              <div className="h-full flex items-center justify-center">
-                <div className="text-center">
-                  <Loader2 className="w-8 h-8 animate-spin mx-auto mb-4 text-gray-400" />
-                  <p className="text-gray-600">Loading chart data...</p>
-                </div>
+        <Card>
+          <CardContent className="p-6">
+            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
+              <div>
+                <h3 className="text-lg font-semibold text-gray-900 mb-1">
+                  Income vs Expenses
+                </h3>
+                <p className="text-sm text-gray-500">
+                  Track revenue and expenses over time
+                </p>
               </div>
-            ) : incomeExpensesData.length > 0 ? (
-              <ResponsiveContainer width="100%" height="100%">
-                <LineChart data={incomeExpensesData}>
-                  <XAxis
-                    dataKey="date"
-                    axisLine={false}
-                    tickLine={false}
-                    tick={{ fontSize: 12 }}
-                  />
-                  <YAxis
-                    axisLine={false}
-                    tickLine={false}
-                    tick={{ fontSize: 12 }}
-                  />
-                  <Line
-                    type="monotone"
-                    dataKey="income"
-                    stroke="#ec4899"
-                    strokeWidth={2}
-                    dot={false}
-                  />
-                  <Line
-                    type="monotone"
-                    dataKey="expenses"
-                    stroke="#f59e0b"
-                    strokeWidth={2}
-                    dot={false}
-                  />
-                </LineChart>
-              </ResponsiveContainer>
-            ) : (
-              <div className="h-full flex items-center justify-center text-gray-500">
-                <div className="text-center">
-                  <p className="text-lg font-medium mb-2">No Data Available</p>
-                  <p className="text-sm">
-                    Select a different period or branch to view data
-                  </p>
-                </div>
+              <div className="flex items-center gap-2">
+                <Button
+                  variant={selectedPeriod === "week" ? "default" : "outline"}
+                  size="sm"
+                  onClick={() => setSelectedPeriod("week")}
+                  className={
+                    selectedPeriod === "week"
+                      ? "bg-[#E866B7] text-white hover:bg-[#E866B7]"
+                      : ""
+                  }
+                >
+                  Week
+                </Button>
+                <Button
+                  variant={selectedPeriod === "month" ? "default" : "outline"}
+                  size="sm"
+                  onClick={() => setSelectedPeriod("month")}
+                  className={
+                    selectedPeriod === "month"
+                      ? "bg-[#E866B7] text-white hover:bg-[#E866B7]"
+                      : ""
+                  }
+                >
+                  Month
+                </Button>
+                <Button
+                  variant={selectedPeriod === "year" ? "default" : "outline"}
+                  size="sm"
+                  onClick={() => setSelectedPeriod("year")}
+                  className={
+                    selectedPeriod === "year"
+                      ? "bg-[#E866B7] text-white hover:bg-[#E866B7]"
+                      : ""
+                  }
+                >
+                  Year
+                </Button>
               </div>
-            )}
-          </div>
-          <div className="flex justify-center space-x-4 sm:space-x-6 mt-4">
-            <div className="flex items-center space-x-2">
-              <div className="w-3 h-3 bg-pink-500 rounded-full"></div>
-              <span className="text-xs sm:text-sm text-gray-700">Income</span>
             </div>
-            <div className="flex items-center space-x-2">
-              <div className="w-3 h-3 bg-yellow-500 rounded-full"></div>
-              <span className="text-xs sm:text-sm text-gray-700">Expenses</span>
+            <div className="h-80">
+              {financialLoading ? (
+                <Skeleton className="h-full w-full" />
+              ) : incomeExpensesData.length > 0 ? (
+                <ChartContainer
+                  config={lineChartConfig}
+                  className="h-full w-full"
+                >
+                  <LineChart data={incomeExpensesData}>
+                    <CartesianGrid
+                      strokeDasharray="3 3"
+                      stroke="#f0f0f0"
+                      vertical={false}
+                    />
+                    <XAxis
+                      dataKey="date"
+                      axisLine={false}
+                      tickLine={false}
+                      tick={{ fontSize: 12, fill: "#9ca3af" }}
+                    />
+                    <YAxis
+                      axisLine={false}
+                      tickLine={false}
+                      tick={{ fontSize: 12, fill: "#9ca3af" }}
+                      tickFormatter={(value: unknown) =>
+                        `₦${(Number(value) / 1000).toFixed(0)}K`
+                      }
+                    />
+                    <ChartTooltip
+                      content={<ChartTooltipContent />}
+                      cursor={{ stroke: "#e5e7eb", strokeWidth: 1 }}
+                    />
+                    <ChartLegend />
+                    <Line
+                      type="monotone"
+                      dataKey="income"
+                      stroke="var(--color-income)"
+                      strokeWidth={2.5}
+                      dot={false}
+                      activeDot={{ r: 5 }}
+                    />
+                    <Line
+                      type="monotone"
+                      dataKey="expenses"
+                      stroke="var(--color-expenses)"
+                      strokeWidth={2.5}
+                      dot={false}
+                      activeDot={{ r: 5 }}
+                    />
+                  </LineChart>
+                </ChartContainer>
+              ) : (
+                <div className="h-full flex items-center justify-center text-gray-500">
+                  <div className="text-center">
+                    <BarChart3 className="w-12 h-12 mx-auto mb-4 text-gray-300" />
+                    <p className="text-lg font-medium mb-2">
+                      No Data Available
+                    </p>
+                    <p className="text-sm">
+                      Select a different period or branch to view data
+                    </p>
+                  </div>
+                </div>
+              )}
             </div>
-          </div>
-        </div>
+          </CardContent>
+        </Card>
 
-        {/* Inflow vs Outflow Chart */}
-        <div className="bg-white p-4 sm:p-6 rounded-lg shadow-sm">
-          <h3 className="text-base sm:text-lg text-gray-700 font-semibold mb-4">
-            Inflow vs Outflow
-          </h3>
-          <div className="h-48 sm:h-64">
-            {financialLoading ? (
-              <div className="h-full flex items-center justify-center">
-                <div className="text-center">
-                  <Loader2 className="w-8 h-8 animate-spin mx-auto mb-4 text-gray-400" />
-                  <p className="text-gray-600">Loading chart data...</p>
+        {/* Inflow vs Outflow Pie Chart */}
+        <Card>
+          <CardContent className="p-6">
+            <div className="mb-6">
+              <h3 className="text-lg font-semibold text-gray-900 mb-1">
+                Inflow vs Outflow
+              </h3>
+              <p className="text-sm text-gray-500">Cash flow distribution</p>
+            </div>
+            <div className="h-80">
+              {financialLoading ? (
+                <Skeleton className="h-full w-full" />
+              ) : pieChartData.length > 0 ? (
+                <ChartContainer
+                  config={pieChartConfig}
+                  className="h-full w-full"
+                >
+                  <PieChart>
+                    <Pie
+                      data={pieChartData}
+                      cx="50%"
+                      cy="50%"
+                      labelLine={false}
+                      label={({
+                        name,
+                        percent,
+                      }: {
+                        name: string;
+                        percent: number;
+                      }) => `${name}: ${(percent * 100).toFixed(0)}%`}
+                      outerRadius={100}
+                      fill="#8884d8"
+                      dataKey="value"
+                    >
+                      {pieChartData.map((entry, index) => (
+                        <Cell key={`cell-${index}`} fill={entry.color} />
+                      ))}
+                    </Pie>
+                    <ChartTooltip
+                      content={<ChartTooltipContent />}
+                      formatter={(value: unknown) => [
+                        `₦${Number(value).toLocaleString()}`,
+                        "Amount",
+                      ]}
+                    />
+                  </PieChart>
+                </ChartContainer>
+              ) : (
+                <div className="h-full flex items-center justify-center text-gray-500">
+                  <div className="text-center">
+                    <BarChart3 className="w-12 h-12 mx-auto mb-4 text-gray-300" />
+                    <p className="text-lg font-medium mb-2">
+                      No Data Available
+                    </p>
+                    <p className="text-sm">
+                      Select a different period or branch to view data
+                    </p>
+                  </div>
                 </div>
-              </div>
-            ) : inflowOutflowData.length > 0 ? (
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={inflowOutflowData} barCategoryGap="20%">
-                  <XAxis
-                    dataKey="month"
-                    axisLine={false}
-                    tickLine={false}
-                    tick={{ fontSize: 12 }}
-                  />
-                  <YAxis
-                    axisLine={false}
-                    tickLine={false}
-                    tick={{ fontSize: 12 }}
-                  />
-                  <Bar dataKey="inflow" fill="#f59e0b" radius={[4, 4, 0, 0]} />
-                  <Bar dataKey="outflow" fill="#ec4899" radius={[4, 4, 0, 0]} />
-                </BarChart>
-              </ResponsiveContainer>
-            ) : (
-              <div className="h-full flex items-center justify-center text-gray-500">
-                <div className="text-center">
-                  <p className="text-lg font-medium mb-2">No Data Available</p>
-                  <p className="text-sm">
-                    Select a different period or branch to view data
-                  </p>
-                </div>
+              )}
+            </div>
+            {pieChartData.length > 0 && (
+              <div className="flex justify-center gap-6 mt-4">
+                {pieChartData.map((item, index) => (
+                  <div key={index} className="flex items-center gap-2">
+                    <div
+                      className="w-3 h-3 rounded-full"
+                      style={{ backgroundColor: item.color }}
+                    />
+                    <span className="text-sm text-gray-700">{item.name}</span>
+                    <span className="text-sm font-semibold text-gray-900">
+                      ₦{item.value.toLocaleString()}
+                    </span>
+                  </div>
+                ))}
               </div>
             )}
-          </div>
-          <div className="flex justify-center space-x-4 sm:space-x-6 mt-4">
-            <div className="flex items-center space-x-2">
-              <div className="w-3 h-3 bg-yellow-500 rounded-full"></div>
-              <span className="text-xs sm:text-sm text-gray-700">Inflow</span>
-            </div>
-            <div className="flex items-center space-x-2">
-              <div className="w-3 h-3 bg-pink-500 rounded-full"></div>
-              <span className="text-xs sm:text-sm text-gray-700">Outflow</span>
-            </div>
-          </div>
-        </div>
+          </CardContent>
+        </Card>
       </div>
 
       {/* Transaction Table */}
-      <div className="bg-white rounded-lg shadow-sm">
-        <div className="overflow-x-auto">
-          <div className="max-h-96 overflow-y-auto scrollbar-orange">
-            <table className="w-full min-w-[700px]">
-              <thead className="bg-gray-50 sticky top-0">
-                <tr>
-                  <th className="px-2 sm:px-4 lg:px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+      <Card>
+        <CardContent className="p-0">
+          <div className="p-6 border-b border-gray-200">
+            <div className="flex items-center justify-between">
+              <div>
+                <h3 className="text-lg font-semibold text-gray-900 mb-1">
+                  Recent Transactions
+                </h3>
+                <p className="text-sm text-gray-500">
+                  Latest financial transactions
+                </p>
+              </div>
+            </div>
+          </div>
+          <div className="overflow-x-auto">
+            <Table>
+              <TableHeader>
+                <TableRow className="bg-gray-50">
+                  <TableHead className="text-xs font-semibold text-gray-600 uppercase px-6">
                     Date
-                  </th>
-                  <th className="px-2 sm:px-4 lg:px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  </TableHead>
+                  <TableHead className="text-xs font-semibold text-gray-600 uppercase px-6">
                     Description
-                  </th>
-                  <th className="px-2 sm:px-4 lg:px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  </TableHead>
+                  <TableHead className="text-xs font-semibold text-gray-600 uppercase px-6">
                     Type
-                  </th>
-                  <th className="px-2 sm:px-4 lg:px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  </TableHead>
+                  <TableHead className="text-xs font-semibold text-gray-600 uppercase px-6">
                     Category
-                  </th>
-                  <th className="px-2 sm:px-4 lg:px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  </TableHead>
+                  <TableHead className="text-xs font-semibold text-gray-600 uppercase text-right px-6">
                     Amount (₦)
-                  </th>
-                  <th className="px-2 sm:px-4 lg:px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  </TableHead>
+                  <TableHead className="text-xs font-semibold text-gray-600 uppercase px-6">
                     Direction
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="bg-white divide-y divide-gray-200">
+                  </TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
                 {transactionsLoading ? (
-                  <tr>
-                    <td
-                      colSpan={6}
-                      className="px-2 sm:px-4 lg:px-6 py-8 text-center"
-                    >
+                  <TableRow>
+                    <TableCell colSpan={6} className="h-32 px-6">
                       <div className="flex items-center justify-center">
                         <Loader2 className="w-6 h-6 animate-spin text-gray-400 mr-2" />
                         <span className="text-gray-600">
                           Loading transactions...
                         </span>
                       </div>
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 ) : transactions.length > 0 ? (
-                  transactions.map(
-                    (transaction: Transaction, index: number) => (
-                      <tr key={index} className="hover:bg-gray-50">
-                        <td className="px-2 sm:px-4 lg:px-6 py-3 sm:py-4 whitespace-nowrap text-xs sm:text-sm text-gray-900">
-                          {new Date(transaction.createdAt).toLocaleDateString()}
-                        </td>
-                        <td className="px-2 sm:px-4 lg:px-6 py-3 sm:py-4 whitespace-nowrap text-xs sm:text-sm text-gray-900">
-                          {transaction.description}
-                        </td>
-                        <td className="px-2 sm:px-4 lg:px-6 py-3 sm:py-4 whitespace-nowrap text-xs sm:text-sm text-gray-900">
-                          {transaction.type}
-                        </td>
-                        <td className="px-2 sm:px-4 lg:px-6 py-3 sm:py-4 whitespace-nowrap text-xs sm:text-sm text-gray-900">
-                          {transaction.category}
-                        </td>
-                        <td className="px-2 sm:px-4 lg:px-6 py-3 sm:py-4 whitespace-nowrap text-xs sm:text-sm font-medium text-gray-900">
-                          ₦{transaction.amount.toLocaleString()}
-                        </td>
-                        <td className="px-2 sm:px-4 lg:px-6 py-3 sm:py-4 whitespace-nowrap">
-                          <span
-                            className={`inline-flex items-center px-1.5 sm:px-2.5 py-0.5 rounded-full text-xs font-medium text-white ${
-                              transaction.type === "income" ||
-                              transaction.type === "sale"
-                                ? "bg-green-500"
-                                : "bg-red-500"
-                            }`}
-                          >
-                            {transaction.type === "income" ||
-                            transaction.type === "sale"
-                              ? "InFlow"
-                              : "OutFlow"}
-                          </span>
-                        </td>
-                      </tr>
-                    )
-                  )
-                ) : (
-                  <tr>
-                    <td
-                      colSpan={6}
-                      className="px-2 sm:px-4 lg:px-6 py-8 text-center text-gray-500"
+                  transactions.map((transaction: Transaction) => (
+                    <TableRow
+                      key={transaction._id}
+                      className="hover:bg-gray-50 transition-colors"
                     >
-                      No transactions found
-                    </td>
-                  </tr>
+                      <TableCell className="text-sm text-gray-900 px-6">
+                        <div className="flex items-center gap-2">
+                          <Calendar className="w-4 h-4 text-gray-400" />
+                          {new Date(transaction.createdAt).toLocaleDateString()}
+                        </div>
+                      </TableCell>
+                      <TableCell className="text-sm text-gray-900 px-6">
+                        {transaction.description}
+                      </TableCell>
+                      <TableCell className="px-6">
+                        <span className="inline-flex items-center px-2 py-1 rounded-md text-xs font-medium bg-gray-100 text-gray-700 capitalize">
+                          {transaction.type || "N/A"}
+                        </span>
+                      </TableCell>
+                      <TableCell className="text-sm text-gray-900 capitalize px-6">
+                        {transaction.category}
+                      </TableCell>
+                      <TableCell className="text-right px-6">
+                        <span className="text-sm font-semibold text-gray-900">
+                          ₦{transaction.amount.toLocaleString()}
+                        </span>
+                      </TableCell>
+                      <TableCell className="px-6">
+                        <span
+                          className={`inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium text-white ${
+                            transaction.type === "income" ||
+                            transaction.type === "sale"
+                              ? "bg-emerald-500"
+                              : "bg-red-500"
+                          }`}
+                        >
+                          {transaction.type === "income" ||
+                          transaction.type === "sale"
+                            ? "InFlow"
+                            : "OutFlow"}
+                        </span>
+                      </TableCell>
+                    </TableRow>
+                  ))
+                ) : (
+                  <TableRow>
+                    <TableCell colSpan={6} className="h-32 text-center px-6">
+                      <div className="flex flex-col items-center justify-center">
+                        <Activity className="w-12 h-12 text-gray-300 mb-2" />
+                        <p className="text-gray-500 font-medium">
+                          No transactions found
+                        </p>
+                        <p className="text-sm text-gray-400">
+                          Try adjusting your filters or search terms
+                        </p>
+                      </div>
+                    </TableCell>
+                  </TableRow>
                 )}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
           </div>
-        </div>
 
-        {/* Summary Footer */}
-        <div className="border-t border-gray-200 bg-gray-50 px-4 sm:px-6 py-4">
-          <div className="flex flex-col sm:flex-row sm:space-x-8 space-y-2 sm:space-y-0">
-            <div>
-              <span className="text-sm text-gray-600">Total Income: </span>
-              <span className="font-semibold text-green-600">
-                ₦{totalIncome?.toLocaleString() || "0"}
-              </span>
+          {/* Summary Footer */}
+          {transactions.length > 0 && (
+            <div className="border-t border-gray-200 bg-gray-50 px-6 py-4">
+              <div className="flex flex-col sm:flex-row sm:space-x-8 space-y-2 sm:space-y-0">
+                <div>
+                  <span className="text-sm text-gray-600">Total Income: </span>
+                  <span className="font-semibold text-emerald-600">
+                    ₦{totalIncome?.toLocaleString() || "0"}
+                  </span>
+                </div>
+                <div>
+                  <span className="text-sm text-gray-600">
+                    Total Expenses:{" "}
+                  </span>
+                  <span className="font-semibold text-red-600">
+                    ₦{totalExpenses?.toLocaleString() || "0"}
+                  </span>
+                </div>
+                <div>
+                  <span className="text-sm text-gray-600">Net Profit: </span>
+                  <span
+                    className={`font-semibold ${
+                      netProfit >= 0 ? "text-emerald-600" : "text-red-600"
+                    }`}
+                  >
+                    ₦{netProfit?.toLocaleString() || "0"}
+                  </span>
+                </div>
+              </div>
             </div>
-            <div>
-              <span className="text-sm text-gray-600">Total Expenses: </span>
-              <span className="font-semibold text-red-600">
-                ₦{totalExpenses?.toLocaleString() || "0"}
-              </span>
-            </div>
-            <div>
-              <span className="text-sm text-gray-600">Net Profit: </span>
-              <span
-                className={`font-semibold ${
-                  netProfit >= 0 ? "text-green-600" : "text-red-600"
-                }`}
-              >
-                ₦{netProfit?.toLocaleString() || "0"}
-              </span>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Custom scrollbar styles */}
-      <style jsx>{`
-        .scrollbar-orange::-webkit-scrollbar {
-          width: 8px;
-          height: 8px;
-        }
-        .scrollbar-orange::-webkit-scrollbar-track {
-          background: #f3f4f6;
-          border-radius: 4px;
-        }
-        .scrollbar-orange::-webkit-scrollbar-thumb {
-          background: #f59e0b;
-          border-radius: 4px;
-        }
-        .scrollbar-orange::-webkit-scrollbar-thumb:hover {
-          background: #d97706;
-        }
-        /* For Firefox */
-        .scrollbar-orange {
-          scrollbar-width: thin;
-          scrollbar-color: #f59e0b #f3f4f6;
-        }
-      `}</style>
+          )}
+        </CardContent>
+      </Card>
     </div>
   );
 };

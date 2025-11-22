@@ -1,52 +1,123 @@
-'use client';
+"use client";
 
-import Link from 'next/link';
-import React, { useState } from 'react';
-import { Search, Download, Plus, Filter, User } from 'lucide-react';
-import { useVendors } from '../../../../hooks/useVendors';
+import React, { useState, useMemo } from "react";
+import {
+  Search,
+  Download,
+  Plus,
+  User,
+  Users,
+  DollarSign,
+  TrendingUp,
+} from "lucide-react";
+import { useVendors, useVendorStats } from "../../../../hooks/useVendors";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardTitle,
+} from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { Skeleton } from "@/components/ui/skeleton";
+import {
+  ChartContainer,
+  ChartTooltip,
+  ChartTooltipContent,
+} from "@/components/ui/chart";
+import {
+  PieChart,
+  Pie,
+  Cell,
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+} from "recharts";
+import { toast } from "sonner";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 
 const VendorsDashboard = () => {
   const [showNewSupplierModal, setShowNewSupplierModal] = useState(false);
-  const [supplierType, setSupplierType] = useState('Not taking return');
-  const [searchTerm, setSearchTerm] = useState('');
-  const [selectedType] = useState<string>('');
+  const [supplierType, setSupplierType] = useState("Not taking return");
+  const [searchTerm, setSearchTerm] = useState("");
+  const [selectedType, setSelectedType] = useState<string>("");
+  const [productFilter, setProductFilter] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
-  
+  const [debouncedSearch, setDebouncedSearch] = useState("");
+
   const [formData, setFormData] = useState({
-    vendorName: '',
-    product: '',
-    quantity: '',
-    buyingPrice: '',
-    contactNumber: '',
-    email: '',
-    type: 'Not taking return'
+    vendorName: "",
+    product: "",
+    quantity: "",
+    buyingPrice: "",
+    contactNumber: "",
+    email: "",
+    type: "Not taking return",
   });
 
-  // API hook for vendors
+  // Debounce search
+  React.useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedSearch(searchTerm);
+      setCurrentPage(1);
+    }, 500);
+    return () => clearTimeout(timer);
+  }, [searchTerm]);
+
+  // Fetch vendor statistics
+  const { data: stats, loading: statsLoading } = useVendorStats();
+
+  // API hook for vendors with filters
   const {
     data: vendors,
     loading: vendorsLoading,
     error: vendorsError,
     pagination,
-    createVendor
+    createVendor,
   } = useVendors({
     page: currentPage,
     limit: 10,
-    search: searchTerm || undefined,
-    type: selectedType as 'not taking return' | 'taking return' | undefined
+    search: debouncedSearch || undefined,
+    type: selectedType
+      ? (selectedType as "not taking return" | "taking return")
+      : undefined,
+    product: productFilter || undefined,
   });
 
   // Handle search input changes
   const handleSearchChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setSearchTerm(e.target.value);
-    setCurrentPage(1); // Reset to first page when searching
   };
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target;
-    setFormData(prev => ({
+    setFormData((prev) => ({
       ...prev,
-      [name]: value
+      [name]: value,
     }));
   };
 
@@ -54,343 +125,603 @@ const VendorsDashboard = () => {
     try {
       const vendorData = {
         name: formData.vendorName,
-        products: [formData.product], // Convert single product to array
+        products: [formData.product],
         quantity: parseInt(formData.quantity) || 0,
         buying_price: parseFloat(formData.buyingPrice) || 0,
         phone_number: formData.contactNumber,
         email: formData.email,
-        type: formData.type.toLowerCase().replace(' ', '_') as 'not taking return' | 'taking return'
+        type: formData.type.toLowerCase().replace(" ", "_") as
+          | "not taking return"
+          | "taking return",
       };
-      
+
       await createVendor(vendorData);
       setShowNewSupplierModal(false);
       setFormData({
-        vendorName: '',
-        product: '',
-        quantity: '',
-        buyingPrice: '',
-        contactNumber: '',
-        email: '',
-        type: 'Not taking return'
+        vendorName: "",
+        product: "",
+        quantity: "",
+        buyingPrice: "",
+        contactNumber: "",
+        email: "",
+        type: "Not taking return",
       });
+      toast.success("Vendor created successfully!");
     } catch (error) {
-      console.error('Error creating vendor:', error);
-      // You could add a toast notification here
+      console.error("Error creating vendor:", error);
+      toast.error("Failed to create vendor");
     }
   };
 
   const handleDiscard = () => {
     setShowNewSupplierModal(false);
     setFormData({
-      vendorName: '',
-      product: '',
-      quantity: '',
-      buyingPrice: '',
-      contactNumber: '',
-      email: '',
-      type: 'Not taking return'
+      vendorName: "",
+      product: "",
+      quantity: "",
+      buyingPrice: "",
+      contactNumber: "",
+      email: "",
+      type: "Not taking return",
     });
   };
 
+  // Format currency
+  const formatCurrency = (amount: number) => {
+    return new Intl.NumberFormat("en-NG", {
+      style: "currency",
+      currency: "NGN",
+      minimumFractionDigits: 0,
+    }).format(amount);
+  };
+
+  // Prepare chart data
+  const vendorTypeChartData = useMemo(() => {
+    if (!stats?.vendors_by_type) return [];
+    return stats.vendors_by_type.map((item) => ({
+      name:
+        item._id === "taking return" ? "Taking Return" : "Not Taking Return",
+      value: item.count,
+      color: item._id === "taking return" ? "#10b981" : "#ef4444",
+    }));
+  }, [stats]);
+
+  const chartConfig = {
+    "Taking Return": { label: "Taking Return", color: "#10b981" },
+    "Not Taking Return": { label: "Not Taking Return", color: "#ef4444" },
+  };
+
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div className="mb-6 sm:mb-8">
-        <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between mb-4">
-          <div>
-            <h1 className="text-xl sm:text-2xl font-bold text-gray-900 mb-2">Accounting Dashboard</h1>
-            <p className="text-gray-600 text-sm">Monitor all financial activities, revenue, expenses, and invoices.</p>
-          </div>
-          <div className="text-sm text-gray-500 mt-4 lg:mt-0">
-            Last Update: Current date and time
-          </div>
+    <div className="space-y-6 pb-8">
+      {/* Page Header */}
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+        <div>
+          <h1 className="text-2xl sm:text-3xl font-bold text-gray-900">
+            Vendors
+          </h1>
+          <p className="text-sm text-gray-500 mt-1">
+            Manage your vendor relationships and track supplier statistics
+          </p>
         </div>
-      </div>
-
-      {/* Controls */}
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
-        {/* Search */}
-        <div className="relative w-full sm:flex-1 sm:max-w-md">
-          <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-900 w-4 h-4" />
-          <input
-            type="text"
-            placeholder="Search vendors..."
-            value={searchTerm}
-            onChange={handleSearchChange}
-            className="w-full pl-10 pr-16 py-2.5 text-black border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#E866B7] focus:border-transparent"
-          />
-          <span className="absolute right-3 top-1/2 transform -translate-y-1/2 bg-gray-100 text-gray-600 px-2 py-1 rounded text-xs font-medium">
-            ⌘ K
-          </span>
-        </div>
-
-        {/* Right Controls */}
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 w-full sm:w-auto">
-          <Link
-            href="/dashboard/accounting/transaction/new-invoice"
-            className="bg-[#E866B7] text-white px-4 py-2.5 rounded-lg font-medium text-sm flex items-center justify-center gap-2 hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200"
+        <div className="flex items-center gap-3">
+          <Button
+            onClick={() => setShowNewSupplierModal(true)}
+            className="bg-[#E866B7] hover:bg-[#D840A3] text-white"
           >
-            <Plus className="w-4 h-4" />
-            New Invoice
-          </Link>
-          <button className="px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-300 transition-colors flex items-center justify-center gap-2 text-sm">
+            <Plus className="w-4 h-4 mr-2" />
+            Add Vendor
+          </Button>
+          <Button variant="outline" className="gap-2">
             <Download className="h-4 w-4" />
-            Download Report
-          </button>
+            Export
+          </Button>
         </div>
       </div>
 
-      {/* Vendors Section */}
-      <div className="bg-white rounded-lg shadow-sm">
-        {/* Table Header */}
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between p-4 border-b border-gray-200">
-          <div className="flex items-center gap-4 mb-4 sm:mb-0">
-            <h2 className="text-lg font-medium text-gray-900">Vendors</h2>
-          </div>
-          
-          <div className="flex gap-2">
-            <button 
-              onClick={() => setShowNewSupplierModal(true)}
-              className="bg-[#E866B7] text-white px-4 py-2.5 rounded-lg font-medium text-sm flex items-center justify-center gap-2 hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200"
-            >
-              Add Vendor
-            </button>
-            <button className="border border-gray-200 hover:bg-gray-50 px-3 py-2 text-gray-700 rounded-lg flex items-center gap-2 transition-colors">
-              <Filter className="h-4 w-4" />
-              Filters
-            </button>
-            <button className="border border-gray-200 hover:bg-gray-50 px-3 py-2 text-gray-700 rounded-lg flex items-center gap-2 transition-colors">
-              Download all
-            </button>
-          </div>
+      {/* Metric Cards */}
+      {statsLoading ? (
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          {[1, 2, 3].map((i) => (
+            <Card key={i}>
+              <CardContent className="p-6">
+                <Skeleton className="h-8 w-32 mb-2" />
+                <Skeleton className="h-12 w-24" />
+              </CardContent>
+            </Card>
+          ))}
         </div>
+      ) : stats ? (
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <Card className="bg-gradient-to-br from-blue-500 to-cyan-500 text-white">
+            <CardContent className="p-6">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-sm text-white/90 mb-1">Total Vendors</p>
+                  <p className="text-3xl font-bold">{stats.total_vendors}</p>
+                </div>
+                <Users className="w-12 h-12 text-white/80" />
+              </div>
+            </CardContent>
+          </Card>
 
-        {/* Table */}
-        <div className="overflow-x-auto">
-          <table className="w-full">
-            <thead className="bg-gray-50">
-              <tr>
-                <th className="text-left p-4 text-sm font-medium text-gray-700">Vendor&apos;s Name</th>
-                <th className="text-left p-4 text-sm font-medium text-gray-700">Product</th>
-                <th className="text-left p-4 text-sm font-medium text-gray-700">Contact Number</th>
-                <th className="text-left p-4 text-sm font-medium text-gray-700">Email</th>
-                <th className="text-left p-4 text-sm font-medium text-gray-700">Type</th>
-                <th className="text-left p-4 text-sm font-medium text-gray-700">Quantity</th>
-              </tr>
-            </thead>
-            <tbody>
-              {vendorsLoading ? (
-                <tr>
-                  <td colSpan={6} className="p-8 text-center text-gray-500">
-                    Loading vendors...
-                  </td>
-                </tr>
-              ) : vendorsError ? (
-                <tr>
-                  <td colSpan={6} className="p-8 text-center text-red-500">
-                    Error loading vendors: {vendorsError}
-                  </td>
-                </tr>
-              ) : vendors && vendors.length > 0 ? (
-                vendors.map((vendor) => (
-                  <tr key={vendor._id} className="border-b border-gray-100 hover:bg-gray-50">
-                    <td className="p-4 text-sm text-gray-900">{vendor.name}</td>
-                    <td className="p-4 text-sm text-gray-900">
-                      {vendor.products.length > 0 ? vendor.products.join(', ') : 'No products'}
-                    </td>
-                    <td className="p-4 text-sm text-gray-900">{vendor.phone_number}</td>
-                    <td className="p-4 text-sm text-gray-900">{vendor.email}</td>
-                    <td className="p-4 text-sm">
-                      {vendor.type === 'taking return' && (
-                        <span className="text-green-600 font-medium">Taking Return</span>
+          <Card className="bg-gradient-to-br from-emerald-500 to-green-500 text-white">
+            <CardContent className="p-6">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-sm text-white/90 mb-1">
+                    Total Buying Value
+                  </p>
+                  <p className="text-3xl font-bold">
+                    {formatCurrency(stats.total_buying_value)}
+                  </p>
+                </div>
+                <DollarSign className="w-12 h-12 text-white/80" />
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card className="bg-gradient-to-br from-amber-500 to-orange-500 text-white">
+            <CardContent className="p-6">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-sm text-white/90 mb-1">Vendor Types</p>
+                  <p className="text-3xl font-bold">
+                    {stats.vendors_by_type.length}
+                  </p>
+                </div>
+                <TrendingUp className="w-12 h-12 text-white/80" />
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+      ) : null}
+
+      {/* Charts Section */}
+      {stats && vendorTypeChartData.length > 0 && (
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <Card>
+            <CardContent className="p-6">
+              <div className="mb-6">
+                <CardTitle className="text-lg font-semibold text-gray-900 mb-1">
+                  Vendor Distribution
+                </CardTitle>
+                <CardDescription>
+                  Breakdown of vendors by return policy
+                </CardDescription>
+              </div>
+              <div className="h-80">
+                <ChartContainer config={chartConfig} className="h-full w-full">
+                  <PieChart>
+                    <Pie
+                      data={vendorTypeChartData}
+                      cx="50%"
+                      cy="50%"
+                      labelLine={false}
+                      label={({
+                        name,
+                        percent,
+                      }: {
+                        name: string;
+                        percent: number;
+                      }) => `${name}: ${(percent * 100).toFixed(0)}%`}
+                      outerRadius={100}
+                      fill="#8884d8"
+                      dataKey="value"
+                    >
+                      {vendorTypeChartData.map(
+                        (
+                          entry: { name: string; value: number; color: string },
+                          index: number
+                        ) => (
+                          <Cell key={`cell-${index}`} fill={entry.color} />
+                        )
                       )}
-                      {vendor.type === 'not taking return' && (
-                        <span className="text-red-500 font-medium">Not Taking Return</span>
-                      )}
-                    </td>
-                    <td className="p-4 text-sm text-gray-900">{vendor.quantity}</td>
-                  </tr>
-                ))
-              ) : (
-                <tr>
-                  <td colSpan={6} className="p-8 text-center text-gray-500">
-                    No vendors found
-                  </td>
-                </tr>
+                    </Pie>
+                    <ChartTooltip
+                      content={<ChartTooltipContent />}
+                      formatter={(value: unknown) => [
+                        `${value} vendors`,
+                        "Count",
+                      ]}
+                    />
+                  </PieChart>
+                </ChartContainer>
+              </div>
+              {vendorTypeChartData.length > 0 && (
+                <div className="flex flex-wrap justify-center gap-4 mt-4">
+                  {vendorTypeChartData.map(
+                    (
+                      item: { name: string; value: number; color: string },
+                      index: number
+                    ) => (
+                      <div key={index} className="flex items-center gap-2">
+                        <div
+                          className="w-3 h-3 rounded-full"
+                          style={{ backgroundColor: item.color }}
+                        />
+                        <span className="text-sm text-gray-700">
+                          {item.name}
+                        </span>
+                        <span className="text-sm font-semibold text-gray-900">
+                          {item.value}
+                        </span>
+                      </div>
+                    )
+                  )}
+                </div>
               )}
-            </tbody>
-          </table>
-        </div>
+            </CardContent>
+          </Card>
 
-        {/* Pagination */}
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between p-4 border-t border-gray-200">
-          <button 
-            onClick={() => setCurrentPage(prev => Math.max(1, prev - 1))}
-            disabled={currentPage === 1}
-            className="text-gray-600 hover:text-gray-800 px-3 py-2 rounded mb-2 sm:mb-0 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-          >
-            Previous
-          </button>
-          <span className="text-sm text-gray-600 mb-2 sm:mb-0">
-            Page {pagination?.current_page || 1} of {pagination?.total_pages || 1}
-          </span>
-          <button 
-            onClick={() => setCurrentPage(prev => prev + 1)}
-            disabled={currentPage >= (pagination?.total_pages || 1)}
-            className="text-gray-600 hover:text-gray-800 px-3 py-2 rounded transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-          >
-            Next
-          </button>
-        </div>
-      </div>
-
-      {/* New Supplier Modal */}
-      {showNewSupplierModal && (
-        <div className="fixed inset-0 bg-opacity-50 flex items-center justify-center p-4 z-50">
-          <div className="bg-white rounded-lg shadow-xl w-full max-w-md max-h-[90vh] overflow-y-auto">
-            {/* Modal Header */}
-            <div className="p-4">
-              <h3 className="text-lg font-semibold text-gray-900">New Supplier</h3>
-            </div>
-
-            {/* Modal Body */}
-            <div className="p-6">
-              {/* Profile Picture Section */}
-              <div className="flex flex-col items-center mb-6">
-                <div className="w-16 h-16 border-2 border-dashed border-gray-300 rounded-full flex items-center justify-center mb-2">
-                  <User className="h-8 w-8 text-gray-400" />
-                </div>
-                <p className="text-sm text-gray-500 mb-1">Drag image here</p>
-                <p className="text-sm text-gray-500 mb-2">or</p>
-                <button className="text-blue-600 text-sm hover:underline">Browse image</button>
+          <Card>
+            <CardContent className="p-6">
+              <div className="mb-6">
+                <CardTitle className="text-lg font-semibold text-gray-900 mb-1">
+                  Vendor Type Breakdown
+                </CardTitle>
+                <CardDescription>
+                  Visual representation of vendor types
+                </CardDescription>
               </div>
-
-              {/* Form Fields */}
-              <div className="space-y-4">
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Vendor&apos;s Name</label>
-                  <input
-                    type="text"
-                    name="vendorName"
-                    value={formData.vendorName}
-                    onChange={handleInputChange}
-                    placeholder="Enter Vendor's name"
-                    className="w-full px-3 py-2 text-gray-700 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-pink-500"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Product</label>
-                  <input
-                    type="text"
-                    name="product"
-                    value={formData.product}
-                    onChange={handleInputChange}
-                    placeholder="Enter product"
-                    className="w-full px-3 py-2 text-gray-700 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-pink-500"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Quantity</label>
-                  <input
-                    type="text"
-                    name="quantity"
-                    value={formData.quantity}
-                    onChange={handleInputChange}
-                    placeholder="Quantity"
-                    className="w-full px-3 py-2 text-gray-700 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-pink-500"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Buying Price</label>
-                  <input
-                    type="text"
-                    name="buyingPrice"
-                    value={formData.buyingPrice}
-                    onChange={handleInputChange}
-                    placeholder="Enter buying price"
-                    className="w-full px-3 py-2 text-gray-700 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-pink-500"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Contact Number</label>
-                  <input
-                    type="tel"
-                    name="contactNumber"
-                    value={formData.contactNumber}
-                    onChange={handleInputChange}
-                    placeholder="Enter supplier contact number"
-                    className="w-full px-3 py-2 text-gray-700 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-pink-500"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Email</label>
-                  <input
-                    type="email"
-                    name="email"
-                    value={formData.email}
-                    onChange={handleInputChange}
-                    placeholder="Enter supplier email"
-                    className="w-full px-3 py-2 text-gray-700 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-pink-500"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Type</label>
-                  <div className="flex flex-col gap-2">
-                    <button
-                      onClick={() => {
-                        setSupplierType('Not taking return');
-                        setFormData(prev => ({ ...prev, type: 'Not taking return' }));
-                      }}
-                      className={`px-4 py-2 rounded-lg border text-sm font-medium text-left transition-colors ${
-                        supplierType === 'Not taking return'
-                          ? 'border-pink-500 bg-pink-50 text-pink-700'
-                          : 'border-gray-200 text-gray-700 hover:bg-gray-50'
-                      }`}
-                    >
-                      Not taking return
-                    </button>
-                    <button
-                      onClick={() => {
-                        setSupplierType('Taking return');
-                        setFormData(prev => ({ ...prev, type: 'Taking return' }));
-                      }}
-                      className={`px-4 py-2 rounded-lg border text-sm font-medium text-left transition-colors ${
-                        supplierType === 'Taking return'
-                          ? 'border-pink-500 bg-pink-50 text-pink-700'
-                          : 'border-gray-200 text-gray-700 hover:bg-gray-50'
-                      }`}
-                    >
-                      Taking return
-                    </button>
-                  </div>
-                </div>
+              <div className="h-80">
+                <ChartContainer config={chartConfig} className="h-full w-full">
+                  <BarChart data={vendorTypeChartData}>
+                    <CartesianGrid strokeDasharray="3 3" />
+                    <XAxis
+                      dataKey="name"
+                      tick={{ fill: "#6b7280" }}
+                      tickLine={{ stroke: "#6b7280" }}
+                    />
+                    <YAxis
+                      tick={{ fill: "#6b7280" }}
+                      tickLine={{ stroke: "#6b7280" }}
+                    />
+                    <ChartTooltip
+                      content={<ChartTooltipContent />}
+                      formatter={(value: unknown) => [
+                        `${value} vendors`,
+                        "Count",
+                      ]}
+                    />
+                    <Bar dataKey="value" fill="#8884d8" radius={[8, 8, 0, 0]}>
+                      {vendorTypeChartData.map(
+                        (
+                          entry: { name: string; value: number; color: string },
+                          index: number
+                        ) => (
+                          <Cell key={`cell-${index}`} fill={entry.color} />
+                        )
+                      )}
+                    </Bar>
+                  </BarChart>
+                </ChartContainer>
               </div>
-            </div>
-
-            {/* Modal Footer */}
-            <div className="p-6 border-t border-gray-200 flex gap-3">
-              <button
-                onClick={handleDiscard}
-                className="flex-1 px-4 py-2 text-gray-700 border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors"
-              >
-                Discard
-              </button>
-              <button
-                onClick={handleAddSupplier}
-                className="flex-1 px-4 py-2 bg-pink-500 text-white rounded-lg hover:bg-pink-600 transition-colors"
-              >
-                Add Supplier
-              </button>
-            </div>
-          </div>
+            </CardContent>
+          </Card>
         </div>
       )}
+
+      {/* Filters and Search */}
+      <Card>
+        <CardContent className="p-6">
+          <div className="flex flex-col sm:flex-row gap-4">
+            <div className="relative flex-1">
+              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
+              <Input
+                type="text"
+                placeholder="Search vendors by name, product, or phone number..."
+                value={searchTerm}
+                onChange={handleSearchChange}
+                className="pl-10 text-gray-900"
+              />
+            </div>
+            <Select
+              value={selectedType}
+              onValueChange={(value) => {
+                setSelectedType(value);
+                setCurrentPage(1);
+              }}
+            >
+              <SelectTrigger className="w-full sm:w-[200px] text-gray-900">
+                <SelectValue placeholder="Filter by type" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="All Types">All Types</SelectItem>
+                <SelectItem value="taking return">Taking Return</SelectItem>
+                <SelectItem value="not taking return">
+                  Not Taking Return
+                </SelectItem>
+              </SelectContent>
+            </Select>
+            <Input
+              type="text"
+              placeholder="Filter by product..."
+              value={productFilter}
+              onChange={(e) => {
+                setProductFilter(e.target.value);
+                setCurrentPage(1);
+              }}
+              className="w-full sm:w-[200px] text-gray-900"
+            />
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Vendors Table */}
+      <Card>
+        <CardContent className="p-0">
+          <div className="overflow-x-auto">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead className="px-6">Vendor&apos;s Name</TableHead>
+                  <TableHead className="px-6">Product</TableHead>
+                  <TableHead className="px-6">Contact Number</TableHead>
+                  <TableHead className="px-6">Email</TableHead>
+                  <TableHead className="px-6">Type</TableHead>
+                  <TableHead className="px-6">Quantity</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {vendorsLoading ? (
+                  <TableRow>
+                    <TableCell colSpan={6} className="px-6">
+                      <div className="flex items-center justify-center py-8">
+                        <Skeleton className="h-4 w-full" />
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                ) : vendorsError ? (
+                  <TableRow>
+                    <TableCell
+                      colSpan={6}
+                      className="px-6 text-center text-red-500 py-8"
+                    >
+                      Error loading vendors: {vendorsError}
+                    </TableCell>
+                  </TableRow>
+                ) : vendors && vendors.length > 0 ? (
+                  vendors.map((vendor) => (
+                    <TableRow
+                      key={vendor._id}
+                      className="hover:bg-gray-50 cursor-pointer"
+                    >
+                      <TableCell className="px-6 text-sm text-gray-900 font-medium">
+                        {vendor.name}
+                      </TableCell>
+                      <TableCell className="px-6 text-sm text-gray-700">
+                        {vendor.products.length > 0
+                          ? vendor.products.join(", ")
+                          : "No products"}
+                      </TableCell>
+                      <TableCell className="px-6 text-sm text-gray-700">
+                        {vendor.phone_number}
+                      </TableCell>
+                      <TableCell className="px-6 text-sm text-gray-700">
+                        {vendor.email}
+                      </TableCell>
+                      <TableCell className="px-6">
+                        {vendor.type === "taking return" ? (
+                          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800">
+                            Taking Return
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-red-100 text-red-800">
+                            Not Taking Return
+                          </span>
+                        )}
+                      </TableCell>
+                      <TableCell className="px-6 text-sm text-gray-900 font-medium">
+                        {vendor.quantity}
+                      </TableCell>
+                    </TableRow>
+                  ))
+                ) : (
+                  <TableRow>
+                    <TableCell
+                      colSpan={6}
+                      className="px-6 text-center text-gray-500 py-8"
+                    >
+                      No vendors found
+                    </TableCell>
+                  </TableRow>
+                )}
+              </TableBody>
+            </Table>
+          </div>
+
+          {/* Pagination */}
+          {pagination && (
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between p-4 border-t border-gray-200">
+              <Button
+                variant="outline"
+                onClick={() => setCurrentPage((prev) => Math.max(1, prev - 1))}
+                disabled={currentPage === 1}
+              >
+                Previous
+              </Button>
+              <span className="text-sm text-gray-600 my-2 sm:my-0">
+                Page {pagination.current_page} of {pagination.total_pages}
+              </span>
+              <Button
+                variant="outline"
+                onClick={() => setCurrentPage((prev) => prev + 1)}
+                disabled={currentPage >= pagination.total_pages}
+              >
+                Next
+              </Button>
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
+      {/* New Supplier Modal */}
+      <Dialog
+        open={showNewSupplierModal}
+        onOpenChange={setShowNewSupplierModal}
+      >
+        <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>New Supplier</DialogTitle>
+            <DialogDescription>
+              Add a new vendor to your supplier list
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="space-y-4">
+            {/* Profile Picture Section */}
+            <div className="flex flex-col items-center mb-6">
+              <div className="w-16 h-16 border-2 border-dashed border-gray-300 rounded-full flex items-center justify-center mb-2">
+                <User className="h-8 w-8 text-gray-400" />
+              </div>
+              <p className="text-sm text-gray-500 mb-1">Drag image here</p>
+              <p className="text-sm text-gray-500 mb-2">or</p>
+              <button className="text-blue-600 text-sm hover:underline">
+                Browse image
+              </button>
+            </div>
+
+            {/* Form Fields */}
+            <div className="space-y-4">
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">
+                  Vendor&apos;s Name
+                </label>
+                <Input
+                  type="text"
+                  name="vendorName"
+                  value={formData.vendorName}
+                  onChange={handleInputChange}
+                  placeholder="Enter Vendor's name"
+                  className="text-gray-900"
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">
+                  Product
+                </label>
+                <Input
+                  type="text"
+                  name="product"
+                  value={formData.product}
+                  onChange={handleInputChange}
+                  placeholder="Enter product"
+                  className="text-gray-900"
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">
+                  Quantity
+                </label>
+                <Input
+                  type="text"
+                  name="quantity"
+                  value={formData.quantity}
+                  onChange={handleInputChange}
+                  placeholder="Quantity"
+                  className="text-gray-900"
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">
+                  Buying Price
+                </label>
+                <Input
+                  type="text"
+                  name="buyingPrice"
+                  value={formData.buyingPrice}
+                  onChange={handleInputChange}
+                  placeholder="Enter buying price"
+                  className="text-gray-900"
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">
+                  Contact Number
+                </label>
+                <Input
+                  type="tel"
+                  name="contactNumber"
+                  value={formData.contactNumber}
+                  onChange={handleInputChange}
+                  placeholder="Enter supplier contact number"
+                  className="text-gray-900"
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">
+                  Email
+                </label>
+                <Input
+                  type="email"
+                  name="email"
+                  value={formData.email}
+                  onChange={handleInputChange}
+                  placeholder="Enter supplier email"
+                  className="text-gray-900"
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Type
+                </label>
+                <div className="flex flex-col gap-2">
+                  <button
+                    onClick={() => {
+                      setSupplierType("Not taking return");
+                      setFormData((prev) => ({
+                        ...prev,
+                        type: "Not taking return",
+                      }));
+                    }}
+                    className={`px-4 py-2 rounded-lg border text-sm font-medium text-left transition-colors ${
+                      supplierType === "Not taking return"
+                        ? "border-pink-500 bg-pink-50 text-pink-700"
+                        : "border-gray-200 text-gray-700 hover:bg-gray-50"
+                    }`}
+                  >
+                    Not taking return
+                  </button>
+                  <button
+                    onClick={() => {
+                      setSupplierType("Taking return");
+                      setFormData((prev) => ({
+                        ...prev,
+                        type: "Taking return",
+                      }));
+                    }}
+                    className={`px-4 py-2 rounded-lg border text-sm font-medium text-left transition-colors ${
+                      supplierType === "Taking return"
+                        ? "border-pink-500 bg-pink-50 text-pink-700"
+                        : "border-gray-200 text-gray-700 hover:bg-gray-50"
+                    }`}
+                  >
+                    Taking return
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <DialogFooter>
+            <Button variant="outline" onClick={handleDiscard}>
+              Discard
+            </Button>
+            <Button
+              onClick={handleAddSupplier}
+              className="bg-pink-500 hover:bg-pink-600 text-white"
+            >
+              Add Supplier
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };

@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
+import { useQuery, UseQueryOptions } from '@tanstack/react-query';
 import { vendorsApi } from '../api/vendorsApi';
 import type {
   Vendor,
@@ -127,28 +128,35 @@ export const useVendor = (id: string) => {
 };
 
 export const useVendorStats = () => {
-  const [data, setData] = useState<VendorStats | null>(null);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  const fetchData = useCallback(async () => {
-    setLoading(true);
-    setError(null);
-    try {
+  const queryOptions: UseQueryOptions<VendorStats, Error> = {
+    queryKey: ['vendor-stats'] as const,
+    queryFn: async (): Promise<VendorStats> => {
       const response = await vendorsApi.getVendorStats();
-      setData(response.data.data);
-    } catch (err: unknown) {
-      setError((err as { message?: string }).message || 'Failed to fetch vendor stats');
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+      if (response.data.success) {
+        return response.data.data;
+      } else {
+        throw new Error(response.data.message || 'Failed to fetch vendor statistics');
+      }
+    },
+    staleTime: 1000 * 60 * 5, // 5 minutes
+  };
 
-  useEffect(() => {
-    fetchData();
-  }, [fetchData]);
+  const {
+    data,
+    isLoading: loading,
+    error: queryError,
+    refetch,
+  } = useQuery(queryOptions);
 
-  return { data, loading, error, refetch: fetchData };
+  const error = queryError ? (queryError instanceof Error ? queryError.message : 'Failed to fetch vendor statistics') : null;
+
+  return {
+    stats: data || null,
+    data: data || null, // Keep for backward compatibility
+    loading,
+    error,
+    refetch,
+  };
 };
 
 export const useVendorsByType = (type: 'not taking return' | 'taking return') => {

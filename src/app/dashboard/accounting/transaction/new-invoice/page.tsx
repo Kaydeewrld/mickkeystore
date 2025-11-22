@@ -1,14 +1,10 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import {
-  Search,
-  ChevronDown,
   Plus,
   MoreHorizontal,
-  Printer,
   Save,
   FileText,
   Mail,
@@ -28,6 +24,25 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
+import {
+  Command,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+  CommandList,
+} from "@/components/ui/command";
+import { useCustomers } from "@/hooks/useCustomers";
+import { Check, ChevronsUpDown } from "lucide-react";
+import { cn } from "@/lib/utils";
+import { AxiosError } from "axios";
+import { useProducts } from "@/hooks/useInventory";
+import { Input } from "@/components/ui/input";
 
 export default function NewInvoice() {
   const router = useRouter();
@@ -75,6 +90,36 @@ export default function NewInvoice() {
     },
     cacheTime: 5 * 60 * 1000, // 5 minutes
     staleTime: 2 * 60 * 1000, // 2 minutes
+  });
+
+  const { customers, loading: customersLoading } = useCustomers();
+  const [customerComboboxOpen, setCustomerComboboxOpen] = useState(false);
+
+  // Product search states - single shared query since only one combobox is active at a time
+  const [productSearchQuery, setProductSearchQuery] = useState<string>("");
+  const [debouncedProductQuery, setDebouncedProductQuery] =
+    useState<string>("");
+  const [productComboboxOpen, setProductComboboxOpen] = useState<
+    Record<number, boolean>
+  >({});
+
+  // Debounce product search query
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedProductQuery(productSearchQuery);
+    }, 500);
+
+    return () => {
+      clearTimeout(timer);
+    };
+  }, [productSearchQuery]);
+
+  // Fetch products with debounced search
+  const { products, loading: productsLoading } = useProducts({
+    search: debouncedProductQuery,
+    limit: 20,
+    sortBy: "createdAt",
+    sortOrder: "desc",
   });
 
   const employees: Employee[] =
@@ -207,9 +252,11 @@ export default function NewInvoice() {
         router.push("/dashboard/accounting/transaction/invoice");
       }, 1500);
     } catch (err: unknown) {
-      const errorMessage =
-        (err as { message?: string }).message || "Failed to create invoice";
-      toast.error(errorMessage);
+      if (err instanceof AxiosError && err.response?.data?.message) {
+        toast.error(err.response?.data?.message || "Failed to create invoice");
+      } else {
+        toast.error("Failed to create invoice");
+      }
     }
   };
 
@@ -225,6 +272,63 @@ export default function NewInvoice() {
       ...prev,
       [field]: value,
     }));
+  };
+
+  // Handle customer selection from combobox
+  const handleCustomerSelect = (customer: {
+    name: string;
+    phoneNumber: string;
+  }) => {
+    setFormData((prev) => ({
+      ...prev,
+      customerName: customer.name,
+      customerNumber: customer.phoneNumber,
+    }));
+    setCustomerComboboxOpen(false);
+  };
+
+  // Handle product selection from combobox
+  const handleProductSelect = (
+    itemId: number,
+    product: {
+      _id: string;
+      itemName: string;
+      sellingPrice: number;
+      imeiSku: string;
+      sellingDescription?: string;
+    }
+  ) => {
+    // Update all fields in a single state update to avoid race conditions
+    setItems((prevItems) =>
+      prevItems.map((item) => {
+        if (item.id === itemId) {
+          const quantity = item.quantity || 0;
+          const price = product.sellingPrice;
+          return {
+            ...item,
+            product_id: product._id,
+            name: product.itemName,
+            price: price,
+            itemSku: product.imeiSku,
+            description: product.sellingDescription || item.description,
+            totalAmount:
+              quantity * price - (item.discount || 0) + (item.tax || 0),
+          };
+        }
+        return item;
+      })
+    );
+    setProductComboboxOpen((prev) => ({ ...prev, [itemId]: false }));
+    setProductSearchQuery("");
+  };
+
+  // Handle product search input change
+  const handleProductSearchChange = (itemId: number, value: string) => {
+    setProductSearchQuery(value);
+    updateItem(itemId, "name", value);
+    if (!productComboboxOpen[itemId]) {
+      setProductComboboxOpen((prev) => ({ ...prev, [itemId]: true }));
+    }
   };
 
   return (
@@ -243,18 +347,134 @@ export default function NewInvoice() {
               <label className="block text-sm font-medium text-gray-700 mb-2">
                 Customer&apos;s Name
               </label>
-              <div className="relative">
-                <input
-                  type="text"
-                  placeholder="Enter customer's name"
-                  className="w-full pl-3 pr-10 py-2 text-gray-600 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#E866B7] focus:border-transparent"
-                  value={formData.customerName}
-                  onChange={(e) =>
-                    handleInputChange("customerName", e.target.value)
-                  }
-                />
-                <Search className="absolute right-3 top-2.5 h-4 w-4 text-gray-400" />
-              </div>
+              <Popover
+                open={customerComboboxOpen}
+                onOpenChange={setCustomerComboboxOpen}
+              >
+                <div className="relative">
+                  <input
+                    type="text"
+                    placeholder="Search or enter customer's name"
+                    className="w-full pl-3 pr-10 py-2 text-gray-600 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#E866B7] focus:border-transparent"
+                    value={formData.customerName}
+                    onChange={(e) => {
+                      handleInputChange("customerName", e.target.value);
+                      if (!customerComboboxOpen) {
+                        setCustomerComboboxOpen(true);
+                      }
+                    }}
+                    onFocus={() => setCustomerComboboxOpen(true)}
+                  />
+                  <PopoverTrigger asChild>
+                    <button
+                      type="button"
+                      className="absolute right-0 top-0 h-full px-3 flex items-center justify-center hover:bg-gray-50 rounded-r-lg transition-colors"
+                      onClick={(e) => {
+                        e.preventDefault();
+                        setCustomerComboboxOpen(!customerComboboxOpen);
+                      }}
+                    >
+                      <ChevronsUpDown className="h-4 w-4 text-gray-400" />
+                    </button>
+                  </PopoverTrigger>
+                </div>
+                <PopoverContent
+                  className="w-[400px] p-0"
+                  align="start"
+                  onOpenAutoFocus={(e) => e.preventDefault()}
+                >
+                  <Command shouldFilter={false}>
+                    <CommandInput
+                      placeholder="Search customers by name or phone..."
+                      value={formData.customerName}
+                      onValueChange={(value) =>
+                        handleInputChange("customerName", value)
+                      }
+                    />
+                    <CommandList>
+                      {customersLoading ? (
+                        <div className="flex items-center justify-center py-6">
+                          <Loader2 className="h-4 w-4 animate-spin text-gray-400" />
+                          <span className="ml-2 text-sm text-gray-500">
+                            Loading customers...
+                          </span>
+                        </div>
+                      ) : (
+                        <>
+                          {customers.filter(
+                            (customer) =>
+                              !formData.customerName ||
+                              customer.name
+                                .toLowerCase()
+                                .includes(
+                                  formData.customerName.toLowerCase()
+                                ) ||
+                              customer.phoneNumber.includes(
+                                formData.customerName
+                              )
+                          ).length === 0 ? (
+                            <CommandEmpty>
+                              <div className="py-6 text-center text-sm text-gray-500">
+                                No customer found. You can type to add manually.
+                              </div>
+                            </CommandEmpty>
+                          ) : (
+                            <CommandGroup>
+                              {customers
+                                .filter(
+                                  (customer) =>
+                                    !formData.customerName ||
+                                    customer.name
+                                      .toLowerCase()
+                                      .includes(
+                                        formData.customerName.toLowerCase()
+                                      ) ||
+                                    customer.phoneNumber.includes(
+                                      formData.customerName
+                                    )
+                                )
+                                .slice(0, 10)
+                                .map((customer) => (
+                                  <CommandItem
+                                    key={customer._id}
+                                    value={`${customer.name} ${customer.phoneNumber}`}
+                                    onSelect={() =>
+                                      handleCustomerSelect({
+                                        name: customer.name,
+                                        phoneNumber: customer.phoneNumber,
+                                      })
+                                    }
+                                    className="cursor-pointer"
+                                  >
+                                    <Check
+                                      className={cn(
+                                        "mr-2 h-4 w-4",
+                                        formData.customerName ===
+                                          customer.name &&
+                                          formData.customerNumber ===
+                                            customer.phoneNumber
+                                          ? "opacity-100"
+                                          : "opacity-0"
+                                      )}
+                                    />
+                                    <div className="flex flex-col flex-1">
+                                      <span className="font-medium text-gray-900">
+                                        {customer.name}
+                                      </span>
+                                      <span className="text-xs text-gray-500">
+                                        {customer.phoneNumber}
+                                      </span>
+                                    </div>
+                                  </CommandItem>
+                                ))}
+                            </CommandGroup>
+                          )}
+                        </>
+                      )}
+                    </CommandList>
+                  </Command>
+                </PopoverContent>
+              </Popover>
             </div>
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-2">
@@ -263,14 +483,13 @@ export default function NewInvoice() {
               <div className="relative">
                 <input
                   type="text"
-                  placeholder="Search customer's number"
-                  className="w-full pl-3 pr-10 py-2 text-gray-600 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#E866B7] focus:border-transparent"
+                  placeholder="Phone number will auto-fill from selected customer"
+                  className="w-full pl-3 pr-3 py-2 text-gray-600 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#E866B7] focus:border-transparent"
                   value={formData.customerNumber}
                   onChange={(e) =>
                     handleInputChange("customerNumber", e.target.value)
                   }
                 />
-                <Search className="absolute right-3 top-2.5 h-4 w-4 text-gray-400" />
               </div>
             </div>
           </div>
@@ -397,7 +616,7 @@ export default function NewInvoice() {
           <div className="mb-4 sm:mb-6">
             <div className="border border-gray-200 rounded-lg overflow-hidden">
               {/* Desktop Table */}
-              <div className="hidden lg:block overflow-x-auto">
+              <div className="block overflow-x-auto" suppressHydrationWarning>
                 <table className="w-full min-w-[800px]">
                   <thead>
                     <tr className="bg-gray-50 border-b border-gray-200">
@@ -410,16 +629,16 @@ export default function NewInvoice() {
                       <th className="text-left p-3 text-sm font-medium text-gray-700">
                         Quantity
                       </th>
-                      <th className="text-left p-3 text-sm font-medium text-gray-700">
+                      {/* <th className="text-left p-3 text-sm font-medium text-gray-700">
                         Price
-                      </th>
+                      </th> */}
                       <th className="text-left p-3 text-sm font-medium text-gray-700">
                         Total Amount
                       </th>
                     </tr>
                   </thead>
                   <tbody>
-                    {items.map((item, index) => (
+                    {items.map((item) => (
                       <tr key={item.id} className="border-b border-gray-200">
                         <td className="p-3 border-r border-gray-200">
                           <div className="flex items-start gap-3">
@@ -427,34 +646,179 @@ export default function NewInvoice() {
                               <div className="w-6 h-4 bg-gray-300 rounded"></div>
                             </div>
                             <div className="flex-1 space-y-2">
-                              {index === 0 ? (
-                                <textarea
-                                  placeholder="Type or click to select an Item"
-                                  className="w-full text-gray-600 text-sm border border-gray-300 rounded p-2 h-10 resize-none"
-                                  value={item.name}
-                                  onChange={(e) =>
-                                    updateItem(item.id, "name", e.target.value)
-                                  }
-                                />
-                              ) : (
-                                <div>
-                                  <span className="text-xs text-gray-700">
-                                    GREELION LEATHER CASE IP 15 PRO
-                                  </span>
-                                  <textarea
-                                    placeholder="Add a description"
-                                    className="w-full text-sm text-gray-600 border border-gray-300 bg-transparent p-0 h-10 resize-none focus:ring-0"
-                                    value={item.description}
+                              <Popover
+                                open={productComboboxOpen[item.id] || false}
+                                onOpenChange={(open) => {
+                                  setProductComboboxOpen((prev) => ({
+                                    ...prev,
+                                    [item.id]: open,
+                                  }));
+                                }}
+                                modal={false}
+                              >
+                                <div className="relative">
+                                  <Input
+                                    type="text"
+                                    placeholder="Search or enter product name"
+                                    className="w-full text-gray-600 text-sm border border-gray-300 rounded p-2 h-10 pr-10 focus:outline-none focus:ring-2 focus:ring-[#E866B7] focus:border-transparent"
+                                    value={item.name}
                                     onChange={(e) =>
-                                      updateItem(
+                                      handleProductSearchChange(
                                         item.id,
-                                        "description",
                                         e.target.value
                                       )
                                     }
+                                    onFocus={() => {
+                                      setProductComboboxOpen((prev) => ({
+                                        ...prev,
+                                        [item.id]: true,
+                                      }));
+                                    }}
                                   />
+                                  <PopoverTrigger asChild>
+                                    <button
+                                      type="button"
+                                      className="absolute right-0 top-0 h-full px-2 flex items-center justify-center hover:bg-gray-50 rounded-r transition-colors"
+                                      onClick={(e) => {
+                                        e.preventDefault();
+                                        setProductComboboxOpen((prev) => ({
+                                          ...prev,
+                                          [item.id]: !prev[item.id],
+                                        }));
+                                      }}
+                                    >
+                                      <ChevronsUpDown className="h-4 w-4 text-gray-400" />
+                                    </button>
+                                  </PopoverTrigger>
                                 </div>
-                              )}
+                                <PopoverContent
+                                  className="w-auto p-2"
+                                  align="start"
+                                  onOpenAutoFocus={(e) => e.preventDefault()}
+                                >
+                                  <Command shouldFilter={false}>
+                                    <CommandInput
+                                      placeholder="Search products by name or SKU..."
+                                      value={productSearchQuery}
+                                      onValueChange={(value) =>
+                                        handleProductSearchChange(
+                                          item.id,
+                                          value
+                                        )
+                                      }
+                                    />
+                                    <CommandList>
+                                      {productsLoading ? (
+                                        <div className="flex items-center justify-center py-6">
+                                          <Loader2 className="h-4 w-4 animate-spin text-gray-400" />
+                                          <span className="ml-2 text-sm text-gray-500">
+                                            Searching products...
+                                          </span>
+                                        </div>
+                                      ) : (
+                                        <>
+                                          {products.filter(
+                                            (product) =>
+                                              !productSearchQuery ||
+                                              product.itemName
+                                                .toLowerCase()
+                                                .includes(
+                                                  productSearchQuery.toLowerCase()
+                                                ) ||
+                                              product.imeiSku.includes(
+                                                productSearchQuery
+                                              )
+                                          ).length === 0 ? (
+                                            <CommandEmpty>
+                                              <div className="py-6 text-center text-sm text-gray-500">
+                                                No product found.
+                                              </div>
+                                            </CommandEmpty>
+                                          ) : (
+                                            <CommandGroup>
+                                              {products
+                                                .filter(
+                                                  (product) =>
+                                                    !productSearchQuery ||
+                                                    product.itemName
+                                                      .toLowerCase()
+                                                      .includes(
+                                                        productSearchQuery.toLowerCase()
+                                                      ) ||
+                                                    product.imeiSku.includes(
+                                                      productSearchQuery
+                                                    )
+                                                )
+                                                .map((product) => (
+                                                  <CommandItem
+                                                    key={product._id}
+                                                    value={`${product.itemName} ${product.imeiSku}`}
+                                                    onSelect={() =>
+                                                      handleProductSelect(
+                                                        item.id,
+                                                        {
+                                                          _id: product._id,
+                                                          itemName:
+                                                            product.itemName,
+                                                          sellingPrice:
+                                                            product.sellingPrice,
+                                                          imeiSku:
+                                                            product.imeiSku,
+                                                          sellingDescription:
+                                                            product.sellingDescription,
+                                                        }
+                                                      )
+                                                    }
+                                                    className="cursor-pointer"
+                                                  >
+                                                    <Check
+                                                      className={cn(
+                                                        "mr-2 h-4 w-4",
+                                                        item.product_id ===
+                                                          product._id
+                                                          ? "opacity-100"
+                                                          : "opacity-0"
+                                                      )}
+                                                    />
+                                                    <div className="flex flex-col flex-1">
+                                                      <span className="font-medium text-gray-900">
+                                                        {product.itemName}
+                                                      </span>
+                                                      <div className="flex items-center gap-2 text-xs text-gray-500">
+                                                        <span>
+                                                          SKU: {product.imeiSku}
+                                                        </span>
+                                                        <span>•</span>
+                                                        <span>
+                                                          ₦
+                                                          {product.sellingPrice.toLocaleString()}
+                                                        </span>
+                                                      </div>
+                                                    </div>
+                                                  </CommandItem>
+                                                ))}
+                                            </CommandGroup>
+                                          )}
+                                        </>
+                                      )}
+                                    </CommandList>
+                                  </Command>
+                                </PopoverContent>
+                              </Popover>
+                              {/* {item.description && (
+                                <textarea
+                                  placeholder="Add a description"
+                                  className="w-full text-sm text-gray-600 border border-gray-300 rounded p-2 h-10 resize-none focus:outline-none focus:ring-2 focus:ring-[#E866B7] focus:border-transparent"
+                                  value={item.description}
+                                  onChange={(e) =>
+                                    updateItem(
+                                      item.id,
+                                      "description",
+                                      e.target.value
+                                    )
+                                  }
+                                />
+                              )} */}
                             </div>
                           </div>
                         </td>
@@ -467,6 +831,7 @@ export default function NewInvoice() {
                             onChange={(e) =>
                               updateItem(item.id, "product_id", e.target.value)
                             }
+                            readOnly
                           />
                         </td>
                         <td className="p-3 border-r border-gray-200">
@@ -484,7 +849,7 @@ export default function NewInvoice() {
                             }
                           />
                         </td>
-                        <td className="p-3 border-r border-gray-200">
+                        {/* <td className="p-3 border-r border-gray-200">
                           <input
                             type="number"
                             placeholder="0.00"
@@ -498,7 +863,7 @@ export default function NewInvoice() {
                               )
                             }
                           />
-                        </td>
+                        </td> */}
                         <td className="p-3 text-gray-600 text-sm font-medium">
                           ₦{item.totalAmount.toLocaleString()}
                         </td>
@@ -509,97 +874,6 @@ export default function NewInvoice() {
               </div>
 
               {/* Mobile Card Layout */}
-              <div className="lg:hidden space-y-4 p-4">
-                {items.map((item, index) => (
-                  <div
-                    key={item.id}
-                    className="bg-gray-50 rounded-lg p-4 border border-gray-200"
-                  >
-                    {/* Item Details */}
-                    <div className="mb-4">
-                      <div className="flex items-start gap-3 mb-3">
-                        <div className="w-12 h-12 bg-gray-100 border-2 border-dashed border-gray-300 rounded flex items-center justify-center flex-shrink-0">
-                          <div className="w-6 h-4 bg-gray-300 rounded"></div>
-                        </div>
-                        <div className="flex-1">
-                          {index === 0 ? (
-                            <textarea
-                              placeholder="Type or click to select an Item"
-                              className="w-full text-gray-600 text-sm border border-gray-300 rounded p-2 h-10 resize-none"
-                              value={item.name}
-                              onChange={(e) =>
-                                updateItem(item.id, "name", e.target.value)
-                              }
-                            />
-                          ) : (
-                            <div>
-                              <span className="text-xs text-gray-700 block mb-1">
-                                GREELION LEATHER CASE IP 15 PRO
-                              </span>
-                              <textarea
-                                placeholder="Add a description"
-                                className="w-full text-sm text-gray-600 border border-gray-300 bg-transparent p-2 h-8 resize-none focus:ring-0"
-                                value={item.description}
-                                onChange={(e) =>
-                                  updateItem(
-                                    item.id,
-                                    "description",
-                                    e.target.value
-                                  )
-                                }
-                              />
-                            </div>
-                          )}
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* Item Details Grid */}
-                    <div className="grid grid-cols-2 gap-3 text-sm">
-                      <div>
-                        <span className="text-gray-500 font-medium">SKU:</span>
-                        <div className="text-gray-700">{item.itemSku}</div>
-                      </div>
-                      <div>
-                        <span className="text-gray-500 font-medium">
-                          Quantity:
-                        </span>
-                        <div className="text-gray-700">{item.quantity}</div>
-                      </div>
-                      <div>
-                        <span className="text-gray-500 font-medium">
-                          Price:
-                        </span>
-                        <div className="text-gray-700">
-                          {item.price.toLocaleString()}
-                        </div>
-                      </div>
-                      <div>
-                        <span className="text-gray-500 font-medium">
-                          Discount:
-                        </span>
-                        <div className="text-gray-700">
-                          {item.discount.toLocaleString()}
-                        </div>
-                      </div>
-                      <div>
-                        <span className="text-gray-500 font-medium">Tax:</span>
-                        <div className="text-gray-700">
-                          {item.tax.toLocaleString()}
-                        </div>
-                      </div>
-                      <div>
-                        <span className="text-gray-500 font-medium">
-                          Total:
-                        </span>
-                        <div className="text-gray-700 font-semibold">
-                          {item.totalAmount.toLocaleString()}
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                ))}
-              </div>
             </div>
 
             <button

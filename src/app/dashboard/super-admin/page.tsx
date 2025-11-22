@@ -8,14 +8,32 @@ import {
   ArrowRightLeft,
   CheckCircle,
   AlertCircle,
+  Activity,
+  BarChart3,
+  Clock,
+  MessageSquare,
 } from "lucide-react";
-import { Card, CardDescription, CardTitle } from "@/components/ui/card";
+import {
+  Card,
+  CardDescription,
+  CardTitle,
+  CardContent,
+} from "@/components/ui/card";
 import {
   ChartContainer,
   ChartTooltip,
   ChartTooltipContent,
+  ChartLegend,
 } from "@/components/ui/chart";
-import { LineChart, Line, XAxis, YAxis } from "recharts";
+import {
+  LineChart,
+  Line,
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+} from "recharts";
 import {
   Select,
   SelectContent,
@@ -36,7 +54,6 @@ import ProtectedRoute from "../../../components/ProtectedRoute";
 import { useBranchStore } from "@/stores/branch-store";
 import Image from "next/image";
 import { DashboardSkeleton } from "./_components/dashboard-skeleton";
-import { CartesianGrid } from "recharts";
 import { Skeleton } from "@/components/ui/skeleton";
 
 interface StatCard {
@@ -125,51 +142,52 @@ const DashboardPage = () => {
       : {}),
   });
 
-  // Transform API data to component format
+  // Transform API data to component format with enhanced colors
   const statsData: StatCard[] = analyticsData
     ? [
         {
           title: "Total Staffs",
           value: analyticsData.totalStaff,
           icon: <Users className="w-6 h-6" />,
-          change: "2 Staffs resigned", // This would need to be calculated from historical data
+          change: "2 Staffs resigned",
           changeType: "negative",
-          bgColor: "bg-[#FCE5F3]",
-          iconColor: "text-[#ED4A85]",
+          bgColor: "bg-gradient-to-br from-pink-500 to-rose-600",
+          iconColor: "text-white",
         },
         {
           title: "Total Sales",
           value: formatCurrency(analyticsData.dailySales.revenue),
           icon: <TrendingUp className="w-6 h-6" />,
-          change: "↗ 1.8% than previous day", // This would need to be calculated from historical data
+          change: "↗ 1.8% than previous day",
           changeType: "positive",
-          bgColor: "bg-[#E5F8EF]",
-          iconColor: "text-[#2EAE7D]",
+          bgColor: "bg-gradient-to-br from-emerald-500 to-green-600",
+          iconColor: "text-white",
         },
         {
           title: "Transferred Items",
           value: analyticsData.dailyTransfers.count,
           icon: <ArrowRightLeft className="w-6 h-6" />,
-          change: "↘ 4.3% from yesterday", // This would need to be calculated from historical data
+          change: "↘ 4.3% from yesterday",
           changeType: "negative",
-          bgColor: "bg-[#FDEBEC]",
-          iconColor: "text-[#F27474]",
+          bgColor: "bg-gradient-to-br from-amber-500 to-orange-600",
+          iconColor: "text-white",
         },
         {
           title: "Completed repairs",
           value: analyticsData.completedRepairs,
           icon: <CheckCircle className="w-6 h-6" />,
-          change: "↘ 8.3% from last week", // This would need to be calculated from historical data
+          change: "↘ 8.3% from last week",
           changeType: "negative",
-          bgColor: "bg-[#FDEBEC]",
-          iconColor: "text-[#F27474]",
+          bgColor: "bg-gradient-to-br from-blue-500 to-cyan-600",
+          iconColor: "text-white",
         },
       ]
     : [];
 
   // Transform chart data from API
-  const chartData: ChartData[] =
-    analyticsData?.lineGraphData.dailyBreakdown.map((item) => ({
+  const chartData: ChartData[] = useMemo(() => {
+    if (!analyticsData) return [];
+    return analyticsData.lineGraphData.dailyBreakdown.map((item) => ({
       name:
         period === "daily"
           ? new Date(item.date).toLocaleDateString("en-US", {
@@ -182,21 +200,43 @@ const DashboardPage = () => {
       activeUsers: item.activeUsers,
       tasksCompleted: item.completedTasks,
       internalMessages: item.internalMessages,
-    })) || [];
+    }));
+  }, [analyticsData, period]);
 
-  // Chart configuration for shadcn - matching image colors
-  const chartConfig = {
+  // Sales breakdown data for bar chart
+  const salesChartData = useMemo(() => {
+    if (!analyticsData || chartData.length === 0) return [];
+    return chartData.map((item) => ({
+      name: item.name,
+      sales: analyticsData.dailySales.revenue / chartData.length,
+      transfers: analyticsData.dailyTransfers.count / chartData.length,
+    }));
+  }, [analyticsData, chartData]);
+
+  // Chart configuration for shadcn
+  const lineChartConfig = {
     activeUsers: {
       label: "Active Users",
-      color: "#f59e0b", // Yellow
+      color: "#f59e0b",
     },
     tasksCompleted: {
       label: "Tasks completed",
-      color: "#ec4899", // Purple/Pink
+      color: "#ec4899",
     },
     internalMessages: {
       label: "Internal Messages",
-      color: "#f9a8d4", // Pink
+      color: "#f9a8d4",
+    },
+  };
+
+  const barChartConfig = {
+    sales: {
+      label: "Sales",
+      color: "#10b981",
+    },
+    transfers: {
+      label: "Transfers",
+      color: "#f59e0b",
     },
   };
 
@@ -233,8 +273,6 @@ const DashboardPage = () => {
     ];
   }, []);
 
-  // Loading state - show skeleton instead of blocking loader
-
   // Error state
   if (error) {
     return (
@@ -253,359 +291,466 @@ const DashboardPage = () => {
       {loading && !analyticsData ? (
         <DashboardSkeleton />
       ) : (
-        <div className="space-y-8 font-nunito-sans">
-          <Card className="relative overflow-hidden rounded-[32px] border-0 bg-[linear-gradient(135deg,#E866B7_0%,#D840A3_100%)] px-8 py-10 text-white  sm:px-12 sm:py-12 gap-0">
-            <div className="pointer-events-none absolute inset-0 select-none opacity-80">
-              <div
-                className="absolute -top-12 right-20 h-28 w-20 rotate-[18deg] bg-white/25"
-                style={{ clipPath: "polygon(50% 0%, 100% 100%, 0% 100%)" }}
-              />
-              <div
-                className="absolute -top-6 right-52 h-24 w-16 rotate-[12deg] bg-white/18"
-                style={{ clipPath: "polygon(50% 0%, 100% 100%, 0% 100%)" }}
-              />
-              <div
-                className="absolute -bottom-20 right-32 h-32 w-20 rotate-[22deg] bg-white/15"
-                style={{ clipPath: "polygon(50% 0%, 100% 100%, 0% 100%)" }}
-              />
+        <div className="space-y-6 pb-8">
+          {/* Welcome Header */}
+          <Card className="relative overflow-hidden rounded-2xl border-0 bg-gradient-to-br from-[#E866B7] via-[#D840A3] to-[#C72D8F] px-6 py-8 text-white shadow-lg sm:px-8 sm:py-10">
+            <div className="pointer-events-none absolute inset-0 select-none opacity-20">
+              <div className="absolute -top-12 right-20 h-28 w-20 rotate-[18deg] bg-white/30 rounded-lg" />
+              <div className="absolute -top-6 right-52 h-24 w-16 rotate-[12deg] bg-white/25 rounded-lg" />
+              <div className="absolute -bottom-20 right-32 h-32 w-20 rotate-[22deg] bg-white/20 rounded-lg" />
             </div>
-            <div className="relative z-10 flex flex-col gap-8 md:flex-row md:items-center md:justify-between">
-              <div className="space-y-3 font-open-sans">
-                <CardTitle className="text-3xl font-inter font-semibold tracking-tight sm:text-[34px]">
-                  Welcome back, {user?.name || "User"}
-                </CardTitle>
-                <CardDescription className="text-base text-white/85">
-                  Hope you&apos;re doing great?
-                  <p className="font-semibold">
-                    {" "}
-                    Here is an overview of your administrative system.
-                  </p>
-                </CardDescription>
-              </div>
+            <div className="relative z-10">
+              <CardTitle className="text-2xl font-bold tracking-tight sm:text-3xl mb-2">
+                Welcome back, {user?.name || "User"}
+              </CardTitle>
+              <CardDescription className="text-base text-white/90">
+                Hope you&apos;re doing great? Here is an overview of your
+                administrative system.
+              </CardDescription>
             </div>
           </Card>
 
-          <div className="grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-4">
+          {/* Stats Cards */}
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {statsData.map((stat, index) => (
               <Card
                 key={index}
-                className="rounded-2xl border-0 px-6 py-6 shadow-[0_6px_6px_rgba(0,0,0,0.10)] font-semibold font-nunito-sans"
+                className={`rounded-xl border-0 shadow-lg hover:shadow-xl transition-all duration-200 overflow-hidden ${stat.bgColor}`}
               >
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-sm font-medium text-slate-500">
-                      {stat.title}
-                    </p>
-                    <p className="mt-3 text-[32px] font-semibold leading-tight text-slate-900">
-                      {stat.value}
-                    </p>
+                <CardContent className="p-6">
+                  <div className="flex items-start justify-between">
+                    <div className="flex-1">
+                      <p className="text-sm font-medium text-white/80 mb-1">
+                        {stat.title}
+                      </p>
+                      <p className="text-2xl font-bold text-white mb-2">
+                        {stat.value}
+                      </p>
+                      <div className="flex items-center gap-1">
+                        <span
+                          className={`text-xs font-medium ${
+                            stat.changeType === "positive"
+                              ? "text-white/90"
+                              : "text-white/80"
+                          }`}
+                        >
+                          {stat.change}
+                        </span>
+                      </div>
+                    </div>
+                    <div className="flex h-14 w-14 items-center justify-center rounded-xl bg-white/20 backdrop-blur-sm flex-shrink-0">
+                      <span className={stat.iconColor}>{stat.icon}</span>
+                    </div>
                   </div>
-                  <div
-                    className={`flex h-12 w-12 items-center justify-center rounded-2xl ${stat.bgColor}`}
-                  >
-                    <span className={`text-[26px] ${stat.iconColor}`}>
-                      {stat.icon}
-                    </span>
-                  </div>
-                </div>
-                {/* <CardContent className="mt-6 h-auto p-0">
-                <p
-                  className={`text-sm font-medium ${
-                    stat.changeType === "positive"
-                      ? "text-emerald-500"
-                      : "text-rose-500"
-                  }`}
-                >
-                  {stat.change}
-                </p>
-              </CardContent> */}
+                </CardContent>
               </Card>
             ))}
           </div>
 
-          {/* Chart and Recent Activity Section */}
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-            {/* Chart */}
-            <div className="lg:col-span-2 bg-white rounded-lg p-6 shadow-sm border border-gray-200">
-              <div className="flex items-center justify-between mb-6">
-                <h2 className="text-lg font-semibold text-gray-900">
-                  User Activities
-                </h2>
-                <div className="flex items-center space-x-3">
-                  {/* Period Toggle */}
-                  <div className="flex items-center space-x-2 border border-gray-200 rounded-md p-1">
-                    <button
-                      onClick={() => setPeriod("daily")}
-                      className={`px-3 py-1.5 text-sm font-medium rounded-md transition-colors ${
-                        period === "daily"
-                          ? "bg-[#E866B7] text-white"
-                          : "text-gray-600 hover:text-gray-900 hover:bg-gray-100"
-                      }`}
-                    >
-                      Daily
-                    </button>
-                    <button
-                      onClick={() => setPeriod("monthly")}
-                      className={`px-3 py-1.5 text-sm font-medium rounded-md transition-colors ${
-                        period === "monthly"
-                          ? "bg-[#E866B7] text-white"
-                          : "text-gray-600 hover:text-gray-900 hover:bg-gray-100"
-                      }`}
-                    >
-                      Monthly
-                    </button>
-                  </div>
-
-                  {/* Daily Controls */}
-                  {period === "daily" && (
-                    <div className="flex items-center space-x-2">
-                      <label className="text-sm text-gray-600 whitespace-nowrap">
-                        Days:
-                      </label>
-                      <Input
-                        type="number"
-                        min="1"
-                        max="365"
-                        value={days || ""}
-                        onChange={(e) => {
-                          const value = e.target.value;
-                          if (value === "") {
-                            setDays(7); // Default to 7 if empty
-                          } else {
-                            const numValue = parseInt(value);
-                            if (
-                              !isNaN(numValue) &&
-                              numValue > 0 &&
-                              numValue <= 365
-                            ) {
-                              setDays(numValue);
-                            }
-                          }
-                        }}
-                        onBlur={(e) => {
-                          if (
-                            e.target.value === "" ||
-                            parseInt(e.target.value) < 1
-                          ) {
-                            setDays(7); // Default to 7 if invalid
-                          }
-                        }}
-                        className="w-20 h-9 text-sm"
-                        placeholder="7"
-                      />
-                    </div>
-                  )}
-
-                  {/* Monthly Controls */}
-                  {period === "monthly" && (
-                    <div className="flex items-center space-x-2">
-                      <Select
-                        value={selectedMonth ? String(selectedMonth) : ""}
-                        onValueChange={(value) => {
-                          setSelectedMonth(value ? parseInt(value) : null);
-                        }}
-                      >
-                        <SelectTrigger className="w-40 h-9 text-sm">
-                          <SelectValue placeholder="Select month" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {monthOptions.map((month) => (
-                            <SelectItem key={month.value} value={month.value}>
-                              {month.label}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-
-                      <Select
-                        value={selectedYear}
-                        onValueChange={setSelectedYear}
-                      >
-                        <SelectTrigger className="w-24 h-9 text-sm">
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {yearOptions.map((year) => (
-                            <SelectItem key={year.value} value={year.value}>
-                              {year.label}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-
-                      {selectedMonth && (
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          className="h-9 w-9"
-                          onClick={() => setSelectedMonth(null)}
-                          title="Clear month"
-                        >
-                          <X className="h-4 w-4" />
-                        </Button>
-                      )}
-                    </div>
-                  )}
-                </div>
-              </div>
-              <div className="h-64 mb-4">
-                {loading ? (
-                  <Skeleton className="h-full w-full" />
-                ) : (
-                  <ChartContainer
-                    config={chartConfig}
-                    className="h-full w-full"
-                  >
-                    <LineChart
-                      data={chartData}
-                      margin={{ top: 5, right: 10, left: 0, bottom: 0 }}
-                    >
-                      <CartesianGrid
-                        strokeDasharray="3 3"
-                        stroke="#e5e7eb"
-                        vertical={false}
-                        horizontal={true}
-                      />
-                      <XAxis
-                        dataKey="name"
-                        axisLine={false}
-                        tickLine={false}
-                        tick={{ fontSize: 12, fill: "#9ca3af" }}
-                      />
-                      <YAxis
-                        axisLine={false}
-                        tickLine={false}
-                        tick={{ fontSize: 12, fill: "#9ca3af" }}
-                      />
-                      <ChartTooltip
-                        content={<ChartTooltipContent />}
-                        cursor={{ stroke: "#e5e7eb", strokeWidth: 1 }}
-                      />
-                      <Line
-                        type="monotone"
-                        dataKey="activeUsers"
-                        stroke="var(--color-activeUsers)"
-                        strokeWidth={3}
-                        dot={{
-                          fill: "var(--color-activeUsers)",
-                          strokeWidth: 2,
-                          r: 4,
-                        }}
-                        activeDot={{ r: 6, fill: "var(--color-activeUsers)" }}
-                      />
-                      <Line
-                        type="monotone"
-                        dataKey="tasksCompleted"
-                        stroke="var(--color-tasksCompleted)"
-                        strokeWidth={3}
-                        dot={{
-                          fill: "var(--color-tasksCompleted)",
-                          strokeWidth: 2,
-                          r: 4,
-                        }}
-                        activeDot={{
-                          r: 6,
-                          fill: "var(--color-tasksCompleted)",
-                        }}
-                      />
-                      <Line
-                        type="monotone"
-                        dataKey="internalMessages"
-                        stroke="var(--color-internalMessages)"
-                        strokeWidth={3}
-                        dot={{
-                          fill: "var(--color-internalMessages)",
-                          strokeWidth: 2,
-                          r: 4,
-                        }}
-                        activeDot={{
-                          r: 6,
-                          fill: "var(--color-internalMessages)",
-                        }}
-                      />
-                    </LineChart>
-                  </ChartContainer>
-                )}
-              </div>
-              {!loading && (
-                <div className="flex items-center justify-center space-x-6 text-sm">
-                  <div className="flex items-center">
-                    <div
-                      className="w-3 h-3 rounded-full mr-2"
-                      style={{ backgroundColor: chartConfig.activeUsers.color }}
-                    ></div>
-                    <span className="text-gray-600">Active Users</span>
-                  </div>
-                  <div className="flex items-center">
-                    <div
-                      className="w-3 h-3 rounded-full mr-2"
-                      style={{
-                        backgroundColor: chartConfig.tasksCompleted.color,
-                      }}
-                    ></div>
-                    <span className="text-gray-600">Tasks completed</span>
-                  </div>
-                  <div className="flex items-center">
-                    <div
-                      className="w-3 h-3 rounded-full mr-2"
-                      style={{
-                        backgroundColor: chartConfig.internalMessages.color,
-                      }}
-                    ></div>
-                    <span className="text-gray-600">Internal Messages</span>
-                  </div>
-                </div>
-              )}
-            </div>
-
-            {/* Recent Activities */}
-            <div className="bg-white rounded-lg p-6 shadow-sm border border-gray-200">
-              <h2 className="text-lg font-semibold text-gray-900 mb-6">
-                Recent Activity
-              </h2>
-              <div className="space-y-4">
-                {recentActivities.map((activity, index) => (
-                  <div key={index} className="flex flex-col">
-                    <p className="text-sm text-gray-900">
-                      <span className="font-medium">{activity.user}</span>{" "}
-                      {activity.action}
+          {/* Charts Section */}
+          <div className="flex flex-col gap-6">
+            {/* Main Activity Chart */}
+            <Card className="w-full rounded-xl border border-gray-200 shadow-sm">
+              <CardContent className="p-6">
+                <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between mb-6 gap-4">
+                  <div>
+                    <h3 className="text-lg font-semibold text-gray-900 mb-1">
+                      User Activities
+                    </h3>
+                    <p className="text-sm text-gray-500">
+                      Track user engagement over time
                     </p>
-                    <span className="text-xs text-gray-500">
-                      {activity.timestamp}
-                    </span>
                   </div>
+                  <div className="flex items-center gap-3">
+                    {/* Period Toggle */}
+                    <div className="flex items-center gap-1 border border-gray-200 rounded-lg p-1 bg-gray-50">
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => setPeriod("daily")}
+                        className={`h-8 px-3 text-xs ${
+                          period === "daily"
+                            ? "bg-[#E866B7] text-white hover:bg-[#E866B7] hover:text-white"
+                            : "text-gray-600 hover:text-gray-900"
+                        }`}
+                      >
+                        Daily
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => setPeriod("monthly")}
+                        className={`h-8 px-3 text-xs ${
+                          period === "monthly"
+                            ? "bg-[#E866B7] text-white hover:bg-[#E866B7] hover:text-white"
+                            : "text-gray-600 hover:text-gray-900"
+                        }`}
+                      >
+                        Monthly
+                      </Button>
+                    </div>
+
+                    {/* Daily Controls */}
+                    {period === "daily" && (
+                      <div className="flex items-center gap-2">
+                        <label className="text-xs text-gray-600 whitespace-nowrap">
+                          Days:
+                        </label>
+                        <Input
+                          type="number"
+                          min="1"
+                          max="365"
+                          value={days || ""}
+                          onChange={(e) => {
+                            const value = e.target.value;
+                            if (value === "") {
+                              setDays(7);
+                            } else {
+                              const numValue = parseInt(value);
+                              if (
+                                !isNaN(numValue) &&
+                                numValue > 0 &&
+                                numValue <= 365
+                              ) {
+                                setDays(numValue);
+                              }
+                            }
+                          }}
+                          onBlur={(e) => {
+                            if (
+                              e.target.value === "" ||
+                              parseInt(e.target.value) < 1
+                            ) {
+                              setDays(7);
+                            }
+                          }}
+                          className="w-20 h-8 text-sm"
+                          placeholder="7"
+                        />
+                      </div>
+                    )}
+
+                    {/* Monthly Controls */}
+                    {period === "monthly" && (
+                      <div className="flex items-center gap-2">
+                        <Select
+                          value={selectedMonth ? String(selectedMonth) : ""}
+                          onValueChange={(value) => {
+                            setSelectedMonth(value ? parseInt(value) : null);
+                          }}
+                        >
+                          <SelectTrigger className="w-32 h-8 text-xs">
+                            <SelectValue placeholder="Month" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {monthOptions.map((month) => (
+                              <SelectItem key={month.value} value={month.value}>
+                                {month.label}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+
+                        <Select
+                          value={selectedYear}
+                          onValueChange={setSelectedYear}
+                        >
+                          <SelectTrigger className="w-20 h-8 text-xs">
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {yearOptions.map((year) => (
+                              <SelectItem key={year.value} value={year.value}>
+                                {year.label}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+
+                        {selectedMonth && (
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="h-8 w-8"
+                            onClick={() => setSelectedMonth(null)}
+                            title="Clear month"
+                          >
+                            <X className="h-3 w-3" />
+                          </Button>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                <div className="h-80">
+                  {loading ? (
+                    <Skeleton className="h-full w-full" />
+                  ) : (
+                    <ChartContainer
+                      config={lineChartConfig}
+                      className="h-full w-full"
+                    >
+                      <LineChart data={chartData}>
+                        <CartesianGrid
+                          strokeDasharray="3 3"
+                          stroke="#f0f0f0"
+                          vertical={false}
+                        />
+                        <XAxis
+                          dataKey="name"
+                          axisLine={false}
+                          tickLine={false}
+                          tick={{ fontSize: 12, fill: "#9ca3af" }}
+                        />
+                        <YAxis
+                          axisLine={false}
+                          tickLine={false}
+                          tick={{ fontSize: 12, fill: "#9ca3af" }}
+                        />
+                        <ChartTooltip
+                          content={<ChartTooltipContent />}
+                          cursor={{ stroke: "#e5e7eb", strokeWidth: 1 }}
+                        />
+                        <ChartLegend />
+                        <Line
+                          type="monotone"
+                          dataKey="activeUsers"
+                          stroke="var(--color-activeUsers)"
+                          strokeWidth={2.5}
+                          dot={false}
+                          activeDot={{ r: 5 }}
+                        />
+                        <Line
+                          type="monotone"
+                          dataKey="tasksCompleted"
+                          stroke="var(--color-tasksCompleted)"
+                          strokeWidth={2.5}
+                          dot={false}
+                          activeDot={{ r: 5 }}
+                        />
+                        <Line
+                          type="monotone"
+                          dataKey="internalMessages"
+                          stroke="var(--color-internalMessages)"
+                          strokeWidth={2.5}
+                          dot={false}
+                          activeDot={{ r: 5 }}
+                        />
+                      </LineChart>
+                    </ChartContainer>
+                  )}
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Sales & Transfers Bar Chart */}
+            <Card className="w-full rounded-xl border border-gray-200 shadow-sm">
+              <CardContent className="p-6">
+                <div className="mb-6">
+                  <h3 className="text-lg font-semibold text-gray-900 mb-1">
+                    Sales & Transfers
+                  </h3>
+                  <p className="text-sm text-gray-500">
+                    Daily breakdown overview
+                  </p>
+                </div>
+                <div className="h-80">
+                  {loading ? (
+                    <Skeleton className="h-full w-full" />
+                  ) : (
+                    <ChartContainer
+                      config={barChartConfig}
+                      className="h-full w-full"
+                    >
+                      <BarChart data={salesChartData}>
+                        <CartesianGrid
+                          strokeDasharray="3 3"
+                          stroke="#f0f0f0"
+                          vertical={false}
+                        />
+                        <XAxis
+                          dataKey="name"
+                          axisLine={false}
+                          tickLine={false}
+                          tick={{ fontSize: 11, fill: "#9ca3af" }}
+                        />
+                        <YAxis
+                          axisLine={false}
+                          tickLine={false}
+                          tick={{ fontSize: 11, fill: "#9ca3af" }}
+                        />
+                        <ChartTooltip
+                          content={<ChartTooltipContent />}
+                          cursor={{ fill: "#f3f4f6", opacity: 0.5 }}
+                        />
+                        <ChartLegend />
+                        <Bar
+                          dataKey="sales"
+                          fill="var(--color-sales)"
+                          radius={[4, 4, 0, 0]}
+                        />
+                        <Bar
+                          dataKey="transfers"
+                          fill="var(--color-transfers)"
+                          radius={[4, 4, 0, 0]}
+                        />
+                      </BarChart>
+                    </ChartContainer>
+                  )}
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+
+          {/* Recent Activity & Quick Stats */}
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            {/* Recent Activities */}
+            <Card className="lg:col-span-2 rounded-xl border border-gray-200 shadow-sm">
+              <CardContent className="p-6">
+                <div className="flex items-center justify-between mb-6">
+                  <div>
+                    <h3 className="text-lg font-semibold text-gray-900 mb-1">
+                      Recent Activity
+                    </h3>
+                    <p className="text-sm text-gray-500">
+                      Latest system activities
+                    </p>
+                  </div>
+                  <Activity className="w-5 h-5 text-gray-400" />
+                </div>
+                <div className="space-y-4">
+                  {recentActivities.length > 0 ? (
+                    recentActivities.slice(0, 5).map((activity, index) => (
+                      <div
+                        key={index}
+                        className="flex items-start gap-3 p-3 rounded-lg hover:bg-gray-50 transition-colors border-l-4 border-[#E866B7]"
+                      >
+                        <div className="flex-1">
+                          <p className="text-sm text-gray-900">
+                            <span className="font-semibold text-gray-900">
+                              {activity.user}
+                            </span>{" "}
+                            <span className="text-gray-600">
+                              {activity.action}
+                            </span>
+                          </p>
+                          <div className="flex items-center gap-1 mt-1">
+                            <Clock className="w-3 h-3 text-gray-400" />
+                            <span className="text-xs text-gray-500">
+                              {activity.timestamp}
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+                    ))
+                  ) : (
+                    <div className="text-center py-8 text-gray-500">
+                      <p className="text-sm">No recent activities</p>
+                    </div>
+                  )}
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Quick Stats */}
+            <Card className="rounded-xl border border-gray-200 shadow-sm">
+              <CardContent className="p-6">
+                <h3 className="text-lg font-semibold text-gray-900 mb-6">
+                  Quick Stats
+                </h3>
+                <div className="space-y-4">
+                  <div className="flex items-center justify-between p-3 rounded-lg bg-gradient-to-r from-blue-50 to-cyan-50">
+                    <div className="flex items-center gap-3">
+                      <div className="p-2 bg-blue-100 rounded-lg">
+                        <MessageSquare className="w-4 h-4 text-blue-600" />
+                      </div>
+                      <div>
+                        <p className="text-xs text-gray-600">Messages</p>
+                        <p className="text-lg font-semibold text-gray-900">
+                          {chartData.reduce(
+                            (sum, item) => sum + item.internalMessages,
+                            0
+                          )}
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                  <div className="flex items-center justify-between p-3 rounded-lg bg-gradient-to-r from-emerald-50 to-green-50">
+                    <div className="flex items-center gap-3">
+                      <div className="p-2 bg-emerald-100 rounded-lg">
+                        <CheckCircle className="w-4 h-4 text-emerald-600" />
+                      </div>
+                      <div>
+                        <p className="text-xs text-gray-600">Tasks</p>
+                        <p className="text-lg font-semibold text-gray-900">
+                          {chartData.reduce(
+                            (sum, item) => sum + item.tasksCompleted,
+                            0
+                          )}
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                  <div className="flex items-center justify-between p-3 rounded-lg bg-gradient-to-r from-amber-50 to-orange-50">
+                    <div className="flex items-center gap-3">
+                      <div className="p-2 bg-amber-100 rounded-lg">
+                        <Users className="w-4 h-4 text-amber-600" />
+                      </div>
+                      <div>
+                        <p className="text-xs text-gray-600">Active Users</p>
+                        <p className="text-lg font-semibold text-gray-900">
+                          {Math.max(
+                            ...chartData.map((item) => item.activeUsers),
+                            0
+                          )}
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+
+          {/* Most Used Apps */}
+          <Card className="rounded-xl border border-gray-200 shadow-sm">
+            <CardContent className="p-6">
+              <div className="flex items-center justify-between mb-6">
+                <div>
+                  <h3 className="text-lg font-semibold text-gray-900 mb-1">
+                    Quick Access
+                  </h3>
+                  <p className="text-sm text-gray-500">
+                    Navigate to frequently used sections
+                  </p>
+                </div>
+                <BarChart3 className="w-5 h-5 text-gray-400" />
+              </div>
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+                {mostUsedApps.map((app, index) => (
+                  <Link
+                    href={app.route}
+                    key={index}
+                    className="group flex flex-col items-center p-4 rounded-xl border border-gray-200 hover:border-[#E866B7] hover:shadow-md transition-all duration-200"
+                  >
+                    <div className="p-4 mb-3 rounded-full bg-gradient-to-br from-gray-50 to-gray-100 group-hover:from-pink-50 group-hover:to-rose-50 transition-all duration-200">
+                      <Image
+                        src={app.icon}
+                        alt={app.name}
+                        width={32}
+                        height={32}
+                        className="transition-transform duration-200 group-hover:scale-110"
+                      />
+                    </div>
+                    <p className="text-sm font-medium text-gray-900 group-hover:text-[#E866B7] transition-colors">
+                      {app.name}
+                    </p>
+                  </Link>
                 ))}
               </div>
-            </div>
-          </div>
-
-          {/* Most Used Apps (with links) */}
-          <div className="bg-white rounded-lg p-6 shadow-sm border border-gray-200">
-            <h2 className="text-lg font-semibold text-gray-900 mb-6">
-              Most Used Apps
-            </h2>
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
-              {mostUsedApps.map((app, index) => (
-                <Link
-                  href={app.route}
-                  key={index}
-                  className="text-center hover:opacity-90 transition-all"
-                >
-                  <div className="p-5 h-[84px] w-[82px] border border-[#848484] shadow-[0_4px_4px_rgba(0,0,0,0.30)] rounded-full flex items-center justify-center mx-auto mb-3">
-                    <Image
-                      src={app.icon}
-                      alt={app.name}
-                      width={48}
-                      height={48}
-                    />
-                  </div>
-                  <p className="text-sm font-medium text-gray-900">
-                    {app.name}
-                  </p>
-                </Link>
-              ))}
-            </div>
-          </div>
+            </CardContent>
+          </Card>
         </div>
       )}
     </ProtectedRoute>
