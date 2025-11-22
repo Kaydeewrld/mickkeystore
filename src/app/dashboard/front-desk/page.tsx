@@ -12,11 +12,22 @@ import {
   ShoppingCart,
   FileText,
   Receipt,
-  Send,
   Phone,
+  DollarSign,
+  Wrench,
+  Package,
+  TrendingUp,
 } from "lucide-react";
-import { DevicePhoneMobileIcon } from "@heroicons/react/16/solid";
 import { frontdeskApi } from "../../../api/frontdeskApi";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardTitle,
+} from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Skeleton } from "@/components/ui/skeleton";
 import {
   Select,
   SelectContent,
@@ -24,6 +35,14 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 
 type Activity = {
   id: number | string;
@@ -56,7 +75,7 @@ type Order = {
   badges: string[];
 };
 
-// API payload shapes (best-effort, tolerant to partials)
+// API payload shapes
 interface ChatSummary {
   id?: number | string;
   participantName?: string;
@@ -229,367 +248,412 @@ export default function DashboardMain(): React.ReactElement {
     },
   ];
 
-  const getStatusBadge = (badge: string): string => {
+  const getStatusBadgeColor = (badge: string): string => {
     switch (badge.toLowerCase()) {
       case "approved":
-        return "text-white bg-green-600 px-2 py-1 rounded text-xs font-medium";
+        return "bg-green-500 hover:bg-green-600";
       case "ready":
-        return "text-white bg-yellow-500 px-2 py-1 rounded text-xs font-medium";
+        return "bg-yellow-500 hover:bg-yellow-600";
       case "pending":
-        return "text-white bg-orange-500 px-2 py-1 rounded text-xs font-medium";
+        return "bg-orange-500 hover:bg-orange-600";
       case "delivered":
-        return "text-white bg-blue-500 px-2 py-1 rounded text-xs font-medium";
+        return "bg-blue-500 hover:bg-blue-600";
       case "cancelled":
-        return "text-white bg-red-500 px-2 py-1 rounded text-xs font-medium";
+        return "bg-red-500 hover:bg-red-600";
       default:
-        return "text-gray-700 bg-gray-100 px-2 py-1 rounded text-xs font-medium";
+        return "bg-gray-500 hover:bg-gray-600";
     }
-  };
-
-  const getStatusDropdown = (status: Order["status"]): React.ReactElement => {
-    return (
-      <Select defaultValue={status}>
-        <SelectTrigger>
-          <SelectValue placeholder="Select a status" />
-        </SelectTrigger>
-        <SelectContent>
-          <SelectItem value="pending">Pending</SelectItem>
-          <SelectItem value="approved">Approved</SelectItem>
-          <SelectItem value="shipped">Delivered</SelectItem>
-          <SelectItem value="completed">Ready</SelectItem>
-          <SelectItem value="cancelled">Cancelled</SelectItem>
-        </SelectContent>
-      </Select>
-    );
-  };
-
-  const getActionButton = (
-    action: string | undefined,
-    status: Order["status"]
-  ): React.ReactElement => {
-    if (action === "ready") {
-      return (
-        <button className="bg-[#E866B7] text-white px-3 py-2 rounded text-sm">
-          {status === "ready" ? "Mark as delivered" : "Mark as delivered"}
-        </button>
-      );
-    }
-
-    return (
-      <button className="text-gray-700 border border-gray-300 py-2.5 px-4 flex items-center justify-center gap-2 rounded text-sm">
-        <Receipt className="w-4 h-4" /> Create Reciept
-      </button>
-    );
   };
 
   return (
-    <div className="flex-1 p-4 lg:p-6 overflow-auto">
-      <div className="max-w-7xl mx-auto space-y-6">
-        <div className="mb-8">
-          <div className="flex flex-col lg:flex-row lg:items-start lg:justify-end mb-4 gap-4">
-            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 w-full md:w-auto">
-              <Link
-                href="/dashboard/front-desk/new-reciept"
-                className="bg-[#E866B7] text-white px-4 py-2.5 rounded-lg font-medium text-sm flex items-center justify-center gap-2 hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200"
-              >
-                <Plus className="w-4 h-4" />
-                New Receipt
-              </Link>
-              <button className="px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-300 transition-colors flex items-center justify-center gap-2 text-sm">
-                <Download className="h-4 w-4" />
-                Download Report
-              </button>
-            </div>
-          </div>
+    <div className="space-y-6 pb-8">
+      {/* Page Header */}
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+        <div>
+          <h1 className="text-2xl sm:text-3xl font-bold text-gray-900">
+            Front Desk Dashboard
+          </h1>
+          <p className="text-sm text-gray-500 mt-1">
+            Manage sales, repairs, and customer interactions
+          </p>
         </div>
-        {/* Dashboard Cards Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 lg:gap-6">
-          {/* Today's Sales Card */}
-          <div className="bg-white rounded-xl p-6 shadow-sm border border-gray-100">
-            <div className="flex items-center justify-between mb-4">
-              <h3 className="text-lg font-semibold text-gray-900">
-                Todays Sales summary
-              </h3>
-              <div className="w-8 h-8 bg-yellow-400 rounded-lg flex items-center justify-center">
-                <Send className="text-white" size={17} />
-              </div>
-            </div>
-            <div className="space-y-4">
+        <div className="flex items-center gap-3">
+          <Button
+            asChild
+            className="bg-[#E866B7] hover:bg-[#D840A3] text-white"
+          >
+            <Link href="/dashboard/front-desk/new-reciept">
+              <Plus className="w-4 h-4 mr-2" />
+              New Receipt
+            </Link>
+          </Button>
+          <Button variant="outline" className="gap-2">
+            <Download className="h-4 w-4" />
+            Export
+          </Button>
+        </div>
+      </div>
+
+      {/* Metric Cards */}
+      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-6">
+        {/* Today's Sales */}
+        <Card className="bg-gradient-to-br from-emerald-500 to-green-500 text-white">
+          <CardContent className="p-6">
+            <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm text-gray-600 mb-1">Todays sales</p>
+                <p className="text-sm text-white/90 mb-1">Today&apos;s Sales</p>
+                <p className="text-3xl font-bold">₦60,000</p>
               </div>
-              <p className="text-xl font-bold text-green-500">₦60,000</p>
-              <button className="w-full bg-pink-400 hover:bg-pink-500 text-white text-sm font-medium py-2.5 px-4 rounded-lg flex items-center justify-center gap-2 transition-colors">
-                <Plus size={17} />
-                New Sale
-              </button>
+              <div className="w-12 h-12 bg-white/20 rounded-full flex items-center justify-center">
+                <DollarSign className="w-6 h-6 text-white" />
+              </div>
             </div>
-          </div>
+            <Button
+              className="w-full mt-4 bg-white/20 hover:bg-white/30 text-white border-white/30"
+              size="sm"
+            >
+              <Plus className="w-4 h-4 mr-2" />
+              New Sale
+            </Button>
+          </CardContent>
+        </Card>
 
-          {/* Repair Overview Card */}
-          <div className="bg-white rounded-xl p-6 shadow-sm border border-gray-100">
-            <div className="flex items-center justify-between mb-4">
-              <h3 className="text-lg font-semibold text-gray-900">
-                Repair Overview
-              </h3>
-              <div className="w-8 h-8 bg-yellow-400 rounded-lg flex items-center justify-center">
-                <Send className="text-white" size={17} />
+        {/* Ongoing Repairs */}
+        <Card className="bg-gradient-to-br from-blue-500 to-cyan-500 text-white">
+          <CardContent className="p-6">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-sm text-white/90 mb-1">Ongoing Repairs</p>
+                {loading ? (
+                  <Skeleton className="h-8 w-16 bg-white/20" />
+                ) : (
+                  <p className="text-3xl font-bold">{ongoingRepairsCount}</p>
+                )}
+              </div>
+              <div className="w-12 h-12 bg-white/20 rounded-full flex items-center justify-center">
+                <Wrench className="w-6 h-6 text-white" />
               </div>
             </div>
-            <div className="space-y-4">
-              <div className="flex justify-between items-center">
-                <span className="text-gray-600 text-sm">Ongoing repairs</span>
-                <span className=" text-gray-700 font-semibold">
-                  {loading ? "..." : ongoingRepairsCount}
-                </span>
-              </div>
-              <div className="flex justify-between items-center">
-                <span className="text-gray-600 text-sm">Pending Approval</span>
-                <div className="flex items-center gap-2">
-                  <div className="w-2 h-2 bg-red-500 rounded-full"></div>
-                  <span className="font-semibold text-gray-700">
-                    {loading ? "..." : pendingApprovalCount}
-                  </span>
-                </div>
-              </div>
-              <button className="w-full bg-pink-400 hover:bg-pink-500 text-white text-sm font-medium py-2.5 px-4 rounded-lg flex items-center justify-center gap-2 transition-colors">
-                <Target size={17} />
-                Track Repair
-              </button>
-            </div>
-          </div>
+            <Button
+              className="w-full mt-4 bg-white/20 hover:bg-white/30 text-white border-white/30"
+              size="sm"
+            >
+              <Target className="w-4 h-4 mr-2" />
+              Track Repair
+            </Button>
+          </CardContent>
+        </Card>
 
-          {/* Inventory Status Card */}
-          <div className="bg-white rounded-xl p-6 shadow-sm border border-gray-100">
-            <div className="flex items-center justify-between mb-4">
-              <h3 className="text-lg font-semibold text-gray-900">
-                Inventory Status
-              </h3>
-              <div className="w-8 h-8 bg-yellow-400 rounded-lg flex items-center justify-center">
-                <Send className="text-white" size={17} />
+        {/* Pending Approval */}
+        <Card className="bg-gradient-to-br from-rose-500 to-pink-500 text-white">
+          <CardContent className="p-6">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-sm text-white/90 mb-1">Pending Approval</p>
+                {loading ? (
+                  <Skeleton className="h-8 w-16 bg-white/20" />
+                ) : (
+                  <div className="flex items-center gap-2">
+                    <div className="w-2 h-2 bg-white rounded-full"></div>
+                    <p className="text-3xl font-bold">{pendingApprovalCount}</p>
+                  </div>
+                )}
+              </div>
+              <div className="w-12 h-12 bg-white/20 rounded-full flex items-center justify-center">
+                <TrendingUp className="w-6 h-6 text-white" />
               </div>
             </div>
-            <div className="space-y-4">
-              <div className="flex justify-between items-center">
-                <span className="text-gray-600 text-sm">Stock transferred</span>
-                <span className="font-semibold text-gray-700">5</span>
-              </div>
-              <div className="flex justify-between items-center">
-                <span className="text-gray-600 text-sm">Pending Approval</span>
-                <div className="flex items-center gap-2">
-                  <div className="w-2 h-2 bg-red-500 rounded-full"></div>
-                  <span className="font-semibold text-gray-700">2</span>
-                </div>
-              </div>
-              <button className="w-full bg-pink-400 hover:bg-pink-500 text-white text-sm font-medium py-2.5 px-4 rounded-lg flex items-center justify-center gap-2 transition-colors">
-                <Eye size={20} />
-                View Inventory
-              </button>
-            </div>
-          </div>
-        </div>
+            <Button
+              className="w-full mt-4 bg-white/20 hover:bg-white/30 text-white border-white/30"
+              size="sm"
+            >
+              <Eye className="w-4 h-4 mr-2" />
+              View Details
+            </Button>
+          </CardContent>
+        </Card>
 
-        {/* Bottom Section - Messages, Recent Activity, and Orders Table */}
-        <div className="space-y-6">
-          {/* Messages and Recent Activity Row */}
-          <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
-            {/* In House Messages */}
-            <div className="bg-white rounded-xl shadow-sm border border-gray-100">
-              <div className="p-6 border-b border-gray-100">
-                <div className="flex items-center justify-between">
-                  <h3 className="text-lg font-semibold text-gray-900">
-                    In house messages
-                  </h3>
-                  <span className="bg-red-500 text-white text-xs font-medium px-2 py-1 rounded-sm">
-                    {loading ? "..." : `${unreadCount} new`}
-                  </span>
-                </div>
+        {/* Inventory Status */}
+        <Card className="bg-gradient-to-br from-amber-500 to-orange-500 text-white">
+          <CardContent className="p-6">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-sm text-white/90 mb-1">Stock Transferred</p>
+                <p className="text-3xl font-bold">5</p>
+                <p className="text-xs text-white/70 mt-1">2 pending approval</p>
               </div>
-              <div className="p-0">
-                {(loading ? [0, 1, 2] : messages).map((item, index) => {
-                  const isLoading = loading;
-                  const message = isLoading ? undefined : (item as MessageItem);
+              <div className="w-12 h-12 bg-white/20 rounded-full flex items-center justify-center">
+                <Package className="w-6 h-6 text-white" />
+              </div>
+            </div>
+            <Button
+              className="w-full mt-4 bg-white/20 hover:bg-white/30 text-white border-white/30"
+              size="sm"
+            >
+              <Eye className="w-4 h-4 mr-2" />
+              View Inventory
+            </Button>
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Messages and Activity Section */}
+      <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
+        {/* In House Messages */}
+        <Card>
+          <CardContent className="p-0">
+            <div className="p-6 border-b border-gray-200">
+              <div className="flex items-center justify-between">
+                <CardTitle className="text-lg font-semibold text-gray-900">
+                  In House Messages
+                </CardTitle>
+                {unreadCount > 0 && (
+                  <Badge variant="destructive" className="gap-1">
+                    {unreadCount} new
+                  </Badge>
+                )}
+              </div>
+            </div>
+            <div className="divide-y divide-gray-100">
+              {loading ? (
+                [0, 1, 2].map((i) => (
+                  <div key={i} className="p-6">
+                    <div className="flex gap-4">
+                      <Skeleton className="w-10 h-10 rounded-full" />
+                      <div className="flex-1 space-y-2">
+                        <Skeleton className="h-4 w-32" />
+                        <Skeleton className="h-3 w-full" />
+                      </div>
+                    </div>
+                  </div>
+                ))
+              ) : messages.length > 0 ? (
+                messages.map((message) => (
+                  <div
+                    key={message.id}
+                    className="p-6 hover:bg-gray-50 transition-colors cursor-pointer"
+                  >
+                    <div className="flex gap-4">
+                      <div className="flex-shrink-0">
+                        {message.avatar?.includes("/") ? (
+                          <Image
+                            src={message.avatar}
+                            alt={message.sender}
+                            width={40}
+                            height={40}
+                            className="w-10 h-10 rounded-full object-cover"
+                          />
+                        ) : (
+                          <div className="w-10 h-10 bg-gradient-to-br from-blue-500 to-cyan-500 rounded-full flex items-center justify-center text-sm font-medium text-white">
+                            {message.avatar || "SM"}
+                          </div>
+                        )}
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-start justify-between mb-1">
+                          <p className="text-sm font-semibold text-gray-900">
+                            {message.sender}
+                          </p>
+                          <span className="text-xs text-gray-500">
+                            {message.time}
+                          </span>
+                        </div>
+                        <p className="text-sm text-gray-600 leading-relaxed line-clamp-2">
+                          {message.message}
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                ))
+              ) : (
+                <div className="p-6 text-center text-gray-500">
+                  <MessageSquare className="w-12 h-12 mx-auto mb-2 text-gray-300" />
+                  <p className="text-sm">No messages yet</p>
+                </div>
+              )}
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Recent Activity */}
+        <Card>
+          <CardContent className="p-0">
+            <div className="p-6 border-b border-gray-200">
+              <CardTitle className="text-lg font-semibold text-gray-900">
+                Recent Activity
+              </CardTitle>
+            </div>
+            <div className="divide-y divide-gray-100">
+              {loading ? (
+                [0, 1, 2, 3].map((i) => (
+                  <div key={i} className="p-6">
+                    <div className="flex gap-4">
+                      <Skeleton className="w-10 h-10 rounded-full" />
+                      <div className="flex-1 space-y-2">
+                        <Skeleton className="h-4 w-48" />
+                        <Skeleton className="h-3 w-24" />
+                      </div>
+                    </div>
+                  </div>
+                ))
+              ) : recentActivities.length > 0 ? (
+                recentActivities.map((activity) => {
+                  const IconComponent = activity.icon;
+                  const bgClass =
+                    activity.color === "text-green-500"
+                      ? "bg-green-100"
+                      : activity.color === "text-pink-500"
+                      ? "bg-pink-100"
+                      : activity.color === "text-red-500"
+                      ? "bg-red-100"
+                      : "bg-blue-100";
                   return (
                     <div
-                      key={message?.id ?? index}
-                      className="p-6 border-b border-gray-50 last:border-b-0 hover:bg-gray-50 transition-colors relative"
+                      key={activity.id}
+                      className="p-6 hover:bg-gray-50 transition-colors"
                     >
                       <div className="flex gap-4">
                         <div className="flex-shrink-0">
-                          <div className="absolute left-6 w-0.5 h-12 bg-yellow-400"></div>
-                          {isLoading ? (
-                            <div className="w-10 h-10 ml-3 bg-gray-200 rounded-full animate-pulse" />
-                          ) : message?.avatar?.includes("/") ? (
-                            <Image
-                              src={message.avatar}
-                              alt={message.sender}
-                              width={40}
-                              height={40}
-                              className="w-10 h-10 rounded-full object-cover ml-3"
+                          <div
+                            className={`w-10 h-10 rounded-full flex items-center justify-center ${bgClass}`}
+                          >
+                            <IconComponent
+                              size={18}
+                              className={activity.color}
                             />
-                          ) : (
-                            <div className="w-10 h-10 ml-3 bg-gray-200 rounded-full flex items-center justify-center text-sm font-medium text-gray-600">
-                              {message?.avatar || "SM"}
-                            </div>
-                          )}
+                          </div>
                         </div>
                         <div className="flex-1 min-w-0">
-                          <div className="flex items-start justify-between mb-1">
-                            <p className="text-sm font-semibold text-gray-900">
-                              {isLoading ? "Loading..." : message?.sender}
-                            </p>
-                            <span className="text-xs text-gray-500">
-                              {isLoading ? "" : message?.time}
-                            </span>
-                          </div>
-                          <p className="text-sm text-gray-600 leading-relaxed">
-                            {isLoading ? "Please wait..." : message?.message}
+                          <p className="text-sm text-gray-900 mb-1">
+                            {activity.title}
                           </p>
+                          <span className="text-xs text-gray-500">
+                            {activity.time}
+                          </span>
                         </div>
                       </div>
                     </div>
                   );
-                })}
+                })
+              ) : (
+                <div className="p-6 text-center text-gray-500">
+                  <FileText className="w-12 h-12 mx-auto mb-2 text-gray-300" />
+                  <p className="text-sm">No recent activity</p>
+                </div>
+              )}
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Orders/Receipts Table */}
+      <Card>
+        <CardContent className="p-0">
+          <div className="p-6 border-b border-gray-200">
+            <div className="flex items-center justify-between">
+              <div>
+                <CardTitle className="text-lg font-semibold text-gray-900">
+                  Recent Orders
+                </CardTitle>
+                <CardDescription>
+                  Manage and track customer orders and receipts
+                </CardDescription>
               </div>
             </div>
-
-            {/* Recent Activity */}
-            <div className="bg-white rounded-xl shadow-sm border border-gray-100">
-              <div className="p-6 border-b border-gray-100">
-                <h3 className="text-lg font-semibold text-gray-900">
-                  Recent Activity
-                </h3>
-              </div>
-              <div className="p-0">
-                {(loading ? [0, 1, 2, 3] : recentActivities).map(
-                  (item, idx) => {
-                    const isLoading = loading;
-                    const activity = isLoading ? undefined : (item as Activity);
-                    const IconComponent = isLoading
-                      ? MessageSquare
-                      : activity!.icon;
-                    const colorClass = isLoading
-                      ? "text-gray-300"
-                      : activity!.color;
-                    const bgClass = isLoading
-                      ? "bg-gray-100"
-                      : activity!.color === "text-green-500"
-                      ? "bg-green-100"
-                      : activity!.color === "text-pink-500"
-                      ? "bg-pink-100"
-                      : activity!.color === "text-red-500"
-                      ? "bg-red-100"
-                      : "bg-blue-100";
-                    return (
-                      <div
-                        key={(activity?.id as string | number) ?? idx}
-                        className="p-6 border-b border-gray-50 last:border-b-0 hover:bg-gray-50 transition-colors"
-                      >
-                        <div className="flex gap-4">
-                          <div className="flex-shrink-0">
-                            <div
-                              className={`w-10 h-10 rounded-full flex items-center justify-center ${bgClass}`}
-                            >
-                              <IconComponent size={18} className={colorClass} />
-                            </div>
-                          </div>
-                          <div className="flex-1 min-w-0">
-                            <p className="text-sm text-gray-900 mb-1">
-                              {isLoading
-                                ? "Loading activity..."
-                                : activity!.title}
-                            </p>
-                            <span className="text-xs text-gray-500">
-                              {isLoading ? "" : activity!.time}
-                            </span>
+          </div>
+          <div className="overflow-x-auto">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead className="px-6">Product</TableHead>
+                  <TableHead className="px-6">Customer</TableHead>
+                  <TableHead className="px-6">Amount</TableHead>
+                  <TableHead className="px-6">Status</TableHead>
+                  <TableHead className="px-6">Action</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {orders.map((order) => (
+                  <TableRow
+                    key={order.id}
+                    className="hover:bg-gray-50 transition-colors"
+                  >
+                    <TableCell className="px-6">
+                      <div className="flex items-center gap-3">
+                        <div className="w-10 h-10 bg-gradient-to-br from-blue-500 to-cyan-500 rounded-lg flex items-center justify-center">
+                          <ShoppingCart className="w-5 h-5 text-white" />
+                        </div>
+                        <div>
+                          <p className="font-medium text-sm text-gray-900">
+                            {order.product}
+                          </p>
+                          <p className="text-xs text-gray-500">
+                            {order.orderId}
+                          </p>
+                          <div className="flex gap-2 mt-1">
+                            {order.badges.map((badge, index) => (
+                              <Badge
+                                key={index}
+                                className={`${getStatusBadgeColor(
+                                  badge
+                                )} text-white border-0`}
+                              >
+                                {badge}
+                              </Badge>
+                            ))}
                           </div>
                         </div>
                       </div>
-                    );
-                  }
-                )}
-              </div>
-            </div>
+                    </TableCell>
+                    <TableCell className="px-6">
+                      <div>
+                        <p className="text-sm font-medium text-gray-900">
+                          {order.customer}
+                        </p>
+                        <p className="text-xs text-gray-500">
+                          Source: {order.source}
+                        </p>
+                      </div>
+                    </TableCell>
+                    <TableCell className="px-6">
+                      <div>
+                        <p className="text-sm font-medium text-gray-900">
+                          {order.amount}
+                        </p>
+                        {order.stock && (
+                          <p className="text-xs text-green-600">
+                            Stock: {order.stock}
+                          </p>
+                        )}
+                      </div>
+                    </TableCell>
+                    <TableCell className="px-6">
+                      <Select defaultValue={order.status}>
+                        <SelectTrigger className="w-[140px]">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="pending">Pending</SelectItem>
+                          <SelectItem value="approved">Approved</SelectItem>
+                          <SelectItem value="ready">Ready</SelectItem>
+                          <SelectItem value="delivered">Delivered</SelectItem>
+                          <SelectItem value="cancelled">Cancelled</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </TableCell>
+                    <TableCell className="px-6">
+                      <Button variant="outline" size="sm" className="gap-2">
+                        <Receipt className="w-4 h-4" />
+                        Create Receipt
+                      </Button>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
           </div>
-
-          {/* Orders/Receipts Table */}
-          <div className="bg-white rounded-xl shadow-sm border border-gray-100">
-            <div className="overflow-x-auto max-h-100 overflow-y-auto">
-              <table className="w-full">
-                <tbody>
-                  {orders.map((order) => (
-                    <tr
-                      key={order.id}
-                      className="border-b border-gray-100 transition-colors"
-                    >
-                      <td className="p-4">
-                        <div className="flex items-center gap-3">
-                          <DevicePhoneMobileIcon className="w-8 h-8 text-gray-400" />
-                          <div>
-                            <p className="font-medium text-sm text-gray-900">
-                              {order.product}
-                            </p>
-                            <p className="text-sm text-gray-500">
-                              {order.orderId}
-                            </p>
-                            <div className="p-1">
-                              <div
-                                key={`badges-${order.id}`}
-                                className="flex gap-2 pl-16"
-                              >
-                                {order.badges.map((badge, index) => (
-                                  <span
-                                    key={index}
-                                    className={getStatusBadge(badge)}
-                                  >
-                                    {badge}
-                                  </span>
-                                ))}
-                              </div>
-                            </div>
-                          </div>
-                        </div>
-                      </td>
-                      <td className="p-6">
-                        <div>
-                          <p className="text-sm font-medium text-gray-900">
-                            {order.customer}
-                          </p>
-                          <p className="text-xs text-gray-500">
-                            Source: {order.source}
-                          </p>
-                        </div>
-                      </td>
-                      <td className="p-6">
-                        <div>
-                          <p className="text-sm font-medium text-gray-900">
-                            Amount: {order.amount}
-                          </p>
-                          {order.stock && (
-                            <p className="text-xs text-green-600">
-                              Stock: {order.stock}
-                            </p>
-                          )}
-                        </div>
-                      </td>
-                      <td className="p-6 text-gray-700">
-                        <div className="hover:bg-gray-50">
-                          {getStatusDropdown(order.status)}
-                        </div>
-                      </td>
-                      <td className="p-6">
-                        <div className="hover:bg-gray-50">
-                          {getActionButton(order.action, order.status)}
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        </div>
-      </div>
+        </CardContent>
+      </Card>
     </div>
   );
 }

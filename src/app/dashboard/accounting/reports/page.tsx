@@ -1,157 +1,260 @@
-'use client';
+"use client";
 
-import Link from 'next/link';
-import React, {useState} from 'react';
-import { LineChart, Line, XAxis, YAxis, ResponsiveContainer, Tooltip } from 'recharts';
-import { TrendingUp, TrendingDown, Package, ShoppingCart, Search, AlertTriangle, Plus, ChevronDown, Download, Loader2, AlertCircle, X } from 'lucide-react';
-import { useDashboardAnalytics } from '../../../../hooks/useDashboardAnalytics';
-import { useFinancialAnalytics } from '../../../../hooks/useFinancialAnalytics';
-import { useInventorySalesAnalytics } from '../../../../hooks/useInventorySalesAnalytics';
-import { useProductSalesStats } from '../../../../hooks/useProductSalesStats';
-import { useBranches } from '../../../../hooks/useBranches';
-import { useInvoiceAnalytics } from '../../../../hooks/useInvoiceAnalytics';
-
+import Link from "next/link";
+import React, { useState, useMemo } from "react";
+import {
+  TrendingUp,
+  TrendingDown,
+  Package,
+  ShoppingCart,
+  Search,
+  AlertTriangle,
+  Plus,
+  Download,
+  AlertCircle,
+  X,
+} from "lucide-react";
+import { useDashboardAnalytics } from "../../../../hooks/useDashboardAnalytics";
+import { useFinancialAnalytics } from "../../../../hooks/useFinancialAnalytics";
+import { useInventorySalesAnalytics } from "../../../../hooks/useInventorySalesAnalytics";
+import { useProductSalesStats } from "../../../../hooks/useProductSalesStats";
+import { useBranches } from "../../../../hooks/useBranches";
+import { useInvoiceAnalytics } from "../../../../hooks/useInvoiceAnalytics";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardTitle,
+} from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Skeleton } from "@/components/ui/skeleton";
+import {
+  ChartContainer,
+  ChartTooltip,
+  ChartTooltipContent,
+  ChartLegend,
+} from "@/components/ui/chart";
+import { LineChart, Line, XAxis, YAxis, CartesianGrid } from "recharts";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 
 const Dashboard = () => {
-  const [selectedLocation, setSelectedLocation] = useState('');
-  const [locationOpen, setLocationOpen] = useState(false);
-  const [searchTerm, setSearchTerm] = useState('');
-  const [selectedPeriod, setSelectedPeriod] = useState<'daily' | 'weekly' | 'monthly'>('monthly');
-  
+  const [selectedLocation, setSelectedLocation] = useState("");
+  const [searchTerm, setSearchTerm] = useState("");
+  const [selectedPeriod, setSelectedPeriod] = useState<
+    "daily" | "weekly" | "monthly"
+  >("monthly");
+
   // API hooks
   const { branches, loading: branchesLoading } = useBranches();
-  const { data: dashboardData, loading: dashboardLoading, error: dashboardError, clearError: clearDashboardError } = useDashboardAnalytics({
-    branch: selectedLocation || undefined
-  });
-  
-  const { data: financialData, loading: financialLoading, error: financialError, clearError: clearFinancialError } = useFinancialAnalytics({
+  const {
+    data: dashboardData,
+    loading: dashboardLoading,
+    error: dashboardError,
+    clearError: clearDashboardError,
+  } = useDashboardAnalytics({
     branch: selectedLocation || undefined,
-    period: selectedPeriod === 'daily' ? 'week' : selectedPeriod === 'weekly' ? 'month' : 'year'
   });
-  
-  const { data: inventorySalesData, loading: inventorySalesLoading, error: inventorySalesError, clearError: clearInventorySalesError } = useInventorySalesAnalytics({
-    branch: selectedLocation || undefined
+
+  const {
+    data: financialData,
+    loading: financialLoading,
+    error: financialError,
+    clearError: clearFinancialError,
+  } = useFinancialAnalytics({
+    branch: selectedLocation || undefined,
+    period:
+      selectedPeriod === "daily"
+        ? "week"
+        : selectedPeriod === "weekly"
+        ? "month"
+        : "year",
   });
-  
-  const { data: productSalesStats, loading: productSalesStatsLoading, error: productSalesStatsError, clearError: clearProductSalesStatsError } = useProductSalesStats({
-    branch: selectedLocation || undefined
+
+  const {
+    data: inventorySalesData,
+    loading: inventorySalesLoading,
+    error: inventorySalesError,
+    clearError: clearInventorySalesError,
+  } = useInventorySalesAnalytics({
+    branch: selectedLocation || undefined,
   });
-  
-  const { data: invoiceStats, loading: invoiceStatsLoading, error: invoiceStatsError, clearError: clearInvoiceStatsError } = useInvoiceAnalytics({
-    branch: selectedLocation || undefined
+
+  const {
+    data: productSalesStats,
+    loading: productSalesStatsLoading,
+    error: productSalesStatsError,
+    clearError: clearProductSalesStatsError,
+  } = useProductSalesStats({
+    branch: selectedLocation || undefined,
+  });
+
+  const {
+    data: invoiceStats,
+    loading: invoiceStatsLoading,
+    error: invoiceStatsError,
+    clearError: clearInvoiceStatsError,
+  } = useInvoiceAnalytics({
+    branch: selectedLocation || undefined,
   });
 
   // Handle location change
   const handleLocationChange = (location: string) => {
     setSelectedLocation(location);
-    setLocationOpen(false);
-  };
-
-  // Handle period change
-  const handlePeriodChange = (period: 'daily' | 'weekly' | 'monthly') => {
-    setSelectedPeriod(period);
   };
 
   // Generate sales data from inventory sales analytics
-  const salesData = inventorySalesData?.stockLogs?.slice(0, 12).map((item: {stock_after?: {quantity: number}[]}, index: number) => ({
-    name: `${index + 1}k`,
-    value: item.stock_after?.reduce((sum: number, stock: {quantity: number}) => sum + stock.quantity, 0) || 0
-  })) || [];
+  const salesData = useMemo(() => {
+    return (
+      inventorySalesData?.stockLogs
+        ?.slice(0, 12)
+        .map(
+          (item: { stock_after?: { quantity: number }[] }, index: number) => ({
+            name: `${index + 1}k`,
+            value:
+              item.stock_after?.reduce(
+                (sum: number, stock: { quantity: number }) =>
+                  sum + stock.quantity,
+                0
+              ) || 0,
+          })
+        ) || []
+    );
+  }, [inventorySalesData]);
 
   // Generate profit/revenue data from financial analytics
-  const profitRevenueData = financialData ? [{
-    month: new Date().toLocaleDateString('en-US', { month: 'short' }),
-    revenue: financialData.revenue.total,
-    profit: financialData.revenue.total - financialData.expenses.total
-  }] : [];
+  const profitRevenueData = useMemo(() => {
+    if (!financialData) return [];
+    return [
+      {
+        month: new Date().toLocaleDateString("en-US", { month: "short" }),
+        revenue: financialData.revenue.total,
+        profit: financialData.revenue.total - financialData.expenses.total,
+      },
+    ];
+  }, [financialData]);
 
-    const LocationDropdown = () => (
-        <div className="relative">
-          <button
-            onClick={() => setLocationOpen(!locationOpen)}
-        disabled={branchesLoading}
-        className="flex items-center gap-2 bg-white border border-gray-200 rounded-lg px-3 py-2 hover:border-gray-300 transition-colors disabled:opacity-50"
-          >
-            <span className="text-sm text-gray-600">Location:</span>
-        <span className="text-sm text-amber-500 font-medium">
-          {selectedLocation ? branches.find(b => b._id === selectedLocation)?.name || 'All Branches' : 'All Branches'}
-        </span>
-            <ChevronDown className={`w-3 h-3 text-gray-400 transition-transform ${locationOpen ? 'rotate-180' : ''}`} />
-          </button>
-          {locationOpen && (
-            <div className="absolute top-full left-0 mt-1 bg-white border border-gray-200 rounded-lg shadow-lg z-10 min-w-full">
-          <button
-            onClick={() => handleLocationChange('')}
-            className="w-full text-left px-3 py-2 text-sm text-gray-700 hover:bg-gray-50 first:rounded-t-lg"
-          >
-            All Branches
-          </button>
-          {branches.map((branch: {_id: string; name: string}) => (
-                <button
-              key={branch._id}
-              onClick={() => handleLocationChange(branch._id)}
-              className="w-full text-left px-3 py-2 text-sm text-gray-700 hover:bg-gray-50 last:rounded-b-lg"
-            >
-              {branch.name}
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
-      );
+  // Chart configs
+  const salesChartConfig = {
+    value: {
+      label: "Sales",
+      color: "#3b82f6",
+    },
+  };
+
+  const profitRevenueChartConfig = {
+    revenue: {
+      label: "Revenue",
+      color: "#f59e0b",
+    },
+    profit: {
+      label: "Profit",
+      color: "#3b82f6",
+    },
+  };
+
+  // Format currency
+  const formatCurrency = (amount: number) => {
+    return new Intl.NumberFormat("en-NG", {
+      style: "currency",
+      currency: "NGN",
+      minimumFractionDigits: 0,
+    }).format(amount);
+  };
+
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div className="mb-8">
-        <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between mb-4">
-          <div>
-            <h1 className="text-2xl lg:text-2xl font-bold text-gray-900 mb-2">Accounting dashboard</h1>
-            <p className="text-gray-600 text-sm">Monitor all financial activities, revenue, expenses, and invoices.</p>
-          </div>
-          <div className="text-sm text-gray-500 mt-4 lg:mt-0">
-            Last Update: Current date and time
-          </div>
-        </div>
-
-        {/* Search and controls */}
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-          <div className="relative flex-1 max-w-md">
-            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
-            <input 
-              type="text" 
-              placeholder="Search reports..." 
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              className="pl-10 text-gray-900 text-sm pr-4 py-2 w-full border border-gray-300 rounded-lg focus:ring-2 focus:ring-pink-500 focus:border-white"
-            />
-            <span className="absolute right-3 top-1/2 transform -translate-y-1/2 text-xs text-gray-400">⌘ K</span>
-          </div>
-          <div className="flex items-center gap-3">
-            <LocationDropdown />
-            <button className="flex text-black text-sm items-center gap-2 px-4 py-2 bg-gray-100 hover:bg-gray-200 rounded-lg transition-colors">
-              <Download className="w-4 h-4" />
-              Download report
-            </button>
-          </div>
+    <div className="space-y-6 pb-8">
+      {/* Page Header */}
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+        <div>
+          <h1 className="text-2xl sm:text-3xl font-bold text-gray-900">
+            Accounting Reports
+          </h1>
+          <p className="text-sm text-gray-500 mt-1">
+            Monitor all financial activities, revenue, expenses, and invoices
+          </p>
         </div>
       </div>
 
-      {/* Error Messages */}
-      {(dashboardError || financialError || inventorySalesError || productSalesStatsError || invoiceStatsError) && (
-        <div className="bg-red-50 border border-red-200 rounded-lg p-4 mb-6">
-          <div className="flex items-center">
-            <AlertCircle className="w-5 h-5 text-red-500 mr-2" />
-            <div className="flex-1">
-              <p className="text-red-800 font-medium">Error Loading Reports Data</p>
-              <div className="text-red-600 text-sm space-y-1">
-                {dashboardError && <p>• Dashboard Analytics: {dashboardError}</p>}
-                {financialError && <p>• Financial Data: {financialError}</p>}
-                {inventorySalesError && <p>• Sales Analytics: {inventorySalesError}</p>}
-                {productSalesStatsError && <p>• Product Stats: {productSalesStatsError}</p>}
-                {invoiceStatsError && <p>• Invoice Stats: {invoiceStatsError}</p>}
-              </div>
+      {/* Search and Filters */}
+      <Card>
+        <CardContent className="p-6">
+          <div className="flex flex-col sm:flex-row gap-4">
+            <div className="relative flex-1">
+              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
+              <Input
+                type="text"
+                placeholder="Search reports..."
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                className="pl-10 text-gray-900"
+              />
             </div>
-            <button
+            <Select
+              value={selectedLocation}
+              onValueChange={handleLocationChange}
+              disabled={branchesLoading}
+            >
+              <SelectTrigger className="w-full sm:w-[200px] text-gray-900">
+                <SelectValue placeholder="All Branches" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="All Branches">All Branches</SelectItem>
+                {branches.map((branch: { _id: string; name: string }) => (
+                  <SelectItem key={branch._id} value={branch._id}>
+                    {branch.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <Button variant="outline" className="gap-2">
+              <Download className="h-4 w-4" />
+              Export
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Error Messages */}
+      {(dashboardError ||
+        financialError ||
+        inventorySalesError ||
+        productSalesStatsError ||
+        invoiceStatsError) && (
+        <Alert variant="destructive">
+          <AlertCircle className="h-4 w-4" />
+          <AlertTitle>Error Loading Reports Data</AlertTitle>
+          <AlertDescription>
+            <div className="space-y-1 mt-2">
+              {dashboardError && <p>• Dashboard Analytics: {dashboardError}</p>}
+              {financialError && <p>• Financial Data: {financialError}</p>}
+              {inventorySalesError && (
+                <p>• Sales Analytics: {inventorySalesError}</p>
+              )}
+              {productSalesStatsError && (
+                <p>• Product Stats: {productSalesStatsError}</p>
+              )}
+              {invoiceStatsError && <p>• Invoice Stats: {invoiceStatsError}</p>}
+            </div>
+            <Button
+              variant="ghost"
+              size="sm"
+              className="mt-2"
               onClick={() => {
                 clearDashboardError();
                 clearFinancialError();
@@ -159,357 +262,434 @@ const Dashboard = () => {
                 clearProductSalesStatsError();
                 clearInvoiceStatsError();
               }}
-              className="text-red-500 hover:text-red-700"
             >
-              <X className="w-4 h-4" />
-            </button>
-          </div>
-        </div>
+              <X className="h-4 w-4 mr-2" />
+              Dismiss
+            </Button>
+          </AlertDescription>
+        </Alert>
       )}
 
       {/* Stats Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-6 mb-8">
+      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-6">
         {/* Total Gadgets */}
-        <div className="bg-white p-6 rounded-xl shadow-sm border">
-          <div className="flex items-center justify-between mb-4">
-            <div>
-              <p className="text-sm text-gray-600 mb-1">Total Gadgets</p>
-              {dashboardLoading ? (
-                <div className="flex items-center">
-                  <Loader2 className="w-5 h-5 animate-spin text-gray-400 mr-2" />
-                  <span className="text-gray-400">Loading...</span>
-                </div>
-              ) : (
-                <p className="text-2xl font-semibold text-gray-800">
-                  {dashboardData?.totalStaff?.toLocaleString() || '0'}
-                </p>
-              )}
+        <Card className="bg-gradient-to-br from-amber-500 to-orange-500 text-white">
+          <CardContent className="p-6">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-sm text-white/90 mb-1">Total Gadgets</p>
+                {dashboardLoading ? (
+                  <Skeleton className="h-8 w-24 bg-white/20" />
+                ) : (
+                  <p className="text-3xl font-bold">
+                    {dashboardData?.totalStaff?.toLocaleString() || "0"}
+                  </p>
+                )}
+              </div>
+              <div className="w-12 h-12 bg-white/20 rounded-full flex items-center justify-center">
+                <Package className="w-6 h-6 text-white" />
+              </div>
             </div>
-            <div className="w-12 h-12 bg-yellow-100 rounded-full flex items-center justify-center">
-              <Package className="w-6 h-6 text-yellow-600" />
+            <div className="flex items-center gap-1 text-sm mt-4">
+              <TrendingUp className="w-4 h-4 text-white/90" />
+              <span className="text-white/90 font-medium">
+                {dashboardData?.dailySales?.count || "0"}%
+              </span>
+              <span className="text-white/70">past week</span>
             </div>
-          </div>
-          <div className="flex items-center gap-1 text-sm">
-            <TrendingUp className="w-4 h-4 text-green-500" />
-            <span className="text-green-500 font-medium">
-              {dashboardData?.dailySales?.count || '0'}%
-            </span>
-            <span className="text-gray-500">past week</span>
-          </div>
-        </div>
+          </CardContent>
+        </Card>
 
         {/* Total Sales */}
-        <div className="bg-white p-6 rounded-xl shadow-sm border">
-          <div className="flex items-center justify-between mb-4">
-            <div>
-              <p className="text-sm text-gray-600 mb-1">Total Sales</p>
-              {financialLoading ? (
-                <div className="flex items-center">
-                  <Loader2 className="w-5 h-5 animate-spin text-gray-400 mr-2" />
-                  <span className="text-gray-400">Loading...</span>
-                </div>
-              ) : (
-                <p className="text-2xl font-semibold text-gray-800">
-                  ₦{financialData?.revenue?.total?.toLocaleString() || '0'}
-                </p>
-              )}
+        <Card className="bg-gradient-to-br from-emerald-500 to-green-500 text-white">
+          <CardContent className="p-6">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-sm text-white/90 mb-1">Total Sales</p>
+                {financialLoading ? (
+                  <Skeleton className="h-8 w-32 bg-white/20" />
+                ) : (
+                  <p className="text-3xl font-bold">
+                    {formatCurrency(financialData?.revenue?.total || 0)}
+                  </p>
+                )}
+              </div>
+              <div className="w-12 h-12 bg-white/20 rounded-full flex items-center justify-center">
+                <TrendingUp className="w-6 h-6 text-white" />
+              </div>
             </div>
-            <div className="w-12 h-12 bg-green-100 rounded-full flex items-center justify-center">
-              <TrendingUp className="w-6 h-6 text-green-600" />
+            <div className="flex items-center gap-1 text-sm mt-4">
+              <TrendingUp className="w-4 h-4 text-white/90" />
+              <span className="text-white/90 font-medium">
+                {financialData?.revenue?.salesCount || "0"}%
+              </span>
+              <span className="text-white/70">from yesterday</span>
             </div>
-          </div>
-          <div className="flex items-center gap-1 text-sm">
-            <TrendingUp className="w-4 h-4 text-green-500" />
-            <span className="text-green-500 font-medium">
-              {financialData?.revenue?.salesCount || '0'}%
-            </span>
-            <span className="text-gray-500">from yesterday</span>
-          </div>
-        </div>
+          </CardContent>
+        </Card>
 
         {/* Vendor Orders */}
-        <div className="bg-white p-6 rounded-xl shadow-sm border">
-          <div className="flex items-center justify-between mb-4">
-            <div>
-              <p className="text-sm text-gray-600 mb-1">Vendor Orders</p>
-              {dashboardLoading ? (
-                <div className="flex items-center">
-                  <Loader2 className="w-5 h-5 animate-spin text-gray-400 mr-2" />
-                  <span className="text-gray-400">Loading...</span>
-                </div>
-              ) : (
-                <p className="text-2xl font-semibold text-gray-800">
-                  {dashboardData?.dailyTransfers?.count?.toLocaleString() || '0'}
-                </p>
-              )}
+        <Card className="bg-gradient-to-br from-blue-500 to-cyan-500 text-white">
+          <CardContent className="p-6">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-sm text-white/90 mb-1">Vendor Orders</p>
+                {dashboardLoading ? (
+                  <Skeleton className="h-8 w-24 bg-white/20" />
+                ) : (
+                  <p className="text-3xl font-bold">
+                    {dashboardData?.dailyTransfers?.count?.toLocaleString() ||
+                      "0"}
+                  </p>
+                )}
+              </div>
+              <div className="w-12 h-12 bg-white/20 rounded-full flex items-center justify-center">
+                <ShoppingCart className="w-6 h-6 text-white" />
+              </div>
             </div>
-            <div className="w-12 h-12 bg-yellow-100 rounded-full flex items-center justify-center">
-              <ShoppingCart className="w-6 h-6 text-yellow-600" />
+            <div className="flex items-center gap-1 text-sm mt-4">
+              <TrendingUp className="w-4 h-4 text-white/90" />
+              <span className="text-white/90 font-medium">
+                {dashboardData?.dailyTransfers?.quantity || "0"}%
+              </span>
+              <span className="text-white/70">than previous day</span>
             </div>
-          </div>
-          <div className="flex items-center gap-1 text-sm">
-            <TrendingUp className="w-4 h-4 text-green-500" />
-            <span className="text-green-500 font-medium">
-              {dashboardData?.dailyTransfers?.quantity || '0'}%
-            </span>
-            <span className="text-gray-500">than previous day</span>
-          </div>
-        </div>
+          </CardContent>
+        </Card>
 
         {/* Stock Alert */}
-        <div className="bg-white p-6 rounded-xl shadow-sm border">
-          <div className="flex items-center justify-between mb-4">
-            <div>
-              <p className="text-sm text-gray-600 mb-1">Stock Alert</p>
-              {dashboardLoading ? (
-                <div className="flex items-center">
-                  <Loader2 className="w-5 h-5 animate-spin text-gray-400 mr-2" />
-                  <span className="text-gray-400">Loading...</span>
-                </div>
-              ) : (
-                <p className="text-2xl font-semibold text-gray-800">
-                  {inventorySalesData?.inventory?.lowStockAlert?.count || '0'}
-                </p>
-              )}
+        <Card className="bg-gradient-to-br from-rose-500 to-pink-500 text-white">
+          <CardContent className="p-6">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-sm text-white/90 mb-1">Stock Alert</p>
+                {inventorySalesLoading ? (
+                  <Skeleton className="h-8 w-24 bg-white/20" />
+                ) : (
+                  <p className="text-3xl font-bold">
+                    {inventorySalesData?.inventory?.lowStockAlert?.count || "0"}
+                  </p>
+                )}
+              </div>
+              <div className="w-12 h-12 bg-white/20 rounded-full flex items-center justify-center">
+                <AlertTriangle className="w-6 h-6 text-white" />
+              </div>
             </div>
-            <div className="w-12 h-12 bg-yellow-100 rounded-full flex items-center justify-center">
-              <AlertTriangle className="w-6 h-6 text-yellow-600" />
+            <div className="flex items-center gap-1 text-sm mt-4">
+              <TrendingDown className="w-4 h-4 text-white/90" />
+              <span className="text-white/90 font-medium">
+                {inventorySalesData?.inventory?.lowStockAlert?.products
+                  ?.length || "0"}
+                %
+              </span>
+              <span className="text-white/70">than previous day</span>
             </div>
-          </div>
-          <div className="flex items-center gap-1 text-sm">
-            <TrendingDown className="w-4 h-4 text-red-500" />
-            <span className="text-red-500 font-medium">
-              {inventorySalesData?.inventory?.lowStockAlert?.products?.length || '0'}%
-            </span>
-            <span className="text-gray-500">than previous day</span>
-          </div>
-        </div>
+          </CardContent>
+        </Card>
       </div>
 
       {/* Sales Details Chart */}
-      <div className="bg-white p-6 rounded-xl shadow-sm border mb-8">
-        <div className="flex items-center justify-between mb-6">
-          <h2 className="text-lg font-semibold text-gray-800">Sales Details</h2>
-          <select 
-            value={selectedPeriod}
-            onChange={(e) => handlePeriodChange(e.target.value as 'daily' | 'weekly' | 'monthly')}
-            className="text-sm text-gray-700 border border-gray-300 rounded-lg px-3 py-1 focus:ring-2 focus:ring-blue-500"
-          >
-            <option value="daily">Daily</option>
-            <option value="weekly">Weekly</option>
-            <option value="monthly">Monthly</option>
-          </select>
-        </div>
-        
-        <div className="h-80">
-          {inventorySalesLoading ? (
-            <div className="h-full flex items-center justify-center">
-              <div className="text-center">
-                <Loader2 className="w-8 h-8 animate-spin mx-auto mb-4 text-blue-500" />
-                <p className="text-gray-600">Loading sales data...</p>
-              </div>
+      <Card>
+        <CardContent className="p-6">
+          <div className="flex items-center justify-between mb-6">
+            <div>
+              <CardTitle className="text-lg font-semibold text-gray-900 mb-1">
+                Sales Details
+              </CardTitle>
+              <CardDescription>
+                Track sales performance over time
+              </CardDescription>
             </div>
-          ) : salesData.length > 0 ? (
-          <ResponsiveContainer width="100%" height="100%">
-            <LineChart data={salesData}>
-              <XAxis 
-                dataKey="name" 
-                axisLine={false}
-                tickLine={false}
-                tick={{ fontSize: 12, fill: '#6B7280' }}
-              />
-              <YAxis 
-                axisLine={false}
-                tickLine={false}
-                tick={{ fontSize: 12, fill: '#6B7280' }}
-                  tickFormatter={(value) => `${value}`}
-              />
-              <Tooltip 
-                contentStyle={{
-                  backgroundColor: '#1F2937',
-                  border: 'none',
-                  borderRadius: '8px',
-                  color: 'white'
-                }}
-                  formatter={(value) => [`${value}`, 'Sales']}
-              />
-              <Line 
-                type="monotone" 
-                dataKey="value" 
-                stroke="#3B82F6" 
-                strokeWidth={2}
-                dot={{ fill: '#3B82F6', strokeWidth: 2, r: 4 }}
-                activeDot={{ r: 6, fill: '#3B82F6' }}
-              />
-            </LineChart>
-          </ResponsiveContainer>
-          ) : (
-            <div className="h-full flex items-center justify-center text-gray-500">
-              <div className="text-center">
-                <p className="text-lg font-medium mb-2">No Sales Data Available</p>
-                <p className="text-sm">Select a different period or branch to view data</p>
+            <Select
+              value={selectedPeriod}
+              onValueChange={(value) =>
+                setSelectedPeriod(value as "daily" | "weekly" | "monthly")
+              }
+            >
+              <SelectTrigger className="w-[140px] text-gray-900">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="daily">Daily</SelectItem>
+                <SelectItem value="weekly">Weekly</SelectItem>
+                <SelectItem value="monthly">Monthly</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+
+          <div className="h-80">
+            {inventorySalesLoading ? (
+              <Skeleton className="h-full w-full" />
+            ) : salesData.length > 0 ? (
+              <ChartContainer
+                config={salesChartConfig}
+                className="h-full w-full"
+              >
+                <LineChart data={salesData}>
+                  <CartesianGrid
+                    strokeDasharray="3 3"
+                    stroke="#f3f4f6"
+                    vertical={false}
+                  />
+                  <XAxis
+                    dataKey="name"
+                    axisLine={false}
+                    tickLine={false}
+                    tick={{ fontSize: 12, fill: "#6b7280" }}
+                  />
+                  <YAxis
+                    axisLine={false}
+                    tickLine={false}
+                    tick={{ fontSize: 12, fill: "#6b7280" }}
+                    tickFormatter={(value: number) => `${value}`}
+                  />
+                  <ChartTooltip
+                    content={<ChartTooltipContent />}
+                    formatter={(value: unknown) => [`${value}`, "Sales"]}
+                  />
+                  <Line
+                    type="monotone"
+                    dataKey="value"
+                    stroke="#3b82f6"
+                    strokeWidth={2}
+                    dot={{ fill: "#3b82f6", strokeWidth: 2, r: 4 }}
+                    activeDot={{ r: 6, fill: "#3b82f6" }}
+                  />
+                </LineChart>
+              </ChartContainer>
+            ) : (
+              <div className="h-full flex items-center justify-center text-gray-500">
+                <div className="text-center">
+                  <p className="text-lg font-medium mb-2">
+                    No Sales Data Available
+                  </p>
+                  <p className="text-sm">
+                    Select a different period or branch to view data
+                  </p>
+                </div>
               </div>
-            </div>
-          )}
-        </div>
-      </div>
+            )}
+          </div>
+        </CardContent>
+      </Card>
 
       {/* Bottom Section */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Overdue Invoices */}
-        <div className="bg-white p-6 rounded-xl shadow-sm border">
-          <div className="flex items-center justify-between mb-6">
-            <h3 className="text-lg font-semibold text-gray-800">Overdue invoices</h3>
-            <Link 
-            href="/dashboard/accounting/transaction/new-invoice"
-            className="flex items-center gap-2 text-sm text-green-600 hover:text-green-700">
-              <Plus className="w-4 h-4" />
-              New invoice
-            </Link>
-          </div>
-          
-          {invoiceStatsLoading ? (
-            <div className="flex items-center justify-center py-8">
-              <Loader2 className="w-6 h-6 animate-spin text-gray-400 mr-2" />
-              <span className="text-gray-600">Loading invoice data...</span>
-            </div>
-          ) : (
-          <div className="space-y-4">
-            <div>
-              <p className="text-sm text-gray-600 mb-2">Total unpaid invoice</p>
-              <div className="w-full bg-gray-200 rounded-full h-2 mb-2">
-                  <div 
-                    className="bg-red-500 h-2 rounded-full" 
-                    style={{ 
-                      width: `${(invoiceStats?.overdue_count || 0) / (invoiceStats?.total_invoices || 1) * 100}%` 
-                    }}
-                  ></div>
+        <Card>
+          <CardContent className="p-6">
+            <div className="flex items-center justify-between mb-6">
+              <div>
+                <CardTitle className="text-lg font-semibold text-gray-900 mb-1">
+                  Overdue Invoices
+                </CardTitle>
+                <CardDescription>
+                  Track unpaid and overdue invoices
+                </CardDescription>
               </div>
+              <Button asChild variant="outline" size="sm" className="gap-2">
+                <Link href="/dashboard/accounting/transaction/new-invoice">
+                  <Plus className="w-4 h-4" />
+                  New Invoice
+                </Link>
+              </Button>
             </div>
-            
-            <div>
-              <p className="text-sm font-medium text-red-500">Total overdue</p>
-                <p className="text-xl font-semibold text-gray-800">
-                  ₦{invoiceStats?.totalUnpaidAmount?.toLocaleString() || '0'}
-                </p>
+
+            {invoiceStatsLoading ? (
+              <div className="space-y-4">
+                <Skeleton className="h-4 w-full" />
+                <Skeleton className="h-8 w-32" />
               </div>
-            </div>
-          )}
-        </div>
+            ) : (
+              <div className="space-y-4">
+                <div>
+                  <p className="text-sm text-gray-600 mb-2">
+                    Total unpaid invoice
+                  </p>
+                  <div className="w-full bg-gray-200 rounded-full h-2 mb-2">
+                    <div
+                      className="bg-red-500 h-2 rounded-full transition-all"
+                      style={{
+                        width: `${
+                          ((invoiceStats?.overdue_count || 0) /
+                            (invoiceStats?.total_invoices || 1)) *
+                          100
+                        }%`,
+                      }}
+                    ></div>
+                  </div>
+                </div>
+
+                <div>
+                  <p className="text-sm font-medium text-red-500">
+                    Total overdue
+                  </p>
+                  <p className="text-xl font-semibold text-gray-800">
+                    {formatCurrency(invoiceStats?.totalUnpaidAmount || 0)}
+                  </p>
+                </div>
+              </div>
+            )}
+          </CardContent>
+        </Card>
 
         {/* Best Selling Category */}
-        <div className="bg-white p-6 rounded-xl shadow-sm border">
-          <h3 className="text-lg font-semibold text-gray-800 mb-6">Best selling category</h3>
-          
-          {productSalesStatsLoading ? (
-            <div className="flex items-center justify-center py-8">
-              <Loader2 className="w-6 h-6 animate-spin text-gray-400 mr-2" />
-              <span className="text-gray-600">Loading category data...</span>
+        <Card>
+          <CardContent className="p-6">
+            <div className="mb-6">
+              <CardTitle className="text-lg font-semibold text-gray-900 mb-1">
+                Best Selling Products
+              </CardTitle>
+              <CardDescription>
+                Top performing products by revenue
+              </CardDescription>
             </div>
-          ) : productSalesStats?.topSellingProducts && productSalesStats.topSellingProducts.length > 0 ? (
-          <div className="space-y-4">
-            <div className="flex justify-between items-center">
-              <span className="text-sm font-medium text-gray-600">Category</span>
-                <span className="text-sm font-medium text-gray-600">Revenue</span>
-                <span className="text-sm font-medium text-gray-600">Quantity</span>
-            </div>
-            
-              {productSalesStats.topSellingProducts.slice(0, 3).map((product) => (
-                <div key={product.product_id} className="flex justify-between items-center py-2">
-                  <span className="text-sm text-gray-800">{product.product_name}</span>
-                  <span className="text-sm text-gray-800">₦{product.revenue.toLocaleString()}</span>
-                  <span className="text-sm text-green-500 font-medium">{product.quantity_sold}</span>
-            </div>
-              ))}
-            </div>
-          ) : (
-            <div className="text-center py-8 text-gray-500">
-              <p className="text-sm">No category data available</p>
-            </div>
-          )}
-        </div>
-        
+
+            {productSalesStatsLoading ? (
+              <div className="space-y-4">
+                {[1, 2, 3].map((i) => (
+                  <Skeleton key={i} className="h-12 w-full" />
+                ))}
+              </div>
+            ) : productSalesStats?.topSellingProducts &&
+              productSalesStats.topSellingProducts.length > 0 ? (
+              <div className="space-y-4">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead className="px-6">Product</TableHead>
+                      <TableHead className="px-6 text-right">Revenue</TableHead>
+                      <TableHead className="px-6 text-right">
+                        Quantity
+                      </TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {productSalesStats.topSellingProducts
+                      .slice(0, 3)
+                      .map((product) => (
+                        <TableRow key={product.product_id}>
+                          <TableCell className="px-6 font-medium">
+                            {product.product_name}
+                          </TableCell>
+                          <TableCell className="px-6 text-right">
+                            {formatCurrency(product.revenue)}
+                          </TableCell>
+                          <TableCell className="px-6 text-right">
+                            <span className="text-green-600 font-medium">
+                              {product.quantity_sold}
+                            </span>
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                  </TableBody>
+                </Table>
+              </div>
+            ) : (
+              <div className="text-center py-8 text-gray-500">
+                <p className="text-sm">No product data available</p>
+              </div>
+            )}
+          </CardContent>
+        </Card>
       </div>
-      <div className="bg-white p-6 rounded-xl shadow-sm border">
+
+      {/* Profit & Revenue Chart */}
+      <Card>
+        <CardContent className="p-6">
           <div className="flex items-center justify-between mb-6">
-            <h3 className="text-lg font-semibold text-gray-800">Profit & Revenue</h3>
-            <select 
+            <div>
+              <CardTitle className="text-lg font-semibold text-gray-900 mb-1">
+                Profit & Revenue
+              </CardTitle>
+              <CardDescription>Financial overview by branch</CardDescription>
+            </div>
+            <Select
               value={selectedLocation}
-              onChange={(e) => handleLocationChange(e.target.value)}
-              className="text-sm text-gray-700 border border-gray-300 rounded-lg px-3 py-1 focus:ring-2 focus:ring-blue-500"
+              onValueChange={handleLocationChange}
               disabled={branchesLoading}
             >
-              <option value="">All Branches</option>
-              {branches.map((branch: {_id: string; name: string}) => (
-                <option key={branch._id} value={branch._id}>
-                  {branch.name}
-                </option>
-              ))}
-            </select>
+              <SelectTrigger className="w-[180px] text-gray-900">
+                <SelectValue placeholder="All Branches" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="All Branches">All Branches</SelectItem>
+                {branches.map((branch: { _id: string; name: string }) => (
+                  <SelectItem key={branch._id} value={branch._id}>
+                    {branch.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </div>
-          
-          <div className="h-32">
+
+          <div className="h-64">
             {financialLoading ? (
-              <div className="h-full flex items-center justify-center">
-                <Loader2 className="w-6 h-6 animate-spin text-gray-400 mr-2" />
-                <span className="text-gray-600">Loading financial data...</span>
-              </div>
+              <Skeleton className="h-full w-full" />
             ) : profitRevenueData.length > 0 ? (
-            <ResponsiveContainer width="100%" height="100%">
-              <LineChart data={profitRevenueData}>
-                <XAxis 
-                  dataKey="month" 
-                  axisLine={false}
-                  tickLine={false}
-                  tick={{ fontSize: 10, fill: '#6B7280' }}
-                />
-                <YAxis hide />
-                <Tooltip 
-                  contentStyle={{
-                    backgroundColor: '#1F2937',
-                    border: 'none',
-                    borderRadius: '8px',
-                    color: 'white'
-                  }}
-                    formatter={(value: number) => [`₦${value.toLocaleString()}`, '']}
-                />
-                <Line 
-                  type="monotone" 
-                  dataKey="revenue" 
-                  stroke="#F59E0B" 
-                  strokeWidth={2}
-                  dot={false}
-                />
-                <Line 
-                  type="monotone" 
-                  dataKey="profit" 
-                  stroke="#3B82F6" 
-                  strokeWidth={2}
-                  dot={false}
-                />
-              </LineChart>
-            </ResponsiveContainer>
+              <ChartContainer
+                config={profitRevenueChartConfig}
+                className="h-full w-full"
+              >
+                <LineChart data={profitRevenueData}>
+                  <CartesianGrid
+                    strokeDasharray="3 3"
+                    stroke="#f3f4f6"
+                    vertical={false}
+                  />
+                  <XAxis
+                    dataKey="month"
+                    axisLine={false}
+                    tickLine={false}
+                    tick={{ fontSize: 12, fill: "#6b7280" }}
+                  />
+                  <YAxis
+                    axisLine={false}
+                    tickLine={false}
+                    tick={{ fontSize: 12, fill: "#6b7280" }}
+                    tickFormatter={(value: number) =>
+                      `₦${(value / 1000).toFixed(0)}k`
+                    }
+                  />
+                  <ChartTooltip
+                    content={<ChartTooltipContent />}
+                    formatter={(value: unknown) => [
+                      formatCurrency(value as number),
+                      "",
+                    ]}
+                  />
+                  <ChartLegend />
+                  <Line
+                    type="monotone"
+                    dataKey="revenue"
+                    stroke="#f59e0b"
+                    strokeWidth={2}
+                    dot={false}
+                    activeDot={{ r: 5 }}
+                  />
+                  <Line
+                    type="monotone"
+                    dataKey="profit"
+                    stroke="#3b82f6"
+                    strokeWidth={2}
+                    dot={false}
+                    activeDot={{ r: 5 }}
+                  />
+                </LineChart>
+              </ChartContainer>
             ) : (
               <div className="h-full flex items-center justify-center text-gray-500">
                 <div className="text-center">
-                  <p className="text-sm font-medium mb-1">No Financial Data Available</p>
+                  <p className="text-sm font-medium mb-1">
+                    No Financial Data Available
+                  </p>
                   <p className="text-xs">Select a branch to view data</p>
                 </div>
               </div>
             )}
           </div>
-          
-          <div className="flex items-center justify-center gap-4 text-xs">
-            <div className="flex items-center gap-1">
-              <div className="w-3 h-3 bg-yellow-500 rounded-full"></div>
-              <span className="text-gray-600">Revenue</span>
-            </div>
-            <div className="flex items-center gap-1">
-              <div className="w-3 h-3 bg-blue-500 rounded-full"></div>
-              <span className="text-gray-600">Profit</span>
-            </div>
-          </div>
-        </div>
+        </CardContent>
+      </Card>
     </div>
   );
 };
