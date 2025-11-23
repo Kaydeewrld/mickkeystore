@@ -3,6 +3,7 @@ import { Inter, Nunito, Archivo, Nunito_Sans } from "next/font/google";
 import "./globals.css";
 import QueryProvider from "@/components/provider";
 import { Toaster } from "@/components/ui/sonner";
+import { ThemeProvider } from "@/components/next-theme";
 
 const inter = Inter({
   variable: "--font-inter",
@@ -39,7 +40,14 @@ export default function RootLayout({
         <body
           className={`${nunito.variable} ${inter.variable} ${archivo.variable} ${nunito_sans.variable} antialiased`}
         >
-          {children}
+          <ThemeProvider
+            attribute="class"
+            defaultTheme="system"
+            enableSystem
+            disableTransitionOnChange
+          >
+            {children}
+          </ThemeProvider>
           <Toaster richColors />
         </body>
       </QueryProvider>

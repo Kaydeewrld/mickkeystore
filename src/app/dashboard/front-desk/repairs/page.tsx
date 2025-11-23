@@ -1,469 +1,631 @@
 "use client";
 
+import React, { useState, useMemo } from "react";
 import Link from "next/link";
-import React, { useState, useEffect, useCallback } from "react";
-import { Calendar, ChevronDown, X, Download, Plus } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
+import { Download, Plus, Search, Wrench, Building2 } from "lucide-react";
 import { frontdeskApi } from "../../../../api/frontdeskApi";
+import { useRepairs } from "@/app/dashboard/super-admin/hooks/useRepairs";
+import { useBranches } from "@/hooks/useBranches";
+import { Repair } from "../../../../api/repairsApi";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Badge } from "@/components/ui/badge";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { cn } from "@/lib/utils";
 
-// API response interfaces
-interface RepairApi {
+interface Engineer {
   _id: string;
-  ticketId: string;
-  device: string;
-  issueReported: string;
-  diagnosis: string;
-  imei: string;
-  assignedEngineer: {
-    _id: string;
-    firstName: string;
-    lastName: string;
-    staffId: string;
-  };
-  status:
-    | "Pending"
-    | "In progress"
-    | "Repaired"
-    | "Repaired and sent back"
-    | "Completed"
-    | "Completed and ready for pick up";
-  priorityLevel: string;
-  customerName: string;
-  customerPhoneNumber: string;
-  customerEmail: string;
-  customerAddress: string;
-  expectedCompletionDate: string;
-  price: string;
-  createdBy: {
-    _id: string;
-    firstName: string;
-    lastName: string;
-    staffId: string;
-  };
-  createdAt: string;
-  updatedAt: string;
-}
-
-interface RepairLog {
-  ticketId: string;
-  device: string;
-  issue: string;
-  branch: string;
-  engineerAssigned: string;
-  tagDate: string;
-  dueDate: string;
-  status: "In Progress" | "Completed" | "Returned";
-  customerName?: string;
-  phoneNumber?: string;
-  serialIMEI?: string;
-  expectedCompletionDate?: string;
-  diagnosis?: string;
+  firstName?: string;
+  lastName?: string;
 }
 
 const RepairTrackingPage = () => {
-  // Helper to extract arrays from unknown API responses
-  const extractArray = <T,>(data: unknown, key?: string): T[] => {
-    if (!data) return [];
-    if (
-      key &&
-      typeof data === "object" &&
-      data !== null &&
-      key in (data as Record<string, unknown>)
-    ) {
-      const maybe = (data as Record<string, unknown>)[key];
-      return Array.isArray(maybe) ? (maybe as T[]) : [];
-    }
-    return Array.isArray(data) ? (data as T[]) : [];
-  };
-  const [selectedTicket, setSelectedTicket] = useState<RepairLog | null>(null);
-  const [showModal, setShowModal] = useState(false);
-  const [repairLogs, setRepairLogs] = useState<RepairLog[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [selectedRepair, setSelectedRepair] = useState<Repair | null>(null);
+  const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [statusFilter, setStatusFilter] = useState<string>("");
+  const [engineerFilter, setEngineerFilter] = useState<string>("");
+  const [branchFilter, setBranchFilter] = useState<string>("");
+  const [searchQuery, setSearchQuery] = useState<string>("");
 
-  const fetchRepairs = useCallback(async (status?: string) => {
-    try {
-      setLoading(true);
+  // Fetch branches
+  const { branches, loading: branchesLoading } = useBranches({
+    status: "Active",
+    limit: 100,
+  });
 
-      // Removed dev-only auth check; allow fetch and let backend enforce auth if required.
-
-      const response = await frontdeskApi.getRepairs({ status });
-      const data: unknown = response?.data;
-      const repairs = extractArray<RepairApi>(data, "repairs");
-
-      // Transform API data to match existing interface
-      const transformedRepairs: RepairLog[] = repairs.map(
-        (repair: RepairApi) => ({
-          ticketId: repair.ticketId,
-          device: repair.device,
-          issue: repair.issueReported,
-          branch: "Ikeja", // Default branch - could be enhanced with actual branch data
-          engineerAssigned:
-            `${repair.assignedEngineer?.firstName || ""} ${
-              repair.assignedEngineer?.lastName || ""
-            }`.trim() || "Unassigned",
-          tagDate: new Date(repair.createdAt).toLocaleDateString(),
-          dueDate: repair.expectedCompletionDate
-            ? new Date(repair.expectedCompletionDate).toLocaleDateString()
-            : "N/A",
-          status: mapApiStatusToDisplayStatus(repair.status),
-          customerName: repair.customerName,
-          phoneNumber: repair.customerPhoneNumber,
-          serialIMEI: repair.imei,
-          expectedCompletionDate: repair.expectedCompletionDate
-            ? new Date(repair.expectedCompletionDate).toLocaleDateString()
-            : "N/A",
-          diagnosis: repair.diagnosis,
-        })
-      );
-
-      setRepairLogs(transformedRepairs);
-      setError(null);
-    } catch (err: unknown) {
-      const errorMessage =
-        err instanceof Error ? err.message : "Failed to load repairs";
+  // Fetch engineers
+  const { data: engineersData, isLoading: engineersLoading } = useQuery({
+    queryKey: ["engineers"],
+    queryFn: async () => {
+      const res = await frontdeskApi.getUsers({
+        role: "Engineer",
+        limit: 100,
+      });
+      const data: unknown = res?.data;
       if (
-        errorMessage.includes("401") ||
-        errorMessage.includes("Unauthorized")
+        data &&
+        typeof data === "object" &&
+        "users" in data &&
+        Array.isArray((data as { users: unknown }).users)
       ) {
-        setError("Authentication failed. Please login again.");
-      } else {
-        setError(errorMessage);
+        return (
+          data as {
+            users: Engineer[];
+          }
+        ).users;
       }
-      setRepairLogs([]);
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+      return [];
+    },
+  });
 
-  useEffect(() => {
-    fetchRepairs(statusFilter);
-  }, [fetchRepairs, statusFilter]);
+  const engineers = engineersData || [];
 
-  const mapApiStatusToDisplayStatus = (
-    apiStatus: string
-  ): "In Progress" | "Completed" | "Returned" => {
-    switch (apiStatus) {
-      case "Pending":
-      case "In progress":
-        return "In Progress";
-      case "Completed":
-      case "Completed and ready for pick up":
-        return "Completed";
-      case "Repaired and sent back":
-        return "Returned";
-      default:
-        return "In Progress";
+  // Build filter params for useRepairs hook
+  const repairParams = useMemo(() => {
+    const params: {
+      status?:
+        | "Pending"
+        | "In progress"
+        | "Repaired"
+        | "Repaired and sent back"
+        | "Completed"
+        | "Completed and ready for pick up";
+      assignedEngineer?: string;
+      search?: string;
+    } = {};
+
+    if (statusFilter) {
+      params.status = statusFilter as
+        | "Pending"
+        | "In progress"
+        | "Repaired"
+        | "Repaired and sent back"
+        | "Completed"
+        | "Completed and ready for pick up";
     }
+
+    if (engineerFilter) {
+      params.assignedEngineer = engineerFilter;
+    }
+
+    if (searchQuery.trim()) {
+      params.search = searchQuery.trim();
+    }
+
+    return params;
+  }, [statusFilter, engineerFilter, searchQuery]);
+
+  // Fetch repairs using the hook
+  const { repairs, loading, error, refetch } = useRepairs(repairParams);
+
+  // Get branch name for a repair
+  // For now, we'll use the branch filter or show "N/A"
+  // In the future, repairs might have branch information attached
+  const getBranchName = (): string => {
+    return branchFilter
+      ? branches.find((b) => b._id === branchFilter)?.name || "N/A"
+      : "N/A";
+  };
+
+  const handleRepairClick = (repair: Repair) => {
+    setSelectedRepair(repair);
+    setIsDialogOpen(true);
   };
 
   const getStatusColor = (status: string) => {
     switch (status) {
-      case "In Progress":
-        return "bg-orange-100 text-orange-600 border border-orange-200";
+      case "Pending":
+      case "In progress":
+        return "bg-orange-100 text-orange-700 dark:bg-orange-900/30 dark:text-orange-400 border-orange-200 dark:border-orange-800";
       case "Completed":
-        return "bg-green-100 text-green-600 border border-green-200";
-      case "Returned":
-        return "bg-red-100 text-red-600 border border-red-200";
+      case "Completed and ready for pick up":
+        return "bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400 border-green-200 dark:border-green-800";
+      case "Repaired":
+      case "Repaired and sent back":
+        return "bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400 border-blue-200 dark:border-blue-800";
       default:
-        return "bg-gray-100 text-gray-600 border border-gray-200";
+        return "bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-300 border-gray-200 dark:border-gray-700";
     }
   };
 
-  const handleTicketClick = (ticket: RepairLog) => {
-    setSelectedTicket(ticket);
-    setShowModal(true);
-  };
-
-  const closeModal = () => {
-    setShowModal(false);
-    setSelectedTicket(null);
+  const formatDate = (dateString?: string) => {
+    if (!dateString) return "N/A";
+    try {
+      return new Date(dateString).toLocaleDateString("en-US", {
+        year: "numeric",
+        month: "short",
+        day: "numeric",
+      });
+    } catch {
+      return "N/A";
+    }
   };
 
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div className="mb-8">
-        <div className="flex flex-col lg:flex-row lg:items-start lg:justify-end mb-4 gap-4">
-          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 w-full md:w-auto">
-            <Link
-              href="/dashboard/front-desk/repairs/new-repair"
-              className="bg-[#E866B7] text-white px-4 py-2.5 rounded-lg font-medium text-sm flex items-center justify-center gap-2 hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200"
-            >
-              <Plus className="w-4 h-4" />
+    <div className="space-y-6 pb-8">
+      {/* Page Header */}
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+        <div>
+          <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 dark:text-gray-100">
+            Repair Tracking
+          </h1>
+          <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
+            Monitor and manage all repair requests
+          </p>
+        </div>
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+          <Button
+            asChild
+            className="bg-[#E866B7] hover:bg-[#D840A3] text-white"
+          >
+            <Link href="/dashboard/front-desk/repairs/new-repair">
+              <Plus className="w-4 h-4 mr-2" />
               New Repair
             </Link>
-            <button className="px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-300 transition-colors flex items-center justify-center gap-2 text-sm">
-              <Download className="h-4 w-4" />
-              Download Report
-            </button>
-          </div>
+          </Button>
+          <Button variant="outline" className="gap-2">
+            <Download className="h-4 w-4" />
+            Download Report
+          </Button>
         </div>
       </div>
 
-      {/* Filters */}
-      <div className="bg-white rounded-lg shadow-sm border mb-6">
-        <div className="p-4 border-b">
-          <div className="flex items-center justify-between">
-            <h2 className="font-medium text-gray-900">All Repair logs</h2>
-            <div className="flex items-center gap-4">
-              <div className="flex items-center gap-2">
-                <Calendar className="w-4 h-4 text-gray-400" />
-                <span className="text-sm text-gray-600">Date</span>
-              </div>
+      {/* Filters Card */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-lg font-semibold">
+            All Repair Logs
+          </CardTitle>
+          <CardDescription>Filter and search repair requests</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className="flex flex-col lg:flex-row gap-4 mb-6">
+            {/* Search */}
+            <div className="flex-1">
               <div className="relative">
-                <select
-                  value={statusFilter}
-                  onChange={(e) => setStatusFilter(e.target.value)}
-                  className="appearance-none bg-transparent text-sm text-gray-600 pr-6 focus:outline-none"
-                >
-                  <option value="">All Status</option>
-                  <option value="Pending">Pending</option>
-                  <option value="In progress">In Progress</option>
-                  <option value="Repaired">Repaired</option>
-                  <option value="Repaired and sent back">
-                    Repaired and sent back
-                  </option>
-                  <option value="Completed">Completed</option>
-                  <option value="Completed and ready for pick up">
-                    Completed and ready for pick up
-                  </option>
-                </select>
-                <ChevronDown className="absolute right-0 top-0 w-4 h-4 text-gray-400 pointer-events-none" />
-              </div>
-              <div className="flex items-center gap-1">
-                <span className="text-sm text-gray-600">Engineer</span>
-                <ChevronDown className="w-4 h-4 text-gray-400" />
+                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
+                <Input
+                  placeholder="Search by ticket ID, device, customer name..."
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  className="pl-10 dark:bg-gray-800 dark:text-gray-100"
+                />
               </div>
             </div>
-          </div>
-        </div>
 
-        {/* Table */}
-        <div className="overflow-x-auto">
-          {loading ? (
-            <div className="p-8 text-center">
-              <div className="animate-pulse space-y-4">
-                {[1, 2, 3, 4, 5].map((i) => (
-                  <div key={i} className="h-12 bg-gray-200 rounded"></div>
+            {/* Status Filter */}
+            <Select
+              value={statusFilter}
+              onValueChange={(value) => {
+                if (value === "All Status") {
+                  setStatusFilter("");
+                } else {
+                  setStatusFilter(value);
+                }
+              }}
+            >
+              <SelectTrigger className="w-full lg:w-[180px] dark:bg-gray-800">
+                <SelectValue placeholder="All Status" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="All Status">All Status</SelectItem>
+                <SelectItem value="Pending">Pending</SelectItem>
+                <SelectItem value="In progress">In Progress</SelectItem>
+                <SelectItem value="Repaired">Repaired</SelectItem>
+                <SelectItem value="Repaired and sent back">
+                  Repaired and sent back
+                </SelectItem>
+                <SelectItem value="Completed">Completed</SelectItem>
+                <SelectItem value="Completed and ready for pick up">
+                  Completed and ready for pick up
+                </SelectItem>
+              </SelectContent>
+            </Select>
+
+            {/* Engineer Filter */}
+            <Select
+              value={engineerFilter}
+              onValueChange={(value) => {
+                if (value === "All Engineers") {
+                  setEngineerFilter("");
+                } else {
+                  setEngineerFilter(value);
+                }
+              }}
+              disabled={engineersLoading}
+            >
+              <SelectTrigger className="w-full lg:w-[200px] dark:bg-gray-800">
+                <SelectValue placeholder="All Engineers" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="All Engineers">All Engineers</SelectItem>
+                {engineers.map((engineer) => (
+                  <SelectItem key={engineer._id} value={engineer._id}>
+                    {`${engineer.firstName || ""} ${
+                      engineer.lastName || ""
+                    }`.trim() || "Unknown"}
+                  </SelectItem>
                 ))}
-              </div>
+              </SelectContent>
+            </Select>
+
+            {/* Branch Filter */}
+            <Select
+              value={branchFilter}
+              onValueChange={(value) => {
+                if (value === "All Branches") {
+                  setBranchFilter("");
+                } else {
+                  setBranchFilter(value);
+                }
+              }}
+              disabled={branchesLoading}
+            >
+              <SelectTrigger className="w-full lg:w-[180px] dark:bg-gray-800">
+                <SelectValue placeholder="All Branches" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="All Branches">All Branches</SelectItem>
+                {branches.map((branch) => (
+                  <SelectItem key={branch._id} value={branch._id}>
+                    {branch.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+
+          {/* Table */}
+          {loading ? (
+            <div className="space-y-4">
+              {[1, 2, 3, 4, 5].map((i) => (
+                <Skeleton key={i} className="h-16 w-full" />
+              ))}
             </div>
           ) : error ? (
-            <div className="p-8 text-center">
-              <p className="text-red-600 mb-4">{error}</p>
-              <button
-                onClick={() => fetchRepairs(statusFilter)}
-                className="px-4 py-2 bg-[#E866B7] text-white rounded-lg hover:bg-pink-600"
-              >
-                Retry
-              </button>
-            </div>
-          ) : repairLogs.length === 0 ? (
-            <div className="p-8 text-center">
-              <p className="text-gray-500">No repairs found</p>
+            <Alert variant="destructive">
+              <AlertDescription className="flex items-center justify-between">
+                <span>{error}</span>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => refetch()}
+                  className="ml-4"
+                >
+                  Retry
+                </Button>
+              </AlertDescription>
+            </Alert>
+          ) : repairs.length === 0 ? (
+            <div className="text-center py-12">
+              <Wrench className="h-12 w-12 text-gray-400 dark:text-gray-500 mx-auto mb-4" />
+              <p className="text-gray-500 dark:text-gray-400">
+                No repairs found. Try adjusting your filters.
+              </p>
             </div>
           ) : (
-            <table className="w-full">
-              <thead className="bg-gray-50">
-                <tr>
-                  <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">
-                    Ticket ID
-                  </th>
-                  <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">
-                    Device
-                  </th>
-                  <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">
-                    Issue
-                  </th>
-                  <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">
-                    Branch
-                  </th>
-                  <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">
-                    Engineer Assigned
-                  </th>
-                  <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">
-                    Tag Date
-                  </th>
-                  <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">
-                    Due Date
-                  </th>
-                  <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">
-                    Status
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-gray-200">
-                {repairLogs.map((log, index) => (
-                  <tr
-                    key={index}
-                    className="hover:bg-gray-50 cursor-pointer"
-                    onClick={() => handleTicketClick(log)}
-                  >
-                    <td className="px-4 py-4">
-                      <span className="text-blue-600 text-xs font-medium">
-                        {log.ticketId}
-                      </span>
-                    </td>
-                    <td className="px-4 py-4 text-xs text-gray-900">
-                      {log.device}
-                    </td>
-                    <td className="px-4 py-4 text-xs text-gray-900">
-                      {log.issue}
-                    </td>
-                    <td className="px-4 py-4 text-xs text-gray-900">
-                      {log.branch}
-                    </td>
-                    <td className="px-4 py-4 text-xs text-gray-900">
-                      {log.engineerAssigned}
-                    </td>
-                    <td className="px-4 py-4 text-xs text-gray-900">
-                      {log.tagDate}
-                    </td>
-                    <td className="px-4 py-4 text-xs text-gray-900">
-                      {log.dueDate}
-                    </td>
-                    <td className="px-4 py-4">
-                      <span
-                        className={`px-2 py-1 rounded-full text-xs font-medium ${getStatusColor(
-                          log.status
-                        )}`}
-                      >
-                        {log.status}
-                      </span>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          )}
-        </div>
-      </div>
-
-      {/* Modal */}
-      {showModal && selectedTicket && (
-        <div className="fixed inset-0 flex items-center justify-center z-50 p-4 backdrop-blur-sm">
-          <div className="bg-white rounded-lg shadow-xl w-full max-w-sm sm:max-w-md">
-            <div className="flex items-center justify-between p-4 border-b">
-              <h2 className="text-lg font-semibold text-gray-900">
-                Repair Detail
-              </h2>
-              <button
-                onClick={closeModal}
-                className="p-1 hover:bg-gray-100 rounded-full transition-colors"
-              >
-                <X className="w-5 h-5 text-orange-500" />
-              </button>
+            <div className="rounded-md border dark:border-gray-700">
+              <Table>
+                <TableHeader>
+                  <TableRow className="bg-gray-50 dark:bg-gray-800">
+                    <TableHead className="font-semibold text-gray-900 dark:text-gray-100">
+                      Ticket ID
+                    </TableHead>
+                    <TableHead className="font-semibold text-gray-900 dark:text-gray-100">
+                      Device
+                    </TableHead>
+                    <TableHead className="font-semibold text-gray-900 dark:text-gray-100">
+                      Issue
+                    </TableHead>
+                    <TableHead className="font-semibold text-gray-900 dark:text-gray-100">
+                      Branch
+                    </TableHead>
+                    <TableHead className="font-semibold text-gray-900 dark:text-gray-100">
+                      Engineer
+                    </TableHead>
+                    <TableHead className="font-semibold text-gray-900 dark:text-gray-100">
+                      Tag Date
+                    </TableHead>
+                    <TableHead className="font-semibold text-gray-900 dark:text-gray-100">
+                      Due Date
+                    </TableHead>
+                    <TableHead className="font-semibold text-gray-900 dark:text-gray-100">
+                      Status
+                    </TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {repairs.map((repair: Repair) => (
+                    <TableRow
+                      key={repair._id}
+                      className="cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-800/50 transition-colors"
+                      onClick={() => handleRepairClick(repair)}
+                    >
+                      <TableCell className="font-medium">
+                        <span className="text-blue-600 dark:text-blue-400 text-sm">
+                          {repair.ticketId}
+                        </span>
+                      </TableCell>
+                      <TableCell className="text-sm text-gray-900 dark:text-gray-100">
+                        {repair.device}
+                      </TableCell>
+                      <TableCell className="text-sm text-gray-900 dark:text-gray-100 max-w-xs truncate">
+                        {repair.issueReported}
+                      </TableCell>
+                      <TableCell className="text-sm text-gray-900 dark:text-gray-100">
+                        <div className="flex items-center gap-2">
+                          <Building2 className="h-4 w-4 text-gray-400" />
+                          {getBranchName()}
+                        </div>
+                      </TableCell>
+                      <TableCell className="text-sm text-gray-900 dark:text-gray-100">
+                        {repair.assignedEngineer
+                          ? `${repair.assignedEngineer.firstName || ""} ${
+                              repair.assignedEngineer.lastName || ""
+                            }`.trim() || "Unassigned"
+                          : "Unassigned"}
+                      </TableCell>
+                      <TableCell className="text-sm text-gray-900 dark:text-gray-100">
+                        {formatDate(repair.createdAt)}
+                      </TableCell>
+                      <TableCell className="text-sm text-gray-900 dark:text-gray-100">
+                        {formatDate(repair.expectedCompletionDate)}
+                      </TableCell>
+                      <TableCell>
+                        <Badge
+                          variant="outline"
+                          className={cn(
+                            "text-xs font-medium border",
+                            getStatusColor(repair.status)
+                          )}
+                        >
+                          {repair.status}
+                        </Badge>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
             </div>
-            <div className="p-4 space-y-3 max-h-140 overflow-y-auto">
-              <div className="flex items-center justify-between gap-2">
-                <label className="block text-xs font-medium text-gray-500 mb-1">
-                  Ticket ID:
-                </label>
-                <span className="text-sm text-gray-900">
-                  {selectedTicket.ticketId}
-                </span>
+          )}
+        </CardContent>
+      </Card>
+
+      {/* Repair Detail Dialog */}
+      <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto dark:bg-gray-900 dark:border-gray-700">
+          <DialogHeader>
+            <DialogTitle className="text-xl font-semibold text-gray-900 dark:text-gray-100">
+              Repair Details
+            </DialogTitle>
+            <DialogDescription>
+              Complete information about the repair request
+            </DialogDescription>
+          </DialogHeader>
+
+          {selectedRepair && (
+            <div className="space-y-6 mt-4">
+              {/* Basic Information */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <label className="text-xs font-medium text-gray-500 dark:text-gray-400 mb-1 block">
+                    Ticket ID
+                  </label>
+                  <p className="text-sm font-medium text-gray-900 dark:text-gray-100">
+                    {selectedRepair.ticketId}
+                  </p>
+                </div>
+
+                <div>
+                  <label className="text-xs font-medium text-gray-500 dark:text-gray-400 mb-1 block">
+                    Status
+                  </label>
+                  <Badge
+                    variant="outline"
+                    className={cn(
+                      "text-xs font-medium border",
+                      getStatusColor(selectedRepair.status)
+                    )}
+                  >
+                    {selectedRepair.status}
+                  </Badge>
+                </div>
+
+                <div>
+                  <label className="text-xs font-medium text-gray-500 dark:text-gray-400 mb-1 block">
+                    Priority Level
+                  </label>
+                  <p className="text-sm text-gray-900 dark:text-gray-100">
+                    {selectedRepair.priorityLevel}
+                  </p>
+                </div>
+
+                <div>
+                  <label className="text-xs font-medium text-gray-500 dark:text-gray-400 mb-1 block">
+                    Device
+                  </label>
+                  <p className="text-sm text-gray-900 dark:text-gray-100">
+                    {selectedRepair.device}
+                  </p>
+                </div>
+
+                <div>
+                  <label className="text-xs font-medium text-gray-500 dark:text-gray-400 mb-1 block">
+                    Serial/IMEI
+                  </label>
+                  <p className="text-sm text-gray-900 dark:text-gray-100">
+                    {selectedRepair.imei || "N/A"}
+                  </p>
+                </div>
+
+                <div>
+                  <label className="text-xs font-medium text-gray-500 dark:text-gray-400 mb-1 block">
+                    Assigned Engineer
+                  </label>
+                  <p className="text-sm text-gray-900 dark:text-gray-100">
+                    {selectedRepair.assignedEngineer
+                      ? `${selectedRepair.assignedEngineer.firstName || ""} ${
+                          selectedRepair.assignedEngineer.lastName || ""
+                        }`.trim() || "Unassigned"
+                      : "Unassigned"}
+                  </p>
+                </div>
               </div>
 
-              <div className="flex items-center justify-between gap-2">
-                <label className="block text-xs font-medium text-gray-500 mb-1">
-                  Customer Name:
-                </label>
-                <span className="text-sm text-gray-900">
-                  {selectedTicket.customerName || "N/A"}
-                </span>
+              {/* Customer Information */}
+              <div className="border-t dark:border-gray-700 pt-4">
+                <h3 className="text-sm font-semibold text-gray-900 dark:text-gray-100 mb-3">
+                  Customer Information
+                </h3>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div>
+                    <label className="text-xs font-medium text-gray-500 dark:text-gray-400 mb-1 block">
+                      Customer Name
+                    </label>
+                    <p className="text-sm text-gray-900 dark:text-gray-100">
+                      {selectedRepair.customerName || "N/A"}
+                    </p>
+                  </div>
+
+                  <div>
+                    <label className="text-xs font-medium text-gray-500 dark:text-gray-400 mb-1 block">
+                      Phone Number
+                    </label>
+                    <p className="text-sm text-gray-900 dark:text-gray-100">
+                      {selectedRepair.customerPhoneNumber || "N/A"}
+                    </p>
+                  </div>
+
+                  <div>
+                    <label className="text-xs font-medium text-gray-500 dark:text-gray-400 mb-1 block">
+                      Email
+                    </label>
+                    <p className="text-sm text-gray-900 dark:text-gray-100">
+                      {selectedRepair.customerEmail || "N/A"}
+                    </p>
+                  </div>
+
+                  <div>
+                    <label className="text-xs font-medium text-gray-500 dark:text-gray-400 mb-1 block">
+                      Address
+                    </label>
+                    <p className="text-sm text-gray-900 dark:text-gray-100">
+                      {selectedRepair.customerAddress || "N/A"}
+                    </p>
+                  </div>
+                </div>
               </div>
 
-              <div className="flex items-center justify-between gap-2">
-                <label className="block text-xs font-medium text-gray-500 mb-1">
-                  Phone Number:
-                </label>
-                <span className="text-sm text-gray-900">
-                  {selectedTicket.phoneNumber || "N/A"}
-                </span>
+              {/* Issue and Diagnosis */}
+              <div className="border-t dark:border-gray-700 pt-4">
+                <h3 className="text-sm font-semibold text-gray-900 dark:text-gray-100 mb-3">
+                  Issue & Diagnosis
+                </h3>
+                <div className="space-y-4">
+                  <div>
+                    <label className="text-xs font-medium text-gray-500 dark:text-gray-400 mb-1 block">
+                      Issue Reported
+                    </label>
+                    <p className="text-sm text-gray-900 dark:text-gray-100">
+                      {selectedRepair.issueReported}
+                    </p>
+                  </div>
+
+                  <div>
+                    <label className="text-xs font-medium text-gray-500 dark:text-gray-400 mb-1 block">
+                      Diagnosis/Notes
+                    </label>
+                    <div className="border dark:border-gray-700 rounded-md p-3 bg-gray-50 dark:bg-gray-800 min-h-[80px]">
+                      <p className="text-sm text-gray-700 dark:text-gray-300">
+                        {selectedRepair.diagnosis || "No diagnosis available"}
+                      </p>
+                    </div>
+                  </div>
+                </div>
               </div>
 
-              <div className="flex items-center justify-between gap-2">
-                <label className="block text-xs font-medium text-gray-500 mb-1">
-                  Device:
-                </label>
-                <span className="text-sm text-gray-900">
-                  {selectedTicket.device}
-                </span>
-              </div>
+              {/* Dates and Pricing */}
+              <div className="border-t dark:border-gray-700 pt-4">
+                <h3 className="text-sm font-semibold text-gray-900 dark:text-gray-100 mb-3">
+                  Timeline & Pricing
+                </h3>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div>
+                    <label className="text-xs font-medium text-gray-500 dark:text-gray-400 mb-1 block">
+                      Date Tagged
+                    </label>
+                    <p className="text-sm text-gray-900 dark:text-gray-100">
+                      {formatDate(selectedRepair.createdAt)}
+                    </p>
+                  </div>
 
-              <div className="flex items-center justify-between gap-2">
-                <label className="block text-xs font-medium text-gray-500 mb-1">
-                  Serial/IMEI:
-                </label>
-                <span className="text-sm text-gray-900">
-                  {selectedTicket.serialIMEI || "N/A"}
-                </span>
-              </div>
+                  <div>
+                    <label className="text-xs font-medium text-gray-500 dark:text-gray-400 mb-1 block">
+                      Expected Completion Date
+                    </label>
+                    <p className="text-sm text-gray-900 dark:text-gray-100">
+                      {formatDate(selectedRepair.expectedCompletionDate)}
+                    </p>
+                  </div>
 
-              <div className="flex items-center justify-between gap-2">
-                <label className="block text-xs font-medium text-gray-500 mb-1">
-                  Issue Logged:
-                </label>
-                <span className="text-sm text-gray-900">
-                  {selectedTicket.issue}
-                </span>
-              </div>
+                  <div>
+                    <label className="text-xs font-medium text-gray-500 dark:text-gray-400 mb-1 block">
+                      Price
+                    </label>
+                    <p className="text-sm text-gray-900 dark:text-gray-100">
+                      {selectedRepair.price || "N/A"}
+                    </p>
+                  </div>
 
-              <div className="flex items-center justify-between gap-2">
-                <label className="block text-xs font-medium text-gray-500 mb-1">
-                  Assigned Engineer:
-                </label>
-                <span className="text-sm text-gray-900">
-                  {selectedTicket.engineerAssigned}
-                </span>
-              </div>
-
-              <div className="flex items-center justify-between gap-2">
-                <label className="block text-xs font-medium text-gray-500 mb-1">
-                  Status:
-                </label>
-                <span
-                  className={`inline-block px-2 py-1 rounded-full text-xs font-medium ${getStatusColor(
-                    selectedTicket.status
-                  )}`}
-                >
-                  {selectedTicket.status}
-                </span>
-              </div>
-
-              <div className="flex items-center justify-between gap-2">
-                <label className="block text-xs font-medium text-gray-500 mb-1">
-                  Date Tagged:
-                </label>
-                <span className="text-sm text-gray-900">
-                  {selectedTicket.tagDate}
-                </span>
-              </div>
-
-              <div className="flex items-center justify-between gap-2">
-                <label className="block text-xs font-medium text-gray-500 mb-1">
-                  Expected Completion Date:
-                </label>
-                <span className="text-sm text-gray-900">
-                  {selectedTicket.expectedCompletionDate || "N/A"}
-                </span>
-              </div>
-
-              <div className="flex items-center justify-between gap-2">
-                <label className="block text-xs font-medium text-gray-500 mb-2">
-                  Diagnosis/Notes:
-                </label>
-                <div className="border rounded p-2 w-full bg-gray-50 min-h-[60px] text-sm">
-                  <span className="text-gray-600">
-                    {selectedTicket.diagnosis || "No diagnosis available"}
-                  </span>
+                  <div>
+                    <label className="text-xs font-medium text-gray-500 dark:text-gray-400 mb-1 block">
+                      Created By
+                    </label>
+                    <p className="text-sm text-gray-900 dark:text-gray-100">
+                      {selectedRepair.createdBy
+                        ? `${selectedRepair.createdBy.firstName || ""} ${
+                            selectedRepair.createdBy.lastName || ""
+                          }`.trim()
+                        : "N/A"}
+                    </p>
+                  </div>
                 </div>
               </div>
             </div>
-          </div>
-        </div>
-      )}
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };

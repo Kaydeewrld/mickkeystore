@@ -10,6 +10,7 @@ import {
 } from "@/components/ui/popover";
 import { Button } from "@/components/ui/button";
 import { useRouter } from "next/navigation";
+import { ModeToggle } from "@/components/ui/mode-toggle";
 
 export function FrontDeskHeader() {
   const { user, isLoading } = useAuth();
@@ -99,6 +100,7 @@ export function FrontDeskHeader() {
               </div>
             </PopoverContent>
           </Popover>
+          <ModeToggle />
         </div>
       </div>
     </header>

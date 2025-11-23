@@ -1,9 +1,39 @@
 "use client";
 
+import React, { useMemo, useState } from "react";
 import Link from "next/link";
-import { Download, Filter, Plus } from "lucide-react";
-import { useEffect, useState, useCallback } from "react";
+import { useQuery, UseQueryOptions } from "@tanstack/react-query";
+import {
+  Download,
+  Filter,
+  Plus,
+  Package,
+  AlertTriangle,
+  TrendingUp,
+  ShoppingCart,
+  Building2,
+  ArrowLeft,
+  ArrowRight,
+} from "lucide-react";
 import { frontdeskApi } from "../../../../api/frontdeskApi";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardTitle,
+} from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { Badge } from "@/components/ui/badge";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 
 // Type definitions for API responses
 interface AnalyticsData {
@@ -143,139 +173,124 @@ interface ProductsResponse {
 }
 
 const AccountingDashboard = () => {
-  const [analyticsData, setAnalyticsData] = useState<AnalyticsData | null>(
-    null
-  );
-  const [products, setProducts] = useState<Product[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [currentPage, setCurrentPage] = useState(1);
-  const [totalPages, setTotalPages] = useState(1);
-
-  const fetchData = useCallback(async () => {
-    try {
-      setLoading(true);
-
-      // Removed dev-only auth check; allow fetch and let backend enforce auth if required.
-
-      // Fetch all products to calculate totals
-      const allProductsRes = await frontdeskApi.getProducts({
+  // Fetch all products for analytics calculation
+  const { data: allProductsData, isLoading: allProductsLoading } = useQuery({
+    queryKey: ["frontdesk-all-products"] as const,
+    queryFn: async (): Promise<ProductsResponse> => {
+      const response = await frontdeskApi.getProducts({
         page: 1,
         limit: 1000,
       });
-      const allProductsData = allProductsRes.data as ProductsResponse;
-      const allProducts = allProductsData.products || [];
+      return response.data as ProductsResponse;
+    },
+  } as UseQueryOptions<ProductsResponse, Error>);
 
-      // Calculate total stock and total inventory value from products
-      const totalStock = allProducts.reduce((sum, product) => {
-        const productQuantity =
-          product.stockLocation?.reduce(
-            (stockSum, location) => stockSum + location.closingQuantity,
-            0
-          ) || 0;
-        return sum + productQuantity;
-      }, 0);
+  // Calculate analytics from all products
+  const analyticsData = useMemo(() => {
+    if (!allProductsData?.products) return null;
 
-      const totalInventoryValue = allProducts.reduce((sum, product) => {
-        const productQuantity =
-          product.stockLocation?.reduce(
-            (stockSum, location) => stockSum + location.closingQuantity,
-            0
-          ) || 0;
-        return sum + product.costPrice * productQuantity;
-      }, 0);
+    const allProducts = allProductsData.products;
 
-      // Count low stock items (quantity <= 5)
-      const lowStockItems = allProducts.filter((product) => {
-        const productQuantity =
-          product.stockLocation?.reduce(
-            (stockSum, location) => stockSum + location.closingQuantity,
-            0
-          ) || 0;
-        return productQuantity <= 5 && productQuantity > 0;
-      });
+    const totalStock = allProducts.reduce((sum, product) => {
+      const productQuantity =
+        product.stockLocation?.reduce(
+          (stockSum, location) => stockSum + location.closingQuantity,
+          0
+        ) || 0;
+      return sum + productQuantity;
+    }, 0);
 
-      // Create analytics data with calculated values
-      const calculatedAnalytics: AnalyticsData = {
-        period: {
-          start: new Date().toISOString().split("T")[0],
-          end: new Date().toISOString().split("T")[0],
-          month: new Date().toLocaleDateString("en-US", { month: "long" }),
-          year: new Date().getFullYear().toString(),
-        },
-        inventory: {
-          totalStock: totalStock,
-          totalStockValue: totalInventoryValue,
-          lowStockAlert: {
-            count: lowStockItems.length,
-            products: lowStockItems.map((product) => ({
-              _id: product._id,
-              itemName: product.itemName,
-              quantity:
-                product.stockLocation?.reduce(
-                  (sum, location) => sum + location.closingQuantity,
-                  0
-                ) || 0,
-              category: product.category,
-              vendor: product.vendor,
-            })),
-          },
-        },
-        unpaidItems: {
-          sales: { count: 0, total: 0 },
-          invoices: { count: 0, total: 0 },
-        },
-        productDetails: {
-          lowStockItems: lowStockItems,
-          unpaidItems: [],
-          repairItems: [],
-          branches: [],
-        },
-        salesOverview: {
-          onlineSalesRep: 0,
-          walkInCustomers: 0,
-          referralSystem: 0,
-          engineeringSystem: 0,
-        },
-        totalStockPurchased: 0,
-        stockLogs: [],
-      };
+    const totalInventoryValue = allProducts.reduce((sum, product) => {
+      const productQuantity =
+        product.stockLocation?.reduce(
+          (stockSum, location) => stockSum + location.closingQuantity,
+          0
+        ) || 0;
+      return sum + product.costPrice * productQuantity;
+    }, 0);
 
-      // Fetch paginated products for the table
-      const productsRes = await frontdeskApi.getProducts({
+    const lowStockItems = allProducts.filter((product) => {
+      const productQuantity =
+        product.stockLocation?.reduce(
+          (stockSum, location) => stockSum + location.closingQuantity,
+          0
+        ) || 0;
+      return productQuantity <= 5 && productQuantity > 0;
+    });
+
+    return {
+      period: {
+        start: new Date().toISOString().split("T")[0],
+        end: new Date().toISOString().split("T")[0],
+        month: new Date().toLocaleDateString("en-US", { month: "long" }),
+        year: new Date().getFullYear().toString(),
+      },
+      inventory: {
+        totalStock: totalStock,
+        totalStockValue: totalInventoryValue,
+        lowStockAlert: {
+          count: lowStockItems.length,
+          products: lowStockItems.map((product) => ({
+            _id: product._id,
+            itemName: product.itemName,
+            quantity:
+              product.stockLocation?.reduce(
+                (sum, location) => sum + location.closingQuantity,
+                0
+              ) || 0,
+            category: product.category,
+            vendor: product.vendor,
+          })),
+        },
+      },
+      unpaidItems: {
+        sales: { count: 0, total: 0 },
+        invoices: { count: 0, total: 0 },
+      },
+      productDetails: {
+        lowStockItems: lowStockItems,
+        unpaidItems: [],
+        repairItems: [],
+        branches: [],
+      },
+      salesOverview: {
+        onlineSalesRep: 0,
+        walkInCustomers: 0,
+        referralSystem: 0,
+        engineeringSystem: 0,
+      },
+      totalStockPurchased: 0,
+      stockLogs: [],
+    } as AnalyticsData;
+  }, [allProductsData]);
+
+  // Fetch paginated products for the table
+  const [currentPage, setCurrentPage] = useState(1);
+
+  const {
+    data: productsData,
+    isLoading: productsLoading,
+    error: productsError,
+  } = useQuery({
+    queryKey: ["frontdesk-products", currentPage] as const,
+    queryFn: async (): Promise<ProductsResponse> => {
+      const response = await frontdeskApi.getProducts({
         page: currentPage,
         limit: 10,
       });
-      const productsData = productsRes.data as ProductsResponse;
+      return response.data as ProductsResponse;
+    },
+  } as UseQueryOptions<ProductsResponse, Error>);
 
-      setAnalyticsData(calculatedAnalytics);
-      setProducts(productsData.products || []);
-      setTotalPages(productsData.totalPages || 1);
-      setError(null);
-    } catch (err: unknown) {
-      const errorMessage =
-        err instanceof Error ? err.message : "Failed to load data";
-      if (
-        errorMessage.includes("401") ||
-        errorMessage.includes("Unauthorized")
-      ) {
-        setError("Authentication failed. Please login again.");
-      } else {
-        setError(errorMessage);
-      }
-    } finally {
-      setLoading(false);
-    }
-  }, [currentPage]);
-
-  useEffect(() => {
-    fetchData();
-  }, [fetchData]);
+  const products = productsData?.products || [];
+  const totalPages = productsData?.totalPages || 1;
 
   const getAvailabilityStatus = (quantity: number) => {
-    if (quantity <= 0) return { status: "Out of stock", color: "text-red-600" };
-    if (quantity <= 5) return { status: "Low stock", color: "text-yellow-600" };
-    return { status: "In stock", color: "text-green-600" };
+    if (quantity <= 0)
+      return { status: "Out of stock", variant: "destructive" as const };
+    if (quantity <= 5)
+      return { status: "Low stock", variant: "secondary" as const };
+    return { status: "In stock", variant: "default" as const };
   };
 
   const getTotalQuantity = (product: Product) => {
@@ -291,275 +306,330 @@ const AccountingDashboard = () => {
     return product.stockLocation?.[0]?.branch?.name || "Unknown";
   };
 
-  if (loading) {
-    return (
-      <div className="space-y-6">
-        <div className="bg-white p-6 rounded-lg shadow-sm">
-          <div className="animate-pulse">
-            <div className="h-4 bg-gray-200 rounded w-1/4 mb-4"></div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-6">
-              {[1, 2, 3, 4].map((i) => (
-                <div key={i} className="space-y-2">
-                  <div className="h-3 bg-gray-200 rounded w-1/2"></div>
-                  <div className="h-6 bg-gray-200 rounded w-3/4"></div>
-                  <div className="h-3 bg-gray-200 rounded w-1/3"></div>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-      </div>
-    );
-  }
+  const formatCurrency = (amount: number) => {
+    return new Intl.NumberFormat("en-NG", {
+      style: "currency",
+      currency: "NGN",
+      minimumFractionDigits: 0,
+    }).format(amount);
+  };
 
-  if (error) {
+  const loading = allProductsLoading || productsLoading;
+
+  if (productsError) {
     return (
-      <div className="space-y-6">
-        <div className="mb-8">
-          <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between mb-4 gap-4">
-            <div className="flex-1">
-              <h2 className="text-xl md:text-2xl font-bold text-gray-900 mb-2">
-                Hello Chineye
-              </h2>
-              <p className="text-red-600 text-sm">
-                Error loading data: {error}
-              </p>
-            </div>
-          </div>
-        </div>
+      <div className="space-y-6 pb-8">
+        <Alert variant="destructive">
+          <AlertTriangle className="h-4 w-4" />
+          <AlertTitle>Error</AlertTitle>
+          <AlertDescription>
+            {productsError instanceof Error
+              ? productsError.message
+              : "Failed to load inventory data"}
+          </AlertDescription>
+        </Alert>
       </div>
     );
   }
 
   return (
-    <div className="space-y-6 font-inter">
-      {/* Header */}
-      <div className="mb-8">
-        <div className="flex flex-col lg:flex-row lg:items-start lg:justify-end mb-4 gap-4">
-          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 w-full md:w-auto">
-            <Link
-              href="/dashboard/front-desk/sales"
-              className="bg-[#E866B7] text-white px-4 py-2.5 rounded-lg font-medium text-sm flex items-center justify-center gap-2 hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200"
-            >
-              <Plus className="w-4 h-4" />
-              New Reciept
-            </Link>
-            <button className="px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-300 transition-colors flex items-center justify-center gap-2 text-sm">
-              <Download className="h-4 w-4" />
-              Download Report
-            </button>
-          </div>
+    <div className="space-y-6 pb-8">
+      {/* Page Header */}
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+        <div>
+          <h1 className="text-2xl sm:text-3xl font-bold text-gray-900">
+            Inventory Management
+          </h1>
+          <p className="text-sm text-gray-500 mt-1">
+            Monitor stock levels, product availability, and inventory value
+          </p>
         </div>
-      </div>
-
-      {/* Overall Inventory Section */}
-      <div className="mb-8">
-        <div className="bg-white p-4 md:p-6 rounded-lg shadow-sm">
-          <h2 className="text-lg text-gray-900 font-semibold mb-4">
-            Overall Inventory
-          </h2>
-          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-6 md:gap-8">
-            {/* Sales Overview */}
-            <div className="text-center sm:text-left">
-              <h3 className="text-blue-600 text-sm font-medium mb-2">
-                Sales Overview
-              </h3>
-              <p className="text-lg text-gray-900 mb-1">
-                {analyticsData?.salesOverview?.walkInCustomers || 0} Walk-ins
-              </p>
-              <p className="text-xs text-gray-500">
-                {analyticsData?.salesOverview?.onlineSalesRep || 0} Online
-              </p>
-            </div>
-
-            {/* Total Products */}
-            <div className="text-center sm:text-left">
-              <h3 className="text-orange-500 text-sm font-medium mb-2">
-                Total Products
-              </h3>
-              <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-2 gap-4">
-                <p className="text-lg text-gray-900 font-semibold">
-                  {analyticsData?.inventory?.totalStock || 0}
-                </p>
-                <p className="text-lg text-gray-900 font-semibold">
-                  ₦
-                  {(
-                    analyticsData?.inventory?.totalStockValue || 0
-                  ).toLocaleString()}
-                </p>
-              </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-2 gap-4">
-                <p className="text-xs text-gray-500">Total Stock</p>
-                <p className="text-xs text-gray-400">Total Inventory Value</p>
-              </div>
-            </div>
-
-            {/* Referral System */}
-            <div className="text-center sm:text-left">
-              <h3 className="text-purple-600 text-sm font-medium mb-2">
-                Referral System
-              </h3>
-              <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-2 gap-4">
-                <p className="text-lg text-gray-900">
-                  {analyticsData?.salesOverview?.referralSystem || 0}
-                </p>
-                <p className="text-lg text-gray-600">
-                  {analyticsData?.salesOverview?.engineeringSystem || 0}
-                </p>
-              </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-2 gap-4">
-                <p className="text-xs text-gray-500">Referrals</p>
-                <p className="text-xs text-gray-400">Engineering</p>
-              </div>
-            </div>
-
-            {/* Low Stocks */}
-            <div className="text-center sm:text-left">
-              <h3 className="text-red-500 text-sm font-medium mb-2">
-                Low Stocks
-              </h3>
-              <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-2 gap-4">
-                <p className="text-lg text-gray-900 font-semibold">
-                  {analyticsData?.inventory?.lowStockAlert?.count || 0}
-                </p>
-                <p className="text-lg text-gray-600">
-                  ₦
-                  {(
-                    analyticsData?.unpaidItems?.sales?.total || 0
-                  ).toLocaleString()}
-                </p>
-              </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-2 gap-4">
-                <p className="text-xs text-gray-500">
-                  Low Stock Items (≤5 pieces)
-                </p>
-                <p className="text-xs text-gray-400">Unpaid Sales</p>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Products Section */}
-      <div className="bg-white rounded-lg shadow-sm">
-        {/* Products Header */}
-        <div className="flex flex-col md:flex-row md:justify-between md:items-center p-4 md:p-6 border-b border-gray-200 gap-4">
-          <h2 className="text-xl text-gray-800 font-semibold">Products</h2>
-          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
-            <Link
-              href="/dashboard/front-desk/inventory/addproduct"
-              className="bg-[#FBB906] hover:bg-yellow-400 text-white px-4 py-2 rounded-lg flex items-center justify-center gap-2 text-sm"
-            >
-              <Plus className="w-4 h-4" />
-              <span>Add Product</span>
-            </Link>
-            <div className="flex gap-3">
-              <button className="border border-gray-300 hover:bg-gray-50 text-gray-700 px-4 py-2 rounded-lg flex items-center justify-center gap-2 text-sm flex-1 sm:flex-none">
-                <Filter className="w-4 h-4" />
-                <span>Filters</span>
-              </button>
-              <button className="border border-gray-300 hover:bg-gray-50 text-gray-700 px-4 py-2 rounded-lg text-sm flex-1 sm:flex-none">
-                Download all
-              </button>
-            </div>
-          </div>
-        </div>
-
-        {/* Products Table */}
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[600px]">
-            <thead className="bg-gray-50">
-              <tr>
-                <th className="px-3 md:px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Gadgets
-                </th>
-                <th className="px-3 md:px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Cost price
-                </th>
-                <th className="px-3 md:px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Selling price
-                </th>
-                <th className="px-3 md:px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Pieces
-                </th>
-                <th className="px-3 md:px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Branch
-                </th>
-                <th className="px-3 md:px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Availability
-                </th>
-              </tr>
-            </thead>
-            <tbody className="bg-white divide-y divide-gray-200">
-              {products.map((product) => {
-                const totalQuantity = getTotalQuantity(product);
-                const availability = getAvailabilityStatus(totalQuantity);
-                const primaryBranch = getPrimaryBranch(product);
-
-                return (
-                  <Link
-                    key={product._id}
-                    href={`/dashboard/front-desk/inventory/inventory-details?id=${product._id}`}
-                    className="table-row hover:bg-gray-50 transition-colors cursor-pointer"
-                  >
-                    <td className="px-3 md:px-6 py-4 whitespace-nowrap">
-                      <span className="text-blue-600 text-sm hover:text-blue-800 cursor-pointer">
-                        {product.itemName}
-                      </span>
-                    </td>
-                    <td className="px-3 md:px-6 py-4 whitespace-nowrap text-xs text-gray-900">
-                      ₦{product.costPrice.toLocaleString()}
-                    </td>
-                    <td className="px-3 md:px-6 py-4 whitespace-nowrap text-xs text-gray-900">
-                      ₦{product.sellingPrice.toLocaleString()}
-                    </td>
-                    <td className="px-3 md:px-6 py-4 whitespace-nowrap text-xs">
-                      <span
-                        className={
-                          totalQuantity <= 0 ? "text-red-600" : "text-gray-900"
-                        }
-                      >
-                        {totalQuantity} pieces
-                      </span>
-                    </td>
-                    <td className="px-3 md:px-6 py-4 whitespace-nowrap text-xs text-gray-900">
-                      {primaryBranch}
-                    </td>
-                    <td className="px-3 md:px-6 py-4 whitespace-nowrap text-xs">
-                      <span className={availability.color}>
-                        {availability.status}
-                      </span>
-                    </td>
-                  </Link>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-
-        {/* Pagination */}
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between px-4 md:px-6 py-4 border-t border-gray-200 gap-4">
-          <button
-            onClick={() => setCurrentPage((prev) => Math.max(1, prev - 1))}
-            disabled={currentPage === 1}
-            className="px-4 py-2 border border-gray-300 rounded-lg text-gray-600 hover:bg-gray-50 text-sm disabled:opacity-50 disabled:cursor-not-allowed"
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+          <Button
+            asChild
+            className="bg-[#E866B7] hover:bg-[#D840A3] text-white"
           >
-            Previous
-          </button>
-          <span className="text-sm text-gray-600 text-center">
-            Page {currentPage} of {totalPages}
-          </span>
-          <button
-            onClick={() =>
-              setCurrentPage((prev) => Math.min(totalPages, prev + 1))
-            }
-            disabled={currentPage === totalPages}
-            className="px-4 py-2 border border-gray-300 rounded-lg text-gray-600 hover:bg-gray-50 text-sm disabled:opacity-50 disabled:cursor-not-allowed"
-          >
-            Next
-          </button>
+            <Link href="/dashboard/front-desk/sales">
+              <Plus className="w-4 h-4 mr-2" />
+              New Receipt
+            </Link>
+          </Button>
+          <Button variant="outline" className="gap-2">
+            <Download className="h-4 w-4" />
+            Download Report
+          </Button>
         </div>
       </div>
+
+      {/* Metric Cards */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+        {/* Total Stock */}
+        <Card className="bg-gradient-to-br from-blue-500 to-cyan-500 border-0">
+          <CardContent className="p-6">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-sm font-medium text-white/90 mb-1">
+                  Total Stock
+                </p>
+                {loading ? (
+                  <Skeleton className="h-8 w-24 bg-white/20" />
+                ) : (
+                  <p className="text-2xl font-bold text-white">
+                    {analyticsData?.inventory?.totalStock || 0}
+                  </p>
+                )}
+                <p className="text-xs text-white/70 mt-1">Total items</p>
+              </div>
+              <div className="w-12 h-12 bg-white/20 rounded-lg flex items-center justify-center">
+                <Package className="w-6 h-6 text-white" />
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Inventory Value */}
+        <Card className="bg-gradient-to-br from-emerald-500 to-green-500 border-0">
+          <CardContent className="p-6">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-sm font-medium text-white/90 mb-1">
+                  Inventory Value
+                </p>
+                {loading ? (
+                  <Skeleton className="h-8 w-32 bg-white/20" />
+                ) : (
+                  <p className="text-2xl font-bold text-white">
+                    {formatCurrency(
+                      analyticsData?.inventory?.totalStockValue || 0
+                    )}
+                  </p>
+                )}
+                <p className="text-xs text-white/70 mt-1">Total worth</p>
+              </div>
+              <div className="w-12 h-12 bg-white/20 rounded-lg flex items-center justify-center">
+                <TrendingUp className="w-6 h-6 text-white" />
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Low Stock Alert */}
+        <Card className="bg-gradient-to-br from-amber-500 to-orange-500 border-0">
+          <CardContent className="p-6">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-sm font-medium text-white/90 mb-1">
+                  Low Stock Alert
+                </p>
+                {loading ? (
+                  <Skeleton className="h-8 w-16 bg-white/20" />
+                ) : (
+                  <p className="text-2xl font-bold text-white">
+                    {analyticsData?.inventory?.lowStockAlert?.count || 0}
+                  </p>
+                )}
+                <p className="text-xs text-white/70 mt-1">Items ≤ 5 pieces</p>
+              </div>
+              <div className="w-12 h-12 bg-white/20 rounded-lg flex items-center justify-center">
+                <AlertTriangle className="w-6 h-6 text-white" />
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Total Products */}
+        <Card className="bg-gradient-to-br from-rose-500 to-pink-500 border-0">
+          <CardContent className="p-6">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-sm font-medium text-white/90 mb-1">
+                  Total Products
+                </p>
+                {loading ? (
+                  <Skeleton className="h-8 w-16 bg-white/20" />
+                ) : (
+                  <p className="text-2xl font-bold text-white">
+                    {allProductsData?.products?.length || 0}
+                  </p>
+                )}
+                <p className="text-xs text-white/70 mt-1">Unique items</p>
+              </div>
+              <div className="w-12 h-12 bg-white/20 rounded-lg flex items-center justify-center">
+                <ShoppingCart className="w-6 h-6 text-white" />
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Products Table Section */}
+      <Card>
+        <CardContent className="p-0">
+          {/* Table Header */}
+          <div className="flex flex-col md:flex-row md:justify-between md:items-center p-6 border-b border-gray-200 gap-4">
+            <div>
+              <CardTitle className="text-xl font-semibold text-gray-900">
+                Products
+              </CardTitle>
+              <CardDescription className="mt-1">
+                View and manage your product inventory
+              </CardDescription>
+            </div>
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+              <Button
+                asChild
+                className="bg-[#FBB906] hover:bg-yellow-500 text-white"
+              >
+                <Link href="/dashboard/front-desk/inventory/addproduct">
+                  <Plus className="w-4 h-4 mr-2" />
+                  Add Product
+                </Link>
+              </Button>
+              <div className="flex gap-3">
+                <Button variant="outline" size="sm" className="gap-2">
+                  <Filter className="w-4 h-4" />
+                  Filters
+                </Button>
+                <Button variant="outline" size="sm">
+                  Download all
+                </Button>
+              </div>
+            </div>
+          </div>
+
+          {/* Products Table */}
+          {loading ? (
+            <div className="p-6 space-y-4">
+              {[1, 2, 3, 4, 5].map((i) => (
+                <div key={i} className="flex items-center gap-4">
+                  <Skeleton className="h-12 w-12 rounded" />
+                  <Skeleton className="h-4 flex-1" />
+                  <Skeleton className="h-4 w-24" />
+                  <Skeleton className="h-4 w-24" />
+                  <Skeleton className="h-4 w-20" />
+                  <Skeleton className="h-4 w-24" />
+                  <Skeleton className="h-4 w-20" />
+                </div>
+              ))}
+            </div>
+          ) : products.length === 0 ? (
+            <div className="p-12 text-center">
+              <Package className="w-12 h-12 mx-auto text-gray-400 mb-4" />
+              <p className="text-gray-500 text-sm">No products found</p>
+            </div>
+          ) : (
+            <>
+              <div className="overflow-x-auto">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead className="px-6">Gadgets</TableHead>
+                      <TableHead className="px-6">Cost Price</TableHead>
+                      <TableHead className="px-6">Selling Price</TableHead>
+                      <TableHead className="px-6">Pieces</TableHead>
+                      <TableHead className="px-6">Branch</TableHead>
+                      <TableHead className="px-6">Availability</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {products.map((product) => {
+                      const totalQuantity = getTotalQuantity(product);
+                      const availability = getAvailabilityStatus(totalQuantity);
+                      const primaryBranch = getPrimaryBranch(product);
+
+                      return (
+                        <TableRow
+                          key={product._id}
+                          className="hover:bg-gray-50 cursor-pointer transition-colors"
+                          onClick={() => {
+                            window.location.href = `/dashboard/front-desk/inventory/inventory-details?id=${product._id}`;
+                          }}
+                        >
+                          <TableCell className="px-6">
+                            <div className="flex items-center gap-3">
+                              <div className="w-10 h-10 bg-gradient-to-br from-blue-100 to-cyan-100 rounded-lg flex items-center justify-center">
+                                <Package className="w-5 h-5 text-blue-600" />
+                              </div>
+                              <span className="text-sm font-medium text-gray-900 hover:text-blue-600 transition-colors">
+                                {product.itemName}
+                              </span>
+                            </div>
+                          </TableCell>
+                          <TableCell className="px-6">
+                            <span className="text-sm text-gray-900">
+                              {formatCurrency(product.costPrice)}
+                            </span>
+                          </TableCell>
+                          <TableCell className="px-6">
+                            <span className="text-sm text-gray-900">
+                              {formatCurrency(product.sellingPrice)}
+                            </span>
+                          </TableCell>
+                          <TableCell className="px-6">
+                            <span
+                              className={`text-sm font-medium ${
+                                totalQuantity <= 0
+                                  ? "text-red-600"
+                                  : "text-gray-900"
+                              }`}
+                            >
+                              {totalQuantity} pieces
+                            </span>
+                          </TableCell>
+                          <TableCell className="px-6">
+                            <div className="flex items-center gap-2">
+                              <Building2 className="w-4 h-4 text-gray-400" />
+                              <span className="text-sm text-gray-900">
+                                {primaryBranch}
+                              </span>
+                            </div>
+                          </TableCell>
+                          <TableCell className="px-6">
+                            <Badge variant={availability.variant}>
+                              {availability.status}
+                            </Badge>
+                          </TableCell>
+                        </TableRow>
+                      );
+                    })}
+                  </TableBody>
+                </Table>
+              </div>
+
+              {/* Pagination */}
+              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between px-6 py-4 border-t border-gray-200 gap-4">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() =>
+                    setCurrentPage((prev) => Math.max(1, prev - 1))
+                  }
+                  disabled={currentPage === 1 || loading}
+                  className="gap-2"
+                >
+                  <ArrowLeft className="w-4 h-4" />
+                  Previous
+                </Button>
+                <span className="text-sm text-gray-600 text-center">
+                  Page {currentPage} of {totalPages}
+                </span>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() =>
+                    setCurrentPage((prev) => Math.min(totalPages, prev + 1))
+                  }
+                  disabled={currentPage === totalPages || loading}
+                  className="gap-2"
+                >
+                  Next
+                  <ArrowRight className="w-4 h-4" />
+                </Button>
+              </div>
+            </>
+          )}
+        </CardContent>
+      </Card>
     </div>
   );
 };
