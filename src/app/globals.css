@@ -50,6 +50,10 @@
   --font-nunito:  "Nunito", sans-serif;
    --brand-primary: "#FBB906";
    --button-pink: "#E866B7";
+  --color-analogous-1: var(--analogous-1);
+  --color-analogous-2: var(--analogous-2);
+  --color-tint-1: var(--tint-1);
+  --color-tint-2: var(--tint-2);
   
   --animate-accordion-down: accordion-down 0.2s ease-out;
   --animate-accordion-up: accordion-up 0.2s ease-out;
@@ -75,30 +79,50 @@
 
 :root {
   --radius: 0.625rem;
+
+  /* Base surfaces */
   --background: oklch(0.985 0.015 330.5);
   --foreground: oklch(0.188 0.032 327.4);
+
   --card: oklch(0.99 0.012 330.5);
   --card-foreground: oklch(0.21 0.035 327.4);
+
   --popover: oklch(0.99 0.012 330.5);
   --popover-foreground: oklch(0.21 0.035 327.4);
+
+  /* Brand primary */
   --primary: oklch(0.678 0.181 334.53);
   --primary-foreground: oklch(0.985 0.01 20);
+
+  /* Secondary (green family) */
   --secondary: oklch(0.853 0.157 84.54);
   --secondary-foreground: oklch(0.24 0.06 64);
+
+  /* Muted tones */
   --muted: oklch(0.945 0.018 332);
   --muted-foreground: oklch(0.47 0.045 328);
+
+  /* Accent / Magentas */
   --accent: oklch(0.809 0.142 342.69);
   --accent-foreground: oklch(0.985 0.015 18);
+
+  /* Destructive (warm red) */
   --destructive: oklch(0.58 0.252 25);
   --destructive-foreground: oklch(0.985 0.01 24);
+
+  /* Forms */
   --border: oklch(0.9 0.018 330);
   --input: oklch(0.9 0.018 330);
   --ring: oklch(0.678 0.181 334.53);
+
+  /* Charts */
   --chart-1: oklch(0.678 0.181 334.53);
   --chart-2: oklch(0.853 0.157 84.54);
   --chart-3: oklch(0.64 0.09 213);
   --chart-4: oklch(0.74 0.14 25);
   --chart-5: oklch(0.58 0.16 305);
+
+  /* Sidebar – light */
   --sidebar: oklch(1 0 0);
   --sidebar-foreground: oklch(0.2 0.03 327);
   --sidebar-primary: oklch(0.678 0.181 334.53);
@@ -107,42 +131,88 @@
   --sidebar-accent-foreground: oklch(0.24 0.06 64);
   --sidebar-border: oklch(0.9 0.018 330);
   --sidebar-ring: oklch(0.678 0.181 334.53);
+
+  /* Added analogous + tints */
+  --analogous-1: oklch(35.52% 0.143 329.21);    
+  --analogous-2: oklch(29.74% 0.058 31.94);   
+  --tint-1: oklch(28.05% 0.031 252.71);        
+  --tint-2: oklch(40.54% 0.000 0);       
 }
 
+@layer utilities {
+  .bg-analogous-1 {
+    background-color: var(--analogous-1);
+  }
+  .bg-analogous-2 {
+    background-color: var(--analogous-2);
+  }
+  .bg-tint-1 {
+    background-color: var(--tint-1);
+  }
+  .bg-tint-2 {
+    background-color: var(--tint-2);
+  }
+}
+
+
 .dark {
+  /* Base surfaces */
   --background: oklch(0.14 0.03 327);
   --foreground: oklch(0.97 0.02 340);
+
   --card: oklch(0.18 0.03 327);
   --card-foreground: oklch(0.97 0.02 340);
+
   --popover: oklch(0.18 0.03 327);
   --popover-foreground: oklch(0.97 0.02 340);
+
+  /* Brand */
   --primary: oklch(0.809 0.142 342.69);
   --primary-foreground: oklch(0.17 0.03 327);
+
+  /* Secondary */
   --secondary: oklch(0.32 0.05 70);
   --secondary-foreground: oklch(0.96 0.02 20);
+
+  /* Muted */
   --muted: oklch(0.22 0.03 325);
   --muted-foreground: oklch(0.74 0.04 330);
+
+  /* Accent */
   --accent: oklch(0.678 0.181 334.53);
   --accent-foreground: oklch(0.14 0.03 327);
+
   --destructive: oklch(0.48 0.22 25);
   --destructive-foreground: oklch(0.96 0.02 24);
+
   --border: oklch(0.24 0.03 325);
   --input: oklch(0.24 0.03 325);
   --ring: oklch(0.809 0.142 342.69);
+
+  /* Charts */
   --chart-1: oklch(0.809 0.142 342.69);
   --chart-2: oklch(0.62 0.15 84.54);
   --chart-3: oklch(0.52 0.12 210);
   --chart-4: oklch(0.58 0.16 25);
   --chart-5: oklch(0.46 0.17 296);
-  --sidebar: oklch(1 0 0);
-  --sidebar-foreground: oklch(0.97 0.02 340);
+
+  /* Sidebar – dark (improved accessibility) */
+  --sidebar: oklch(0.18 0.03 327);
+  --sidebar-foreground: oklch(0.94 0.02 340);
   --sidebar-primary: oklch(0.809 0.142 342.69);
   --sidebar-primary-foreground: oklch(0.17 0.03 327);
   --sidebar-accent: oklch(0.62 0.15 84.54);
   --sidebar-accent-foreground: oklch(0.96 0.02 20);
   --sidebar-border: oklch(0.24 0.03 325 / 60%);
   --sidebar-ring: oklch(0.809 0.142 342.69);
+
+  /* Added analogous + tints - darker variants for dark mode */
+  --analogous-1: oklch(35.52% 0.143 329.21);    
+  --analogous-2: oklch(29.74% 0.058 31.94);   
+  --tint-1: oklch(28.05% 0.031 252.71);        
+  --tint-2: oklch(40.54% 0.000 0);  
 }
+
 
 @layer base {
   * {

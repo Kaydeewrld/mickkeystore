@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { authService } from '../api/apiService';
 
 export interface User {
+  _id: string;
   id: string;
   email: string;
   name: string;

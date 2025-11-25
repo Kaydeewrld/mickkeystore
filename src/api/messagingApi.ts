@@ -1,251 +1,658 @@
+import { UseMutationOptions, UseQueryOptions, useMutation, useQuery } from '@tanstack/react-query';
 import { api } from './apiService';
+import { createServerApiService } from './serverApiService';
+import { Message } from './internalMessagingApi';
 
-// ===== TYPE DEFINITIONS =====
+// ---------------------------------------------------------------------------
+// 🔧 Shared typed models
+// ---------------------------------------------------------------------------
 
-export interface Message {
-  _id: string;
-  channel: 'whatsapp' | 'instagram';
-  from: string;
-  to: string;
-  content: string;
-  status: 'sent' | 'delivered' | 'read' | 'failed';
-  labels: string[];
-  starred: boolean;
-  important: boolean;
-  timestamp: string;
+export type ChatId = string;
+export type MessageId = string;
+export type UserId = string;
+
+// ---------------------------------------------------------------------------
+// 📡 Request payload placeholders (will refine per endpoint later)
+// ---------------------------------------------------------------------------
+
+export interface ChatParticipant {
+  user: UserId;
+  role: 'admin' | 'member';
+  joinedAt: string;
+  unreadCount: number;
+  lastSeenAt?: string;
 }
 
-export interface SendMessageRequest {
-  channel: 'whatsapp' | 'instagram';
-  from: string;
-  to: string;
+export interface ChatSettings {
+  allowMembersToAddOthers: boolean;
+  allowMembersToLeave: boolean;
+  muteNotifications: boolean;
+  onlyAdminsCanMessage: boolean;
+}
+
+export interface ChatResponse {
+  success: boolean;
+  message: string;
+  data: {
+    _id: ChatId;
+    name: string;
+    description?: string;
+    chatType: 'group' | 'direct';
+    participants: ChatParticipant[];
+    admins: UserId[];
+    createdBy: UserId;
+    lastMessage?: Message;
+    lastMessageAt?: string;
+    totalMessages: number;
+    settings: ChatSettings;
+    isArchived: boolean;
+    createdAt: string;
+    updatedAt: string;
+  };
+}
+
+export interface GetChatsQuery {
+  chatType?: 'group' | 'direct';
+  isArchived?: boolean;
+  page?: number;
+  limit?: number;
+}
+
+export interface PaginatedChatsResponse {
+  success: boolean;
+  data: {
+    chats: ChatResponse['data'][];
+    pagination: {
+      page: number;
+      limit: number;
+      total: number;
+      totalPages: number;
+    };
+  };
+}
+
+export interface CreateGroupChatPayload {
+  name: string;
+  description?: string;
+  participants: UserId[];
+}
+
+export interface CreateDirectChatPayload {
+  participantId: UserId;
+}
+
+export interface AddParticipantsPayload {
+  participants: UserId[];
+}
+
+export interface ChatParticipantsResponse {
+  success: boolean;
+  data: {
+    participants: ChatParticipant[];
+    pagination: {
+      page: number;
+      limit: number;
+      total: number;
+      totalPages: number;
+    };
+  };
+}
+
+export interface RemoveParticipantParams {
+  chatId: ChatId;
+  participantId: UserId;
+}
+
+export interface UpdateChatPayload {
+  name?: string;
+  description?: string;
+  avatar?: string;
+}
+
+export interface MakeAdminPayload {
+  participantId: UserId;
+}
+
+export interface RemoveAdminPayload {
+  participantId: UserId;
+}
+
+export interface UpdateChatSettingsPayload {
+  allowMembersToAddOthers?: boolean;
+  allowMembersToLeave?: boolean;
+  muteNotifications?: boolean;
+  onlyAdminsCanMessage?: boolean;
+}
+
+export interface SendMessagePayload {
+  chatId: ChatId;
   content: string;
-  labels?: string[];
-  starred?: boolean;
-  important?: boolean;
+  messageType: 'text' | 'image' | 'file' | 'video' | 'audio';
+  replyTo?: MessageId;
+  files?: (File | Blob)[];
+}
+
+export interface MarkReadPayload {
+  messageIds: MessageId[];
+  chatId?: ChatId;
 }
 
 export interface SendMessageResponse {
   success: boolean;
-  message: Message;
-}
-
-export interface SendMessageErrorResponse {
-  success: false;
-  error: string;
   message: string;
+  data: MessageResponse;
 }
 
-export interface GetMessagesResponse {
-  success: boolean;
-  messages: Message[];
-}
-
-export interface GetMessagesErrorResponse {
-  success: false;
-  error: string;
-}
-
-export interface GetMessagesParams {
-  channel?: 'whatsapp' | 'instagram';
-  label?: string;
-  from?: string;
-  to?: string;
-}
-
-// ===== WEBHOOK TYPES =====
-
-export interface WebhookVerificationParams {
-  'hub.mode': string;
-  'hub.verify_token': string;
-  'hub.challenge': string;
-}
-
-export interface WebhookResponse {
-  success: boolean;
-  message: string;
-}
-
-export interface WebhookErrorResponse {
-  success: false;
-  error: string;
-}
-
-// WhatsApp Webhook Types
-export interface WhatsAppWebhookPayload {
-  object: 'whatsapp_business_account';
-  entry: Array<{
-    id: string;
-    changes: Array<{
-      value: {
-        messaging_product: 'whatsapp';
-        metadata: {
-          display_phone_number: string;
-          phone_number_id: string;
-        };
-        contacts?: Array<{
-          profile: {
-            name: string;
-          };
-          wa_id: string;
-        }>;
-        messages?: Array<{
-          from: string;
-          id: string;
-          timestamp: string;
-          text?: {
-            body: string;
-          };
-          type: string;
-        }>;
-      };
-      field: 'messages';
-    }>;
+export interface MessageResponse {
+  _id: MessageId;
+  chatId: ChatId;
+  senderId?: UserId;
+  sender?:
+    | {
+        _id: UserId;
+        name?: string;
+        email?: string;
+      }
+    | string;
+  content: string | { text?: string } | null;
+  messageType: string;
+  attachments?: Array<{
+    fileId: string;
+    url: string;
+    fileType: string;
+    fileName: string;
   }>;
+  replyTo?: MessageId;
+  createdAt: string;
+  updatedAt: string;
 }
 
-// Instagram Webhook Types
-export interface InstagramWebhookPayload {
-  object: 'instagram';
-  entry: Array<{
-    id: string;
-    changes: Array<{
-      value: {
-        messaging_product: 'instagram';
-        contacts?: Array<{
-          username: string;
-          id: string;
-        }>;
-        messages?: Array<{
-          from: string;
-          id: string;
-          timestamp: string;
-          text?: {
-            body: string;
-          };
-          type: string;
-        }>;
-      };
-      field: 'messages';
-    }>;
-  }>;
+export interface GetChatMessagesQuery {
+  page?: number;
+  limit?: number;
+  before?: MessageId;
+  after?: MessageId;
 }
 
-// Webhook Test Response
-export interface WebhookTestResponse {
-  message: string;
-  endpoints: {
-    whatsapp: string;
-    instagram: string;
-  };
-  verification: {
-    token: string;
+export interface PaginatedMessagesResponse {
+  success: boolean;
+  data: {
+    messages: MessageResponse[];
+    pagination: {
+      page: number;
+      limit: number;
+      total: number;
+      totalPages: number;
+    };
   };
 }
 
-// ===== API SERVICE FUNCTIONS =====
+export interface MessageSearchQuery {
+  chatId: ChatId;
+  query: string;
+  messageType?: 'text' | 'file' | 'image' | 'document';
+  dateFrom?: string;
+  dateTo?: string;
+  limit?: number;
+}
+
+export interface AttachmentsQuery {
+  chatId: ChatId;
+  type?: 'file' | 'image' | 'document';
+  page?: number;
+  limit?: number;
+}
+
+export interface AttachmentsResponse {
+  success: boolean;
+  data: {
+    attachments: Array<{
+      fileId: string;
+      fileType: string;
+      fileName: string;
+      uploadedAt: string;
+    }>;
+    pagination: {
+      page: number;
+      limit: number;
+      total: number;
+      totalPages: number;
+    };
+  };
+}
+
+export interface UnreadCountResponse {
+  success: boolean;
+  data: {
+    totalUnreadCount: number;
+    chatUnreadCounts: Array<{
+      chatId: ChatId;
+      chatName: string;
+      unreadCount: number;
+    }>;
+  };
+}
+
+export interface UpdateMessagePayload {
+  content: string;
+}
+
+export interface MarkReadPayload {
+  messageIds: MessageId[];
+}
+
+export interface MarkReadResponse extends SuccessResponse {
+  data: {
+    updatedCount: number;
+  };
+}
+
+export interface SearchMessagesParams {
+  chatId: ChatId;
+  query: string;
+  messageType?: 'text' | 'file' | 'image' | 'document';
+  dateFrom?: string;
+  dateTo?: string;
+  limit?: number;
+}
+
+export interface SearchMessagesResponse {
+  success: boolean;
+  data: MessageResponse[];
+}
+
+export interface GetAttachmentsParams {
+  type?: 'file' | 'image' | 'document';
+  page?: number;
+  limit?: number;
+}
+
+export interface ChatAttachmentsResponse {
+  success: boolean;
+  data: {
+    attachments: Array<{
+      fileId: string;
+      url: string;
+      fileType: string;
+      fileName: string;
+      uploadedAt: string;
+    }>;
+    pagination: {
+      page: number;
+      limit: number;
+      total: number;
+      totalPages: number;
+    };
+  };
+}
+
+export interface UnreadCountResponse {
+  success: boolean;
+  data: {
+    totalUnreadCount: number;
+    chatUnreadCounts: Array<{
+      chatId: ChatId;
+      chatName: string;
+      unreadCount: number;
+    }>;
+  };
+}
+
+export interface SuccessResponse {
+  success: boolean;
+  message: string;
+}
+
+export interface AddParticipantsResponse extends SuccessResponse {
+  data: {
+    participants: ChatParticipant[];
+  };
+}
+
+// ---------------------------------------------------------------------------
+// 🧭 Client-side axios calls
+// ---------------------------------------------------------------------------
+
+const chatsBase = '/chats';
+const messagingBase = '/messaging';
 
 export const messagingApi = {
-  /**
-   * POST /api/messages
-   * Send a message via WhatsApp or Instagram
-   * 
-   * Sends a message to a recipient via WhatsApp or Instagram and stores it in the backend.
-   */
-  sendMessage: async (messageData: SendMessageRequest): Promise<SendMessageResponse> => {
-    const response = await api.post<SendMessageResponse>('/messages', messageData);
-    return response.data;
+  // ---- Chats ----
+  createGroupChat: (payload: CreateGroupChatPayload) =>
+    api.post(`${chatsBase}/group`, payload).then((res) => res.data as ChatResponse),
+
+  createDirectChat: (payload: CreateDirectChatPayload) =>
+    api.post(`${chatsBase}/direct`, payload).then((res) => res.data as ChatResponse),
+
+  getChats: (params?: GetChatsQuery) =>
+    api.get(chatsBase, { params }).then((res) => res.data as PaginatedChatsResponse),
+
+  addParticipants: (chatId: ChatId, payload: AddParticipantsPayload) =>
+    api
+      .post(`${chatsBase}/${chatId}/participants`, payload)
+      .then((res) => res.data as AddParticipantsResponse),
+
+  getParticipants: (chatId: ChatId, params?: { page?: number; limit?: number }) =>
+    api
+      .get(`${chatsBase}/${chatId}/participants`, { params })
+      .then((res) => res.data as ChatParticipantsResponse),
+
+  removeParticipant: ({ chatId, participantId }: RemoveParticipantParams) =>
+    api
+      .delete(`${chatsBase}/${chatId}/participants/${participantId}`)
+      .then((res) => res.data as SuccessResponse),
+
+  updateChat: (chatId: ChatId, payload: UpdateChatPayload) =>
+    api.put(`${chatsBase}/${chatId}`, payload).then((res) => res.data as ChatResponse),
+
+  deleteChat: (chatId: ChatId) =>
+    api.delete(`${chatsBase}/${chatId}`).then((res) => res.data as SuccessResponse),
+
+  makeAdmin: (chatId: ChatId, payload: MakeAdminPayload) =>
+    api
+      .post(`${chatsBase}/${chatId}/make-admin`, payload)
+      .then((res) => res.data as SuccessResponse),
+
+  leaveChat: (chatId: ChatId) =>
+    api.post(`${chatsBase}/${chatId}/leave`).then((res) => res.data as SuccessResponse),
+
+  updateLastSeen: (chatId: ChatId) =>
+    api
+      .post(`${chatsBase}/${chatId}/last-seen`)
+      .then((res) => res.data as SuccessResponse),
+
+  archiveChat: (chatId: ChatId, payload: { archive: boolean }) =>
+    api
+      .post(`${chatsBase}/${chatId}/archive`, payload)
+      .then((res) => res.data as SuccessResponse),
+
+  updateChatSettings: (chatId: ChatId, payload: UpdateChatSettingsPayload) =>
+    api
+      .put(`${chatsBase}/${chatId}/settings`, payload)
+      .then((res) => res.data as SuccessResponse),
+
+  removeAdmin: (chatId: ChatId, payload: RemoveAdminPayload) =>
+    api
+      .post(`${chatsBase}/${chatId}/remove-admin`, payload)
+      .then((res) => res.data as SuccessResponse),
+
+  searchChats: (params: { query: string; chatType?: 'group' | 'direct'; limit?: number }) =>
+    api
+      .get(`${chatsBase}/search`, { params })
+      .then((res) => res.data as PaginatedChatsResponse),
+
+  muteChat: (chatId: ChatId, payload: Record<string, unknown>) =>
+    api
+      .post(`${chatsBase}/${chatId}/mute`, payload)
+      .then((res) => res.data as SuccessResponse),
+
+  // ---- Messages ----
+  sendMessage: (payload: SendMessagePayload) => {
+    const formData = new FormData();
+    formData.append('chatId', payload.chatId);
+    formData.append('content', payload.content);
+    formData.append('messageType', payload.messageType);
+    if (payload.replyTo) formData.append('replyTo', payload.replyTo);
+    if (payload.files) {
+      payload.files.forEach((file) => {
+        if (file instanceof File) {
+          formData.append('files', file);
+        }
+      });
+    }
+    return api
+      .post(`${messagingBase}/send`, formData, {
+        headers: { 'Content-Type': 'multipart/form-data' },
+      })
+      .then((res) => res.data as SendMessageResponse);
   },
 
-  /**
-   * GET /api/messages
-   * Fetch messages
-   * 
-   * Fetch messages filtered by channel, label, sender, or recipient.
-   */
-  getMessages: async (params?: GetMessagesParams): Promise<GetMessagesResponse> => {
-    const queryParams = new URLSearchParams();
-    
-    if (params?.channel) queryParams.append('channel', params.channel);
-    if (params?.label) queryParams.append('label', params.label);
-    if (params?.from) queryParams.append('from', params.from);
-    if (params?.to) queryParams.append('to', params.to);
+  getChatMessages: (chatId: ChatId, params?: GetChatMessagesQuery) =>
+    api
+      .get(`${messagingBase}/chat/${chatId}`, { params })
+      .then((res) => res.data as PaginatedMessagesResponse),
 
-    const url = `/messages${queryParams.toString() ? `?${queryParams.toString()}` : ''}`;
-    const response = await api.get<GetMessagesResponse>(url);
-    return response.data;
+  editMessage: (messageId: MessageId, payload: UpdateMessagePayload) =>
+    api.put(`${messagingBase}/${messageId}/edit`, payload).then((res) => res.data as MessageResponse),
+
+  deleteMessage: (messageId: MessageId) =>
+    api.delete(`${messagingBase}/${messageId}`).then((res) => res.data as SuccessResponse),
+
+  markMessagesRead: (payload: Record<string, unknown>) =>
+    api.post(`${messagingBase}/mark-read`, payload).then((res) => res.data as SuccessResponse),
+
+  searchMessages: (params: SearchMessagesParams) =>
+    api
+      .get(`${messagingBase}/search`, { params })
+      .then((res) => res.data as SearchMessagesResponse),
+
+  getAttachments: (chatId: ChatId, params?: GetAttachmentsParams) =>
+    api
+      .get(`${messagingBase}/attachments/${chatId}`, { params })
+      .then((res) => res.data as ChatAttachmentsResponse),
+
+  getUnreadCount: () =>
+    api.get(`${messagingBase}/unread-count`).then((res) => res.data as UnreadCountResponse),
+};
+
+// ---------------------------------------------------------------------------
+// 🖥️ Server-side helpers (for server components/server actions)
+// ---------------------------------------------------------------------------
+
+export const messagingServerApi = {
+  getChats: async (params?: GetChatsQuery) => {
+    const serverApi = await createServerApiService();
+    const response = await serverApi.get(chatsBase, { params });
+    return response.data as PaginatedChatsResponse;
   },
-
-  /**
-   * GET /api/messages/webhook/whatsapp
-   * WhatsApp webhook verification
-   * 
-   * Meta (Facebook) webhook verification endpoint for WhatsApp integration. 
-   * Used during webhook setup in Meta Developer Console.
-   */
-  verifyWhatsAppWebhook: async (params: WebhookVerificationParams): Promise<string> => {
-    const queryParams = new URLSearchParams();
-    queryParams.append('hub.mode', params['hub.mode']);
-    queryParams.append('hub.verify_token', params['hub.verify_token']);
-    queryParams.append('hub.challenge', params['hub.challenge']);
-
-    const url = `/messages/webhook/whatsapp?${queryParams.toString()}`;
-    const response = await api.get<string>(url);
-    return response.data;
+  getChatMessages: async (chatId: ChatId, params?: GetChatMessagesQuery) => {
+    const serverApi = await createServerApiService();
+    const response = await serverApi.get(`${messagingBase}/chat/${chatId}`, { params });
+    return response.data as PaginatedMessagesResponse;
   },
-
-  /**
-   * POST /api/messages/webhook/whatsapp
-   * WhatsApp webhook event handler
-   * 
-   * Receives and processes incoming WhatsApp message events from Meta. 
-   * Automatically stores messages in database.
-   */
-  handleWhatsAppWebhook: async (payload: WhatsAppWebhookPayload): Promise<WebhookResponse> => {
-    const response = await api.post<WebhookResponse>('/messages/webhook/whatsapp', payload);
-    return response.data;
+  searchChats: async (params: { query: string; chatType?: 'group' | 'direct'; limit?: number }) => {
+    const serverApi = await createServerApiService();
+    const response = await serverApi.get(`${chatsBase}/search`, { params });
+    return response.data as PaginatedChatsResponse;
   },
-
-  /**
-   * GET /api/messages/webhook/instagram
-   * Instagram webhook verification
-   * 
-   * Meta (Facebook) webhook verification endpoint for Instagram integration. 
-   * Used during webhook setup in Meta Developer Console.
-   */
-  verifyInstagramWebhook: async (params: WebhookVerificationParams): Promise<string> => {
-    const queryParams = new URLSearchParams();
-    queryParams.append('hub.mode', params['hub.mode']);
-    queryParams.append('hub.verify_token', params['hub.verify_token']);
-    queryParams.append('hub.challenge', params['hub.challenge']);
-
-    const url = `/messages/webhook/instagram?${queryParams.toString()}`;
-    const response = await api.get<string>(url);
-    return response.data;
+  searchMessages: async (params: SearchMessagesParams) => {
+    const serverApi = await createServerApiService();
+    const response = await serverApi.get(`${messagingBase}/search`, { params });
+    return response.data as SearchMessagesResponse;
   },
-
-  /**
-   * POST /api/messages/webhook/instagram
-   * Instagram webhook event handler
-   * 
-   * Receives and processes incoming Instagram message events from Meta. 
-   * Automatically stores messages in database.
-   */
-  handleInstagramWebhook: async (payload: InstagramWebhookPayload): Promise<WebhookResponse> => {
-    const response = await api.post<WebhookResponse>('/messages/webhook/instagram', payload);
-    return response.data;
+  getChatParticipants: async (chatId: ChatId, params?: { page?: number; limit?: number }) => {
+    const serverApi = await createServerApiService();
+    const response = await serverApi.get(`${chatsBase}/${chatId}/participants`, { params });
+    return response.data as ChatParticipantsResponse;
   },
-
-  /**
-   * GET /api/messages/webhook-test
-   * Webhook configuration test
-   * 
-   * Test endpoint to verify webhook configuration and get setup information.
-   */
-  testWebhookConfiguration: async (): Promise<WebhookTestResponse> => {
-    const response = await api.get<WebhookTestResponse>('/messages/webhook-test');
-    return response.data;
+  getAttachments: async (chatId: ChatId, params?: GetAttachmentsParams) => {
+    const serverApi = await createServerApiService();
+    const response = await serverApi.get(`${messagingBase}/attachments/${chatId}`, { params });
+    return response.data as ChatAttachmentsResponse;
+  },
+  getUnreadCount: async () => {
+    const serverApi = await createServerApiService();
+    const response = await serverApi.get(`${messagingBase}/unread-count`);
+    return response.data as UnreadCountResponse;
   },
 };
 
-export default messagingApi;
+// ---------------------------------------------------------------------------
+// 🎣 React Query hooks
+// ---------------------------------------------------------------------------
+
+export const useChatsQuery = (
+  params?: GetChatsQuery,
+  options?: UseQueryOptions<PaginatedChatsResponse, Error>
+) =>
+  useQuery({
+    queryKey: ['chats', params],
+    queryFn: () => messagingApi.getChats(params),
+    ...options,
+  });
+
+export const useChatMessagesQuery = (
+  chatId: ChatId,
+  params?: GetChatMessagesQuery,
+  options?: UseQueryOptions<PaginatedMessagesResponse, Error>
+) =>
+  useQuery({
+    queryKey: ['chat-messages', chatId, params],
+    queryFn: () => messagingApi.getChatMessages(chatId, params),
+    enabled: Boolean(chatId),
+    ...options,
+  });
+
+export const useSearchChatsQuery = (
+  params: { query: string; chatType?: 'group' | 'direct'; limit?: number },
+  options?: UseQueryOptions<PaginatedChatsResponse, Error>
+) =>
+  useQuery({
+    queryKey: ['search-chats', params],
+    queryFn: () => messagingApi.searchChats(params),
+    enabled: Boolean(params?.query),
+    ...options,
+  });
+
+export const useSearchMessagesQuery = (
+  params: SearchMessagesParams,
+  options?: UseQueryOptions<SearchMessagesResponse, Error>
+) =>
+  useQuery({
+    queryKey: ['search-messages', params],
+    queryFn: () => messagingApi.searchMessages(params),
+    enabled: Boolean(params?.query),
+    ...options,
+  });
+
+export const useAttachmentsQuery = (
+  chatId: ChatId,
+  params?: GetAttachmentsParams,
+  options?: UseQueryOptions<ChatAttachmentsResponse, Error>
+) =>
+  useQuery({
+    queryKey: ['attachments', chatId, params],
+    queryFn: () => messagingApi.getAttachments(chatId, params),
+    enabled: Boolean(chatId),
+    ...options,
+  });
+
+export const useUnreadCountQuery = (
+  options?: UseQueryOptions<UnreadCountResponse, Error>
+) =>
+  useQuery({
+    queryKey: ['unread-count'],
+    queryFn: () => messagingApi.getUnreadCount(),
+    ...options,
+  });
+
+// ---- Mutations ----
+
+export const useCreateGroupChatMutation = (
+  options?: UseMutationOptions<ChatResponse, Error, CreateGroupChatPayload>
+) =>
+  useMutation({
+    mutationKey: ['create-group-chat'],
+    mutationFn: messagingApi.createGroupChat,
+    ...options,
+  });
+
+export const useCreateDirectChatMutation = (
+  options?: UseMutationOptions<ChatResponse, Error, CreateDirectChatPayload>
+) =>
+  useMutation({
+    mutationKey: ['create-direct-chat'],
+    mutationFn: messagingApi.createDirectChat,
+    ...options,
+  });
+
+export const useSendMessageMutation = (
+  options?: UseMutationOptions<SendMessageResponse, Error, SendMessagePayload>
+) =>
+  useMutation({
+    mutationKey: ['send-message'],
+    mutationFn: messagingApi.sendMessage,
+    ...options,
+  });
+
+export const useEditMessageMutation = (
+  options?: UseMutationOptions<MessageResponse, Error, { messageId: MessageId; payload: UpdateMessagePayload }>
+) =>
+  useMutation({
+    mutationKey: ['edit-message'],
+    mutationFn: ({ messageId, payload }) => messagingApi.editMessage(messageId, payload),
+    ...options,
+  });
+
+export const useDeleteMessageMutation = (
+  options?: UseMutationOptions<SuccessResponse, Error, MessageId>
+) =>
+  useMutation({
+    mutationKey: ['delete-message'],
+    mutationFn: messagingApi.deleteMessage,
+    ...options,
+  });
+
+export const useMuteChatMutation = (
+  options?: UseMutationOptions<SuccessResponse, Error, { chatId: ChatId; mute: boolean }>
+) =>
+  useMutation({
+    mutationKey: ['mute-chat'],
+    mutationFn: ({ chatId, mute }) => messagingApi.muteChat(chatId, { mute }),
+    ...options,
+  });
+
+export const useArchiveChatMutation = (
+  options?: UseMutationOptions<SuccessResponse, Error, { chatId: ChatId; payload: { archive: boolean } }>
+) =>
+  useMutation({
+    mutationKey: ['archive-chat'],
+    mutationFn: ({ chatId, payload }) => messagingApi.archiveChat(chatId, payload),
+    ...options,
+  });
+
+export const useAddParticipantsMutation = (
+  options?: UseMutationOptions<AddParticipantsResponse, Error, { chatId: ChatId; payload: AddParticipantsPayload }>
+) =>
+  useMutation({
+    mutationKey: ['add-participants'],
+    mutationFn: ({ chatId, payload }) => messagingApi.addParticipants(chatId, payload),
+    ...options,
+  });
+
+export const useUpdateChatMutation = (
+  options?: UseMutationOptions<ChatResponse, Error, { chatId: ChatId; payload: UpdateChatPayload }>
+) =>
+  useMutation({
+    mutationKey: ['update-chat'],
+    mutationFn: ({ chatId, payload }) => messagingApi.updateChat(chatId, payload),
+    ...options,
+  });
+
+export const useRemoveParticipantMutation = (
+  options?: UseMutationOptions<SuccessResponse, Error, RemoveParticipantParams>
+) =>
+  useMutation({
+    mutationKey: ['remove-participant'],
+    mutationFn: messagingApi.removeParticipant,
+    ...options,
+  });
+
+export const useChatSettingsMutation = (
+  options?: UseMutationOptions<SuccessResponse, Error, { chatId: ChatId; payload: UpdateChatSettingsPayload }>
+) =>
+  useMutation({
+    mutationKey: ['chat-settings'],
+    mutationFn: ({ chatId, payload }) => messagingApi.updateChatSettings(chatId, payload),
+    ...options,
+  });
+
+export const useDeleteChatMutation = (
+  options?: UseMutationOptions<SuccessResponse, Error, ChatId>
+) =>
+  useMutation({
+    mutationKey: ['delete-chat'],
+    mutationFn: messagingApi.deleteChat,
+    ...options,
+  });
+

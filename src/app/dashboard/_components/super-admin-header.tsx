@@ -42,6 +42,7 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet";
 import { useAuth } from "@/hooks/useAuth";
+import { ModeToggle } from "@/components/ui/mode-toggle";
 
 type SuperAdminHeaderProps = {
   isNotificationActive: boolean;
@@ -171,7 +172,7 @@ export function SuperAdminHeader({
   }, [displayName]);
 
   return (
-    <header className="bg-transparent backdrop-blur-2xl border-b border-[#DCDCDC] px-4 sm:px-6 py-3 flex items-center justify-between gap-3">
+    <header className="bg-background/80 dark:bg-background/95 backdrop-blur-2xl border-b border-border px-4 sm:px-6 py-3 flex items-center justify-between gap-3">
       <div className="flex items-center gap-2 text-muted-foreground">
         <SidebarTrigger className="lg:hidden mr-1" />
         <Star className="h-5 w-5 text-foreground" />
@@ -185,7 +186,7 @@ export function SuperAdminHeader({
           onValueChange={handleSelectBranch}
           disabled={isLoading}
         >
-          <SelectTrigger className="h-10 min-w-[150px] rounded-[8px] border border-[#EAE7EC] px-4 text-sm font-medium text-[#FBB906] shadow-none transition-colors hover:bg-muted/60 focus-visible:ring-ring/40">
+          <SelectTrigger className="h-10 min-w-[150px] rounded-[8px] border border-border px-4 text-sm font-medium text-[#FBB906] dark:text-[#FBB906] shadow-none transition-colors hover:bg-muted/60 focus-visible:ring-ring/40 bg-background">
             <div className="flex items-center gap-2 font-archivo text-sm font-semibold">
               <span className="text-muted-foreground">Location:</span>
               <SelectValue
@@ -213,6 +214,8 @@ export function SuperAdminHeader({
             Failed to load branches
           </span>
         )}
+
+        <ModeToggle />
 
         <Popover>
           <PopoverTrigger asChild>
@@ -362,7 +365,7 @@ export function SuperAdminHeader({
                 onValueChange={handleSelectBranch}
                 disabled={isLoading}
               >
-                <SelectTrigger className="w-full h-10 rounded-[8px] border border-[#EAE7EC] px-4 text-sm font-medium text-[#FBB906] shadow-none">
+                <SelectTrigger className="w-full h-10 rounded-[8px] border border-border px-4 text-sm font-medium text-[#FBB906] dark:text-[#FBB906] shadow-none bg-background">
                   <SelectValue placeholder="All Branches" />
                 </SelectTrigger>
                 <SelectContent>

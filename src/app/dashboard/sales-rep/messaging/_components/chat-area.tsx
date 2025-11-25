@@ -1,0 +1,1425 @@
+"use client";
+
+import React, {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
+import { Icon } from "@iconify/react";
+import { toast } from "sonner";
+import { useQueryClient } from "@tanstack/react-query";
+import { AxiosError } from "axios";
+
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import {
+  DropdownMenu,
+  DropdownMenuTrigger,
+  DropdownMenuContent,
+  DropdownMenuItem,
+} from "@/components/ui/dropdown-menu";
+import {
+  ContextMenu,
+  ContextMenuContent,
+  ContextMenuItem,
+  ContextMenuSeparator,
+  ContextMenuTrigger,
+} from "@/components/ui/context-menu";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { Badge } from "@/components/ui/badge";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Label } from "@/components/ui/label";
+
+import {
+  type ChatResponse,
+  type MessageResponse,
+  useChatMessagesQuery,
+  useSendMessageMutation,
+  useEditMessageMutation,
+  useDeleteMessageMutation,
+  useUpdateChatMutation,
+  useDeleteChatMutation,
+  useCreateDirectChatMutation,
+} from "@/api/messagingApi";
+import { useMessagingStore } from "@/stores/messaging-store";
+import { useAuth } from "@/hooks/useAuth";
+import { cn } from "@/lib/utils";
+import {
+  getChatAvatar,
+  getChatDisplayName,
+  getChatInitials,
+  formatChatTime,
+} from "./chat-helpers";
+import { useEmployees } from "@/app/dashboard/super-admin/hooks/useEmployees";
+
+interface ChatAreaProps {
+  selectedChat?: ChatResponse["data"];
+}
+
+// Helper to determine if file is an image
+const isImageFile = (fileType: string) =>
+  fileType.startsWith("image/") ||
+  ["jpg", "jpeg", "png", "gif", "webp"].includes(fileType.toLowerCase());
+
+// Helper to determine if file is a video
+const isVideoFile = (fileType: string) =>
+  fileType.startsWith("video/") ||
+  ["mp4", "webm", "ogg", "mov"].includes(fileType.toLowerCase());
+
+// Helper to determine if file is audio
+const isAudioFile = (fileType: string) =>
+  fileType.startsWith("audio/") ||
+  ["mp3", "wav", "ogg", "m4a"].includes(fileType.toLowerCase());
+
+export default function ChatArea({ selectedChat }: ChatAreaProps) {
+  const queryClient = useQueryClient();
+  const { user } = useAuth();
+  const { setShowSidebar, setShowRightPanel, setSelectedChatId } =
+    useMessagingStore();
+
+  const [messageInput, setMessageInput] = useState("");
+  const [isEditChatOpen, setIsEditChatOpen] = useState(false);
+  const [chatName, setChatName] = useState(selectedChat?.name || "");
+  const [chatDescription, setChatDescription] = useState(
+    selectedChat?.description || ""
+  );
+  const [editingMessage, setEditingMessage] = useState<MessageResponse | null>(
+    null
+  );
+  const [editingContent, setEditingContent] = useState("");
+  const [messageToDelete, setMessageToDelete] =
+    useState<MessageResponse | null>(null);
+  const [confirmDeleteChat, setConfirmDeleteChat] = useState(false);
+
+  // Reply state
+  const [replyingTo, setReplyingTo] = useState<MessageResponse | null>(null);
+
+  // Forward dialog state
+  const [forwardMessage, setForwardMessage] = useState<MessageResponse | null>(
+    null
+  );
+  const [forwardSearch, setForwardSearch] = useState("");
+  const [selectedForwardUsers, setSelectedForwardUsers] = useState<string[]>(
+    []
+  );
+
+  // Attachment state
+  const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
+  const [previewMedia, setPreviewMedia] = useState<{
+    url: string;
+    type: "image" | "video";
+    fileName: string;
+  } | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const imageInputRef = useRef<HTMLInputElement>(null);
+
+  // Long press state for mobile
+  const longPressTimerRef = useRef<NodeJS.Timeout | null>(null);
+  const [contextMenuMessage, setContextMenuMessage] =
+    useState<MessageResponse | null>(null);
+  const [showMobileContextMenu, setShowMobileContextMenu] = useState(false);
+
+  const { employees, loading: employeesLoading } = useEmployees({ limit: 100 });
+
+  useEffect(() => {
+    setMessageInput("");
+    setChatName(selectedChat?.name || "");
+    setChatDescription(selectedChat?.description || "");
+    setReplyingTo(null);
+  }, [selectedChat]);
+
+  const messageQueryParams = useMemo(() => ({ page: 1, limit: 100 }), []);
+  const chatId = selectedChat?._id ?? "";
+
+  const { data: messagesData, isLoading: messagesLoading } =
+    useChatMessagesQuery(chatId, messageQueryParams, {
+      enabled: Boolean(selectedChat),
+    });
+
+  const messages = useMemo(
+    () => messagesData?.data?.messages ?? [],
+    [messagesData?.data?.messages]
+  );
+
+  // Calculate unread count for current user
+  const currentUserUnreadCount = useMemo(() => {
+    if (!selectedChat || !user?._id) return 0;
+    const participant = selectedChat.participants.find(
+      (p) => p.user === user._id
+    );
+    return participant?.unreadCount || 0;
+  }, [selectedChat, user?._id]);
+
+  const getInitials = (value?: string) =>
+    value
+      ? value
+          .split(" ")
+          .map((part) => part[0])
+          .join("")
+          .toUpperCase()
+          .slice(0, 2)
+      : "MS";
+
+  const getSenderDetails = (message: MessageResponse) => {
+    if (message.sender && typeof message.sender === "object") {
+      return {
+        id: message.sender._id,
+        name: message.sender.name || message.sender.email || "Member",
+      };
+    }
+
+    if (typeof message.sender === "string") {
+      return { id: message.sender, name: message.sender };
+    }
+
+    if (message.senderId) {
+      return { id: message.senderId, name: message.senderId };
+    }
+
+    return { id: undefined, name: "Member" };
+  };
+
+  const getMessageText = (message: MessageResponse) => {
+    if (typeof message.content === "string") return message.content;
+    if (message.content && typeof message.content === "object") {
+      if (
+        "text" in message.content &&
+        typeof message.content.text === "string"
+      ) {
+        return message.content.text;
+      }
+      try {
+        return JSON.stringify(message.content);
+      } catch {
+        return "Unsupported message type";
+      }
+    }
+    return "";
+  };
+
+  const { mutateAsync: sendMessage, isPending: sendingMessage } =
+    useSendMessageMutation();
+  const { mutateAsync: editMessage, isPending: editingMessagePending } =
+    useEditMessageMutation();
+  const { mutateAsync: deleteMessage, isPending: deletingMessage } =
+    useDeleteMessageMutation();
+  const { mutateAsync: updateChat, isPending: updatingChat } =
+    useUpdateChatMutation();
+  const { mutateAsync: deleteChat, isPending: deletingChat } =
+    useDeleteChatMutation();
+  const { mutateAsync: createDirectChat, isPending: creatingForwardChat } =
+    useCreateDirectChatMutation();
+
+  const invalidateChatQueries = () => {
+    if (selectedChat?._id) {
+      queryClient.invalidateQueries({
+        queryKey: ["chat-messages", selectedChat._id, messageQueryParams],
+      });
+    }
+    queryClient.invalidateQueries({ queryKey: ["chats"] });
+  };
+
+  const handleSendMessage = async () => {
+    if (!selectedChat || (!messageInput.trim() && selectedFiles.length === 0))
+      return;
+
+    try {
+      // Determine message type based on files
+      let messageType: "text" | "image" | "file" | "video" | "audio" = "text";
+      if (selectedFiles.length > 0) {
+        const firstFile = selectedFiles[0];
+        if (isImageFile(firstFile.type)) {
+          messageType = "image";
+        } else if (isVideoFile(firstFile.type)) {
+          messageType = "video";
+        } else if (isAudioFile(firstFile.type)) {
+          messageType = "audio";
+        } else {
+          messageType = "file";
+        }
+      }
+
+      await sendMessage({
+        chatId: selectedChat._id,
+        content:
+          messageInput.trim() || (selectedFiles.length > 0 ? "Attachment" : ""),
+        messageType,
+        replyTo: replyingTo?._id,
+        files: selectedFiles.length > 0 ? selectedFiles : undefined,
+      });
+      setMessageInput("");
+      setSelectedFiles([]);
+      setReplyingTo(null);
+      invalidateChatQueries();
+    } catch (error) {
+      if (error instanceof AxiosError && error.response?.data?.message) {
+        toast.error(error.response.data.message);
+      } else {
+        toast.error("Unable to send message. Please try again.");
+      }
+    }
+  };
+
+  const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = e.target.files;
+    if (!files) return;
+
+    const newFiles = Array.from(files);
+    setSelectedFiles((prev) => [...prev, ...newFiles]);
+
+    // Reset input
+    e.target.value = "";
+  };
+
+  const removeSelectedFile = (index: number) => {
+    setSelectedFiles((prev) => prev.filter((_, i) => i !== index));
+  };
+
+  const handleMediaClick = (
+    url: string,
+    fileType: string,
+    fileName: string
+  ) => {
+    if (isImageFile(fileType)) {
+      setPreviewMedia({ url, type: "image", fileName });
+    } else if (isVideoFile(fileType)) {
+      setPreviewMedia({ url, type: "video", fileName });
+    }
+  };
+
+  const handleEditMessage = async () => {
+    if (!editingMessage || !editingContent.trim()) return;
+    try {
+      await editMessage({
+        messageId: editingMessage._id,
+        payload: { content: editingContent.trim() },
+      });
+      setEditingMessage(null);
+      setEditingContent("");
+      invalidateChatQueries();
+      toast.success("Message updated");
+    } catch (error) {
+      if (error instanceof AxiosError && error.response?.data?.message) {
+        toast.error(error.response.data.message);
+      } else {
+        toast.error("Unable to update message. Please try again.");
+      }
+    }
+  };
+
+  const handleDeleteMessage = async () => {
+    if (!messageToDelete) return;
+    try {
+      await deleteMessage(messageToDelete._id);
+      setMessageToDelete(null);
+      invalidateChatQueries();
+      toast.success("Message deleted");
+    } catch (error) {
+      if (error instanceof AxiosError && error.response?.data?.message) {
+        toast.error(error.response.data.message);
+      } else {
+        toast.error("Unable to delete message. Please try again.");
+      }
+    }
+  };
+
+  const handleUpdateChat = async () => {
+    if (!selectedChat) return;
+    try {
+      await updateChat({
+        chatId: selectedChat._id,
+        payload: {
+          name: chatName,
+          description: chatDescription,
+        },
+      });
+      setIsEditChatOpen(false);
+      invalidateChatQueries();
+      toast.success("Chat updated");
+    } catch (error) {
+      if (error instanceof AxiosError && error.response?.data?.message) {
+        toast.error(error.response.data.message);
+      } else {
+        toast.error("Unable to update chat. Please try again.");
+      }
+    }
+  };
+
+  const handleDeleteChat = async () => {
+    if (!selectedChat) return;
+    try {
+      await deleteChat(selectedChat._id);
+      setSelectedChatId(null);
+      setShowRightPanel(false);
+      toast.success("Chat deleted");
+      invalidateChatQueries();
+    } catch (error) {
+      if (error instanceof AxiosError && error.response?.data?.message) {
+        toast.error(error.response.data.message);
+      } else {
+        toast.error("Unable to delete chat. Please try again.");
+      }
+    } finally {
+      setConfirmDeleteChat(false);
+    }
+  };
+
+  // Copy message to clipboard
+  const handleCopyMessage = useCallback((message: MessageResponse) => {
+    const text = getMessageText(message);
+    navigator.clipboard.writeText(text).then(() => {
+      toast.success("Message copied to clipboard");
+    });
+    setShowMobileContextMenu(false);
+  }, []);
+
+  // Reply to message
+  const handleReplyMessage = useCallback((message: MessageResponse) => {
+    setReplyingTo(message);
+    setShowMobileContextMenu(false);
+  }, []);
+
+  // Forward message
+  const handleForwardMessage = useCallback((message: MessageResponse) => {
+    setForwardMessage(message);
+    setSelectedForwardUsers([]);
+    setForwardSearch("");
+    setShowMobileContextMenu(false);
+  }, []);
+
+  // Execute forward
+  const handleExecuteForward = async () => {
+    if (!forwardMessage || selectedForwardUsers.length === 0) return;
+
+    try {
+      for (const userId of selectedForwardUsers) {
+        // Create or get direct chat with user
+        const chatResponse = await createDirectChat({ participantId: userId });
+        const targetChatId = chatResponse.data._id;
+
+        // Send the forwarded message
+        await sendMessage({
+          chatId: targetChatId,
+          content: getMessageText(forwardMessage),
+          messageType: "text",
+        });
+      }
+
+      toast.success(
+        `Message forwarded to ${selectedForwardUsers.length} user(s)`
+      );
+      setForwardMessage(null);
+      setSelectedForwardUsers([]);
+      invalidateChatQueries();
+    } catch (error) {
+      if (error instanceof AxiosError && error.response?.data?.message) {
+        toast.error(error.response.data.message);
+      } else {
+        toast.error("Unable to forward message. Please try again.");
+      }
+    }
+  };
+
+  // Long press handlers for mobile
+  const handleTouchStart = useCallback(
+    (e: React.TouchEvent, message: MessageResponse) => {
+      longPressTimerRef.current = setTimeout(() => {
+        setContextMenuMessage(message);
+        setShowMobileContextMenu(true);
+      }, 500);
+    },
+    []
+  );
+
+  const handleTouchEnd = useCallback(() => {
+    if (longPressTimerRef.current) {
+      clearTimeout(longPressTimerRef.current);
+      longPressTimerRef.current = null;
+    }
+  }, []);
+
+  const handleTouchMove = useCallback(() => {
+    if (longPressTimerRef.current) {
+      clearTimeout(longPressTimerRef.current);
+      longPressTimerRef.current = null;
+    }
+  }, []);
+
+  // Filter employees for forward dialog
+  const filteredEmployees = useMemo(() => {
+    if (!forwardSearch.trim()) return employees;
+    const query = forwardSearch.toLowerCase();
+    return employees.filter(
+      (employee) =>
+        employee.name.toLowerCase().includes(query) ||
+        employee.email.toLowerCase().includes(query)
+    );
+  }, [employees, forwardSearch]);
+
+  // Find the replied message
+  const getReplyMessage = useCallback(
+    (replyToId?: string) => {
+      if (!replyToId) return null;
+      return messages.find((m) => m._id === replyToId);
+    },
+    [messages]
+  );
+
+  if (!selectedChat) {
+    return (
+      <div className="flex-1 flex items-center justify-center bg-background">
+        <div className="text-center space-y-4">
+          <Icon
+            icon="mage:message"
+            className="h-16 w-16 mx-auto text-muted-foreground opacity-50"
+          />
+          <h3 className="text-lg font-medium text-foreground">
+            Select a chat to start messaging
+          </h3>
+          <p className="text-sm text-muted-foreground">
+            Choose a conversation from the sidebar
+          </p>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <>
+      <div className="flex-1 flex flex-col min-w-0 bg-background">
+        <header className="bg-card border-b border-border p-4 flex items-center justify-between flex-shrink-0">
+          <div className="flex items-center gap-3 min-w-0">
+            <Button
+              variant="ghost"
+              size="icon"
+              className="lg:hidden"
+              onClick={() => setShowSidebar(true)}
+            >
+              <Icon icon="mage:menu" className="h-5 w-5" />
+            </Button>
+            <div className="relative">
+              <Avatar className="h-10 w-10 flex-shrink-0">
+                <AvatarImage src={getChatAvatar() || ""} />
+                <AvatarFallback className="bg-primary/10 text-primary">
+                  {getChatInitials(selectedChat)}
+                </AvatarFallback>
+              </Avatar>
+              {currentUserUnreadCount > 0 && (
+                <Badge
+                  variant="destructive"
+                  className="absolute -top-1 -right-1 h-5 min-w-5 px-1 text-[10px] flex items-center justify-center"
+                >
+                  {currentUserUnreadCount > 99 ? "99+" : currentUserUnreadCount}
+                </Badge>
+              )}
+            </div>
+            <div className="min-w-0">
+              <div className="flex items-center gap-2">
+                <h3 className="font-medium text-foreground truncate">
+                  {getChatDisplayName(selectedChat)}
+                </h3>
+                {currentUserUnreadCount > 0 && (
+                  <Badge variant="secondary" className="text-xs">
+                    {currentUserUnreadCount} new
+                  </Badge>
+                )}
+              </div>
+              <p className="text-xs text-muted-foreground">
+                {selectedChat.chatType === "group"
+                  ? `${selectedChat.participants.length} members`
+                  : "Online"}
+              </p>
+            </div>
+          </div>
+          <div className="flex items-center gap-2 flex-shrink-0">
+            <Button
+              variant="ghost"
+              size="icon"
+              className="lg:hidden"
+              onClick={() => setShowRightPanel(true)}
+            >
+              <Icon icon="solar:users-group-rounded-bold" className="h-5 w-5" />
+            </Button>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="ghost" size="icon">
+                  <Icon
+                    icon="fluent:more-vertical-20-regular"
+                    className="h-5 w-5"
+                  />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                {selectedChat.chatType === "group" && (
+                  <DropdownMenuItem onClick={() => setIsEditChatOpen(true)}>
+                    <Icon icon="mage:edit" className="h-4 w-4 mr-2" />
+                    Edit chat info
+                  </DropdownMenuItem>
+                )}
+                <DropdownMenuItem
+                  className="text-destructive focus:text-destructive"
+                  onClick={() => setConfirmDeleteChat(true)}
+                >
+                  <Icon icon="mage:trash" className="h-4 w-4 mr-2" />
+                  Delete chat
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
+        </header>
+
+        <ScrollArea className="flex-1 p-4">
+          <div className="space-y-4">
+            <div className="text-center text-xs text-muted-foreground py-4">
+              {selectedChat.lastMessageAt
+                ? `Last message ${formatChatTime(selectedChat.lastMessageAt)}`
+                : "No messages yet"}
+            </div>
+            {messagesLoading ? (
+              <div className="space-y-4">
+                {[...Array(5)].map((_, i) => (
+                  <div
+                    key={i}
+                    className={cn(
+                      "flex items-start gap-3",
+                      i % 2 === 0 ? "justify-start" : "justify-end"
+                    )}
+                  >
+                    <Skeleton className="h-8 w-8 rounded-full" />
+                    <div className="space-y-2">
+                      <Skeleton className="h-4 w-24" />
+                      <Skeleton className="h-16 w-48 rounded-lg" />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ) : messages.length === 0 ? (
+              <div className="text-center text-sm text-muted-foreground py-8">
+                No messages yet
+              </div>
+            ) : (
+              messages.map((message) => {
+                const { id: derivedSenderId, name: senderName } =
+                  getSenderDetails(message);
+                const currentUserId = user?._id;
+                const isOwnMessage =
+                  Boolean(currentUserId) &&
+                  Boolean(derivedSenderId) &&
+                  currentUserId === derivedSenderId;
+                const replyMessage = getReplyMessage(message.replyTo);
+
+                return (
+                  <ContextMenu key={message._id}>
+                    <ContextMenuTrigger asChild>
+                      <aside
+                        className={cn(
+                          "flex w-full select-none",
+                          isOwnMessage
+                            ? "!justify-end ml-auto"
+                            : "justify-start"
+                        )}
+                        onTouchStart={(e) => handleTouchStart(e, message)}
+                        onTouchEnd={handleTouchEnd}
+                        onTouchMove={handleTouchMove}
+                      >
+                        <div
+                          className={cn("flex items-start gap-3 max-w-[70%]")}
+                        >
+                          {!isOwnMessage && (
+                            <Avatar className="h-8 w-8 flex-shrink-0">
+                              <AvatarImage src="" alt={senderName} />
+                              <AvatarFallback className="bg-muted text-foreground text-xs">
+                                {getInitials(senderName)}
+                              </AvatarFallback>
+                            </Avatar>
+                          )}
+                          <div className="flex-1 min-w-0">
+                            <div
+                              className={cn(
+                                "flex items-center gap-2 mb-1",
+                                isOwnMessage && "justify-end"
+                              )}
+                            >
+                              <span className="font-medium text-sm text-foreground truncate">
+                                {isOwnMessage ? "You" : senderName}
+                              </span>
+                              <span className="text-xs text-muted-foreground">
+                                {formatChatTime(message.createdAt)}
+                              </span>
+                            </div>
+
+                            {/* Reply preview */}
+                            {replyMessage && (
+                              <div
+                                className={cn(
+                                  "mb-1 px-2 py-1 rounded border-l-2 border-primary/50 bg-muted/30 text-xs text-muted-foreground",
+                                  isOwnMessage && "ml-auto"
+                                )}
+                              >
+                                <span className="font-medium">
+                                  {getSenderDetails(replyMessage).name}:
+                                </span>{" "}
+                                <span className="line-clamp-1">
+                                  {getMessageText(replyMessage)}
+                                </span>
+                              </div>
+                            )}
+
+                            <div
+                              className={cn(
+                                "rounded-lg p-3 max-w-full sm:max-w-md",
+                                isOwnMessage
+                                  ? "bg-primary/90 text-primary-foreground ml-auto"
+                                  : "bg-muted/70 text-foreground"
+                              )}
+                            >
+                              {/* Attachments */}
+                              {message.attachments &&
+                                message.attachments.length > 0 && (
+                                  <div className="mb-2 space-y-2">
+                                    {message.attachments.map(
+                                      (attachment, idx) => {
+                                        if (isImageFile(attachment.fileType)) {
+                                          return (
+                                            <button
+                                              key={idx}
+                                              type="button"
+                                              onClick={() =>
+                                                handleMediaClick(
+                                                  attachment.url,
+                                                  attachment.fileType,
+                                                  attachment.fileName
+                                                )
+                                              }
+                                              className="block w-full rounded-md overflow-hidden hover:opacity-90 transition-opacity"
+                                            >
+                                              <img
+                                                src={attachment.url}
+                                                alt={attachment.fileName}
+                                                className="max-w-full max-h-64 object-cover rounded-md"
+                                              />
+                                            </button>
+                                          );
+                                        }
+                                        if (isVideoFile(attachment.fileType)) {
+                                          return (
+                                            <button
+                                              key={idx}
+                                              type="button"
+                                              onClick={() =>
+                                                handleMediaClick(
+                                                  attachment.url,
+                                                  attachment.fileType,
+                                                  attachment.fileName
+                                                )
+                                              }
+                                              className="relative block w-full rounded-md overflow-hidden hover:opacity-90 transition-opacity"
+                                            >
+                                              <video
+                                                src={attachment.url}
+                                                className="max-w-full max-h-64 object-cover rounded-md"
+                                              />
+                                              <div className="absolute inset-0 flex items-center justify-center bg-black/30">
+                                                <Icon
+                                                  icon="mage:play-fill"
+                                                  className="h-12 w-12 text-white"
+                                                />
+                                              </div>
+                                            </button>
+                                          );
+                                        }
+                                        if (isAudioFile(attachment.fileType)) {
+                                          return (
+                                            <audio
+                                              key={idx}
+                                              src={attachment.url}
+                                              controls
+                                              className="w-full max-w-xs"
+                                            />
+                                          );
+                                        }
+                                        // Generic file
+                                        return (
+                                          <a
+                                            key={idx}
+                                            href={attachment.url}
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            className={cn(
+                                              "flex items-center gap-2 p-2 rounded-md transition-colors",
+                                              isOwnMessage
+                                                ? "bg-white/10 hover:bg-white/20"
+                                                : "bg-muted hover:bg-muted/80"
+                                            )}
+                                          >
+                                            <Icon
+                                              icon="mage:file"
+                                              className="h-8 w-8 flex-shrink-0"
+                                            />
+                                            <div className="min-w-0 flex-1">
+                                              <p className="text-sm font-medium truncate">
+                                                {attachment.fileName}
+                                              </p>
+                                              <p className="text-xs opacity-70">
+                                                {attachment.fileType}
+                                              </p>
+                                            </div>
+                                            <Icon
+                                              icon="mage:download"
+                                              className="h-4 w-4 flex-shrink-0"
+                                            />
+                                          </a>
+                                        );
+                                      }
+                                    )}
+                                  </div>
+                                )}
+                              {/* Text content */}
+                              {getMessageText(message) &&
+                                getMessageText(message) !== "Attachment" && (
+                                  <p className="text-sm">
+                                    {getMessageText(message)}
+                                  </p>
+                                )}
+                            </div>
+                          </div>
+                          {isOwnMessage && (
+                            <Avatar className="h-8 w-8 flex-shrink-0">
+                              <AvatarImage src="" alt={senderName} />
+                              <AvatarFallback className="bg-primary/20 text-primary text-xs">
+                                {getInitials(senderName)}
+                              </AvatarFallback>
+                            </Avatar>
+                          )}
+                        </div>
+                      </aside>
+                    </ContextMenuTrigger>
+                    <ContextMenuContent className="w-48">
+                      <ContextMenuItem
+                        onClick={() => handleCopyMessage(message)}
+                      >
+                        <Icon icon="mage:copy" className="h-4 w-4 mr-2" />
+                        Copy
+                      </ContextMenuItem>
+                      <ContextMenuItem
+                        onClick={() => handleReplyMessage(message)}
+                      >
+                        <Icon
+                          icon="tabler:arrow-back-up"
+                          className="h-4 w-4 mr-2"
+                        />
+                        Reply
+                      </ContextMenuItem>
+                      <ContextMenuItem
+                        onClick={() => handleForwardMessage(message)}
+                      >
+                        <Icon icon="mage:share" className="h-4 w-4 mr-2" />
+                        Forward
+                      </ContextMenuItem>
+                      {isOwnMessage && (
+                        <>
+                          <ContextMenuSeparator />
+                          <ContextMenuItem
+                            onClick={() => {
+                              setEditingMessage(message);
+                              setEditingContent(getMessageText(message));
+                            }}
+                          >
+                            <Icon icon="mage:edit" className="h-4 w-4 mr-2" />
+                            Edit
+                          </ContextMenuItem>
+                          <ContextMenuItem
+                            variant="destructive"
+                            onClick={() => setMessageToDelete(message)}
+                          >
+                            <Icon icon="mage:trash" className="h-4 w-4 mr-2" />
+                            Delete
+                          </ContextMenuItem>
+                        </>
+                      )}
+                    </ContextMenuContent>
+                  </ContextMenu>
+                );
+              })
+            )}
+          </div>
+        </ScrollArea>
+
+        {/* Reply preview bar */}
+        {replyingTo && (
+          <div className="bg-muted/50 border-t border-border px-4 py-2 flex items-center gap-3">
+            <div className="flex-1 min-w-0">
+              <p className="text-xs text-muted-foreground">
+                Replying to{" "}
+                <span className="font-medium">
+                  {getSenderDetails(replyingTo).name}
+                </span>
+              </p>
+              <p className="text-sm text-foreground truncate">
+                {getMessageText(replyingTo)}
+              </p>
+            </div>
+            <Button
+              variant="ghost"
+              size="icon"
+              className="h-6 w-6"
+              onClick={() => setReplyingTo(null)}
+            >
+              <Icon icon="mage:close" className="h-4 w-4" />
+            </Button>
+          </div>
+        )}
+
+        {/* Selected files preview */}
+        {selectedFiles.length > 0 && (
+          <div className="bg-muted/50 border-t border-border px-4 py-2">
+            <div className="flex items-center gap-2 overflow-x-auto pb-1">
+              {selectedFiles.map((file, index) => (
+                <div key={index} className="relative flex-shrink-0 group">
+                  {isImageFile(file.type) ? (
+                    <div className="relative w-16 h-16 rounded-md overflow-hidden border border-border">
+                      <img
+                        src={URL.createObjectURL(file)}
+                        alt={file.name}
+                        className="w-full h-full object-cover"
+                      />
+                    </div>
+                  ) : isVideoFile(file.type) ? (
+                    <div className="relative w-16 h-16 rounded-md overflow-hidden border border-border bg-muted flex items-center justify-center">
+                      <Icon
+                        icon="mage:video"
+                        className="h-6 w-6 text-muted-foreground"
+                      />
+                    </div>
+                  ) : (
+                    <div className="relative w-16 h-16 rounded-md overflow-hidden border border-border bg-muted flex flex-col items-center justify-center p-1">
+                      <Icon
+                        icon="mage:file"
+                        className="h-5 w-5 text-muted-foreground"
+                      />
+                      <span className="text-[8px] text-muted-foreground truncate w-full text-center mt-0.5">
+                        {file.name.split(".").pop()?.toUpperCase()}
+                      </span>
+                    </div>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => removeSelectedFile(index)}
+                    className="absolute -top-1 -right-1 h-5 w-5 rounded-full bg-destructive text-destructive-foreground flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
+                  >
+                    <Icon icon="mage:close" className="h-3 w-3" />
+                  </button>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        <div className="bg-card border-t border-border p-4 flex-shrink-0">
+          {/* Hidden file inputs */}
+          <input
+            ref={fileInputRef}
+            type="file"
+            multiple
+            className="hidden"
+            onChange={handleFileSelect}
+          />
+          <input
+            ref={imageInputRef}
+            type="file"
+            multiple
+            accept="image/*,video/*"
+            className="hidden"
+            onChange={handleFileSelect}
+          />
+
+          <div className="flex items-end gap-3">
+            {/* Text input area */}
+            <div className="flex-1 relative">
+              <div className="flex items-center gap-1 absolute left-3 top-1/2 -translate-y-1/2">
+                <button
+                  type="button"
+                  onClick={() => fileInputRef.current?.click()}
+                  className="p-1.5 rounded-full hover:bg-muted transition-colors"
+                  title="Attach file"
+                >
+                  <Icon
+                    icon="mage:paperclip"
+                    className="h-5 w-5 text-amber-500"
+                  />
+                </button>
+              </div>
+              <textarea
+                placeholder="Send a message..."
+                value={messageInput}
+                onChange={(e) => setMessageInput(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" && !e.shiftKey) {
+                    e.preventDefault();
+                    handleSendMessage();
+                  }
+                }}
+                disabled={sendingMessage}
+                rows={1}
+                className={cn(
+                  "w-full min-h-[52px] max-h-32 py-3.5 pl-12 pr-4 rounded-2xl resize-none",
+                  "bg-muted/50 border border-border",
+                  "text-foreground placeholder:text-muted-foreground",
+                  "focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary/50",
+                  "disabled:opacity-50 disabled:cursor-not-allowed"
+                )}
+              />
+            </div>
+
+            {/* Action buttons */}
+            <div className="flex items-center gap-1 pb-1">
+              <button
+                type="button"
+                className="p-2 rounded-full hover:bg-muted transition-colors"
+                title="Mention"
+              >
+                <Icon icon="mage:at" className="h-5 w-5 text-amber-500" />
+              </button>
+              <button
+                type="button"
+                onClick={() => imageInputRef.current?.click()}
+                className="p-2 rounded-full hover:bg-muted transition-colors"
+                title="Add image"
+              >
+                <Icon icon="mage:image" className="h-5 w-5 text-amber-500" />
+              </button>
+              <button
+                type="button"
+                className="p-2 rounded-full hover:bg-muted transition-colors"
+                title="Emoji"
+              >
+                <Icon
+                  icon="mage:emoji-happy"
+                  className="h-5 w-5 text-amber-500"
+                />
+              </button>
+              <button
+                type="button"
+                className="p-2 rounded-full hover:bg-muted transition-colors"
+                title="Voice message"
+              >
+                <Icon
+                  icon="mage:microphone"
+                  className="h-5 w-5 text-amber-500"
+                />
+              </button>
+              <Button
+                size="sm"
+                onClick={handleSendMessage}
+                disabled={
+                  sendingMessage ||
+                  (!messageInput.trim() && selectedFiles.length === 0)
+                }
+                className="rounded-full px-4 gap-1.5 bg-pink-500 hover:bg-pink-600 text-white"
+              >
+                Send
+                <Icon icon="mage:send" className="h-4 w-4" />
+              </Button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Mobile context menu dialog */}
+      <Dialog
+        open={showMobileContextMenu}
+        onOpenChange={setShowMobileContextMenu}
+      >
+        <DialogContent className="sm:max-w-xs">
+          <DialogHeader>
+            <DialogTitle>Message options</DialogTitle>
+          </DialogHeader>
+          <div className="grid gap-2">
+            <Button
+              variant="ghost"
+              className="justify-start"
+              onClick={() =>
+                contextMenuMessage && handleCopyMessage(contextMenuMessage)
+              }
+            >
+              <Icon icon="mage:copy" className="h-4 w-4 mr-2" />
+              Copy
+            </Button>
+            <Button
+              variant="ghost"
+              className="justify-start"
+              onClick={() =>
+                contextMenuMessage && handleReplyMessage(contextMenuMessage)
+              }
+            >
+              <Icon icon="mage:reply" className="h-4 w-4 mr-2" />
+              Reply
+            </Button>
+            <Button
+              variant="ghost"
+              className="justify-start"
+              onClick={() =>
+                contextMenuMessage && handleForwardMessage(contextMenuMessage)
+              }
+            >
+              <Icon icon="mage:share" className="h-4 w-4 mr-2" />
+              Forward
+            </Button>
+            {contextMenuMessage &&
+              user?._id === getSenderDetails(contextMenuMessage).id && (
+                <>
+                  <Button
+                    variant="ghost"
+                    className="justify-start"
+                    onClick={() => {
+                      if (contextMenuMessage) {
+                        setEditingMessage(contextMenuMessage);
+                        setEditingContent(getMessageText(contextMenuMessage));
+                        setShowMobileContextMenu(false);
+                      }
+                    }}
+                  >
+                    <Icon icon="mage:edit" className="h-4 w-4 mr-2" />
+                    Edit
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    className="justify-start text-destructive hover:text-destructive"
+                    onClick={() => {
+                      if (contextMenuMessage) {
+                        setMessageToDelete(contextMenuMessage);
+                        setShowMobileContextMenu(false);
+                      }
+                    }}
+                  >
+                    <Icon icon="mage:trash" className="h-4 w-4 mr-2" />
+                    Delete
+                  </Button>
+                </>
+              )}
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Forward message dialog */}
+      <Dialog
+        open={Boolean(forwardMessage)}
+        onOpenChange={() => setForwardMessage(null)}
+      >
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Forward message</DialogTitle>
+            <DialogDescription>
+              Select users to forward this message to.
+            </DialogDescription>
+          </DialogHeader>
+
+          {forwardMessage && (
+            <div className="p-3 bg-muted/50 rounded-lg text-sm mb-4">
+              <p className="line-clamp-3">{getMessageText(forwardMessage)}</p>
+            </div>
+          )}
+
+          <Input
+            placeholder="Search users..."
+            value={forwardSearch}
+            onChange={(e) => setForwardSearch(e.target.value)}
+            className="mb-4"
+          />
+
+          <ScrollArea className="h-64">
+            {employeesLoading ? (
+              <div className="space-y-3">
+                {[...Array(5)].map((_, i) => (
+                  <div key={i} className="flex items-center gap-3">
+                    <Skeleton className="h-10 w-10 rounded-full" />
+                    <div className="flex-1 space-y-2">
+                      <Skeleton className="h-4 w-32" />
+                      <Skeleton className="h-3 w-24" />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ) : filteredEmployees.length === 0 ? (
+              <div className="text-center text-sm text-muted-foreground py-8">
+                No users found
+              </div>
+            ) : (
+              <div className="space-y-1">
+                {filteredEmployees
+                  .filter((emp) => emp._id !== user?._id)
+                  .map((employee) => {
+                    const isSelected = selectedForwardUsers.includes(
+                      employee._id
+                    );
+                    return (
+                      <button
+                        key={employee._id}
+                        type="button"
+                        onClick={() => {
+                          setSelectedForwardUsers((prev) =>
+                            isSelected
+                              ? prev.filter((id) => id !== employee._id)
+                              : [...prev, employee._id]
+                          );
+                        }}
+                        className={cn(
+                          "w-full flex items-center gap-3 rounded-lg border p-2 text-left transition-colors",
+                          isSelected
+                            ? "border-primary bg-primary/5"
+                            : "border-transparent hover:border-border"
+                        )}
+                      >
+                        <Checkbox
+                          checked={isSelected}
+                          className="pointer-events-none"
+                        />
+                        <Avatar className="h-10 w-10">
+                          <AvatarFallback className="bg-primary/10 text-primary">
+                            {getInitials(employee.name)}
+                          </AvatarFallback>
+                        </Avatar>
+                        <div className="min-w-0 flex-1">
+                          <p className="text-sm font-medium text-foreground truncate">
+                            {employee.name}
+                          </p>
+                          <p className="text-xs text-muted-foreground truncate">
+                            {employee.email}
+                          </p>
+                        </div>
+                      </button>
+                    );
+                  })}
+              </div>
+            )}
+          </ScrollArea>
+
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setForwardMessage(null)}>
+              Cancel
+            </Button>
+            <Button
+              onClick={handleExecuteForward}
+              disabled={
+                selectedForwardUsers.length === 0 || creatingForwardChat
+              }
+            >
+              {creatingForwardChat ? (
+                <>
+                  <Icon
+                    icon="mage:loader"
+                    className="h-4 w-4 mr-2 animate-spin"
+                  />
+                  Forwarding...
+                </>
+              ) : (
+                <>
+                  <Icon icon="mage:share" className="h-4 w-4 mr-2" />
+                  Forward ({selectedForwardUsers.length})
+                </>
+              )}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Edit chat dialog */}
+      <Dialog open={isEditChatOpen} onOpenChange={setIsEditChatOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Edit chat</DialogTitle>
+            <DialogDescription>
+              Update chat name and description.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4 py-2">
+            <div className="space-y-1">
+              <Label htmlFor="chat-name">Chat name</Label>
+              <Input
+                id="chat-name"
+                placeholder="Chat name"
+                value={chatName}
+                onChange={(e) => setChatName(e.target.value)}
+              />
+            </div>
+            <div className="space-y-1">
+              <Label htmlFor="chat-description">Description</Label>
+              <Textarea
+                id="chat-description"
+                placeholder="Description"
+                value={chatDescription}
+                onChange={(e) => setChatDescription(e.target.value)}
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setIsEditChatOpen(false)}>
+              Cancel
+            </Button>
+            <Button onClick={handleUpdateChat} disabled={updatingChat}>
+              {updatingChat ? "Saving..." : "Save changes"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Edit message dialog */}
+      <Dialog
+        open={Boolean(editingMessage)}
+        onOpenChange={() => setEditingMessage(null)}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Edit message</DialogTitle>
+          </DialogHeader>
+          <Textarea
+            value={editingContent}
+            onChange={(e) => setEditingContent(e.target.value)}
+            placeholder="Update your message"
+          />
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setEditingMessage(null)}>
+              Cancel
+            </Button>
+            <Button
+              onClick={handleEditMessage}
+              disabled={editingMessagePending}
+            >
+              {editingMessagePending ? "Updating..." : "Update"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Delete message confirmation */}
+      <AlertDialog
+        open={Boolean(messageToDelete)}
+        onOpenChange={() => setMessageToDelete(null)}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete message?</AlertDialogTitle>
+            <AlertDialogDescription>
+              This action cannot be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel onClick={() => setMessageToDelete(null)}>
+              Cancel
+            </AlertDialogCancel>
+            <AlertDialogAction
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              onClick={handleDeleteMessage}
+              disabled={deletingMessage}
+            >
+              {deletingMessage ? "Deleting..." : "Delete"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      {/* Delete chat confirmation */}
+      <AlertDialog open={confirmDeleteChat} onOpenChange={setConfirmDeleteChat}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete chat?</AlertDialogTitle>
+            <AlertDialogDescription>
+              This conversation will be permanently removed for everyone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel onClick={() => setConfirmDeleteChat(false)}>
+              Cancel
+            </AlertDialogCancel>
+            <AlertDialogAction
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              onClick={handleDeleteChat}
+              disabled={deletingChat}
+            >
+              {deletingChat ? "Deleting..." : "Delete chat"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      {/* Media preview dialog */}
+      <Dialog
+        open={Boolean(previewMedia)}
+        onOpenChange={() => setPreviewMedia(null)}
+      >
+        <DialogContent className="sm:max-w-4xl p-0 bg-black/95 border-none">
+          <div className="relative w-full h-full min-h-[50vh] flex items-center justify-center">
+            {/* Close button */}
+            <Button
+              variant="ghost"
+              size="icon"
+              className="absolute top-4 right-4 z-10 text-white hover:bg-white/20"
+              onClick={() => setPreviewMedia(null)}
+            >
+              <Icon icon="mage:close" className="h-6 w-6" />
+            </Button>
+
+            {/* Download button */}
+            {previewMedia && (
+              <a
+                href={previewMedia.url}
+                download={previewMedia.fileName}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="absolute top-4 right-16 z-10"
+              >
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="text-white hover:bg-white/20"
+                >
+                  <Icon icon="mage:download" className="h-5 w-5" />
+                </Button>
+              </a>
+            )}
+
+            {/* Media content */}
+            {previewMedia?.type === "image" && (
+              <img
+                src={previewMedia.url}
+                alt={previewMedia.fileName}
+                className="max-w-full max-h-[80vh] object-contain"
+              />
+            )}
+            {previewMedia?.type === "video" && (
+              <video
+                src={previewMedia.url}
+                controls
+                autoPlay
+                className="max-w-full max-h-[80vh]"
+              />
+            )}
+          </div>
+        </DialogContent>
+      </Dialog>
+    </>
+  );
+}
