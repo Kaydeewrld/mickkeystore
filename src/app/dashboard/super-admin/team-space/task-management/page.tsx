@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { Search, Filter, Plus, Loader2 } from "lucide-react";
+import { Icon } from "@iconify/react";
 import {
   TaskDetailsModal,
   StartTaskModal,
@@ -194,58 +194,58 @@ function TaskManagement() {
       {/* Header */}
       <div className="flex justify-between items-center">
         <div>
-          <h1 className="text-2xl font-semibold text-gray-900">
+          <h1 className="text-2xl font-semibold text-foreground">
             Task Management
           </h1>
-          <p className="text-gray-600">Manage and track tasks for your team</p>
+          <p className="text-muted-foreground">Manage and track tasks for your team</p>
         </div>
         <button
           onClick={() => setShowAddModal(true)}
-          className="bg-[#E866B7] hover:bg-pink-600 text-white px-4 py-2 rounded-lg flex items-center gap-2 transition-colors"
+          className="bg-primary hover:bg-primary/90 text-primary-foreground px-4 py-2 rounded-lg flex items-center gap-2 transition-colors"
         >
-          <Plus size={20} />
+          <Icon icon="mage:plus" className="w-5 h-5" />
           Add New Task
         </button>
       </div>
 
       {/* Stats Cards */}
-      <div className="grid grid-cols-4 gap-4">
-        <div className="bg-white p-4 rounded-lg shadow-sm border">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="bg-card p-4 rounded-lg shadow-sm border border-border">
           <div className="flex justify-between items-center">
             <div>
-              <p className="text-sm text-gray-600">Total Tasks</p>
+              <p className="text-sm text-muted-foreground">Total Tasks</p>
 
-              <p className="text-2xl text-black font-semibold">
+              <p className="text-2xl text-foreground font-semibold">
                 {statusCounts.total}
               </p>
             </div>
-            <div className="bg-gray-100 text-black px-2 py-1 rounded text-sm font-medium">
+            <div className="bg-muted text-foreground px-2 py-1 rounded text-sm font-medium">
               {statusCounts.total}
             </div>
           </div>
         </div>
 
-        <div className="bg-white p-4 rounded-lg shadow-sm border">
+        <div className="bg-card p-4 rounded-lg shadow-sm border border-border">
           <div className="flex justify-between items-center">
             <div>
-              <p className="text-sm text-gray-600">In Progress</p>
+              <p className="text-sm text-muted-foreground">In Progress</p>
 
-              <p className="text-2xl text-black font-semibold">
+              <p className="text-2xl text-foreground font-semibold">
                 {statusCounts.inProgress}
               </p>
             </div>
-            <div className="bg-[#FBB906] text-white px-2 py-1 rounded text-sm font-medium">
+            <div className="bg-yellow-500 text-white px-2 py-1 rounded text-sm font-medium">
               {statusCounts.inProgress}
             </div>
           </div>
         </div>
 
-        <div className="bg-white p-4 rounded-lg shadow-sm border">
+        <div className="bg-card p-4 rounded-lg shadow-sm border border-border">
           <div className="flex justify-between items-center">
             <div>
-              <p className="text-sm text-gray-600">Completed</p>
+              <p className="text-sm text-muted-foreground">Completed</p>
 
-              <p className="text-2xl text-black font-semibold">
+              <p className="text-2xl text-foreground font-semibold">
                 {statusCounts.completed}
               </p>
             </div>
@@ -255,12 +255,12 @@ function TaskManagement() {
           </div>
         </div>
 
-        <div className="bg-white p-4 rounded-lg shadow-sm border">
+        <div className="bg-card p-4 rounded-lg shadow-sm border border-border">
           <div className="flex justify-between items-center">
             <div>
-              <p className="text-sm text-gray-600">Overdue</p>
+              <p className="text-sm text-muted-foreground">Overdue</p>
 
-              <p className="text-2xl text-black font-semibold">{0}</p>
+              <p className="text-2xl text-foreground font-semibold">{0}</p>
             </div>
             <div className="bg-red-500 text-white px-2 py-1 rounded text-sm font-medium">
               {0}
@@ -270,25 +270,25 @@ function TaskManagement() {
       </div>
 
       {/* Search and Filters */}
-      <div className="bg-white p-4 rounded-lg shadow-sm border">
-        <div className="flex gap-4 items-center">
-          <div className="flex-1 relative">
-            <Search
-              className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400"
-              size={20}
+      <div className="bg-card p-4 rounded-lg shadow-sm border border-border">
+        <div className="flex flex-wrap gap-4 items-center">
+          <div className="flex-1 min-w-[200px] relative">
+            <Icon
+              icon="mage:search"
+              className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground w-5 h-5"
             />
             <input
               type="text"
               placeholder="Search tasks, assignees or descriptions..."
-              className="w-100 pl-10 text-gray-900 pr-4 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-pink-500"
+              className="w-full pl-10 text-foreground pr-4 py-2 text-sm border border-input rounded-lg focus:outline-none focus:ring-2 focus:ring-primary bg-card"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
             />
           </div>
 
           <div className="flex items-center gap-2">
-            <Filter size={18} className="text-gray-400" />
-            <span className="text-sm text-gray-600">Filters:</span>
+            <Icon icon="mage:filter" className="w-5 h-5 text-muted-foreground" />
+            <span className="text-sm text-muted-foreground">Filters:</span>
           </div>
 
           <Select
@@ -339,23 +339,23 @@ function TaskManagement() {
       </div>
 
       {/* Task Grid */}
-      <div className="grid grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
         {loading ? (
-          <div className="col-span-3 flex items-center justify-center py-12">
+          <div className="col-span-full flex items-center justify-center py-12">
             <div className="text-center">
-              <Loader2 className="w-8 h-8 animate-spin text-[#E866B7] mx-auto mb-4" />
-              <p className="text-gray-600">Loading tasks...</p>
+              <Icon icon="mage:loader" className="w-8 h-8 animate-spin text-primary mx-auto mb-4" />
+              <p className="text-muted-foreground">Loading tasks...</p>
             </div>
           </div>
         ) : error ? (
-          <div className="col-span-3 flex items-center justify-center py-12">
-            <div className="text-center text-red-500">
+          <div className="col-span-full flex items-center justify-center py-12">
+            <div className="text-center text-destructive">
               <p>Error loading tasks: {error}</p>
             </div>
           </div>
         ) : tasks.length === 0 ? (
-          <div className="col-span-3 flex items-center justify-center py-12">
-            <div className="text-center text-gray-500">
+          <div className="col-span-full flex items-center justify-center py-12">
+            <div className="text-center text-muted-foreground">
               <p>No tasks found</p>
             </div>
           </div>
@@ -363,7 +363,7 @@ function TaskManagement() {
           tasks.map((task) => (
             <div
               key={task._id}
-              className="bg-white rounded-lg shadow-sm border p-6"
+              className="bg-card rounded-lg shadow-sm border border-border p-6"
             >
               <div className="flex justify-between items-start mb-4">
                 <div className="flex items-center gap-2">
@@ -384,26 +384,26 @@ function TaskManagement() {
                 </span>
               </div>
 
-              <h4 className="font-semibold text-gray-900 mb-2">{task.name}</h4>
-              <p className="text-sm text-gray-600 mb-4">{task.description}</p>
+              <h4 className="font-semibold text-foreground mb-2">{task.name}</h4>
+              <p className="text-sm text-muted-foreground mb-4">{task.description}</p>
 
               <div className="flex items-center justify-between mb-4">
                 <div className="flex items-center gap-2">
-                  <div className="w-8 h-8 bg-gray-100 rounded-full flex items-center justify-center">
-                    <span className="text-xs text-black font-medium">
+                  <div className="w-8 h-8 bg-muted rounded-full flex items-center justify-center">
+                    <span className="text-xs text-foreground font-medium">
                       {task.user?.firstName?.charAt(0) || "U"}
                     </span>
                   </div>
                   <div>
-                    <p className="text-sm text-gray-700 font-medium">
+                    <p className="text-sm text-foreground font-medium">
                       {task.user?.firstName} {task.user?.lastName}
                     </p>
-                    <p className="text-xs text-gray-500">{task.task_type}</p>
+                    <p className="text-xs text-muted-foreground">{task.task_type}</p>
                   </div>
                 </div>
               </div>
 
-              <div className="text-xs mb-4 text-gray-500">
+              <div className="text-xs mb-4 text-muted-foreground">
                 Due {new Date(task.finish_date).toLocaleDateString()}
               </div>
 
@@ -425,7 +425,7 @@ function TaskManagement() {
                       overdue: new Date(task.finish_date) < new Date(),
                     })
                   }
-                  className="flex-1 px-3 py-2 border text-black border-gray-200 rounded-lg text-sm hover:bg-gray-50"
+                  className="flex-1 px-3 py-2 border text-foreground border-input rounded-lg text-sm hover:bg-muted"
                 >
                   View Details
                 </button>
@@ -446,7 +446,7 @@ function TaskManagement() {
                         overdue: new Date(task.finish_date) < new Date(),
                       })
                     }
-                    className="flex-1 px-3 py-2 bg-[#E866B7] text-white rounded-lg text-sm hover:bg-pink-600"
+                    className="flex-1 px-3 py-2 bg-primary text-primary-foreground rounded-lg text-sm hover:bg-primary/90"
                   >
                     Start
                   </button>

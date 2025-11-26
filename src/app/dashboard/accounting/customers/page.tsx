@@ -120,8 +120,8 @@ const AccountingDashboard = () => {
     return (
       <div className="flex items-center justify-center min-h-screen">
         <div className="text-center">
-          <Loader2 className="w-8 h-8 animate-spin mx-auto mb-4 text-[#E866B7]" />
-          <p className="text-gray-600">Loading customers...</p>
+          <Loader2 className="w-8 h-8 animate-spin mx-auto mb-4 text-primary" />
+          <p className="text-muted-foreground">Loading customers...</p>
         </div>
       </div>
     );
@@ -131,16 +131,16 @@ const AccountingDashboard = () => {
     <div className="space-y-6">
       {/* Error Message */}
       {error && (
-        <div className="bg-red-50 border border-red-200 rounded-lg p-4 mb-6">
+        <div className="bg-destructive/10 border border-destructive rounded-lg p-4 mb-6">
           <div className="flex items-center">
-            <AlertCircle className="w-5 h-5 text-red-500 mr-2" />
+            <AlertCircle className="w-5 h-5 text-destructive mr-2" />
             <div className="flex-1">
-              <p className="text-red-800 font-medium">Error</p>
-              <p className="text-red-600 text-sm">{error}</p>
+              <p className="text-destructive font-medium">Error</p>
+              <p className="text-destructive/80 text-sm">{error}</p>
             </div>
             <button
               onClick={clearError}
-              className="text-red-500 hover:text-red-700"
+              className="text-destructive hover:text-destructive/80"
             >
               <X className="w-4 h-4" />
             </button>
@@ -150,10 +150,10 @@ const AccountingDashboard = () => {
 
       {/* Success Message */}
       {showSuccessMessage && (
-        <div className="bg-green-50 border border-green-200 rounded-lg p-4 mb-6">
+        <div className="bg-emerald-50 dark:bg-emerald-950 border border-emerald-200 dark:border-emerald-800 rounded-lg p-4 mb-6">
           <div className="flex items-center">
-            <CheckCircle className="w-5 h-5 text-green-500 mr-2" />
-            <p className="text-green-800 font-medium">
+            <CheckCircle className="w-5 h-5 text-emerald-500 mr-2" />
+            <p className="text-emerald-800 dark:text-emerald-200 font-medium">
               Customer added successfully!
             </p>
           </div>
@@ -164,18 +164,18 @@ const AccountingDashboard = () => {
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
         {/* Search */}
         <div className="relative w-full sm:flex-1 sm:max-w-md">
-          <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-900 w-4 h-4" />
+          <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground w-4 h-4" />
           <input
             type="text"
             placeholder="Search customers..."
             value={searchQuery}
             onChange={handleSearchChange}
-            className="w-full pl-10 pr-16 py-2.5 text-black border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#E866B7] focus:border-transparent"
+            className="w-full pl-10 pr-16 py-2.5 text-foreground bg-background border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent"
           />
           {searchLoading && (
-            <Loader2 className="absolute right-10 top-1/2 transform -translate-y-1/2 w-4 h-4 animate-spin text-gray-400" />
+            <Loader2 className="absolute right-10 top-1/2 transform -translate-y-1/2 w-4 h-4 animate-spin text-muted-foreground" />
           )}
-          <span className="absolute right-3 top-1/2 transform -translate-y-1/2 bg-gray-100 text-gray-600 px-2 py-1 rounded text-xs font-medium">
+          <span className="absolute right-3 top-1/2 transform -translate-y-1/2 bg-muted text-muted-foreground px-2 py-1 rounded text-xs font-medium">
             ⌘ K
           </span>
         </div>
@@ -184,12 +184,12 @@ const AccountingDashboard = () => {
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 w-full sm:w-auto">
           <Link
             href="/dashboard/accounting/transaction/new-invoice"
-            className="bg-[#E866B7] text-white px-4 py-2.5 rounded-lg font-medium text-sm flex items-center justify-center gap-2 hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200"
+            className="bg-primary text-primary-foreground px-4 py-2.5 rounded-lg font-medium text-sm flex items-center justify-center gap-2 hover:bg-primary/90 hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200"
           >
             <Plus className="w-4 h-4" />
             New Invoice
           </Link>
-          <button className="px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-300 transition-colors flex items-center justify-center gap-2 text-sm">
+          <button className="px-4 py-2 border border-border text-muted-foreground rounded-lg hover:bg-muted transition-colors flex items-center justify-center gap-2 text-sm">
             <Download className="h-4 w-4" />
             Download Report
           </button>
@@ -197,25 +197,25 @@ const AccountingDashboard = () => {
       </div>
 
       {/* Customers Section */}
-      <div className="bg-white rounded-lg shadow-sm">
+      <div className="bg-card rounded-lg shadow-sm border border-border">
         {/* Table Header */}
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between p-4 border-b border-gray-200">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between p-4 border-b border-border">
           <div className="flex items-center gap-4 mb-4 sm:mb-0">
-            <h2 className="text-lg font-medium text-gray-900">Customers</h2>
+            <h2 className="text-lg font-medium text-foreground">Customers</h2>
           </div>
 
           <div className="flex gap-2">
             <button
               onClick={() => setShowNewCustomerModal(true)}
-              className="bg-[#FBB906] text-white px-4 py-2.5 rounded-lg font-medium text-sm flex items-center justify-center gap-2 hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200"
+              className="bg-amber-500 text-white px-4 py-2.5 rounded-lg font-medium text-sm flex items-center justify-center gap-2 hover:bg-amber-600 hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200"
             >
               New Customer
             </button>
-            <button className="border border-gray-200 hover:bg-gray-50 px-4 py-2 text-gray-700 rounded-lg flex items-center gap-2 transition-colors">
+            <button className="border border-border hover:bg-muted px-4 py-2 text-muted-foreground rounded-lg flex items-center gap-2 transition-colors">
               <Filter className="h-4 w-4" />
               Filters
             </button>
-            <button className="border border-gray-200 hover:bg-gray-50 px-4 py-2 text-gray-700 rounded-lg flex items-center gap-2 transition-colors">
+            <button className="border border-border hover:bg-muted px-4 py-2 text-muted-foreground rounded-lg flex items-center gap-2 transition-colors">
               Download all
             </button>
           </div>
@@ -224,33 +224,33 @@ const AccountingDashboard = () => {
         {/* Table */}
         <div className="overflow-x-auto">
           <table className="w-full">
-            <thead className="bg-gray-50">
+            <thead className="bg-muted">
               <tr>
                 <th className="w-8 p-4">
-                  <input type="checkbox" className="rounded border-gray-300" />
+                  <input type="checkbox" className="rounded border-border" />
                 </th>
-                <th className="text-left p-4 text-sm font-medium text-gray-700">
+                <th className="text-left p-4 text-sm font-medium text-muted-foreground">
                   First name
                 </th>
-                <th className="text-left p-4 text-sm font-medium text-gray-700">
+                <th className="text-left p-4 text-sm font-medium text-muted-foreground">
                   Last name
                 </th>
-                <th className="text-left p-4 text-sm font-medium text-gray-700">
+                <th className="text-left p-4 text-sm font-medium text-muted-foreground">
                   Address
                 </th>
-                <th className="text-left p-4 text-sm font-medium text-gray-700">
+                <th className="text-left p-4 text-sm font-medium text-muted-foreground">
                   Email
                 </th>
-                <th className="text-left p-4 text-sm font-medium text-gray-700">
+                <th className="text-left p-4 text-sm font-medium text-muted-foreground">
                   Contact number
                 </th>
-                <th className="text-left p-4 text-sm font-medium text-gray-700">
+                <th className="text-left p-4 text-sm font-medium text-muted-foreground">
                   Type
                 </th>
-                <th className="text-left p-4 text-sm font-medium text-gray-700">
+                <th className="text-left p-4 text-sm font-medium text-muted-foreground">
                   Paid
                 </th>
-                <th className="text-left p-4 text-sm font-medium text-gray-700">
+                <th className="text-left p-4 text-sm font-medium text-muted-foreground">
                   Unpaid
                 </th>
               </tr>
@@ -258,9 +258,12 @@ const AccountingDashboard = () => {
             <tbody>
               {customers.length === 0 ? (
                 <tr>
-                  <td colSpan={9} className="p-8 text-center text-gray-500">
+                  <td
+                    colSpan={9}
+                    className="p-8 text-center text-muted-foreground"
+                  >
                     <div className="flex flex-col items-center">
-                      <User className="w-12 h-12 text-gray-300 mb-2" />
+                      <User className="w-12 h-12 text-muted-foreground/30 mb-2" />
                       <p className="text-lg font-medium mb-1">
                         No customers found
                       </p>
@@ -283,45 +286,47 @@ const AccountingDashboard = () => {
                     <Link
                       key={customer._id}
                       href={`/dashboard/accounting/customers/${customer._id}`}
-                      className="table-row border-b border-gray-100 hover:bg-gray-50"
+                      className="table-row border-b border-border hover:bg-muted/50"
                     >
                       <td className="p-4">
                         <input
                           type="checkbox"
-                          className="rounded border-gray-300"
+                          className="rounded border-border"
                         />
                       </td>
-                      <td className="p-4 text-blue-600 text-sm font-medium">
+                      <td className="p-4 text-blue-600 dark:text-blue-400 text-sm font-medium">
                         {firstName}
                       </td>
-                      <td className="p-4 text-sm text-gray-900">{lastName}</td>
-                      <td className="p-4 text-sm text-gray-900">
+                      <td className="p-4 text-sm text-foreground">
+                        {lastName}
+                      </td>
+                      <td className="p-4 text-sm text-foreground">
                         {customer.address}
                       </td>
-                      <td className="p-4 text-sm text-gray-900">
+                      <td className="p-4 text-sm text-foreground">
                         {customer.email}
                       </td>
-                      <td className="p-4 text-sm text-gray-900">
+                      <td className="p-4 text-sm text-foreground">
                         {customer.phoneNumber}
                       </td>
                       <td className="p-4 text-sm">
                         <span
                           className={`px-2 py-1 rounded-full text-xs font-medium ${
                             customer.type === "business"
-                              ? "bg-blue-100 text-blue-800"
-                              : "bg-green-100 text-green-800"
+                              ? "bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-400"
+                              : "bg-green-100 text-green-800 dark:bg-green-950 dark:text-green-400"
                           }`}
                         >
                           {customer.type.charAt(0).toUpperCase() +
                             customer.type.slice(1)}
                         </span>
                       </td>
-                      <td className="p-4 text-sm text-teal-600 font-medium">
+                      <td className="p-4 text-sm text-teal-600 dark:text-teal-400 font-medium">
                         NGN 0{" "}
                         {/* This would come from customer analytics API */}
                       </td>
                       <td className="p-4 text-sm font-medium">
-                        <span className="text-gray-900">
+                        <span className="text-foreground">
                           NGN 0{" "}
                           {/* This would come from customer analytics API */}
                         </span>
@@ -335,14 +340,14 @@ const AccountingDashboard = () => {
         </div>
 
         {/* Pagination */}
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between p-4 border-t border-gray-200">
-          <button className="text-gray-600 hover:text-gray-800 px-3 py-2 rounded mb-2 sm:mb-0 transition-colors">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between p-4 border-t border-border">
+          <button className="text-muted-foreground hover:text-foreground px-3 py-2 rounded mb-2 sm:mb-0 transition-colors">
             Previous
           </button>
-          <span className="text-sm text-gray-600 mb-2 sm:mb-0">
+          <span className="text-sm text-muted-foreground mb-2 sm:mb-0">
             Page 1 of 10
           </span>
-          <button className="text-gray-600 hover:text-gray-800 px-3 py-2 rounded transition-colors">
+          <button className="text-muted-foreground hover:text-foreground px-3 py-2 rounded transition-colors">
             Next
           </button>
         </div>
@@ -350,11 +355,11 @@ const AccountingDashboard = () => {
 
       {/* New Customer Modal */}
       {showNewCustomerModal && (
-        <div className="fixed inset-0 bg-opacity-50 flex items-center justify-center p-4 z-50">
-          <div className="bg-white rounded-lg shadow-xl w-full max-w-md max-h-[90vh] overflow-y-auto">
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
+          <div className="bg-card rounded-lg shadow-xl w-full max-w-md max-h-[90vh] overflow-y-auto border border-border">
             {/* Modal Header */}
             <div className="p-4">
-              <h3 className="text-lg font-semibold text-gray-900">
+              <h3 className="text-lg font-semibold text-foreground">
                 New Customer
               </h3>
             </div>
@@ -363,12 +368,14 @@ const AccountingDashboard = () => {
             <div className="p-6">
               {/* Profile Picture Section */}
               <div className="flex flex-col items-center mb-6">
-                <div className="w-16 h-16 border-2 border-dashed border-gray-300 rounded-full flex items-center justify-center mb-2">
-                  <User className="h-8 w-8 text-gray-400" />
+                <div className="w-16 h-16 border-2 border-dashed border-border rounded-full flex items-center justify-center mb-2">
+                  <User className="h-8 w-8 text-muted-foreground" />
                 </div>
-                <p className="text-sm text-gray-500 mb-1">Drag image here</p>
-                <p className="text-sm text-gray-500 mb-2">or</p>
-                <button className="text-blue-600 text-sm hover:underline">
+                <p className="text-sm text-muted-foreground mb-1">
+                  Drag image here
+                </p>
+                <p className="text-sm text-muted-foreground mb-2">or</p>
+                <button className="text-blue-600 dark:text-blue-400 text-sm hover:underline">
                   Browse image
                 </button>
               </div>
@@ -376,7 +383,7 @@ const AccountingDashboard = () => {
               {/* Form Fields */}
               <div className="space-y-4">
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
+                  <label className="block text-sm font-medium text-foreground mb-1">
                     First Name
                   </label>
                   <input
@@ -385,12 +392,12 @@ const AccountingDashboard = () => {
                     value={formData.firstName}
                     onChange={handleInputChange}
                     placeholder="First Name"
-                    className="w-full px-3 py-2 text-gray-900 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-pink-500"
+                    className="w-full px-3 py-2 text-foreground bg-background border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
+                  <label className="block text-sm font-medium text-foreground mb-1">
                     Last Name
                   </label>
                   <input
@@ -399,12 +406,12 @@ const AccountingDashboard = () => {
                     value={formData.lastName}
                     onChange={handleInputChange}
                     placeholder="Last Name"
-                    className="w-full px-3 py-2 text-gray-900 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-pink-500"
+                    className="w-full px-3 py-2 text-foreground bg-background border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
+                  <label className="block text-sm font-medium text-foreground mb-1">
                     Address
                   </label>
                   <input
@@ -413,12 +420,12 @@ const AccountingDashboard = () => {
                     value={formData.address}
                     onChange={handleInputChange}
                     placeholder="Address"
-                    className="w-full px-3 py-2 text-gray-900 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-pink-500"
+                    className="w-full px-3 py-2 text-foreground bg-background border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
+                  <label className="block text-sm font-medium text-foreground mb-1">
                     Email Address
                   </label>
                   <input
@@ -427,12 +434,12 @@ const AccountingDashboard = () => {
                     value={formData.email}
                     onChange={handleInputChange}
                     placeholder="Email Address"
-                    className="w-full px-3 py-2 text-gray-900 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-pink-500"
+                    className="w-full px-3 py-2 text-foreground bg-background border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
+                  <label className="block text-sm font-medium text-foreground mb-1">
                     Contact Number
                   </label>
                   <input
@@ -441,12 +448,12 @@ const AccountingDashboard = () => {
                     value={formData.contactNumber}
                     onChange={handleInputChange}
                     placeholder="Contact Number"
-                    className="w-full px-3 py-2 text-gray-900 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-pink-500"
+                    className="w-full px-3 py-2 text-foreground bg-background border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                  <label className="block text-sm font-medium text-foreground mb-2">
                     Type
                   </label>
                   <div className="flex gap-2">
@@ -457,8 +464,8 @@ const AccountingDashboard = () => {
                       }}
                       className={`px-4 py-2 rounded-lg border text-sm font-medium transition-colors ${
                         customerType === "Business"
-                          ? "border-pink-500 bg-pink-50 text-pink-700"
-                          : "border-gray-200 text-gray-700 hover:bg-gray-50"
+                          ? "border-primary bg-primary/10 text-primary"
+                          : "border-border text-muted-foreground hover:bg-muted"
                       }`}
                     >
                       Business
@@ -473,8 +480,8 @@ const AccountingDashboard = () => {
                       }}
                       className={`px-4 py-2 rounded-lg border text-sm font-medium transition-colors ${
                         customerType === "Individual"
-                          ? "border-pink-500 bg-pink-50 text-pink-700"
-                          : "border-gray-200 text-gray-700 hover:bg-gray-50"
+                          ? "border-primary bg-primary/10 text-primary"
+                          : "border-border text-muted-foreground hover:bg-muted"
                       }`}
                     >
                       Individual
@@ -485,11 +492,11 @@ const AccountingDashboard = () => {
             </div>
 
             {/* Modal Footer */}
-            <div className="p-6 border-t border-gray-200 flex gap-3">
+            <div className="p-6 border-t border-border flex gap-3">
               <button
                 onClick={handleDiscard}
                 disabled={createLoading}
-                className="flex-1 px-4 py-2 text-gray-700 border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                className="flex-1 px-4 py-2 text-muted-foreground border border-border rounded-lg hover:bg-muted transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 Discard
               </button>
@@ -502,7 +509,7 @@ const AccountingDashboard = () => {
                   !formData.email ||
                   !formData.contactNumber
                 }
-                className="flex-1 px-4 py-2 bg-pink-500 text-white rounded-lg hover:bg-pink-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+                className="flex-1 px-4 py-2 bg-primary text-primary-foreground rounded-lg hover:bg-primary/90 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
               >
                 {createLoading ? (
                   <>

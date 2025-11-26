@@ -62,14 +62,14 @@ export function StockLogs({ selectedBranch }: StockLogsProps) {
   });
 
   return (
-    <div className="bg-white rounded-lg p-6 shadow-sm border border-gray-200">
+    <div className="bg-card rounded-lg p-6 shadow-sm border border-border">
       <div className="mb-6">
         <div className="flex items-center justify-between mb-4">
           <div>
-            <h2 className="text-lg font-semibold text-gray-900 font-inter">
+            <h2 className="text-lg font-semibold text-foreground font-inter">
               Stock Logs
             </h2>
-            <div className="text-sm text-gray-600">
+            <div className="text-sm text-muted-foreground">
               {productLogsPagination.total_items} total logs
             </div>
           </div>
@@ -78,7 +78,7 @@ export function StockLogs({ selectedBranch }: StockLogsProps) {
               onClick={() => {
                 console.log("Export stock logs");
               }}
-              className="flex items-center space-x-2 text-sm text-gray-600 border border-gray-300 px-4 py-2 rounded-md hover:bg-gray-50 transition-colors focus:outline-none focus:ring-2 focus:ring-pink-500 focus:border-transparent"
+              className="flex items-center space-x-2 text-sm text-muted-foreground border border-border px-4 py-2 rounded-md hover:bg-muted transition-colors focus:outline-none focus:ring-2 focus:ring-pink-500 focus:border-transparent"
             >
               <span>Export</span>
               <ChevronDown className="w-4 h-4" />
@@ -86,7 +86,7 @@ export function StockLogs({ selectedBranch }: StockLogsProps) {
             <select
               value={filter}
               onChange={(e) => setFilter(e.target.value)}
-              className="flex items-center space-x-1 text-sm text-gray-600 border border-gray-300 px-3 py-2 rounded-md bg-white focus:outline-none focus:ring-2 focus:ring-pink-500 focus:border-transparent"
+              className="flex items-center space-x-1 text-sm text-foreground border border-border px-3 py-2 rounded-md bg-background focus:outline-none focus:ring-2 focus:ring-pink-500 focus:border-transparent"
             >
               <option value="current">Current Month</option>
               <option value="previous">Previous Month</option>
@@ -110,24 +110,24 @@ export function StockLogs({ selectedBranch }: StockLogsProps) {
         )}
       </div>
       <Table>
-        <TableHeader className="bg-gray-50 p-2 font-archivo">
+        <TableHeader className="bg-muted p-2 font-archivo">
           <TableRow>
-            <TableHead className="text-left text-sm font-medium text-gray-600">
+            <TableHead className="text-left text-sm font-medium text-muted-foreground">
               Date
             </TableHead>
-            <TableHead className="text-left text-sm font-medium text-gray-600">
+            <TableHead className="text-left text-sm font-medium text-muted-foreground">
               Products
             </TableHead>
-            <TableHead className="text-left text-sm font-medium text-gray-600">
+            <TableHead className="text-left text-sm font-medium text-muted-foreground">
               Action
             </TableHead>
-            <TableHead className="text-left text-sm font-medium text-gray-600">
+            <TableHead className="text-left text-sm font-medium text-muted-foreground">
               Quantity
             </TableHead>
-            <TableHead className="text-left text-sm font-medium text-gray-600">
+            <TableHead className="text-left text-sm font-medium text-muted-foreground">
               From
             </TableHead>
-            <TableHead className="text-left text-sm font-medium text-gray-600">
+            <TableHead className="text-left text-sm font-medium text-muted-foreground">
               Performed by
             </TableHead>
           </TableRow>
@@ -138,43 +138,49 @@ export function StockLogs({ selectedBranch }: StockLogsProps) {
               <TableCell colSpan={6} className="py-8 text-center">
                 <div className="flex flex-col items-center justify-center">
                   <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-purple-600 mb-2"></div>
-                  <p className="text-gray-600">Loading stock logs...</p>
+                  <p className="text-muted-foreground">Loading stock logs...</p>
                 </div>
               </TableCell>
             </TableRow>
           ) : productLogsError ? (
             <TableRow>
-              <TableCell colSpan={6} className="py-8 text-center text-red-600">
+              <TableCell
+                colSpan={6}
+                className="py-8 text-center text-destructive"
+              >
                 Error: {productLogsError}
               </TableCell>
             </TableRow>
           ) : !productLogs || productLogs.length === 0 ? (
             <TableRow>
-              <TableCell colSpan={6} className="py-8 text-center text-gray-500">
-                <Package className="w-12 h-12 text-gray-400 mx-auto mb-4" />
+              <TableCell
+                colSpan={6}
+                className="py-8 text-center text-muted-foreground"
+              >
+                <Package className="w-12 h-12 text-muted-foreground mx-auto mb-4" />
                 No stock logs available
               </TableCell>
             </TableRow>
           ) : (
             productLogs.map((log) => (
               <TableRow key={log._id} className="!py-4">
-                <TableCell className="py-3 text-sm text-gray-900">
+                <TableCell className="py-3 text-sm text-foreground">
                   {new Date(log.activity_date).toLocaleDateString()}
                 </TableCell>
-                <TableCell className="py-3 text-sm text-gray-600">
+                <TableCell className="py-3 text-sm text-muted-foreground">
                   {log.product_id}
                 </TableCell>
-                <TableCell className="py-3 text-sm text-gray-600 capitalize">
+                <TableCell className="py-3 text-sm text-muted-foreground capitalize">
                   {log.activity_type}
                 </TableCell>
-                <TableCell className="py-3 text-sm text-gray-600">
+                <TableCell className="py-3 text-sm text-muted-foreground">
                   {log.stock_after[0]?.quantity -
                     log.stock_before[0]?.quantity || 0}
                 </TableCell>
-                <TableCell className="py-3 text-sm text-gray-600">
+                <TableCell className="py-3 text-sm text-muted-foreground">
                   {log.stock_before[0]?.branch || "N/A"}
                 </TableCell>
-                <TableCell className="py-3 text-sm text-gray-600">
+                <TableCell className="py-3 text-sm text-muted-foreground">
                   {log.created_by}
                 </TableCell>
               </TableRow>

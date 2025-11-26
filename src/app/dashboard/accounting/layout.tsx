@@ -35,23 +35,23 @@ function SidebarLayout({ children }: SidebarLayoutProps) {
 
   return (
     <SidebarProvider open={sidebarOpen} onOpenChange={setSidebarOpen}>
-      <div className="flex min-h-screen w-full bg-gray-50">
+      <div className="flex min-h-screen w-full bg-muted/40">
         {/* Sidebar */}
         <AccountingSidebar />
 
         {/* Main Content Area */}
         <SidebarInset className="flex flex-col">
           {/* Mobile Header */}
-          <header className="sticky top-0 z-50 flex items-center gap-3 border-b border-gray-200 bg-white px-4 py-3 md:hidden">
-            <SidebarTrigger className="p-2 hover:bg-gray-100 rounded-md">
-              <Menu className="w-5 h-5 text-gray-600" />
+          <header className="sticky top-0 z-50 flex items-center gap-3 border-b border-border bg-background px-4 py-3 md:hidden">
+            <SidebarTrigger className="p-2 hover:bg-muted rounded-md">
+              <Menu className="w-5 h-5 text-muted-foreground" />
             </SidebarTrigger>
             <Image
               src="/logo.png"
               alt="MickkyStore Logo"
               width={140}
               height={32}
-              className="h-8 object-contain"
+              className="h-8 object-contain dark:invert"
             />
           </header>
 
@@ -59,7 +59,7 @@ function SidebarLayout({ children }: SidebarLayoutProps) {
           <AccountingHeader />
 
           {/* Main Content */}
-          <main className="flex-1 overflow-y-auto p-4 lg:p-8 bg-white">
+          <main className="flex-1 overflow-y-auto p-4 lg:p-8 bg-background">
             {children}
           </main>
 

@@ -2,6 +2,7 @@
 
 import React from "react";
 import { usePathname } from "next/navigation";
+import { ModeToggle } from "@/components/ui/mode-toggle";
 
 // Map route segments to display names and descriptions
 const getPageInfo = (
@@ -104,19 +105,19 @@ export function AccountingHeader() {
   const pageInfo = React.useMemo(() => getPageInfo(pathname), [pathname]);
 
   return (
-    <div className="hidden md:block sticky top-0 z-40 bg-white px-4 lg:px-8 py-4 font-nunito-sans">
+    <div className="hidden md:block sticky top-0 z-40 bg-background border-b border-border px-4 lg:px-8 py-4 font-nunito-sans">
       <div className="flex flex-col gap-4">
         {/* Title and Last Update */}
         <div className="flex items-start justify-between">
           <div>
-            <h1 className="text-2xl font-semibold text-gray-900">
+            <h1 className="text-2xl font-semibold text-foreground">
               {pageInfo.title}
             </h1>
-            <p className="text-sm text-gray-600 mt-1">{pageInfo.description}</p>
+            <p className="text-sm text-muted-foreground mt-1">
+              {pageInfo.description}
+            </p>
           </div>
-          <span className="text-xs text-gray-500 whitespace-nowrap bg-[#F8F7F9] px-2 py-1 rounded-md">
-            Last Update: Current date and time
-          </span>
+          <ModeToggle />
         </div>
       </div>
     </div>

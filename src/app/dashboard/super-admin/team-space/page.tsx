@@ -1,14 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import {
-  Search,
-  Eye,
-  Edit,
-  Trash2,
-  ChevronDown,
-  EllipsisVertical,
-} from "lucide-react";
+import { Icon } from "@iconify/react";
 import {
   useEmployees,
   useEmployeeStats,
@@ -83,24 +76,24 @@ const EmployeeManagementMain = () => {
   const getWorkModeColor = (mode: string): string => {
     switch (mode) {
       case "Remote":
-        return "bg-blue-100 text-blue-700";
+        return "bg-blue-100/20 text-blue-700 dark:text-blue-400";
       case "Office":
-        return "bg-purple-100 text-purple-700";
+        return "bg-purple-100/20 text-purple-700 dark:text-purple-400";
       case "Hybrid":
-        return "bg-green-100 text-green-700";
+        return "bg-green-100/20 text-green-700 dark:text-green-400";
       default:
-        return "bg-gray-100 text-gray-700";
+        return "bg-muted text-muted-foreground";
     }
   };
 
   const getStatusColor = (status: string): string => {
     switch (status) {
       case "Active":
-        return "bg-green-100 text-green-700";
+        return "bg-green-100/20 text-green-700 dark:text-green-400";
       case "Resigned":
-        return "bg-orange-100 text-orange-700";
+        return "bg-orange-100/20 text-orange-700 dark:text-orange-400";
       default:
-        return "bg-gray-100 text-gray-700";
+        return "bg-muted text-muted-foreground";
     }
   };
 
@@ -140,7 +133,7 @@ const EmployeeManagementMain = () => {
                   size="icon"
                   className="lg:hidden relative h-10 w-10 rounded-full border border-border/70 bg-background transition-colors hover:bg-muted/80"
                 >
-                  <EllipsisVertical className="h-4 w-4" />
+                  <Icon icon="mage:dots-vertical" className="h-4 w-4" />
                 </Button>
               </PopoverTrigger>
               <PopoverContent className="w-fit">
@@ -166,7 +159,7 @@ const EmployeeManagementMain = () => {
           </div>
           {/* Search Section */}
           <div className="w-full">
-            <label className="block text-sm font-medium text-gray-600 mb-2">
+            <label className="block text-sm font-medium text-muted-foreground mb-2">
               Quick search for a staff
             </label>
             <div className="relative">
@@ -177,7 +170,7 @@ const EmployeeManagementMain = () => {
                   onChange={(e) => setSearchTerm(e.target.value)}
                 />
                 <InputGroupAddon align="inline-end">
-                  <Search className="h-4 w-4" />
+                  <Icon icon="mage:search" className="h-4 w-4" />
                 </InputGroupAddon>
               </InputGroup>
             </div>
@@ -185,7 +178,7 @@ const EmployeeManagementMain = () => {
 
           {/* Filter Section */}
           <div className="w-full">
-            <label className="block text-sm font-medium text-gray-600 mb-2">
+            <label className="block text-sm font-medium text-muted-foreground mb-2">
               Filter staff
             </label>
             <div>
@@ -194,7 +187,7 @@ const EmployeeManagementMain = () => {
                 onValueChange={handleFilterSelect}
                 defaultValue={filterOptions[0]}
               >
-                <SelectTrigger className="w-full py-3 px-4 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-pink-500 focus:border-transparent bg-white text-gray-900 flex items-center justify-between">
+                <SelectTrigger className="w-full py-3 px-4 border border-input rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent bg-card text-foreground flex items-center justify-between">
                   <SelectValue placeholder={filterStatus} />
                 </SelectTrigger>
                 <SelectContent>
@@ -202,7 +195,7 @@ const EmployeeManagementMain = () => {
                     <SelectItem
                       key={index}
                       value={option}
-                      className="w-full px-4 py-3 text-left hover:bg-gray-50 text-gray-900 text-sm"
+                      className="w-full px-4 py-3 text-left hover:bg-muted text-foreground text-sm"
                     >
                       {option}
                     </SelectItem>
@@ -227,11 +220,11 @@ const EmployeeManagementMain = () => {
       </div>
 
       {/* Employee Table */}
-      <div className="bg-white rounded-xl shadow-sm overflow-hidden">
+      <div className="bg-card rounded-xl shadow-sm overflow-hidden border border-border">
         {/* Table Header */}
-        <div className="px-6 py-5 border-b border-gray-100 flex items-center justify-between">
-          <h2 className="text-lg font-semibold text-gray-900">All Employee</h2>
-          <div className="text-sm text-gray-600">
+        <div className="px-6 py-5 border-b border-border flex items-center justify-between">
+          <h2 className="text-lg font-semibold text-foreground">All Employee</h2>
+          <div className="text-sm text-muted-foreground">
             {pagination ? (
               <>
                 Showing{" "}
@@ -248,35 +241,35 @@ const EmployeeManagementMain = () => {
         <div className="overflow-x-auto">
           <table className="w-full">
             <thead>
-              <tr className="bg-gray-50 border-b border-gray-100">
-                <th className="px-3 py-4 text-left text-xs font-semibold text-black uppercase tracking-wider">
+              <tr className="bg-muted border-b border-border">
+                <th className="px-3 py-4 text-left text-xs font-semibold text-foreground uppercase tracking-wider">
                   S/N
                 </th>
-                <th className="px-3 py-4 text-left text-xs font-semibold text-black uppercase tracking-wider">
+                <th className="px-3 py-4 text-left text-xs font-semibold text-foreground uppercase tracking-wider">
                   Name
                 </th>
-                <th className="px-3 py-4 text-left text-xs font-semibold text-black uppercase tracking-wider">
+                <th className="px-3 py-4 text-left text-xs font-semibold text-foreground uppercase tracking-wider">
                   Work mode
                 </th>
-                <th className="px-3 py-4 text-left text-xs font-semibold text-black uppercase tracking-wider">
+                <th className="px-3 py-4 text-left text-xs font-semibold text-foreground uppercase tracking-wider">
                   Gender
                 </th>
-                <th className="px-3 py-4 text-left text-xs font-semibold text-black uppercase tracking-wider">
+                <th className="px-3 py-4 text-left text-xs font-semibold text-foreground uppercase tracking-wider">
                   Staff ID
                 </th>
-                <th className="px-3 py-4 text-left text-xs font-semibold text-black uppercase tracking-wider">
+                <th className="px-3 py-4 text-left text-xs font-semibold text-foreground uppercase tracking-wider">
                   Phone Number
                 </th>
-                <th className="px-3 py-4 text-left text-xs font-semibold text-black uppercase tracking-wider">
+                <th className="px-3 py-4 text-left text-xs font-semibold text-foreground uppercase tracking-wider">
                   System role
                 </th>
-                <th className="px-3 py-4 text-left text-xs font-semibold text-black uppercase tracking-wider">
+                <th className="px-3 py-4 text-left text-xs font-semibold text-foreground uppercase tracking-wider">
                   Job title
                 </th>
-                <th className="px-3 py-4 text-left text-xs font-semibold text-black uppercase tracking-wider">
+                <th className="px-3 py-4 text-left text-xs font-semibold text-foreground uppercase tracking-wider">
                   Status
                 </th>
-                <th className="px-3 py-4 text-left text-xs font-semibold text-black uppercase tracking-wider">
+                <th className="px-3 py-4 text-left text-xs font-semibold text-foreground uppercase tracking-wider">
                   Action
                 </th>
               </tr>
@@ -287,40 +280,40 @@ const EmployeeManagementMain = () => {
                 Array.from({ length: 5 }).map((_, index) => (
                   <tr
                     key={`skeleton-${index}`}
-                    className="border-b border-gray-50"
+                    className="border-b border-border"
                   >
-                    <td className="px-3 py-4 text-xs text-gray-900">
-                      <div className="h-4 bg-gray-200 rounded animate-pulse"></div>
+                    <td className="px-3 py-4 text-xs text-foreground">
+                      <div className="h-4 bg-muted rounded animate-pulse"></div>
                     </td>
-                    <td className="px-3 py-4 text-xs text-gray-900">
-                      <div className="h-4 bg-gray-200 rounded animate-pulse"></div>
-                    </td>
-                    <td className="px-3 py-4">
-                      <div className="h-6 bg-gray-200 rounded animate-pulse"></div>
-                    </td>
-                    <td className="px-3 py-4 text-xs text-gray-900">
-                      <div className="h-4 bg-gray-200 rounded animate-pulse"></div>
-                    </td>
-                    <td className="px-3 py-4 text-xs text-gray-900">
-                      <div className="h-4 bg-gray-200 rounded animate-pulse"></div>
-                    </td>
-                    <td className="px-3 py-4 text-xs text-gray-900">
-                      <div className="h-4 bg-gray-200 rounded animate-pulse"></div>
-                    </td>
-                    <td className="px-3 py-4 text-xs text-gray-900">
-                      <div className="h-4 bg-gray-200 rounded animate-pulse"></div>
-                    </td>
-                    <td className="px-3 py-4 text-xs text-gray-900">
-                      <div className="h-4 bg-gray-200 rounded animate-pulse"></div>
+                    <td className="px-3 py-4 text-xs text-foreground">
+                      <div className="h-4 bg-muted rounded animate-pulse"></div>
                     </td>
                     <td className="px-3 py-4">
-                      <div className="h-6 bg-gray-200 rounded animate-pulse"></div>
+                      <div className="h-6 bg-muted rounded animate-pulse"></div>
+                    </td>
+                    <td className="px-3 py-4 text-xs text-foreground">
+                      <div className="h-4 bg-muted rounded animate-pulse"></div>
+                    </td>
+                    <td className="px-3 py-4 text-xs text-foreground">
+                      <div className="h-4 bg-muted rounded animate-pulse"></div>
+                    </td>
+                    <td className="px-3 py-4 text-xs text-foreground">
+                      <div className="h-4 bg-muted rounded animate-pulse"></div>
+                    </td>
+                    <td className="px-3 py-4 text-xs text-foreground">
+                      <div className="h-4 bg-muted rounded animate-pulse"></div>
+                    </td>
+                    <td className="px-3 py-4 text-xs text-foreground">
+                      <div className="h-4 bg-muted rounded animate-pulse"></div>
+                    </td>
+                    <td className="px-3 py-4">
+                      <div className="h-6 bg-muted rounded animate-pulse"></div>
                     </td>
                     <td className="px-3 py-4">
                       <div className="flex items-center gap-2">
-                        <div className="h-8 w-8 bg-gray-200 rounded animate-pulse"></div>
-                        <div className="h-8 w-8 bg-gray-200 rounded animate-pulse"></div>
-                        <div className="h-8 w-8 bg-gray-200 rounded animate-pulse"></div>
+                        <div className="h-8 w-8 bg-muted rounded animate-pulse"></div>
+                        <div className="h-8 w-8 bg-muted rounded animate-pulse"></div>
+                        <div className="h-8 w-8 bg-muted rounded animate-pulse"></div>
                       </div>
                     </td>
                   </tr>
@@ -329,7 +322,7 @@ const EmployeeManagementMain = () => {
                 <tr>
                   <td
                     colSpan={10}
-                    className="px-6 py-12 text-center text-red-500"
+                    className="px-6 py-12 text-center text-destructive"
                   >
                     Error loading employees: {error}
                   </td>
@@ -338,7 +331,7 @@ const EmployeeManagementMain = () => {
                 <tr>
                   <td
                     colSpan={10}
-                    className="px-6 py-12 text-center text-gray-500"
+                    className="px-6 py-12 text-center text-muted-foreground"
                   >
                     No employees found
                   </td>
@@ -347,12 +340,12 @@ const EmployeeManagementMain = () => {
                 employees.map((employee, index) => (
                   <tr
                     key={employee._id}
-                    className="border-b border-gray-50 hover:bg-gray-50 transition-colors"
+                    className="border-b border-border hover:bg-muted transition-colors"
                   >
-                    <td className="px-3 py-4 text-xs text-gray-900">
+                    <td className="px-3 py-4 text-xs text-foreground">
                       {index + 1 + (currentPage - 1) * 10}
                     </td>
-                    <td className="px-3 py-4 text-xs text-gray-900">
+                    <td className="px-3 py-4 text-xs text-foreground">
                       {employee.name}
                     </td>
                     <td className="px-3 py-4">
@@ -364,19 +357,19 @@ const EmployeeManagementMain = () => {
                         {employee.workMode}
                       </span>
                     </td>
-                    <td className="px-3 py-4 text-xs text-gray-900">
+                    <td className="px-3 py-4 text-xs text-foreground">
                       {employee.gender}
                     </td>
-                    <td className="px-3 py-4 text-xs text-gray-900">
+                    <td className="px-3 py-4 text-xs text-foreground">
                       {employee.staffId}
                     </td>
-                    <td className="px-3 py-4 text-xs text-gray-900">
+                    <td className="px-3 py-4 text-xs text-foreground">
                       {employee.phoneNumber}
                     </td>
-                    <td className="px-3 py-4 text-xs text-gray-900">
+                    <td className="px-3 py-4 text-xs text-foreground">
                       {employee.role}
                     </td>
-                    <td className="px-3 py-4 text-xs text-gray-900">
+                    <td className="px-3 py-4 text-xs text-foreground">
                       {employee.jobTitle}
                     </td>
                     <td className="px-3 py-4">
@@ -392,21 +385,21 @@ const EmployeeManagementMain = () => {
                       <div className="flex items-center gap-2">
                         <a
                           href={`/dashboard/super-admin/team-space/profile-detail?employeeId=${employee._id}`}
-                          className="p-2 text-pink-500 bg-gray-50 rounded-md hover:bg-pink-500 hover:text-white transition-colors"
+                          className="p-2 text-primary bg-muted rounded-md hover:bg-primary hover:text-primary-foreground transition-colors"
                         >
-                          <Eye className="h-3.5 w-3.5" />
+                          <Icon icon="mage:eye" className="h-3.5 w-3.5" />
                         </a>
                         <a
                           href={`/dashboard/super-admin/team-space/add-employee?edit=${employee._id}`}
-                          className="p-2 text-pink-500 bg-gray-50 rounded-md hover:bg-pink-500 hover:text-white transition-colors"
+                          className="p-2 text-primary bg-muted rounded-md hover:bg-primary hover:text-primary-foreground transition-colors"
                         >
-                          <Edit className="h-3.5 w-3.5" />
+                          <Icon icon="mage:edit" className="h-3.5 w-3.5" />
                         </a>
                         <button
                           onClick={() => handleDeleteEmployee(employee._id)}
-                          className="p-2 text-pink-500 bg-gray-50 rounded-md hover:bg-pink-500 hover:text-white transition-colors"
+                          className="p-2 text-primary bg-muted rounded-md hover:bg-primary hover:text-primary-foreground transition-colors"
                         >
-                          <Trash2 className="h-3.5 w-3.5" />
+                          <Icon icon="mage:trash" className="h-3.5 w-3.5" />
                         </button>
                       </div>
                     </td>
@@ -419,13 +412,13 @@ const EmployeeManagementMain = () => {
 
         {/* Pagination */}
         {pagination && pagination.total_pages > 1 && (
-          <div className="px-6 py-4 border-t border-gray-100">
+          <div className="px-6 py-4 border-t border-border">
             <div className="flex justify-center gap-2">
               {/* Previous button */}
               <button
                 onClick={() => setCurrentPage(Math.max(1, currentPage - 1))}
                 disabled={currentPage === 1}
-                className="w-9 h-9 rounded-md border bg-white text-gray-600 border-gray-200 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed text-sm font-medium transition-colors"
+                className="w-9 h-9 rounded-md border bg-card text-muted-foreground border-border hover:bg-muted disabled:opacity-50 disabled:cursor-not-allowed text-sm font-medium transition-colors"
               >
                 ‹
               </button>
@@ -441,8 +434,8 @@ const EmployeeManagementMain = () => {
                       onClick={() => setCurrentPage(pageNum)}
                       className={`w-9 h-9 rounded-md border text-sm font-medium transition-colors ${
                         currentPage === pageNum
-                          ? "bg-gradient-to-r from-pink-500 to-pink-400 text-white border-pink-500"
-                          : "bg-white text-gray-600 border-gray-200 hover:bg-gray-50"
+                          ? "bg-primary text-primary-foreground border-primary"
+                          : "bg-card text-muted-foreground border-border hover:bg-muted"
                       }`}
                     >
                       {pageNum}
@@ -459,7 +452,7 @@ const EmployeeManagementMain = () => {
                   )
                 }
                 disabled={currentPage === pagination.total_pages}
-                className="w-9 h-9 rounded-md border bg-white text-gray-600 border-gray-200 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed text-sm font-medium transition-colors"
+                className="w-9 h-9 rounded-md border bg-card text-muted-foreground border-border hover:bg-muted disabled:opacity-50 disabled:cursor-not-allowed text-sm font-medium transition-colors"
               >
                 ›
               </button>

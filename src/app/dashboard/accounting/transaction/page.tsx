@@ -310,11 +310,11 @@ const TransactionsPage = () => {
     <div className="relative">
       <button
         onClick={() => setIsOpen(!isOpen)}
-        className="bg-white border border-gray-200 rounded-lg px-3 py-2 text-sm text-gray-700 hover:border-[#E866B7] hover:bg-gray-50 transition-all duration-200 flex items-center gap-2 min-w-[140px] justify-between shadow-sm"
+        className="bg-card border border-border rounded-lg px-3 py-2 text-sm text-muted-foreground hover:border-primary hover:bg-muted transition-all duration-200 flex items-center gap-2 min-w-[140px] justify-between shadow-sm"
       >
         <span className="truncate">{selected || placeholder}</span>
         <ChevronDown
-          className={`w-4 h-4 text-gray-400 transition-transform flex-shrink-0 ${
+          className={`w-4 h-4 text-muted-foreground transition-transform flex-shrink-0 ${
             isOpen ? "rotate-180" : ""
           }`}
         />
@@ -325,7 +325,7 @@ const TransactionsPage = () => {
             className="fixed inset-0 z-10"
             onClick={() => setIsOpen(false)}
           />
-          <div className="absolute top-full left-0 mt-2 bg-white border border-gray-200 rounded-lg shadow-xl z-20 min-w-full max-h-60 overflow-y-auto">
+          <div className="absolute top-full left-0 mt-2 bg-card border border-border rounded-lg shadow-xl z-20 min-w-full max-h-60 overflow-y-auto">
             {options.map((option) => (
               <button
                 key={option}
@@ -335,8 +335,8 @@ const TransactionsPage = () => {
                 }}
                 className={`w-full text-left px-4 py-2.5 text-sm transition-colors first:rounded-t-lg last:rounded-b-lg ${
                   selected === option
-                    ? "bg-[#E866B7]/10 text-[#E866B7] font-medium"
-                    : "text-gray-700 hover:bg-gray-50"
+                    ? "bg-primary/10 text-primary font-medium"
+                    : "text-muted-foreground hover:bg-muted"
                 }`}
               >
                 {option}
@@ -352,14 +352,14 @@ const TransactionsPage = () => {
     <div className="relative">
       <button
         onClick={() => setLocationOpen(!locationOpen)}
-        className="flex items-center gap-2 bg-white border border-gray-200 rounded-lg px-3 py-2 hover:border-[#E866B7] hover:bg-gray-50 transition-all duration-200 shadow-sm"
+        className="flex items-center gap-2 bg-card border border-border rounded-lg px-3 py-2 hover:border-primary hover:bg-muted transition-all duration-200 shadow-sm"
       >
-        <span className="text-sm text-gray-600">Location:</span>
-        <span className="text-sm text-[#E866B7] font-semibold">
+        <span className="text-sm text-muted-foreground">Location:</span>
+        <span className="text-sm text-primary font-semibold">
           {branchesLoading ? "Loading..." : selectedLocation}
         </span>
         <ChevronDown
-          className={`w-4 h-4 text-gray-400 transition-transform ${
+          className={`w-4 h-4 text-muted-foreground transition-transform ${
             locationOpen ? "rotate-180" : ""
           }`}
         />
@@ -370,7 +370,7 @@ const TransactionsPage = () => {
             className="fixed inset-0 z-10"
             onClick={() => setLocationOpen(false)}
           />
-          <div className="absolute top-full left-0 mt-2 bg-white border border-gray-200 rounded-lg shadow-xl z-20 min-w-full max-h-60 overflow-y-auto">
+          <div className="absolute top-full left-0 mt-2 bg-card border border-border rounded-lg shadow-xl z-20 min-w-full max-h-60 overflow-y-auto">
             {branchOptions.map((option) => (
               <button
                 key={option.value}
@@ -383,8 +383,8 @@ const TransactionsPage = () => {
                 }}
                 className={`w-full text-left px-4 py-2.5 text-sm transition-colors first:rounded-t-lg last:rounded-b-lg ${
                   selectedLocation === option.label
-                    ? "bg-[#E866B7]/10 text-[#E866B7] font-medium"
-                    : "text-gray-700 hover:bg-gray-50"
+                    ? "bg-primary/10 text-primary font-medium"
+                    : "text-muted-foreground hover:bg-muted"
                 }`}
               >
                 {option.label}
@@ -398,17 +398,21 @@ const TransactionsPage = () => {
 
   const getStatusStyles = (status: string): string => {
     const styles: { [key: string]: string } = {
-      approved: "bg-emerald-50 text-emerald-700 border border-emerald-200",
-      unpaid: "bg-amber-50 text-amber-700 border border-amber-200",
-      paid: "bg-emerald-50 text-emerald-700 border border-emerald-200",
-      overdue: "bg-red-50 text-red-700 border border-red-200",
-      "partially-paid": "bg-blue-50 text-blue-700 border border-blue-200",
-      pending: "bg-gray-50 text-gray-700 border border-gray-200",
-      cancelled: "bg-gray-100 text-gray-600 border border-gray-300",
+      approved:
+        "bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-950 dark:text-emerald-400 dark:border-emerald-800",
+      unpaid:
+        "bg-amber-50 text-amber-700 border border-amber-200 dark:bg-amber-950 dark:text-amber-400 dark:border-amber-800",
+      paid: "bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-950 dark:text-emerald-400 dark:border-emerald-800",
+      overdue:
+        "bg-red-50 text-red-700 border border-red-200 dark:bg-red-950 dark:text-red-400 dark:border-red-800",
+      "partially-paid":
+        "bg-blue-50 text-blue-700 border border-blue-200 dark:bg-blue-950 dark:text-blue-400 dark:border-blue-800",
+      pending: "bg-muted text-muted-foreground border border-border",
+      cancelled: "bg-muted text-muted-foreground border border-border",
     };
     return (
       styles[status.toLowerCase()] ||
-      "bg-gray-50 text-gray-700 border border-gray-200"
+      "bg-muted text-muted-foreground border border-border"
     );
   };
 
@@ -417,24 +421,24 @@ const TransactionsPage = () => {
       {/* Page Header */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-bold text-gray-900">
+          <h1 className="text-2xl sm:text-3xl font-bold text-foreground">
             Transactions & Invoices
           </h1>
-          <p className="text-sm text-gray-500 mt-1">
+          <p className="text-sm text-muted-foreground mt-1">
             Manage and track all financial transactions and invoices
           </p>
         </div>
         <div className="flex items-center gap-3">
           <Link
             href="/dashboard/accounting/transaction/new-invoice"
-            className="bg-[#E866B7] text-white px-4 py-2.5 rounded-lg font-medium text-sm flex items-center gap-2 hover:bg-[#d855a5] hover:shadow-lg transition-all duration-200"
+            className="bg-primary text-primary-foreground px-4 py-2.5 rounded-lg font-medium text-sm flex items-center gap-2 hover:bg-primary/90 hover:shadow-lg transition-all duration-200"
           >
             <Plus className="w-4 h-4" />
             New Invoice
           </Link>
           <Link
             href="/dashboard/accounting/transaction/add-new"
-            className="bg-white border border-gray-200 text-gray-700 px-4 py-2.5 rounded-lg font-medium text-sm flex items-center gap-2 hover:bg-gray-50 hover:border-[#E866B7] transition-all duration-200 shadow-sm"
+            className="bg-card border border-border text-muted-foreground px-4 py-2.5 rounded-lg font-medium text-sm flex items-center gap-2 hover:bg-muted hover:border-primary transition-all duration-200 shadow-sm"
           >
             <Plus className="w-4 h-4" />
             Add Transaction
@@ -526,17 +530,17 @@ const TransactionsPage = () => {
       </div>
 
       {/* Search and Filters Section */}
-      <div className="bg-white rounded-xl border border-gray-200 p-6 shadow-sm">
+      <div className="bg-card rounded-xl border border-border p-6 shadow-sm">
         <div className="flex flex-col lg:flex-row gap-4">
           {/* Search */}
           <div className="relative flex-1">
-            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5" />
+            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground w-5 h-5" />
             <input
               type="text"
               placeholder="Search transactions, invoices, IDs..."
               value={searchTerm}
               onChange={handleSearchChange}
-              className="w-full pl-10 pr-4 py-2.5 text-gray-900 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#E866B7] focus:border-transparent transition-all duration-200"
+              className="w-full pl-10 pr-4 py-2.5 text-foreground bg-background border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-all duration-200"
             />
           </div>
 
@@ -574,11 +578,7 @@ const TransactionsPage = () => {
               }}
               placeholder="Status"
             />
-            <Button
-              variant="outline"
-              size="sm"
-              className="border-gray-200 hover:border-[#E866B7] "
-            >
+            <Button variant="outline" size="sm">
               <Download className="w-4 h-4 mr-2" />
               Export
             </Button>
@@ -590,57 +590,57 @@ const TransactionsPage = () => {
       <div className="space-y-4">
         <div className="flex items-center justify-between">
           <div>
-            <h2 className="text-xl font-bold text-gray-900">
+            <h2 className="text-xl font-bold text-foreground">
               Recent Transactions
             </h2>
-            <p className="text-sm text-gray-500 mt-1">
+            <p className="text-sm text-muted-foreground mt-1">
               View and manage all financial transactions
             </p>
           </div>
           <Link
             href="/dashboard/accounting/transaction/transaction-details"
-            className="text-sm text-[#E866B7] hover:text-[#d855a5] font-medium flex items-center gap-1"
+            className="text-sm text-primary hover:text-primary/80 font-medium flex items-center gap-1"
           >
             View All
             <ArrowUpRight className="w-4 h-4" />
           </Link>
         </div>
 
-        <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
+        <div className="bg-card rounded-xl border border-border shadow-sm overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full">
-              <thead className="bg-gray-50 border-b border-gray-200">
+              <thead className="bg-muted border-b border-border">
                 <tr>
-                  <th className="px-6 py-4 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
+                  <th className="px-6 py-4 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider">
                     Transaction ID
                   </th>
-                  <th className="px-6 py-4 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
+                  <th className="px-6 py-4 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider">
                     Date
                   </th>
-                  <th className="px-6 py-4 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider hidden md:table-cell">
+                  <th className="px-6 py-4 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider hidden md:table-cell">
                     Description
                   </th>
-                  <th className="px-6 py-4 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
+                  <th className="px-6 py-4 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider">
                     Category
                   </th>
-                  <th className="px-6 py-4 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider hidden lg:table-cell">
+                  <th className="px-6 py-4 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider hidden lg:table-cell">
                     Branch
                   </th>
-                  <th className="px-6 py-4 text-right text-xs font-semibold text-gray-600 uppercase tracking-wider">
+                  <th className="px-6 py-4 text-right text-xs font-semibold text-muted-foreground uppercase tracking-wider">
                     Amount
                   </th>
-                  <th className="px-6 py-4 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
+                  <th className="px-6 py-4 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider">
                     Status
                   </th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-gray-100">
+              <tbody className="divide-y divide-border">
                 {transactionsLoading ? (
                   <tr>
                     <td colSpan={7} className="px-6 py-12 text-center">
                       <div className="flex flex-col items-center justify-center gap-2">
-                        <Loader2 className="w-6 h-6 animate-spin text-[#E866B7]" />
-                        <span className="text-sm text-gray-500">
+                        <Loader2 className="w-6 h-6 animate-spin text-primary" />
+                        <span className="text-sm text-muted-foreground">
                           Loading transactions...
                         </span>
                       </div>
@@ -650,10 +650,10 @@ const TransactionsPage = () => {
                   <tr>
                     <td colSpan={7} className="px-6 py-12 text-center">
                       <div className="flex flex-col items-center justify-center gap-2">
-                        <span className="text-sm text-red-500 font-medium">
+                        <span className="text-sm text-destructive font-medium">
                           Error loading transactions
                         </span>
-                        <span className="text-xs text-gray-500">
+                        <span className="text-xs text-muted-foreground">
                           {transactionsError}
                         </span>
                       </div>
@@ -664,36 +664,36 @@ const TransactionsPage = () => {
                     <Link
                       key={transaction._id}
                       href={`/dashboard/accounting/transaction/transaction-details/${transaction._id}`}
-                      className="table-row hover:bg-gray-50 transition-colors duration-150 cursor-pointer group"
+                      className="table-row hover:bg-muted/50 transition-colors duration-150 cursor-pointer group"
                     >
                       <td className="px-6 py-4">
-                        <span className="text-sm font-medium text-blue-600 group-hover:text-blue-700">
+                        <span className="text-sm font-medium text-blue-600 dark:text-blue-400 group-hover:text-blue-700 dark:group-hover:text-blue-300">
                           {transaction.transaction_id}
                         </span>
                       </td>
                       <td className="px-6 py-4">
                         <div className="flex items-center gap-2">
-                          <Calendar className="w-4 h-4 text-gray-400" />
-                          <span className="text-sm text-gray-900">
+                          <Calendar className="w-4 h-4 text-muted-foreground" />
+                          <span className="text-sm text-foreground">
                             {new Date(transaction.date).toLocaleDateString()}
                           </span>
                         </div>
                       </td>
-                      <td className="px-6 py-4 text-sm text-gray-900 hidden md:table-cell">
+                      <td className="px-6 py-4 text-sm text-foreground hidden md:table-cell">
                         <span className="line-clamp-1">
                           {transaction.description || "—"}
                         </span>
                       </td>
                       <td className="px-6 py-4">
-                        <span className="inline-flex items-center px-2.5 py-1 rounded-md text-xs font-medium bg-gray-100 text-gray-700 capitalize">
+                        <span className="inline-flex items-center px-2.5 py-1 rounded-md text-xs font-medium bg-muted text-muted-foreground capitalize">
                           {transaction.category}
                         </span>
                       </td>
-                      <td className="px-6 py-4 text-sm text-gray-900 hidden lg:table-cell">
+                      <td className="px-6 py-4 text-sm text-foreground hidden lg:table-cell">
                         {transaction.branch?.name || "—"}
                       </td>
                       <td className="px-6 py-4 text-right">
-                        <span className="text-sm font-semibold text-gray-900">
+                        <span className="text-sm font-semibold text-foreground">
                           ₦{transaction.amount.toLocaleString()}
                         </span>
                       </td>
@@ -712,11 +712,11 @@ const TransactionsPage = () => {
                   <tr>
                     <td colSpan={7} className="px-6 py-12 text-center">
                       <div className="flex flex-col items-center justify-center gap-2">
-                        <Receipt className="w-12 h-12 text-gray-300" />
-                        <span className="text-sm text-gray-500 font-medium">
+                        <Receipt className="w-12 h-12 text-muted-foreground/30" />
+                        <span className="text-sm text-muted-foreground font-medium">
                           No transactions found
                         </span>
-                        <span className="text-xs text-gray-400">
+                        <span className="text-xs text-muted-foreground/70">
                           Try adjusting your filters or search terms
                         </span>
                       </div>
@@ -729,7 +729,7 @@ const TransactionsPage = () => {
 
           {/* Transactions Pagination */}
           {transactionsPagination && transactionsPagination.pages > 1 && (
-            <div className="bg-gray-50 px-6 py-4 flex items-center justify-between border-t border-gray-200">
+            <div className="bg-muted px-6 py-4 flex items-center justify-between border-t border-border">
               <Button
                 variant="outline"
                 size="sm"
@@ -737,11 +737,10 @@ const TransactionsPage = () => {
                   setTransactionsPage((prev) => Math.max(1, prev - 1))
                 }
                 disabled={transactionsPage === 1}
-                className="border-gray-200"
               >
                 Previous
               </Button>
-              <span className="text-sm text-gray-600">
+              <span className="text-sm text-muted-foreground">
                 Page {transactionsPagination.page} of{" "}
                 {transactionsPagination.pages}
               </span>
@@ -752,7 +751,6 @@ const TransactionsPage = () => {
                 disabled={
                   transactionsPage >= (transactionsPagination.pages || 1)
                 }
-                className="border-gray-200"
               >
                 Next
               </Button>
@@ -765,64 +763,66 @@ const TransactionsPage = () => {
       <div className="space-y-4">
         <div className="flex items-center justify-between">
           <div>
-            <h2 className="text-xl font-bold text-gray-900">Recent Invoices</h2>
-            <p className="text-sm text-gray-500 mt-1">
+            <h2 className="text-xl font-bold text-foreground">
+              Recent Invoices
+            </h2>
+            <p className="text-sm text-muted-foreground mt-1">
               Manage customer invoices and payments
             </p>
           </div>
           <Link
             href="/dashboard/accounting/transaction/invoice"
-            className="text-sm text-[#E866B7] hover:text-[#d855a5] font-medium flex items-center gap-1"
+            className="text-sm text-primary hover:text-primary/80 font-medium flex items-center gap-1"
           >
             View All
             <ArrowUpRight className="w-4 h-4" />
           </Link>
         </div>
 
-        <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
+        <div className="bg-card rounded-xl border border-border shadow-sm overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full">
-              <thead className="bg-gray-50 border-b border-gray-200">
+              <thead className="bg-muted border-b border-border">
                 <tr>
                   <th className="px-6 py-4 w-12">
                     <input
                       type="checkbox"
-                      className="w-4 h-4 rounded border-gray-300 text-[#E866B7] focus:ring-[#E866B7] cursor-pointer"
+                      className="w-4 h-4 rounded border-border text-primary focus:ring-primary cursor-pointer"
                     />
                   </th>
-                  <th className="px-6 py-4 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
+                  <th className="px-6 py-4 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider">
                     Invoice Date
                   </th>
-                  <th className="px-6 py-4 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
+                  <th className="px-6 py-4 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider">
                     Invoice #
                   </th>
-                  <th className="px-6 py-4 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider hidden md:table-cell">
+                  <th className="px-6 py-4 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider hidden md:table-cell">
                     Order ID
                   </th>
-                  <th className="px-6 py-4 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
+                  <th className="px-6 py-4 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider">
                     Status
                   </th>
-                  <th className="px-6 py-4 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider hidden lg:table-cell">
+                  <th className="px-6 py-4 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider hidden lg:table-cell">
                     Customer
                   </th>
-                  <th className="px-6 py-4 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider hidden xl:table-cell">
+                  <th className="px-6 py-4 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider hidden xl:table-cell">
                     Due Date
                   </th>
-                  <th className="px-6 py-4 text-right text-xs font-semibold text-gray-600 uppercase tracking-wider">
+                  <th className="px-6 py-4 text-right text-xs font-semibold text-muted-foreground uppercase tracking-wider">
                     Balance
                   </th>
-                  <th className="px-6 py-4 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider hidden lg:table-cell">
+                  <th className="px-6 py-4 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider hidden lg:table-cell">
                     Branch
                   </th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-gray-100">
+              <tbody className="divide-y divide-border">
                 {invoicesLoading ? (
                   <tr>
                     <td colSpan={9} className="px-6 py-12 text-center">
                       <div className="flex flex-col items-center justify-center gap-2">
-                        <Loader2 className="w-6 h-6 animate-spin text-[#E866B7]" />
-                        <span className="text-sm text-gray-500">
+                        <Loader2 className="w-6 h-6 animate-spin text-primary" />
+                        <span className="text-sm text-muted-foreground">
                           Loading invoices...
                         </span>
                       </div>
@@ -832,10 +832,10 @@ const TransactionsPage = () => {
                   <tr>
                     <td colSpan={9} className="px-6 py-12 text-center">
                       <div className="flex flex-col items-center justify-center gap-2">
-                        <span className="text-sm text-red-500 font-medium">
+                        <span className="text-sm text-destructive font-medium">
                           Error loading invoices
                         </span>
-                        <span className="text-xs text-gray-500">
+                        <span className="text-xs text-muted-foreground">
                           {invoicesError}
                         </span>
                       </div>
@@ -846,7 +846,7 @@ const TransactionsPage = () => {
                     <Link
                       key={invoice._id}
                       href={`/dashboard/accounting/transaction/invoice/${invoice._id}`}
-                      className="table-row hover:bg-gray-50 transition-colors duration-150 cursor-pointer group"
+                      className="table-row hover:bg-muted/50 transition-colors duration-150 cursor-pointer group"
                     >
                       <td
                         className="px-6 py-4"
@@ -854,13 +854,13 @@ const TransactionsPage = () => {
                       >
                         <input
                           type="checkbox"
-                          className="w-4 h-4 rounded border-gray-300 text-[#E866B7] focus:ring-[#E866B7] cursor-pointer"
+                          className="w-4 h-4 rounded border-border text-primary focus:ring-primary cursor-pointer"
                         />
                       </td>
                       <td className="px-6 py-4">
                         <div className="flex items-center gap-2">
-                          <Calendar className="w-4 h-4 text-gray-400" />
-                          <span className="text-sm text-gray-900">
+                          <Calendar className="w-4 h-4 text-muted-foreground" />
+                          <span className="text-sm text-foreground">
                             {new Date(
                               invoice.date_of_invoice
                             ).toLocaleDateString()}
@@ -868,11 +868,11 @@ const TransactionsPage = () => {
                         </div>
                       </td>
                       <td className="px-6 py-4">
-                        <span className="text-sm font-medium text-blue-600 group-hover:text-blue-700">
+                        <span className="text-sm font-medium text-blue-600 dark:text-blue-400 group-hover:text-blue-700 dark:group-hover:text-blue-300">
                           {invoice.invoice_receipt}
                         </span>
                       </td>
-                      <td className="px-6 py-4 text-sm text-gray-500 hidden md:table-cell">
+                      <td className="px-6 py-4 text-sm text-muted-foreground hidden md:table-cell">
                         System generated
                       </td>
                       <td className="px-6 py-4">
@@ -884,26 +884,26 @@ const TransactionsPage = () => {
                           {invoice.status.replace("-", " ")}
                         </span>
                       </td>
-                      <td className="px-6 py-4 text-sm text-gray-900 hidden lg:table-cell">
+                      <td className="px-6 py-4 text-sm text-foreground hidden lg:table-cell">
                         <span className="line-clamp-1">
                           {invoice.customer_name || "—"}
                         </span>
                       </td>
-                      <td className="px-6 py-4 text-sm text-gray-500 hidden xl:table-cell">
+                      <td className="px-6 py-4 text-sm text-muted-foreground hidden xl:table-cell">
                         <div className="flex items-center gap-2">
-                          <Calendar className="w-4 h-4 text-gray-400" />
+                          <Calendar className="w-4 h-4 text-muted-foreground" />
                           {new Date(invoice.due_date).toLocaleDateString()}
                         </div>
                       </td>
                       <td className="px-6 py-4 text-right">
-                        <span className="text-sm font-semibold text-gray-900">
+                        <span className="text-sm font-semibold text-foreground">
                           ₦
                           {(
                             invoice.sub_total + (invoice.delivery_fee || 0)
                           ).toLocaleString()}
                         </span>
                       </td>
-                      <td className="px-6 py-4 text-sm text-gray-900 hidden lg:table-cell">
+                      <td className="px-6 py-4 text-sm text-foreground hidden lg:table-cell">
                         {invoice.branch?.name || "—"}
                       </td>
                     </Link>
@@ -912,11 +912,11 @@ const TransactionsPage = () => {
                   <tr>
                     <td colSpan={9} className="px-6 py-12 text-center">
                       <div className="flex flex-col items-center justify-center gap-2">
-                        <FileText className="w-12 h-12 text-gray-300" />
-                        <span className="text-sm text-gray-500 font-medium">
+                        <FileText className="w-12 h-12 text-muted-foreground/30" />
+                        <span className="text-sm text-muted-foreground font-medium">
                           No invoices found
                         </span>
-                        <span className="text-xs text-gray-400">
+                        <span className="text-xs text-muted-foreground/70">
                           Try adjusting your filters or search terms
                         </span>
                       </div>
@@ -929,17 +929,16 @@ const TransactionsPage = () => {
 
           {/* Invoice Pagination */}
           {invoicesPagination && invoicesPagination.total_pages > 1 && (
-            <div className="bg-gray-50 px-6 py-4 flex items-center justify-between border-t border-gray-200">
+            <div className="bg-muted px-6 py-4 flex items-center justify-between border-t border-border">
               <Button
                 variant="outline"
                 size="sm"
                 onClick={() => setCurrentPage((prev) => Math.max(1, prev - 1))}
                 disabled={currentPage === 1}
-                className="border-gray-200"
               >
                 Previous
               </Button>
-              <span className="text-sm text-gray-600">
+              <span className="text-sm text-muted-foreground">
                 Page {invoicesPagination.current_page} of{" "}
                 {invoicesPagination.total_pages}
               </span>
@@ -948,7 +947,6 @@ const TransactionsPage = () => {
                 size="sm"
                 onClick={() => setCurrentPage((prev) => prev + 1)}
                 disabled={currentPage >= (invoicesPagination.total_pages || 1)}
-                className="border-gray-200"
               >
                 Next
               </Button>

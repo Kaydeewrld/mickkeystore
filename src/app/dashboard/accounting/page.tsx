@@ -259,10 +259,12 @@ const Dashboard = () => {
   // Show loading state for initial load
   if (financialLoading && !financialData) {
     return (
-      <div className="flex items-center justify-center min-h-screen bg-gray-50">
+      <div className="flex items-center justify-center min-h-screen bg-background">
         <div className="text-center">
           <Loader2 className="w-8 h-8 animate-spin mx-auto mb-4 text-[#E866B7]" />
-          <p className="text-gray-600">Loading accounting dashboard...</p>
+          <p className="text-muted-foreground">
+            Loading accounting dashboard...
+          </p>
         </div>
       </div>
     );
@@ -373,14 +375,14 @@ const Dashboard = () => {
       <div className="flex flex-col sm:flex-row items-stretch justify-between sm:items-center gap-3">
         {/* Search Bar */}
         <div className="relative flex-1 max-w-md">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
           <Input
             type="text"
             placeholder="Search"
-            className="pl-10 pr-16 h-10 bg-white border-gray-200 text-sm"
+            className="pl-10 pr-16 h-10 bg-background border-border text-sm"
           />
           <div className="absolute right-3 top-1/2 -translate-y-1/2 flex items-center gap-1">
-            <kbd className="pointer-events-none hidden h-5 select-none items-center gap-1 rounded border border-gray-200 bg-gray-50 px-1.5 font-mono text-[10px] font-medium text-gray-600 opacity-100 sm:flex">
+            <kbd className="pointer-events-none hidden h-5 select-none items-center gap-1 rounded border border-border bg-muted px-1.5 font-mono text-[10px] font-medium text-muted-foreground opacity-100 sm:flex">
               <span className="text-xs">⌘</span>K
             </kbd>
           </div>
@@ -394,9 +396,9 @@ const Dashboard = () => {
               onValueChange={handleLocationChange}
               // disabled={isLoading}
             >
-              <SelectTrigger className="h-10 min-w-[140px] rounded-lg font-archivo border-gray-200 bg-white text-sm shadow-none hover:bg-gray-50">
+              <SelectTrigger className="h-10 min-w-[140px] rounded-lg font-archivo border-border bg-background text-sm shadow-none hover:bg-muted">
                 <div className="flex items-center gap-1.5 font-medium">
-                  <span className="text-gray-600">Location:</span>
+                  <span className="text-muted-foreground">Location:</span>
                   <span className="text-[#FBB906] font-semibold">
                     {getBranchName(selectedLocation, branches)}
                   </span>
@@ -419,7 +421,7 @@ const Dashboard = () => {
           <Button
             variant="outline"
             size="sm"
-            className="h-10 gap-2 border-gray-200 bg-white hover:bg-gray-50"
+            className="h-10 gap-2 border-border bg-background hover:bg-muted"
             onClick={handleDownloadReport}
             disabled={financialLoading || invoiceLoading || salesLoading}
           >
@@ -432,9 +434,9 @@ const Dashboard = () => {
       {/* Stats Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
         {/* Total Revenue */}
-        <div className="card-shadow bg-white p-6 rounded-xl">
+        <div className="card-shadow bg-card p-6 rounded-xl border border-border">
           <div className="flex items-center justify-between mb-2">
-            <span className="text-xs text-gray-600">Total Revenue</span>
+            <span className="text-xs text-muted-foreground">Total Revenue</span>
             <select
               value={selectedPeriod}
               onChange={(e) =>
@@ -450,9 +452,9 @@ const Dashboard = () => {
               <option value="year">Year</option>
             </select>
           </div>
-          <div className="text-xl font-bold text-gray-900 mb-2">
+          <div className="text-xl font-bold text-foreground mb-2">
             {financialLoading ? (
-              <Loader2 className="w-5 h-5 animate-spin text-gray-400" />
+              <Loader2 className="w-5 h-5 animate-spin text-muted-foreground" />
             ) : (
               formatCurrency(financialData?.revenue?.total || 0)
             )}
@@ -466,9 +468,11 @@ const Dashboard = () => {
         </div>
 
         {/* Invoice Revenue */}
-        <div className="card-shadow bg-white p-6 rounded-xl">
+        <div className="card-shadow bg-card p-6 rounded-xl border border-border">
           <div className="flex items-center justify-between mb-2">
-            <span className="text-xs text-gray-600">Invoice Revenue</span>
+            <span className="text-xs text-muted-foreground">
+              Invoice Revenue
+            </span>
             <select
               value={selectedPeriod}
               onChange={(e) =>
@@ -484,9 +488,9 @@ const Dashboard = () => {
               <option value="year">Year</option>
             </select>
           </div>
-          <div className="text-xl font-bold text-gray-900 mb-2">
+          <div className="text-xl font-bold text-foreground mb-2">
             {financialLoading ? (
-              <Loader2 className="w-5 h-5 animate-spin text-gray-400" />
+              <Loader2 className="w-5 h-5 animate-spin text-muted-foreground" />
             ) : (
               formatCurrency(financialData?.revenue?.invoiceRevenue || 0)
             )}
@@ -498,9 +502,11 @@ const Dashboard = () => {
         </div>
 
         {/* Total Expenses */}
-        <div className="card-shadow bg-white p-6 rounded-xl">
+        <div className="card-shadow bg-card p-6 rounded-xl border border-border">
           <div className="flex items-center justify-between mb-2">
-            <span className="text-xs text-gray-600">Total Expenses</span>
+            <span className="text-xs text-muted-foreground">
+              Total Expenses
+            </span>
             <select
               value={selectedPeriod}
               onChange={(e) =>
@@ -516,9 +522,9 @@ const Dashboard = () => {
               <option value="year">Year</option>
             </select>
           </div>
-          <div className="text-xl font-bold text-gray-900 mb-2">
+          <div className="text-xl font-bold text-foreground mb-2">
             {financialLoading ? (
-              <Loader2 className="w-5 h-5 animate-spin text-gray-400" />
+              <Loader2 className="w-5 h-5 animate-spin text-muted-foreground" />
             ) : (
               formatCurrency(financialData?.expenses?.total || 0)
             )}
@@ -535,9 +541,9 @@ const Dashboard = () => {
         </div>
 
         {/* Net Profit */}
-        <div className="card-shadow bg-white p-6 rounded-xl">
+        <div className="card-shadow bg-card p-6 rounded-xl border border-border">
           <div className="flex items-center justify-between mb-2">
-            <span className="text-xs text-gray-600">Net Profit</span>
+            <span className="text-xs text-muted-foreground">Net Profit</span>
             <select
               value={selectedPeriod}
               onChange={(e) =>
@@ -553,9 +559,9 @@ const Dashboard = () => {
               <option value="year">Year</option>
             </select>
           </div>
-          <div className="text-xl font-bold text-gray-900 mb-2">
+          <div className="text-xl font-bold text-foreground mb-2">
             {financialLoading ? (
-              <Loader2 className="w-5 h-5 animate-spin text-gray-400" />
+              <Loader2 className="w-5 h-5 animate-spin text-muted-foreground" />
             ) : (
               formatCurrency(financialData?.profitLoss?.amount || 0)
             )}
@@ -583,9 +589,9 @@ const Dashboard = () => {
       {/* Charts and Invoice Section */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
         {/* Income vs Expenses Chart */}
-        <div className="lg:col-span-2 bg-white p-6 rounded-xl card-shadow ">
+        <div className="lg:col-span-2 bg-card p-6 rounded-xl card-shadow border border-border">
           <div className="flex items-center justify-between mb-6">
-            <h3 className="text-lg font-semibold text-gray-900">
+            <h3 className="text-lg font-semibold text-foreground">
               Income vs Expenses
             </h3>
             <Select
@@ -611,7 +617,9 @@ const Dashboard = () => {
               <div className="h-full flex items-center justify-center">
                 <div className="text-center">
                   <Loader2 className="w-8 h-8 animate-spin mx-auto mb-4 text-[#E866B7]" />
-                  <p className="text-gray-600">Loading financial data...</p>
+                  <p className="text-muted-foreground">
+                    Loading financial data...
+                  </p>
                 </div>
               </div>
             ) : mounted && incomeExpensesData.length > 0 ? (
@@ -621,12 +629,18 @@ const Dashboard = () => {
                     dataKey="name"
                     axisLine={false}
                     tickLine={false}
-                    tick={{ fontSize: 12, fill: "#9CA3AF" }}
+                    tick={{
+                      fontSize: 12,
+                      fill: "hsl(var(--muted-foreground))",
+                    }}
                   />
                   <YAxis
                     axisLine={false}
                     tickLine={false}
-                    tick={{ fontSize: 12, fill: "#9CA3AF" }}
+                    tick={{
+                      fontSize: 12,
+                      fill: "hsl(var(--muted-foreground))",
+                    }}
                     tickFormatter={(value: number) =>
                       `${(value / 1000000).toFixed(1)}M`
                     }
@@ -654,7 +668,7 @@ const Dashboard = () => {
                 </LineChart>
               </ResponsiveContainer>
             ) : (
-              <div className="h-full flex items-center justify-center text-gray-500">
+              <div className="h-full flex items-center justify-center text-muted-foreground">
                 <div className="text-center">
                   <p className="text-lg font-medium mb-2">No Data Available</p>
                   <p className="text-sm">
@@ -667,10 +681,10 @@ const Dashboard = () => {
         </div>
 
         {/* Invoice Status */}
-        <div className="bg-white  rounded-xl card-shadow ">
-          <div className="flex justify-between gap-5 mb-6 p-6 items-center rounded-b-xl border-b border-gray-200 shadow-sm">
+        <div className="bg-card rounded-xl card-shadow border border-border">
+          <div className="flex justify-between gap-5 mb-6 p-6 items-center rounded-b-xl border-b border-border shadow-sm">
             <div className="">
-              <h3 className=" text-gray-800">
+              <h3 className="text-foreground">
                 Monitor all invoices past their due date
               </h3>
             </div>
@@ -689,15 +703,15 @@ const Dashboard = () => {
                 {[1, 2, 3].map((i) => (
                   <div key={i} className="flex items-center justify-between">
                     <div className="flex items-center gap-3 flex-1">
-                      <div className="h-4 w-16 bg-gray-200 rounded animate-pulse"></div>
-                      <div className="flex-1 bg-gray-200 rounded-full h-2">
+                      <div className="h-4 w-16 bg-muted rounded animate-pulse"></div>
+                      <div className="flex-1 bg-muted rounded-full h-2">
                         <div
-                          className="bg-gray-300 h-2 rounded-full animate-pulse"
+                          className="bg-muted-foreground/30 h-2 rounded-full animate-pulse"
                           style={{ width: "50%" }}
                         ></div>
                       </div>
                     </div>
-                    <div className="h-4 w-8 bg-gray-200 rounded animate-pulse ml-3"></div>
+                    <div className="h-4 w-8 bg-muted rounded animate-pulse ml-3"></div>
                   </div>
                 ))}
               </div>
@@ -705,10 +719,10 @@ const Dashboard = () => {
               <>
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-3 flex-1">
-                    <span className="text-sm text-gray-600 whitespace-nowrap">
+                    <span className="text-sm text-muted-foreground whitespace-nowrap">
                       1-30 days
                     </span>
-                    <div className="flex-1 bg-gray-200 rounded-full h-2">
+                    <div className="flex-1 bg-muted rounded-full h-2">
                       <div
                         className="bg-yellow-500 h-2 rounded-full"
                         style={{
@@ -729,17 +743,17 @@ const Dashboard = () => {
                       ></div>
                     </div>
                   </div>
-                  <span className="text-sm text-black font-medium ml-3">
+                  <span className="text-sm text-foreground font-medium ml-3">
                     {invoiceData?.overdueBreakdown?.["1-30"] || 0}
                   </span>
                 </div>
 
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-3 flex-1">
-                    <span className="text-sm text-gray-600 whitespace-nowrap">
+                    <span className="text-sm text-muted-foreground whitespace-nowrap">
                       31-60 days
                     </span>
-                    <div className="flex-1 bg-gray-200 rounded-full h-2">
+                    <div className="flex-1 bg-muted rounded-full h-2">
                       <div
                         className="bg-orange-500 h-2 rounded-full"
                         style={{
@@ -760,17 +774,17 @@ const Dashboard = () => {
                       ></div>
                     </div>
                   </div>
-                  <span className="text-sm text-black font-medium ml-3">
+                  <span className="text-sm text-foreground font-medium ml-3">
                     {invoiceData?.overdueBreakdown?.["31-60"] || 0}
                   </span>
                 </div>
 
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-3 flex-1">
-                    <span className="text-sm text-gray-600 whitespace-nowrap">
+                    <span className="text-sm text-muted-foreground whitespace-nowrap">
                       61-90 days
                     </span>
-                    <div className="flex-1 bg-gray-200 rounded-full h-2">
+                    <div className="flex-1 bg-muted rounded-full h-2">
                       <div
                         className="bg-red-500 h-2 rounded-full"
                         style={{
@@ -791,7 +805,7 @@ const Dashboard = () => {
                       ></div>
                     </div>
                   </div>
-                  <span className="text-sm text-black font-medium ml-3">
+                  <span className="text-sm text-foreground font-medium ml-3">
                     {invoiceData?.overdueBreakdown?.["61-90"] || 0}
                   </span>
                 </div>
@@ -799,12 +813,12 @@ const Dashboard = () => {
             )}
           </div>
 
-          <div className="mt-6 border-t border-gray-200 space-y-3 p-6">
+          <div className="mt-6 border-t border-border space-y-3 p-6">
             <div className="flex justify-between">
-              <span className="text-sm text-gray-600">
+              <span className="text-sm text-muted-foreground">
                 Total unpaid invoice
               </span>
-              <span className="text-sm text-gray-600 font-medium">
+              <span className="text-sm text-muted-foreground font-medium">
                 {invoiceLoading ? (
                   <Loader2 className="w-4 h-4 animate-spin inline" />
                 ) : (
@@ -813,8 +827,10 @@ const Dashboard = () => {
               </span>
             </div>
             <div className="flex justify-between">
-              <span className="text-sm text-gray-600">Total Overdue</span>
-              <span className="text-sm text-gray-600 font-medium">
+              <span className="text-sm text-muted-foreground">
+                Total Overdue
+              </span>
+              <span className="text-sm text-muted-foreground font-medium">
                 {invoiceLoading ? (
                   <Loader2 className="w-4 h-4 animate-spin inline" />
                 ) : (
@@ -829,18 +845,18 @@ const Dashboard = () => {
       {/* Today's Sales and Low Quantity Stock */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
         {/* Today's Sales */}
-        <div className="lg:col-span-2 bg-white p-6 rounded-xl card-shadow ">
+        <div className="lg:col-span-2 bg-card p-6 rounded-xl card-shadow border border-border">
           <div className="flex items-center justify-between mb-6">
             <div>
-              <h3 className="text-xl font-semibold text-gray-900">
+              <h3 className="text-xl font-semibold text-foreground">
                 Today&apos;s Sales
               </h3>
-              <p className="text-sm text-gray-600">Sales Summary</p>
+              <p className="text-sm text-muted-foreground">Sales Summary</p>
             </div>
             <button
               onClick={handleExportTodaySales}
               disabled={!todaySales || salesLoading}
-              className="flex text-black text-sm items-center gap-2 px-3 py-2 border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+              className="flex text-foreground text-sm items-center gap-2 px-3 py-2 border border-border rounded-lg hover:bg-muted transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <ArrowUpRight className="w-4 h-4" />
               Export
@@ -849,21 +865,23 @@ const Dashboard = () => {
 
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
             {/* Total Sales */}
-            <div className="bg-pink-50 p-4 rounded-xl">
+            <div className="bg-pink-50 dark:bg-pink-950/30 p-4 rounded-xl">
               <div className="w-10 h-10 bg-pink-500 rounded-lg flex items-center justify-center mb-3">
                 <ShoppingBag className="w-5 h-5 text-white" />
               </div>
-              <div className="text-xl font-bold text-gray-900">
+              <div className="text-xl font-bold text-foreground">
                 {salesLoading ? (
                   <Loader2 className="w-5 h-5 animate-spin" />
                 ) : (
                   formatCurrency(todaySales?.totalSales || 0)
                 )}
               </div>
-              <div className="text-sm text-gray-600 mb-1">Total Sales</div>
+              <div className="text-sm text-muted-foreground mb-1">
+                Total Sales
+              </div>
               <div className="text-xs text-pink-500">
                 {salesLoading ? (
-                  <div className="h-3 w-12 bg-gray-200 rounded animate-pulse"></div>
+                  <div className="h-3 w-12 bg-muted rounded animate-pulse"></div>
                 ) : (
                   `+${todaySales?.salesChange || 0}% from yesterday`
                 )}
@@ -871,21 +889,23 @@ const Dashboard = () => {
             </div>
 
             {/* Total Orders */}
-            <div className="bg-orange-50 p-4 rounded-xl">
+            <div className="bg-orange-50 dark:bg-orange-950/30 p-4 rounded-xl">
               <div className="w-10 h-10 bg-orange-500 rounded-lg flex items-center justify-center mb-3">
                 <Package className="w-5 h-5 text-white" />
               </div>
-              <div className="text-xl font-bold text-gray-900">
+              <div className="text-xl font-bold text-foreground">
                 {salesLoading ? (
                   <Loader2 className="w-5 h-5 animate-spin" />
                 ) : (
                   todaySales?.totalOrders || 0
                 )}
               </div>
-              <div className="text-sm text-gray-600 mb-1">Total Orders</div>
+              <div className="text-sm text-muted-foreground mb-1">
+                Total Orders
+              </div>
               <div className="text-xs text-orange-500">
                 {salesLoading ? (
-                  <div className="h-3 w-12 bg-gray-200 rounded animate-pulse"></div>
+                  <div className="h-3 w-12 bg-muted rounded animate-pulse"></div>
                 ) : (
                   `+${todaySales?.ordersChange || 0}% from yesterday`
                 )}
@@ -893,21 +913,23 @@ const Dashboard = () => {
             </div>
 
             {/* Products Sold */}
-            <div className="bg-purple-50 p-4 rounded-xl">
+            <div className="bg-purple-50 dark:bg-purple-950/30 p-4 rounded-xl">
               <div className="w-10 h-10 bg-purple-500 rounded-lg flex items-center justify-center mb-3">
                 <ShoppingBag className="w-5 h-5 text-white" />
               </div>
-              <div className="text-xl font-bold text-gray-900">
+              <div className="text-xl font-bold text-foreground">
                 {salesLoading ? (
                   <Loader2 className="w-5 h-5 animate-spin" />
                 ) : (
                   todaySales?.productsSold || 0
                 )}
               </div>
-              <div className="text-sm text-gray-600 mb-1">Products Sold</div>
+              <div className="text-sm text-muted-foreground mb-1">
+                Products Sold
+              </div>
               <div className="text-xs text-purple-500">
                 {salesLoading ? (
-                  <div className="h-3 w-12 bg-gray-200 rounded animate-pulse"></div>
+                  <div className="h-3 w-12 bg-muted rounded animate-pulse"></div>
                 ) : (
                   `+${todaySales?.productsChange || 0}% from yesterday`
                 )}
@@ -915,21 +937,23 @@ const Dashboard = () => {
             </div>
 
             {/* New Customers */}
-            <div className="bg-yellow-50 p-4 rounded-xl">
+            <div className="bg-yellow-50 dark:bg-yellow-950/30 p-4 rounded-xl">
               <div className="w-10 h-10 bg-yellow-500 rounded-lg flex items-center justify-center mb-3">
                 <Users className="w-5 h-5 text-white" />
               </div>
-              <div className="text-xl font-bold text-gray-900">
+              <div className="text-xl font-bold text-foreground">
                 {salesLoading ? (
                   <Loader2 className="w-5 h-5 animate-spin" />
                 ) : (
                   todaySales?.newCustomers || 0
                 )}
               </div>
-              <div className="text-sm text-gray-600 mb-1">New Customers</div>
+              <div className="text-sm text-muted-foreground mb-1">
+                New Customers
+              </div>
               <div className="text-xs text-yellow-500">
                 {salesLoading ? (
-                  <div className="h-3 w-12 bg-gray-200 rounded animate-pulse"></div>
+                  <div className="h-3 w-12 bg-muted rounded animate-pulse"></div>
                 ) : (
                   `+${todaySales?.customersChange || 0}% from yesterday`
                 )}
@@ -939,8 +963,8 @@ const Dashboard = () => {
         </div>
 
         {/* Low Quantity Stock */}
-        <div className="bg-white p-6 rounded-xl card-shadow ">
-          <h3 className="text-xl font-semibold text-gray-900 mb-6">
+        <div className="bg-card p-6 rounded-xl card-shadow border border-border">
+          <h3 className="text-xl font-semibold text-foreground mb-6">
             Low Quantity Stock
           </h3>
 
@@ -953,8 +977,8 @@ const Dashboard = () => {
                     className="flex items-center justify-between py-2"
                   >
                     <div>
-                      <div className="h-4 w-32 bg-gray-200 rounded animate-pulse mb-2"></div>
-                      <div className="h-3 w-24 bg-gray-200 rounded animate-pulse"></div>
+                      <div className="h-4 w-32 bg-muted rounded animate-pulse mb-2"></div>
+                      <div className="h-3 w-24 bg-muted rounded animate-pulse"></div>
                     </div>
                   </div>
                 ))}
@@ -969,10 +993,10 @@ const Dashboard = () => {
                     className="flex items-center justify-between py-2"
                   >
                     <div>
-                      <div className="font-medium text-gray-900">
+                      <div className="font-medium text-foreground">
                         {product.itemName}
                       </div>
-                      <div className="text-sm text-gray-500">
+                      <div className="text-sm text-muted-foreground">
                         Remaining Quantity:{" "}
                         <span className="text-red-500">
                           {product.quantity} Pieces
@@ -983,8 +1007,10 @@ const Dashboard = () => {
                 ))
             ) : (
               <div className="text-center py-8">
-                <Package className="w-12 h-12 text-gray-300 mx-auto mb-2" />
-                <p className="text-gray-500 text-sm">No low stock items</p>
+                <Package className="w-12 h-12 text-muted-foreground/30 mx-auto mb-2" />
+                <p className="text-muted-foreground text-sm">
+                  No low stock items
+                </p>
               </div>
             )}
           </div>
@@ -992,9 +1018,11 @@ const Dashboard = () => {
       </div>
 
       {/* Total Revenue Bar Chart */}
-      <div className="bg-white p-6 rounded-xl card-shadow ">
+      <div className="bg-card p-6 rounded-xl card-shadow border border-border">
         <div className="flex items-center justify-between mb-6">
-          <h3 className="text-lg font-semibold text-gray-900">Total Revenue</h3>
+          <h3 className="text-lg font-semibold text-foreground">
+            Total Revenue
+          </h3>
           <Select
             value={selectedLocation}
             onValueChange={(value) => handleLocationChange(value)}
@@ -1019,7 +1047,7 @@ const Dashboard = () => {
             <div className="h-full flex items-center justify-center">
               <div className="text-center">
                 <Loader2 className="w-8 h-8 animate-spin mx-auto mb-4 text-[#E866B7]" />
-                <p className="text-gray-600">Loading revenue data...</p>
+                <p className="text-muted-foreground">Loading revenue data...</p>
               </div>
             </div>
           ) : mounted && revenueData.length > 0 ? (
@@ -1029,13 +1057,13 @@ const Dashboard = () => {
                   dataKey="day"
                   axisLine={false}
                   tickLine={false}
-                  tick={{ fontSize: 12, fill: "#9CA3AF" }}
+                  tick={{ fontSize: 12, fill: "hsl(var(--muted-foreground))" }}
                   tickFormatter={(value: string) => value.substring(0, 3)}
                 />
                 <YAxis
                   axisLine={false}
                   tickLine={false}
-                  tick={{ fontSize: 12, fill: "#9CA3AF" }}
+                  tick={{ fontSize: 12, fill: "hsl(var(--muted-foreground))" }}
                   tickFormatter={(value: number) => `${value / 1000}k`}
                 />
                 <Legend wrapperStyle={{ paddingTop: "20px" }} />
@@ -1054,7 +1082,7 @@ const Dashboard = () => {
               </BarChart>
             </ResponsiveContainer>
           ) : (
-            <div className="h-full flex items-center justify-center text-gray-500">
+            <div className="h-full flex items-center justify-center text-muted-foreground">
               <div className="text-center">
                 <p className="text-lg font-medium mb-2">
                   No Revenue Data Available

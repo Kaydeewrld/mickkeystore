@@ -144,15 +144,15 @@ export default function AccountingDashboard() {
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
         {/* Search */}
         <div className="relative w-full sm:flex-1 sm:max-w-md">
-          <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-900 w-4 h-4" />
+          <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground w-4 h-4" />
           <input
             type="text"
             placeholder="Search by customer name, phone, or receipt"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            className="w-full pl-10 pr-16 py-2.5 text-black border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#E866B7] focus:border-transparent"
+            className="w-full pl-10 pr-16 py-2.5 text-foreground bg-background border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-[#E866B7] focus:border-transparent"
           />
-          <span className="absolute right-3 top-1/2 transform -translate-y-1/2 bg-gray-100 text-gray-600 px-2 py-1 rounded text-xs font-medium">
+          <span className="absolute right-3 top-1/2 transform -translate-y-1/2 bg-muted text-muted-foreground px-2 py-1 rounded text-xs font-medium">
             ⌘ K
           </span>
         </div>
@@ -166,7 +166,7 @@ export default function AccountingDashboard() {
             <Plus className="w-4 h-4" />
             New Invoice
           </Link>
-          <button className="px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-300 transition-colors flex items-center justify-center gap-2 text-sm">
+          <button className="px-4 py-2 border border-border text-foreground rounded-lg hover:bg-muted transition-colors flex items-center justify-center gap-2 text-sm">
             <Download className="h-4 w-4" />
             Download Report
           </button>
@@ -175,14 +175,16 @@ export default function AccountingDashboard() {
 
       {/* Error Messages */}
       {salesError && (
-        <div className="bg-red-50 border border-red-200 rounded-lg p-4">
+        <div className="bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 rounded-lg p-4">
           <div className="flex items-center">
             <AlertCircle className="w-5 h-5 text-red-500 mr-2" />
             <div className="flex-1">
-              <p className="text-red-800 font-medium">
+              <p className="text-red-800 dark:text-red-200 font-medium">
                 Error Loading Sales Data
               </p>
-              <p className="text-red-600 text-sm">{salesError}</p>
+              <p className="text-red-600 dark:text-red-400 text-sm">
+                {salesError}
+              </p>
             </div>
             <button
               onClick={clearSalesError}
@@ -195,10 +197,10 @@ export default function AccountingDashboard() {
       )}
 
       {/* Products Section */}
-      <div className="bg-white rounded-lg shadow-sm">
+      <div className="bg-card rounded-lg shadow-sm border border-border">
         {/* Products Header */}
-        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 p-6 border-b">
-          <h2 className="text-xl font-semibold text-gray-900">Products</h2>
+        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 p-6 border-b border-border">
+          <h2 className="text-xl font-semibold text-foreground">Products</h2>
 
           <div className="flex flex-wrap gap-3">
             <Link
@@ -262,7 +264,7 @@ export default function AccountingDashboard() {
               </SelectContent>
             </Select>
 
-            <button className="flex items-center gap-2 border border-gray-300 hover:bg-gray-50 text-gray-700 px-4 py-2 rounded-lg transition-colors">
+            <button className="flex items-center gap-2 border border-border hover:bg-muted text-foreground px-4 py-2 rounded-lg transition-colors">
               Download all
             </button>
           </div>
@@ -271,7 +273,7 @@ export default function AccountingDashboard() {
         {/* Table */}
         <div className="overflow-x-auto">
           <table className="w-full">
-            <thead className="bg-gray-50 border-b">
+            <thead className="bg-muted border-b border-border">
               <tr>
                 <th className="w-12 p-4">
                   <input
@@ -281,31 +283,31 @@ export default function AccountingDashboard() {
                       sales.length > 0
                     }
                     onChange={toggleAll}
-                    className="rounded border-gray-300 text-pink-600 focus:ring-pink-500"
+                    className="rounded border-border text-pink-600 focus:ring-pink-500"
                   />
                 </th>
-                <th className="text-left p-4 font-medium text-sm text-gray-700 min-w-[100px]">
+                <th className="text-left p-4 font-medium text-sm text-muted-foreground min-w-[100px]">
                   Receipt date#
                 </th>
-                <th className="text-left p-4 font-medium text-sm text-gray-700 min-w-[120px]">
+                <th className="text-left p-4 font-medium text-sm text-muted-foreground min-w-[120px]">
                   Payment Mode
                 </th>
-                <th className="text-left p-4 font-medium text-sm text-gray-700 min-w-[120px]">
+                <th className="text-left p-4 font-medium text-sm text-muted-foreground min-w-[120px]">
                   Receipt number#
                 </th>
-                <th className="text-left p-4 font-medium text-sm text-gray-700 min-w-[80px]">
+                <th className="text-left p-4 font-medium text-sm text-muted-foreground min-w-[80px]">
                   Status
                 </th>
-                <th className="text-left p-4 font-medium text-sm text-gray-700 min-w-[120px]">
+                <th className="text-left p-4 font-medium text-sm text-muted-foreground min-w-[120px]">
                   Customer Name
                 </th>
-                <th className="text-left p-4 font-medium text-sm text-gray-700 min-w-[100px]">
+                <th className="text-left p-4 font-medium text-sm text-muted-foreground min-w-[100px]">
                   Branch
                 </th>
-                <th className="text-left p-4 font-medium text-sm text-gray-700 min-w-[120px]">
+                <th className="text-left p-4 font-medium text-sm text-muted-foreground min-w-[120px]">
                   Amount
                 </th>
-                <th className="text-left p-4 font-medium text-sm text-gray-700 min-w-[120px]">
+                <th className="text-left p-4 font-medium text-sm text-muted-foreground min-w-[120px]">
                   Salesperson
                 </th>
               </tr>
@@ -315,8 +317,8 @@ export default function AccountingDashboard() {
                 <tr>
                   <td colSpan={9} className="p-8 text-center">
                     <div className="flex items-center justify-center">
-                      <Loader2 className="w-6 h-6 animate-spin text-gray-400 mr-2" />
-                      <span className="text-gray-600">
+                      <Loader2 className="w-6 h-6 animate-spin text-muted-foreground mr-2" />
+                      <span className="text-muted-foreground">
                         Loading sales data...
                       </span>
                     </div>
@@ -333,8 +335,8 @@ export default function AccountingDashboard() {
                   return (
                     <tr
                       key={sale._id}
-                      className={`border-b hover:bg-gray-50 ${
-                        index % 2 === 0 ? "bg-white" : "bg-gray-50/50"
+                      className={`border-b border-border hover:bg-muted/50 ${
+                        index % 2 === 0 ? "bg-background" : "bg-muted/30"
                       }`}
                     >
                       <td className="p-4">
@@ -342,41 +344,43 @@ export default function AccountingDashboard() {
                           type="checkbox"
                           checked={selectedReceipts.includes(sale._id || "")}
                           onChange={() => toggleReceipt(sale._id || "")}
-                          className="rounded border-gray-300 text-pink-600 focus:ring-pink-500"
+                          className="rounded border-border text-pink-600 focus:ring-pink-500"
                         />
                       </td>
-                      <td className="p-4 text-xs text-gray-900">{saleDate}</td>
-                      <td className="p-4 text-xs text-gray-900">
+                      <td className="p-4 text-xs text-foreground">
+                        {saleDate}
+                      </td>
+                      <td className="p-4 text-xs text-foreground">
                         {sale.payment_mode}
                       </td>
-                      <td className="p-4 text-xs text-gray-900">
+                      <td className="p-4 text-xs text-foreground">
                         {sale.reference || "N/A"}
                       </td>
                       <td className="p-4">
                         <span
                           className={`inline-flex items-center px-2.5 py-0.5 text-xs font-medium rounded-full ${
                             sale.delivery_status === "Delivered"
-                              ? "text-green-700 bg-green-100"
+                              ? "text-green-700 bg-green-100 dark:text-green-400 dark:bg-green-950"
                               : sale.delivery_status === "In Transit"
-                              ? "text-yellow-700 bg-yellow-100"
+                              ? "text-yellow-700 bg-yellow-100 dark:text-yellow-400 dark:bg-yellow-950"
                               : sale.delivery_status === "Pending"
-                              ? "text-orange-700 bg-orange-100"
-                              : "text-red-700 bg-red-100"
+                              ? "text-orange-700 bg-orange-100 dark:text-orange-400 dark:bg-orange-950"
+                              : "text-red-700 bg-red-100 dark:text-red-400 dark:bg-red-950"
                           }`}
                         >
                           {sale.delivery_status || "Pending"}
                         </span>
                       </td>
-                      <td className="p-4 text-xs text-gray-900">
+                      <td className="p-4 text-xs text-foreground">
                         {sale.customer_name}
                       </td>
-                      <td className="p-4 text-xs text-gray-900">
+                      <td className="p-4 text-xs text-foreground">
                         {branchName}
                       </td>
-                      <td className="p-4 text-xs text-gray-900">
+                      <td className="p-4 text-xs text-foreground">
                         ₦{saleAmount.toLocaleString()}
                       </td>
-                      <td className="p-4 text-xs text-gray-900">
+                      <td className="p-4 text-xs text-foreground">
                         {sale.sales_type}
                       </td>
                     </tr>
@@ -384,7 +388,10 @@ export default function AccountingDashboard() {
                 })
               ) : (
                 <tr>
-                  <td colSpan={9} className="p-8 text-center text-gray-500">
+                  <td
+                    colSpan={9}
+                    className="p-8 text-center text-muted-foreground"
+                  >
                     No sales found
                   </td>
                 </tr>
@@ -395,17 +402,17 @@ export default function AccountingDashboard() {
 
         {/* Pagination */}
         {pagination && (
-          <div className="flex flex-col sm:flex-row justify-between items-center gap-4 p-6 border-t">
+          <div className="flex flex-col sm:flex-row justify-between items-center gap-4 p-6 border-t border-border">
             <button
               onClick={() => handlePageChange(currentPage - 1)}
               disabled={currentPage <= 1 || salesLoading}
-              className="flex items-center gap-2 px-4 py-2 text-gray-500 hover:text-gray-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+              className="flex items-center gap-2 px-4 py-2 text-muted-foreground hover:text-foreground transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <ChevronLeft className="h-4 w-4" />
               Previous
             </button>
 
-            <span className="text-sm text-gray-700">
+            <span className="text-sm text-muted-foreground">
               Page {pagination.current_page} of {pagination.total_pages} (
               {pagination.total_items} total items)
             </span>
@@ -413,7 +420,7 @@ export default function AccountingDashboard() {
             <button
               onClick={() => handlePageChange(currentPage + 1)}
               disabled={currentPage >= pagination.total_pages || salesLoading}
-              className="flex items-center gap-2 px-4 py-2 text-gray-700 hover:text-gray-900 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+              className="flex items-center gap-2 px-4 py-2 text-foreground hover:text-foreground/80 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
             >
               Next
               <ChevronRight className="h-4 w-4" />

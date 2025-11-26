@@ -1,14 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import {
-  Calendar as CalendarIcon,
-  User,
-  Briefcase,
-  Key,
-  Loader2,
-  CameraIcon,
-} from "lucide-react";
+import { Icon } from "@iconify/react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
@@ -314,8 +307,8 @@ const AddNewEmployee = () => {
     <div className="space-y-6">
       {/* Profile Picture Upload */}
       <div className="flex justify-start mb-8">
-        <div className="w-25 h-25 border bg-[#A2A1A80D] flex items-center justify-center border-[#A2A1A8]/20 rounded-[10px]">
-          <CameraIcon className="w-8 h-8 text-black" />
+        <div className="w-25 h-25 border bg-muted flex items-center justify-center border-border rounded-[10px]">
+          <Icon icon="mage:camera" className="w-8 h-8 text-foreground" />
         </div>
       </div>
 
@@ -324,7 +317,7 @@ const AddNewEmployee = () => {
         <div className="space-y-2">
           <label
             htmlFor="firstName"
-            className="block text-sm font-medium text-gray-700"
+            className="block text-sm font-medium text-foreground"
           >
             First Name
           </label>
@@ -334,13 +327,13 @@ const AddNewEmployee = () => {
             {...register("firstName", { required: "First name is required" })}
           />
           {errors.firstName && (
-            <p className="text-xs text-red-500">{errors.firstName.message}</p>
+            <p className="text-xs text-destructive">{errors.firstName.message}</p>
           )}
         </div>
         <div className="space-y-2">
           <label
             htmlFor="lastName"
-            className="block text-sm font-medium text-gray-700"
+            className="block text-sm font-medium text-foreground"
           >
             Last Name
           </label>
@@ -350,7 +343,7 @@ const AddNewEmployee = () => {
             {...register("lastName", { required: "Last name is required" })}
           />
           {errors.lastName && (
-            <p className="text-xs text-red-500">{errors.lastName.message}</p>
+            <p className="text-xs text-destructive">{errors.lastName.message}</p>
           )}
         </div>
       </div>
@@ -360,7 +353,7 @@ const AddNewEmployee = () => {
         <div className="space-y-2">
           <label
             htmlFor="phoneNumber"
-            className="block text-sm font-medium text-gray-700"
+            className="block text-sm font-medium text-foreground"
           >
             Phone Number
           </label>
@@ -373,13 +366,13 @@ const AddNewEmployee = () => {
             })}
           />
           {errors.phoneNumber && (
-            <p className="text-xs text-red-500">{errors.phoneNumber.message}</p>
+            <p className="text-xs text-destructive">{errors.phoneNumber.message}</p>
           )}
         </div>
         <div className="space-y-2">
           <label
             htmlFor="emailAddress"
-            className="block text-sm font-medium text-gray-700"
+            className="block text-sm font-medium text-foreground"
           >
             Email Address
           </label>
@@ -390,7 +383,7 @@ const AddNewEmployee = () => {
             {...register("emailAddress", { required: "Email is required" })}
           />
           {errors.emailAddress && (
-            <p className="text-xs text-red-500">
+            <p className="text-xs text-destructive">
               {errors.emailAddress.message}
             </p>
           )}
@@ -402,7 +395,7 @@ const AddNewEmployee = () => {
         <div className="relative space-y-2">
           <label
             htmlFor="dateOfBirth"
-            className="block text-sm font-medium text-gray-700"
+            className="block text-sm font-medium text-foreground"
           >
             Date of Birth
           </label>
@@ -413,11 +406,11 @@ const AddNewEmployee = () => {
             {...register("dateOfBirth")}
           />
           {errors.dateOfBirth && (
-            <p className="text-xs text-red-500">{errors.dateOfBirth.message}</p>
+            <p className="text-xs text-destructive">{errors.dateOfBirth.message}</p>
           )}
         </div>
         <div className="space-y-2">
-          <label className="block text-sm font-medium text-gray-700">
+          <label className="block text-sm font-medium text-foreground">
             Marital Status
           </label>
           <Select
@@ -435,7 +428,7 @@ const AddNewEmployee = () => {
             </SelectContent>
           </Select>
           {errors.maritalStatus && (
-            <p className="text-xs text-red-500">
+            <p className="text-xs text-destructive">
               {errors.maritalStatus.message}
             </p>
           )}
@@ -444,7 +437,7 @@ const AddNewEmployee = () => {
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         <div className="space-y-2">
-          <label className="block text-sm font-medium text-gray-700">
+          <label className="block text-sm font-medium text-foreground">
             Gender
           </label>
           <Select
@@ -463,11 +456,11 @@ const AddNewEmployee = () => {
             </SelectContent>
           </Select>
           {errors.gender && (
-            <p className="text-xs text-red-500">{errors.gender.message}</p>
+            <p className="text-xs text-destructive">{errors.gender.message}</p>
           )}
         </div>
         <div className="space-y-2">
-          <label className="block text-sm font-medium text-gray-700">
+          <label className="block text-sm font-medium text-foreground">
             Nationality
           </label>
           <Select
@@ -484,7 +477,7 @@ const AddNewEmployee = () => {
             </SelectContent>
           </Select>
           {errors.nationality && (
-            <p className="text-xs text-red-500">{errors.nationality.message}</p>
+            <p className="text-xs text-destructive">{errors.nationality.message}</p>
           )}
         </div>
       </div>
@@ -493,19 +486,19 @@ const AddNewEmployee = () => {
       <div className="space-y-2">
         <label
           htmlFor="address"
-          className="block text-sm font-medium text-gray-700"
+          className="block text-sm font-medium text-foreground"
         >
           Address
         </label>
         <Input placeholder="Address" {...register("address")} />
         {errors.address && (
-          <p className="text-xs text-red-500">{errors.address.message}</p>
+          <p className="text-xs text-destructive">{errors.address.message}</p>
         )}
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         <div className="space-y-2">
-          <label className="block text-sm font-medium text-gray-700">
+          <label className="block text-sm font-medium text-foreground">
             City
           </label>
           <Select
@@ -525,11 +518,11 @@ const AddNewEmployee = () => {
             </SelectContent>
           </Select>
           {errors.city && (
-            <p className="text-xs text-red-500">{errors.city.message}</p>
+            <p className="text-xs text-destructive">{errors.city.message}</p>
           )}
         </div>
         <div className="space-y-2">
-          <label className="block text-sm font-medium text-gray-700">
+          <label className="block text-sm font-medium text-foreground">
             State
           </label>
           <Select
@@ -549,19 +542,19 @@ const AddNewEmployee = () => {
             </SelectContent>
           </Select>
           {errors.state && (
-            <p className="text-xs text-red-500">{errors.state.message}</p>
+            <p className="text-xs text-destructive">{errors.state.message}</p>
           )}
         </div>
         <div className="space-y-2">
           <label
             htmlFor="zipCode"
-            className="block text-sm font-medium text-gray-700"
+            className="block text-sm font-medium text-foreground"
           >
             ZIP Code
           </label>
           <Input placeholder="ZIP Code" {...register("zipCode")} />
           {errors.zipCode && (
-            <p className="text-xs text-red-500">{errors.zipCode.message}</p>
+            <p className="text-xs text-destructive">{errors.zipCode.message}</p>
           )}
         </div>
       </div>
@@ -580,7 +573,7 @@ const AddNewEmployee = () => {
           <div className="space-y-2">
             <label
               htmlFor="staffId"
-              className="block text-sm font-medium text-gray-700"
+              className="block text-sm font-medium text-foreground"
             >
               Staff ID
             </label>
@@ -591,13 +584,13 @@ const AddNewEmployee = () => {
               readOnly
             />
             {errors.staffId && (
-              <p className="text-xs text-red-500">{errors.staffId.message}</p>
+              <p className="text-xs text-destructive">{errors.staffId.message}</p>
             )}
           </div>
           <div className="space-y-2">
             <label
               htmlFor="username"
-              className="block text-sm font-medium text-gray-700"
+              className="block text-sm font-medium text-foreground"
             >
               Username (First name of staff)
             </label>
@@ -608,14 +601,14 @@ const AddNewEmployee = () => {
               readOnly
             />
             {errors.username && (
-              <p className="text-xs text-red-500">{errors.username.message}</p>
+              <p className="text-xs text-destructive">{errors.username.message}</p>
             )}
           </div>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           <div className="space-y-2">
-            <label className="block text-sm font-medium text-gray-700">
+            <label className="block text-sm font-medium text-foreground">
               Work Mode
             </label>
             <Select
@@ -634,13 +627,13 @@ const AddNewEmployee = () => {
               </SelectContent>
             </Select>
             {errors.workType && (
-              <p className="text-xs text-red-500">{errors.workType.message}</p>
+              <p className="text-xs text-destructive">{errors.workType.message}</p>
             )}
           </div>
           <div className="space-y-2">
             <label
               htmlFor="companyEmail"
-              className="block text-sm font-medium text-gray-700"
+              className="block text-sm font-medium text-foreground"
             >
               Company Email
             </label>
@@ -650,14 +643,14 @@ const AddNewEmployee = () => {
               placeholder="Email Address"
               value={formValues.emailAddress}
               disabled
-              className="bg-gray-50"
+              className="bg-muted"
             />
           </div>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           <div className="space-y-2">
-            <label className="block text-sm font-medium text-gray-700">
+            <label className="block text-sm font-medium text-foreground">
               Department
             </label>
             <Select
@@ -684,7 +677,7 @@ const AddNewEmployee = () => {
               </SelectContent>
             </Select>
             {errors.department && (
-              <p className="text-xs text-red-500">
+              <p className="text-xs text-destructive">
                 {errors.department.message}
               </p>
             )}
@@ -692,7 +685,7 @@ const AddNewEmployee = () => {
           <div className="space-y-2">
             <label
               htmlFor="jobTitle"
-              className="block text-sm font-medium text-gray-700"
+              className="block text-sm font-medium text-foreground"
             >
               Job Title
             </label>
@@ -702,14 +695,14 @@ const AddNewEmployee = () => {
               {...register("jobTitle")}
             />
             {errors.jobTitle && (
-              <p className="text-xs text-red-500">{errors.jobTitle.message}</p>
+              <p className="text-xs text-destructive">{errors.jobTitle.message}</p>
             )}
           </div>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           <div className="space-y-2">
-            <span className="block text-sm font-medium text-gray-700">
+            <span className="block text-sm font-medium text-foreground">
               Expected Working Days
             </span>
             <div className="grid grid-cols-2 gap-3">
@@ -730,20 +723,20 @@ const AddNewEmployee = () => {
                     type="checkbox"
                     checked={formValues.expectedWorkingDays?.includes(day)}
                     onChange={() => toggleWorkingDay(day)}
-                    className="w-4 h-4 text-[#E866B7] border-gray-300 rounded focus:ring-[#E866B7] focus:ring-2"
+                    className="w-4 h-4 text-primary border-input rounded focus:ring-primary focus:ring-2"
                   />
-                  <span className="text-sm text-gray-700">{day}</span>
+                  <span className="text-sm text-foreground">{day}</span>
                 </label>
               ))}
             </div>
             {errors.expectedWorkingDays && (
-              <p className="text-xs text-red-500">
+              <p className="text-xs text-destructive">
                 {String(errors.expectedWorkingDays.message)}
               </p>
             )}
           </div>
           <div className="space-y-2">
-            <label className="block text-sm font-medium text-gray-700">
+            <label className="block text-sm font-medium text-foreground">
               Start Date
             </label>
             <input
@@ -762,7 +755,7 @@ const AddNewEmployee = () => {
                   {resumptionDateValue
                     ? format(resumptionDateValue, "PPP")
                     : "Select start date"}
-                  <CalendarIcon className="h-4 w-4 text-[#FBB906]" />
+                  <Icon icon="mage:calendar" className="h-4 w-4 text-yellow-500" />
                 </Button>
               </PopoverTrigger>
               <PopoverContent className="w-auto p-0" align="start">
@@ -781,7 +774,7 @@ const AddNewEmployee = () => {
               </PopoverContent>
             </Popover>
             {errors.resumptionDate && (
-              <p className="text-xs text-red-500">
+              <p className="text-xs text-destructive">
                 {errors.resumptionDate.message}
               </p>
             )}
@@ -789,7 +782,7 @@ const AddNewEmployee = () => {
         </div>
 
         <div className="space-y-2">
-          <label className="block text-sm font-medium text-gray-700">
+          <label className="block text-sm font-medium text-foreground">
             Branch Location
           </label>
           <Select
@@ -817,10 +810,10 @@ const AddNewEmployee = () => {
             </SelectContent>
           </Select>
           {branchesError && (
-            <p className="text-xs text-red-500">Failed to load branches</p>
+            <p className="text-xs text-destructive">Failed to load branches</p>
           )}
           {errors.branchLocation && (
-            <p className="text-xs text-red-500">
+            <p className="text-xs text-destructive">
               {errors.branchLocation.message}
             </p>
           )}
@@ -836,7 +829,7 @@ const AddNewEmployee = () => {
         <div className="space-y-2">
           <label
             htmlFor="accountEmail"
-            className="block text-sm font-medium text-gray-700"
+            className="block text-sm font-medium text-foreground"
           >
             Email Address
           </label>
@@ -846,13 +839,13 @@ const AddNewEmployee = () => {
             placeholder="Email Address"
             value={formValues.emailAddress}
             disabled
-            className="bg-gray-50"
+            className="bg-muted"
           />
         </div>
         <div className="space-y-2">
           <label
             htmlFor="accountStaffId"
-            className="block text-sm font-medium text-gray-700"
+            className="block text-sm font-medium text-foreground"
           >
             Staff ID
           </label>
@@ -861,13 +854,13 @@ const AddNewEmployee = () => {
             placeholder="Staff ID"
             value={formValues.staffId}
             disabled
-            className="bg-gray-50"
+            className="bg-muted"
           />
         </div>
       </div>
 
       <div className="space-y-2">
-        <label className="block text-sm font-medium text-gray-700">
+        <label className="block text-sm font-medium text-foreground">
           System Role
         </label>
         <Select
@@ -889,7 +882,7 @@ const AddNewEmployee = () => {
           </SelectContent>
         </Select>
         {errors.systemRole && (
-          <p className="text-xs text-red-500">{errors.systemRole.message}</p>
+          <p className="text-xs text-destructive">{errors.systemRole.message}</p>
         )}
       </div>
     </div>
@@ -900,8 +893,8 @@ const AddNewEmployee = () => {
     return (
       <div className="flex items-center justify-center min-h-screen">
         <div className="text-center">
-          <Loader2 className="w-8 h-8 animate-spin text-[#E866B7] mx-auto mb-4" />
-          <p className="text-gray-600">Loading employee data...</p>
+          <Icon icon="mage:loader" className="w-8 h-8 animate-spin text-primary mx-auto mb-4" />
+          <p className="text-muted-foreground">Loading employee data...</p>
         </div>
       </div>
     );
@@ -911,7 +904,7 @@ const AddNewEmployee = () => {
   if (isEditMode && employeeError) {
     return (
       <div className="flex items-center justify-center min-h-screen">
-        <div className="text-center text-red-500">
+        <div className="text-center text-destructive">
           <p>Error loading employee data</p>
           <Button
             onClick={() => router.push("/dashboard/super-admin/team-space")}
@@ -931,10 +924,10 @@ const AddNewEmployee = () => {
     <div className="space-y-6">
       {/* Header */}
       <div className="mb-6">
-        <h1 className="text-2xl font-semibold text-gray-900 mb-2">
+        <h1 className="text-2xl font-semibold text-foreground mb-2">
           {isEditMode ? "Edit Employee" : "Add New Employee"}
         </h1>
-        <div className="flex items-center text-sm text-gray-500">
+        <div className="flex items-center text-sm text-muted-foreground">
           <span>All Employee</span>
           <span className="mx-2">{">"}</span>
           <span>{isEditMode ? "Edit Employee" : "Add New Employee"}</span>
@@ -942,42 +935,42 @@ const AddNewEmployee = () => {
       </div>
 
       {/* Tab Navigation */}
-      <div className="bg-white rounded-lg shadow-sm">
-        <div className="flex border-b border-gray-200">
+      <div className="bg-card rounded-lg shadow-sm border border-border">
+        <div className="flex border-b border-border overflow-x-auto">
           <button
             type="button"
             onClick={() => setActiveTab("personal")}
-            className={`flex items-center px-6 py-4 text-sm font-medium border-b-2 ${
+            className={`flex items-center px-6 py-4 text-sm font-medium border-b-2 whitespace-nowrap ${
               activeTab === "personal"
-                ? "border-[#FBB906] text-[#FBB906]"
-                : "border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300"
+                ? "border-yellow-500 text-yellow-500"
+                : "border-transparent text-muted-foreground hover:text-foreground hover:border-border"
             }`}
           >
-            <User className="w-5 h-5 mr-2" />
+            <Icon icon="mage:user" className="w-5 h-5 mr-2" />
             Personal Information
           </button>
           <button
             type="button"
             onClick={() => setActiveTab("job")}
-            className={`flex items-center px-6 py-4 text-sm font-medium border-b-2 ${
+            className={`flex items-center px-6 py-4 text-sm font-medium border-b-2 whitespace-nowrap ${
               activeTab === "job"
-                ? "border-[#FBB906] text-[#FBB906]"
-                : "border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300"
+                ? "border-yellow-500 text-yellow-500"
+                : "border-transparent text-muted-foreground hover:text-foreground hover:border-border"
             }`}
           >
-            <Briefcase className="w-5 h-5 mr-2" />
+            <Icon icon="mage:briefcase" className="w-5 h-5 mr-2" />
             Job Information
           </button>
           <button
             type="button"
             onClick={() => setActiveTab("account")}
-            className={`flex items-center px-6 py-4 text-sm font-medium border-b-2 ${
+            className={`flex items-center px-6 py-4 text-sm font-medium border-b-2 whitespace-nowrap ${
               activeTab === "account"
-                ? "border-[#FBB906] text-[#FBB906]"
-                : "border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300"
+                ? "border-yellow-500 text-yellow-500"
+                : "border-transparent text-muted-foreground hover:text-foreground hover:border-border"
             }`}
           >
-            <Key className="w-5 h-5 mr-2" />
+            <Icon icon="mage:key" className="w-5 h-5 mr-2" />
             Account Access
           </button>
         </div>
@@ -995,7 +988,7 @@ const AddNewEmployee = () => {
           </div>
 
           {/* Action Buttons */}
-          <div className="flex justify-end space-x-4 p-6 bg-gray-50 rounded-b-lg">
+          <div className="flex justify-end space-x-4 p-6 bg-muted rounded-b-lg">
             <Button
               type="button"
               variant="outline"
@@ -1009,7 +1002,7 @@ const AddNewEmployee = () => {
                 type="button"
                 onClick={handleNext}
                 disabled={isSubmitting}
-                className="bg-[#E866B7] hover:bg-pink-600"
+                className="bg-primary hover:bg-primary/90"
               >
                 Next
               </Button>
@@ -1018,11 +1011,11 @@ const AddNewEmployee = () => {
                 type="button"
                 onClick={handleSubmit(onSubmit)}
                 disabled={isSubmitting}
-                className="bg-[#E866B7] hover:bg-pink-600"
+                className="bg-primary hover:bg-primary/90"
               >
                 {isSubmitting ? (
                   <>
-                    <Loader2 className="w-4 h-4 animate-spin mr-2" />
+                    <Icon icon="mage:loader" className="w-4 h-4 animate-spin mr-2" />
                     {isEditMode ? "Updating..." : "Creating..."}
                   </>
                 ) : isEditMode ? (

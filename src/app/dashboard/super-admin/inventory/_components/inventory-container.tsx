@@ -42,15 +42,15 @@ export function InventoryContainer({ initialData }: InventoryContainerProps) {
   });
 
   return (
-    <div className="min-h-screen bg-gray-50 space-y-6">
+    <div className="min-h-screen bg-background space-y-6">
       <div className="space-y-6">
         {/* Header Section */}
         <div className="flex items-center justify-between">
           <div>
-            <h1 className="text-2xl font-bold text-gray-900">
+            <h1 className="text-2xl font-bold text-foreground">
               Hello {user?.name}
             </h1>
-            <p className="text-gray-600">
+            <p className="text-muted-foreground">
               Here is an overview of your inventory system.
             </p>
           </div>

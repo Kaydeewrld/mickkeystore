@@ -102,15 +102,15 @@ const NotificationsPage = () => {
     
     switch (notification.type) {
       case 'info':
-        return <div className={`${baseClasses} bg-blue-100`}><Bell className="w-6 h-6 text-blue-500" /></div>;
+        return <div className={`${baseClasses} bg-blue-100 dark:bg-blue-900/50`}><Bell className="w-6 h-6 text-blue-500 dark:text-blue-400" /></div>;
       case 'warning':
-        return <div className={`${baseClasses} bg-yellow-100`}><Wrench className="w-6 h-6 text-yellow-500" /></div>;
+        return <div className={`${baseClasses} bg-yellow-100 dark:bg-yellow-900/50`}><Wrench className="w-6 h-6 text-yellow-500 dark:text-yellow-400" /></div>;
       case 'error':
-        return <div className={`${baseClasses} bg-red-100`}><Lock className="w-6 h-6 text-red-500" /></div>;
+        return <div className={`${baseClasses} bg-red-100 dark:bg-red-900/50`}><Lock className="w-6 h-6 text-red-500 dark:text-red-400" /></div>;
       case 'success':
-        return <div className={`${baseClasses} bg-green-100`}><CheckCircle className="w-6 h-6 text-green-500" /></div>;
+        return <div className={`${baseClasses} bg-green-100 dark:bg-green-900/50`}><CheckCircle className="w-6 h-6 text-green-500 dark:text-green-400" /></div>;
       default:
-        return <div className={`${baseClasses} bg-gray-100`}><MessageSquare className="w-6 h-6 text-gray-500" /></div>;
+        return <div className={`${baseClasses} bg-muted`}><MessageSquare className="w-6 h-6 text-muted-foreground" /></div>;
     }
   };
 
@@ -136,8 +136,8 @@ const NotificationsPage = () => {
         <div className="mb-6">
           <div className="flex items-center justify-between">
             <div>
-          <h1 className="text-2xl font-semibold text-gray-900 mb-1">Notifications</h1>
-              <p className="text-gray-600 text-sm">
+          <h1 className="text-2xl font-semibold text-foreground mb-1">Notifications</h1>
+              <p className="text-muted-foreground text-sm">
                 {unreadCount > 0 
                   ? `You have ${unreadCount} unread notification${unreadCount === 1 ? '' : 's'}`
                   : 'All caught up!'
@@ -148,7 +148,7 @@ const NotificationsPage = () => {
               <button
                 onClick={handleRefresh}
                 disabled={refreshing}
-                className="p-2 text-gray-500 hover:text-gray-700 hover:bg-gray-100 rounded-lg transition-colors disabled:opacity-50"
+                className="p-2 text-muted-foreground hover:text-foreground hover:bg-muted rounded-lg transition-colors disabled:opacity-50"
                 title="Refresh notifications"
               >
                 <RefreshCw className={`w-5 h-5 ${refreshing ? 'animate-spin' : ''}`} />
@@ -156,7 +156,7 @@ const NotificationsPage = () => {
               {unreadCount > 0 && (
                 <button
                   onClick={handleMarkAllAsRead}
-                  className="px-3 py-1 text-sm text-blue-600 hover:text-blue-700 hover:bg-blue-50 rounded-md transition-colors"
+                  className="px-3 py-1 text-sm text-blue-600 hover:text-blue-700 hover:bg-blue-50 dark:hover:bg-blue-900/30 rounded-md transition-colors"
                 >
                   Mark all as read
                 </button>
@@ -168,14 +168,14 @@ const NotificationsPage = () => {
         {/* Filters */}
         <div className="mb-6 flex flex-wrap gap-4">
           <div className="flex items-center gap-2">
-            <Filter className="w-4 h-4 text-gray-500" />
-            <span className="text-sm text-gray-600">Filter by:</span>
+            <Filter className="w-4 h-4 text-muted-foreground" />
+            <span className="text-sm text-muted-foreground">Filter by:</span>
           </div>
           
           <select
             value={filterType}
             onChange={(e) => setFilterType(e.target.value)}
-            className="px-3 py-1 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+            className="px-3 py-1 text-sm border border-border rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 bg-background text-foreground"
           >
             <option value="all">All Types</option>
             <option value="info">Info</option>
@@ -187,7 +187,7 @@ const NotificationsPage = () => {
           <select
             value={filterCategory}
             onChange={(e) => setFilterCategory(e.target.value)}
-            className="px-3 py-1 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+            className="px-3 py-1 text-sm border border-border rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 bg-background text-foreground"
           >
             <option value="all">All Categories</option>
             <option value="system">System</option>
@@ -204,21 +204,21 @@ const NotificationsPage = () => {
           <div className="flex items-center justify-center py-12">
             <div className="flex items-center gap-3">
               <RefreshCw className="w-5 h-5 animate-spin text-blue-500" />
-              <span className="text-gray-600">Loading notifications...</span>
+              <span className="text-muted-foreground">Loading notifications...</span>
             </div>
           </div>
         )}
 
         {/* Error State */}
         {error && (
-          <div className="bg-red-50 border border-red-200 rounded-lg p-4">
+          <div className="bg-red-50 dark:bg-red-900/30 border border-red-200 dark:border-red-800 rounded-lg p-4">
             <div className="flex items-center gap-2">
               <div className="w-2 h-2 bg-red-500 rounded-full"></div>
-              <span className="text-red-800 text-sm">{error}</span>
+              <span className="text-red-800 dark:text-red-300 text-sm">{error}</span>
             </div>
             <button
               onClick={handleRefresh}
-              className="mt-2 text-sm text-red-600 hover:text-red-700 underline"
+              className="mt-2 text-sm text-red-600 dark:text-red-400 hover:text-red-700 dark:hover:text-red-300 underline"
             >
               Try again
             </button>
@@ -227,25 +227,25 @@ const NotificationsPage = () => {
 
         {/* Notifications List */}
         {!loading && !error && (
-          <div className="bg-white rounded-lg shadow-sm border">
+          <div className="bg-card rounded-lg shadow-sm border border-border">
             {filteredNotifications.length === 0 ? (
-              <div className="flex flex-col items-center justify-center py-12 text-gray-500">
+              <div className="flex flex-col items-center justify-center py-12 text-muted-foreground">
                 <Bell className="w-12 h-12 mb-4 opacity-50" />
                 <h3 className="text-lg font-medium mb-2">No notifications</h3>
                 <p className="text-sm">You&apos;re all caught up! Check back later for new notifications.</p>
               </div>
             ) : (
-              <div className="divide-y divide-gray-100">
+              <div className="divide-y divide-border">
                 {filteredNotifications.map((notification, index) => (
               <div 
                     key={notification._id} 
                     onClick={() => !notification.read && handleMarkAsRead(notification._id)}
-                className={`p-4 md:p-6 hover:bg-gray-50 transition-colors cursor-pointer ${
+                className={`p-4 md:p-6 hover:bg-muted transition-colors cursor-pointer ${
                   index === 0 ? 'rounded-t-lg' : ''
                 } ${
                   index === filteredNotifications.length - 1 ? 'rounded-b-lg' : ''
                 } ${
-                      !notification.read ? 'bg-blue-50 border-l-4 border-l-blue-500' : ''
+                      !notification.read ? 'bg-blue-50 dark:bg-blue-900/20 border-l-4 border-l-blue-500' : ''
                 }`}
               >
                 <div className="flex items-start gap-3 md:gap-4">
@@ -259,22 +259,22 @@ const NotificationsPage = () => {
                     <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2">
                       <div className="flex-1 min-w-0">
                             <div className="flex items-center gap-2 mb-1">
-                              <h3 className="text-base font-semibold text-gray-900">
+                              <h3 className="text-base font-semibold text-foreground">
                                 {notification.message}
                         </h3>
                               {!notification.read && (
                                 <div className="w-2 h-2 bg-blue-500 rounded-full"></div>
                               )}
                             </div>
-                            <div className="flex items-center gap-2 text-sm text-gray-500">
-                              <span className="px-2 py-1 bg-gray-100 rounded-full text-xs">
+                            <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                              <span className="px-2 py-1 bg-muted rounded-full text-xs">
                                 {notification.category}
                               </span>
                               {notification.priority !== 'low' && (
                                 <span className={`px-2 py-1 rounded-full text-xs ${
-                                  notification.priority === 'high' ? 'bg-red-100 text-red-600' :
-                                  notification.priority === 'urgent' ? 'bg-red-200 text-red-700' :
-                                  'bg-yellow-100 text-yellow-600'
+                                  notification.priority === 'high' ? 'bg-red-100 text-red-600 dark:bg-red-900/50 dark:text-red-400' :
+                                  notification.priority === 'urgent' ? 'bg-red-200 text-red-700 dark:bg-red-900/70 dark:text-red-300' :
+                                  'bg-yellow-100 text-yellow-600 dark:bg-yellow-900/50 dark:text-yellow-400'
                                 }`}>
                                   {notification.priority}
                                 </span>
@@ -284,7 +284,7 @@ const NotificationsPage = () => {
                       
                       {/* Timestamp */}
                         <div className="flex-shrink-0">
-                          <span className="text-sm text-gray-500">
+                          <span className="text-sm text-muted-foreground">
                               {formatTimestamp(notification.createdAt)}
                           </span>
                           </div>

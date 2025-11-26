@@ -62,14 +62,14 @@ export function SalesOverview({ selectedBranch }: SalesOverviewProps) {
     });
 
   return (
-    <div className="bg-white rounded-lg shadow-sm border border-gray-200">
+    <div className="bg-card rounded-lg shadow-sm border border-border">
       <div className="mb-6">
-        <div className="flex px-6 py-2 bg-gray-100 items-center justify-between mb-4">
-          <h2 className="text-lg font-semibold text-gray-900">
+        <div className="flex px-6 py-2 bg-muted rounded-t-lg items-center justify-between mb-4">
+          <h2 className="text-lg font-semibold text-foreground">
             Sales Overview
           </h2>
           <Select value={filter} onValueChange={setFilter}>
-            <SelectTrigger className="flex items-center space-x-1 text-sm text-gray-600 border border-gray-300 px-3 py-2 rounded-md bg-white focus:outline-none focus:ring-2 focus:ring-pink-500 focus:border-transparent w-[170px]">
+            <SelectTrigger className="flex items-center space-x-1 text-sm text-muted-foreground border border-border px-3 py-2 rounded-md bg-background focus:outline-none focus:ring-2 focus:ring-pink-500 focus:border-transparent w-[170px]">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -80,7 +80,7 @@ export function SalesOverview({ selectedBranch }: SalesOverviewProps) {
           </Select>
         </div>
         {filter === "custom" && (
-          <div className="mb-4">
+          <div className="mb-4 px-6">
             <DateRangePicker
               startDate={dateRange.start}
               endDate={dateRange.end}
@@ -96,32 +96,40 @@ export function SalesOverview({ selectedBranch }: SalesOverviewProps) {
       </div>
       <div className="space-y-4 px-6 pb-6">
         <div className="flex items-center justify-between">
-          <span className="text-gray-700 font-medium">Online Sales Rep</span>
-          <span className="text-lg font-semibold text-gray-900">
+          <span className="text-muted-foreground font-medium">
+            Online Sales Rep
+          </span>
+          <span className="text-lg font-semibold text-foreground">
             {salesOverviewLoading
               ? "..."
               : salesOverviewData?.salesOverview?.onlineSalesRep || 0}
           </span>
         </div>
         <div className="flex items-center justify-between">
-          <span className="text-gray-700 font-medium">Walk In Customers</span>
-          <span className="text-lg font-semibold text-gray-900">
+          <span className="text-muted-foreground font-medium">
+            Walk In Customers
+          </span>
+          <span className="text-lg font-semibold text-foreground">
             {salesOverviewLoading
               ? "..."
               : salesOverviewData?.salesOverview?.walkInCustomers || 0}
           </span>
         </div>
         <div className="flex items-center justify-between">
-          <span className="text-gray-700 font-medium">Referral System</span>
-          <span className="text-lg font-semibold text-gray-900">
+          <span className="text-muted-foreground font-medium">
+            Referral System
+          </span>
+          <span className="text-lg font-semibold text-foreground">
             {salesOverviewLoading
               ? "..."
               : salesOverviewData?.salesOverview?.referralSystem || 0}
           </span>
         </div>
         <div className="flex items-center justify-between">
-          <span className="text-gray-700 font-medium">Engineering System</span>
-          <span className="text-lg font-semibold text-gray-900">
+          <span className="text-muted-foreground font-medium">
+            Engineering System
+          </span>
+          <span className="text-lg font-semibold text-foreground">
             {salesOverviewLoading
               ? "..."
               : salesOverviewData?.salesOverview?.engineeringSystem || 0}

@@ -72,14 +72,14 @@ export function PurchaseOrder({ selectedBranch }: PurchaseOrderProps) {
   };
 
   return (
-    <div className="bg-white rounded-lg shadow-sm border border-gray-200">
+    <div className="bg-card rounded-lg shadow-sm border border-border">
       <div className="mb-6">
-        <div className="flex px-6 py-2 bg-gray-100 items-center justify-between mb-4">
-          <h2 className="text-lg font-semibold text-gray-900">
+        <div className="flex px-6 py-2 bg-muted rounded-t-lg items-center justify-between mb-4">
+          <h2 className="text-lg font-semibold text-foreground">
             Purchase Order
           </h2>
           <Select value={filter} onValueChange={setFilter}>
-            <SelectTrigger className="flex items-center space-x-1 text-sm text-gray-600 border border-gray-300 px-3 py-2 rounded-md bg-white focus:outline-none focus:ring-2 focus:ring-pink-500 focus:border-transparent w-[170px]">
+            <SelectTrigger className="flex items-center space-x-1 text-sm text-muted-foreground border border-border px-3 py-2 rounded-md bg-background focus:outline-none focus:ring-2 focus:ring-pink-500 focus:border-transparent w-[170px]">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -90,7 +90,7 @@ export function PurchaseOrder({ selectedBranch }: PurchaseOrderProps) {
           </Select>
         </div>
         {filter === "custom" && (
-          <div className="mb-4">
+          <div className="mb-4 px-6">
             <DateRangePicker
               startDate={dateRange.start}
               endDate={dateRange.end}
@@ -105,10 +105,10 @@ export function PurchaseOrder({ selectedBranch }: PurchaseOrderProps) {
         )}
       </div>
       <div className="text-center py-4">
-        <h4 className="text-xl font-semibold text-gray-900 mb-4">
+        <h4 className="text-xl font-semibold text-foreground mb-4">
           Total Stocks Purchased
         </h4>
-        <div className="text-5xl font-bold text-orange-500">
+        <div className="text-5xl font-bold text-orange-500 dark:text-orange-400">
           {purchaseOrderLoading
             ? "..."
             : purchaseOrderError

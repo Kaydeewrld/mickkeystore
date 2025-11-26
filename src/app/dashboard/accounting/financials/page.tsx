@@ -304,19 +304,15 @@ const FinancialOverview = () => {
       {/* Page Header */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-bold text-gray-900">
+          <h1 className="text-2xl sm:text-3xl font-bold text-foreground">
             Financial Overview
           </h1>
-          <p className="text-sm text-gray-500 mt-1">
+          <p className="text-sm text-muted-foreground mt-1">
             Comprehensive financial analytics and insights
           </p>
         </div>
         <div className="flex items-center gap-3">
-          <Button
-            variant="outline"
-            onClick={handleExport}
-            className="border-gray-200"
-          >
+          <Button variant="outline" onClick={handleExport}>
             <Download className="w-4 h-4 mr-2" />
             Export Report
           </Button>
@@ -325,23 +321,25 @@ const FinancialOverview = () => {
 
       {/* Error Messages */}
       {financialError && (
-        <Card className="border-red-200 bg-red-50">
+        <Card className="border-destructive bg-destructive/10">
           <CardContent className="p-4">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-3">
-                <AlertCircle className="w-5 h-5 text-red-500" />
+                <AlertCircle className="w-5 h-5 text-destructive" />
                 <div>
-                  <p className="text-red-800 font-medium">
+                  <p className="text-destructive font-medium">
                     Error Loading Financial Data
                   </p>
-                  <p className="text-red-600 text-sm">{financialError}</p>
+                  <p className="text-destructive/80 text-sm">
+                    {financialError}
+                  </p>
                 </div>
               </div>
               <Button
                 variant="ghost"
                 size="icon"
                 onClick={() => refetchFinancial()}
-                className="text-red-500 hover:text-red-700"
+                className="text-destructive hover:text-destructive/80"
               >
                 <X className="w-4 h-4" />
               </Button>
@@ -351,16 +349,16 @@ const FinancialOverview = () => {
       )}
 
       {transactionsError && (
-        <Card className="border-red-200 bg-red-50">
+        <Card className="border-destructive bg-destructive/10">
           <CardContent className="p-4">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-3">
-                <AlertCircle className="w-5 h-5 text-red-500" />
+                <AlertCircle className="w-5 h-5 text-destructive" />
                 <div>
-                  <p className="text-red-800 font-medium">
+                  <p className="text-destructive font-medium">
                     Error Loading Transactions
                   </p>
-                  <p className="text-red-600 text-sm">
+                  <p className="text-destructive/80 text-sm">
                     {(transactionsError as Error)?.message ||
                       "Failed to load transactions"}
                   </p>
@@ -382,7 +380,7 @@ const FinancialOverview = () => {
             >
               <PopoverAnchor asChild>
                 <div className="relative flex-1">
-                  <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4 z-10 pointer-events-none" />
+                  <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground w-4 h-4 z-10 pointer-events-none" />
                   <Input
                     type="text"
                     placeholder="Search by transaction ID or description..."
@@ -409,8 +407,8 @@ const FinancialOverview = () => {
                   <div className="max-h-[300px] overflow-y-auto">
                     {searchLoading ? (
                       <div className="p-4 text-center">
-                        <Loader2 className="w-4 h-4 animate-spin mx-auto text-gray-400" />
-                        <p className="text-sm text-gray-500 mt-2">
+                        <Loader2 className="w-4 h-4 animate-spin mx-auto text-muted-foreground" />
+                        <p className="text-sm text-muted-foreground mt-2">
                           Searching...
                         </p>
                       </div>
@@ -422,23 +420,23 @@ const FinancialOverview = () => {
                             onClick={() =>
                               handleSearchResultClick(transaction._id)
                             }
-                            className="w-full text-left p-3 rounded-lg hover:bg-gray-50 transition-colors border-b border-gray-100 last:border-b-0"
+                            className="w-full text-left p-3 rounded-lg hover:bg-muted transition-colors border-b border-border last:border-b-0"
                           >
                             <div className="flex items-center justify-between">
                               <div className="flex-1">
-                                <p className="text-sm font-medium text-gray-900">
+                                <p className="text-sm font-medium text-foreground">
                                   {transaction.transaction_id ||
                                     transaction._id}
                                 </p>
-                                <p className="text-xs text-gray-500 mt-1">
+                                <p className="text-xs text-muted-foreground mt-1">
                                   {transaction.description}
                                 </p>
                               </div>
                               <div className="text-right">
-                                <p className="text-sm font-semibold text-gray-900">
+                                <p className="text-sm font-semibold text-foreground">
                                   ₦{transaction.amount.toLocaleString()}
                                 </p>
-                                <p className="text-xs text-gray-500">
+                                <p className="text-xs text-muted-foreground">
                                   {new Date(
                                     transaction.createdAt
                                   ).toLocaleDateString()}
@@ -450,7 +448,7 @@ const FinancialOverview = () => {
                       </div>
                     ) : (
                       <div className="p-4 text-center">
-                        <p className="text-sm text-gray-500">
+                        <p className="text-sm text-muted-foreground">
                           No transactions found
                         </p>
                       </div>
@@ -675,10 +673,10 @@ const FinancialOverview = () => {
           <CardContent className="p-6">
             <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
               <div>
-                <h3 className="text-lg font-semibold text-gray-900 mb-1">
+                <h3 className="text-lg font-semibold text-foreground mb-1">
                   Income vs Expenses
                 </h3>
-                <p className="text-sm text-gray-500">
+                <p className="text-sm text-muted-foreground">
                   Track revenue and expenses over time
                 </p>
               </div>
@@ -689,7 +687,7 @@ const FinancialOverview = () => {
                   onClick={() => setSelectedPeriod("week")}
                   className={
                     selectedPeriod === "week"
-                      ? "bg-[#E866B7] text-white hover:bg-[#E866B7]"
+                      ? "bg-primary text-primary-foreground hover:bg-primary/90"
                       : ""
                   }
                 >
@@ -701,7 +699,7 @@ const FinancialOverview = () => {
                   onClick={() => setSelectedPeriod("month")}
                   className={
                     selectedPeriod === "month"
-                      ? "bg-[#E866B7] text-white hover:bg-[#E866B7]"
+                      ? "bg-primary text-primary-foreground hover:bg-primary/90"
                       : ""
                   }
                 >
@@ -713,7 +711,7 @@ const FinancialOverview = () => {
                   onClick={() => setSelectedPeriod("year")}
                   className={
                     selectedPeriod === "year"
-                      ? "bg-[#E866B7] text-white hover:bg-[#E866B7]"
+                      ? "bg-primary text-primary-foreground hover:bg-primary/90"
                       : ""
                   }
                 >
@@ -732,26 +730,32 @@ const FinancialOverview = () => {
                   <LineChart data={incomeExpensesData}>
                     <CartesianGrid
                       strokeDasharray="3 3"
-                      stroke="#f0f0f0"
+                      className="stroke-border"
                       vertical={false}
                     />
                     <XAxis
                       dataKey="date"
                       axisLine={false}
                       tickLine={false}
-                      tick={{ fontSize: 12, fill: "#9ca3af" }}
+                      tick={{
+                        fontSize: 12,
+                        fill: "hsl(var(--muted-foreground))",
+                      }}
                     />
                     <YAxis
                       axisLine={false}
                       tickLine={false}
-                      tick={{ fontSize: 12, fill: "#9ca3af" }}
+                      tick={{
+                        fontSize: 12,
+                        fill: "hsl(var(--muted-foreground))",
+                      }}
                       tickFormatter={(value: unknown) =>
                         `₦${(Number(value) / 1000).toFixed(0)}K`
                       }
                     />
                     <ChartTooltip
                       content={<ChartTooltipContent />}
-                      cursor={{ stroke: "#e5e7eb", strokeWidth: 1 }}
+                      cursor={{ stroke: "hsl(var(--border))", strokeWidth: 1 }}
                     />
                     <ChartLegend />
                     <Line
@@ -773,9 +777,9 @@ const FinancialOverview = () => {
                   </LineChart>
                 </ChartContainer>
               ) : (
-                <div className="h-full flex items-center justify-center text-gray-500">
+                <div className="h-full flex items-center justify-center text-muted-foreground">
                   <div className="text-center">
-                    <BarChart3 className="w-12 h-12 mx-auto mb-4 text-gray-300" />
+                    <BarChart3 className="w-12 h-12 mx-auto mb-4 text-muted-foreground/30" />
                     <p className="text-lg font-medium mb-2">
                       No Data Available
                     </p>
@@ -793,10 +797,12 @@ const FinancialOverview = () => {
         <Card>
           <CardContent className="p-6">
             <div className="mb-6">
-              <h3 className="text-lg font-semibold text-gray-900 mb-1">
+              <h3 className="text-lg font-semibold text-foreground mb-1">
                 Inflow vs Outflow
               </h3>
-              <p className="text-sm text-gray-500">Cash flow distribution</p>
+              <p className="text-sm text-muted-foreground">
+                Cash flow distribution
+              </p>
             </div>
             <div className="h-80">
               {financialLoading ? (
@@ -837,9 +843,9 @@ const FinancialOverview = () => {
                   </PieChart>
                 </ChartContainer>
               ) : (
-                <div className="h-full flex items-center justify-center text-gray-500">
+                <div className="h-full flex items-center justify-center text-muted-foreground">
                   <div className="text-center">
-                    <BarChart3 className="w-12 h-12 mx-auto mb-4 text-gray-300" />
+                    <BarChart3 className="w-12 h-12 mx-auto mb-4 text-muted-foreground/30" />
                     <p className="text-lg font-medium mb-2">
                       No Data Available
                     </p>
@@ -858,8 +864,10 @@ const FinancialOverview = () => {
                       className="w-3 h-3 rounded-full"
                       style={{ backgroundColor: item.color }}
                     />
-                    <span className="text-sm text-gray-700">{item.name}</span>
-                    <span className="text-sm font-semibold text-gray-900">
+                    <span className="text-sm text-muted-foreground">
+                      {item.name}
+                    </span>
+                    <span className="text-sm font-semibold text-foreground">
                       ₦{item.value.toLocaleString()}
                     </span>
                   </div>
@@ -873,13 +881,13 @@ const FinancialOverview = () => {
       {/* Transaction Table */}
       <Card>
         <CardContent className="p-0">
-          <div className="p-6 border-b border-gray-200">
+          <div className="p-6 border-b border-border">
             <div className="flex items-center justify-between">
               <div>
-                <h3 className="text-lg font-semibold text-gray-900 mb-1">
+                <h3 className="text-lg font-semibold text-foreground mb-1">
                   Recent Transactions
                 </h3>
-                <p className="text-sm text-gray-500">
+                <p className="text-sm text-muted-foreground">
                   Latest financial transactions
                 </p>
               </div>
@@ -888,23 +896,23 @@ const FinancialOverview = () => {
           <div className="overflow-x-auto">
             <Table>
               <TableHeader>
-                <TableRow className="bg-gray-50">
-                  <TableHead className="text-xs font-semibold text-gray-600 uppercase px-6">
+                <TableRow className="bg-muted">
+                  <TableHead className="text-xs font-semibold text-muted-foreground uppercase px-6">
                     Date
                   </TableHead>
-                  <TableHead className="text-xs font-semibold text-gray-600 uppercase px-6">
+                  <TableHead className="text-xs font-semibold text-muted-foreground uppercase px-6">
                     Description
                   </TableHead>
-                  <TableHead className="text-xs font-semibold text-gray-600 uppercase px-6">
+                  <TableHead className="text-xs font-semibold text-muted-foreground uppercase px-6">
                     Type
                   </TableHead>
-                  <TableHead className="text-xs font-semibold text-gray-600 uppercase px-6">
+                  <TableHead className="text-xs font-semibold text-muted-foreground uppercase px-6">
                     Category
                   </TableHead>
-                  <TableHead className="text-xs font-semibold text-gray-600 uppercase text-right px-6">
+                  <TableHead className="text-xs font-semibold text-muted-foreground uppercase text-right px-6">
                     Amount (₦)
                   </TableHead>
-                  <TableHead className="text-xs font-semibold text-gray-600 uppercase px-6">
+                  <TableHead className="text-xs font-semibold text-muted-foreground uppercase px-6">
                     Direction
                   </TableHead>
                 </TableRow>
@@ -914,8 +922,8 @@ const FinancialOverview = () => {
                   <TableRow>
                     <TableCell colSpan={6} className="h-32 px-6">
                       <div className="flex items-center justify-center">
-                        <Loader2 className="w-6 h-6 animate-spin text-gray-400 mr-2" />
-                        <span className="text-gray-600">
+                        <Loader2 className="w-6 h-6 animate-spin text-muted-foreground mr-2" />
+                        <span className="text-muted-foreground">
                           Loading transactions...
                         </span>
                       </div>
@@ -925,27 +933,27 @@ const FinancialOverview = () => {
                   transactions.map((transaction: Transaction) => (
                     <TableRow
                       key={transaction._id}
-                      className="hover:bg-gray-50 transition-colors"
+                      className="hover:bg-muted/50 transition-colors"
                     >
-                      <TableCell className="text-sm text-gray-900 px-6">
+                      <TableCell className="text-sm text-foreground px-6">
                         <div className="flex items-center gap-2">
-                          <Calendar className="w-4 h-4 text-gray-400" />
+                          <Calendar className="w-4 h-4 text-muted-foreground" />
                           {new Date(transaction.createdAt).toLocaleDateString()}
                         </div>
                       </TableCell>
-                      <TableCell className="text-sm text-gray-900 px-6">
+                      <TableCell className="text-sm text-foreground px-6">
                         {transaction.description}
                       </TableCell>
                       <TableCell className="px-6">
-                        <span className="inline-flex items-center px-2 py-1 rounded-md text-xs font-medium bg-gray-100 text-gray-700 capitalize">
+                        <span className="inline-flex items-center px-2 py-1 rounded-md text-xs font-medium bg-muted text-muted-foreground capitalize">
                           {transaction.type || "N/A"}
                         </span>
                       </TableCell>
-                      <TableCell className="text-sm text-gray-900 capitalize px-6">
+                      <TableCell className="text-sm text-foreground capitalize px-6">
                         {transaction.category}
                       </TableCell>
                       <TableCell className="text-right px-6">
-                        <span className="text-sm font-semibold text-gray-900">
+                        <span className="text-sm font-semibold text-foreground">
                           ₦{transaction.amount.toLocaleString()}
                         </span>
                       </TableCell>
@@ -970,11 +978,11 @@ const FinancialOverview = () => {
                   <TableRow>
                     <TableCell colSpan={6} className="h-32 text-center px-6">
                       <div className="flex flex-col items-center justify-center">
-                        <Activity className="w-12 h-12 text-gray-300 mb-2" />
-                        <p className="text-gray-500 font-medium">
+                        <Activity className="w-12 h-12 text-muted-foreground/30 mb-2" />
+                        <p className="text-muted-foreground font-medium">
                           No transactions found
                         </p>
-                        <p className="text-sm text-gray-400">
+                        <p className="text-sm text-muted-foreground/70">
                           Try adjusting your filters or search terms
                         </p>
                       </div>
@@ -987,27 +995,33 @@ const FinancialOverview = () => {
 
           {/* Summary Footer */}
           {transactions.length > 0 && (
-            <div className="border-t border-gray-200 bg-gray-50 px-6 py-4">
+            <div className="border-t border-border bg-muted px-6 py-4">
               <div className="flex flex-col sm:flex-row sm:space-x-8 space-y-2 sm:space-y-0">
                 <div>
-                  <span className="text-sm text-gray-600">Total Income: </span>
-                  <span className="font-semibold text-emerald-600">
+                  <span className="text-sm text-muted-foreground">
+                    Total Income:{" "}
+                  </span>
+                  <span className="font-semibold text-emerald-600 dark:text-emerald-400">
                     ₦{totalIncome?.toLocaleString() || "0"}
                   </span>
                 </div>
                 <div>
-                  <span className="text-sm text-gray-600">
+                  <span className="text-sm text-muted-foreground">
                     Total Expenses:{" "}
                   </span>
-                  <span className="font-semibold text-red-600">
+                  <span className="font-semibold text-red-600 dark:text-red-400">
                     ₦{totalExpenses?.toLocaleString() || "0"}
                   </span>
                 </div>
                 <div>
-                  <span className="text-sm text-gray-600">Net Profit: </span>
+                  <span className="text-sm text-muted-foreground">
+                    Net Profit:{" "}
+                  </span>
                   <span
                     className={`font-semibold ${
-                      netProfit >= 0 ? "text-emerald-600" : "text-red-600"
+                      netProfit >= 0
+                        ? "text-emerald-600 dark:text-emerald-400"
+                        : "text-red-600 dark:text-red-400"
                     }`}
                   >
                     ₦{netProfit?.toLocaleString() || "0"}

@@ -930,7 +930,7 @@ export default function ChatArea({ selectedChat }: ChatAreaProps) {
                     onClick={() => removeSelectedFile(index)}
                     className="absolute -top-1 -right-1 h-5 w-5 rounded-full bg-destructive text-destructive-foreground flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
                   >
-                    <Icon icon="mage:close" className="h-3 w-3" />
+                    <Icon icon="jam:close" className="h-3 w-3" />
                   </button>
                 </div>
               ))}
@@ -967,7 +967,7 @@ export default function ChatArea({ selectedChat }: ChatAreaProps) {
                   title="Attach file"
                 >
                   <Icon
-                    icon="mage:paperclip"
+                    icon="clarity:paperclip-line"
                     className="h-5 w-5 text-amber-500"
                   />
                 </button>
@@ -1001,7 +1001,7 @@ export default function ChatArea({ selectedChat }: ChatAreaProps) {
                 className="p-2 rounded-full hover:bg-muted transition-colors"
                 title="Mention"
               >
-                <Icon icon="mage:at" className="h-5 w-5 text-amber-500" />
+                <Icon icon="mdi:at" className="h-5 w-5 text-amber-500" />
               </button>
               <button
                 type="button"
@@ -1016,10 +1016,7 @@ export default function ChatArea({ selectedChat }: ChatAreaProps) {
                 className="p-2 rounded-full hover:bg-muted transition-colors"
                 title="Emoji"
               >
-                <Icon
-                  icon="mage:emoji-happy"
-                  className="h-5 w-5 text-amber-500"
-                />
+                <Icon icon="ph:smiley" className="h-5 w-5 text-amber-500" />
               </button>
               <button
                 type="button"
@@ -1379,7 +1376,7 @@ export default function ChatArea({ selectedChat }: ChatAreaProps) {
               className="absolute top-4 right-4 z-10 text-white hover:bg-white/20"
               onClick={() => setPreviewMedia(null)}
             >
-              <Icon icon="mage:close" className="h-6 w-6" />
+              <Icon icon="jam:close" className="h-6 w-6" />
             </Button>
 
             {/* Download button */}

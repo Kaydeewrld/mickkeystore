@@ -1,6 +1,6 @@
 "use client";
 import React, { useState, useEffect, Suspense } from "react";
-import { Loader2, Plus } from "lucide-react";
+import { Icon } from "@iconify/react";
 import {
   useUserLeaveRequests,
   useLeaveOperations,
@@ -91,30 +91,30 @@ function LeaveTableContent() {
     <div className="space-y-6">
       {/* Leave Stats */}
       {stats && (
-        <div className="grid grid-cols-4 gap-4">
-          <div className="bg-white p-4 rounded-lg shadow-sm border">
-            <div className="text-2xl font-bold text-[#FBB906]">
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+          <div className="bg-card p-4 rounded-lg shadow-sm border border-border">
+            <div className="text-2xl font-bold text-yellow-500">
               {stats.totalRequests}
             </div>
-            <div className="text-sm text-gray-600">Total Requests</div>
+            <div className="text-sm text-muted-foreground">Total Requests</div>
           </div>
-          <div className="bg-white p-4 rounded-lg shadow-sm border">
-            <div className="text-2xl font-bold text-green-600">
+          <div className="bg-card p-4 rounded-lg shadow-sm border border-border">
+            <div className="text-2xl font-bold text-green-600 dark:text-green-400">
               {stats.approvedRequests}
             </div>
-            <div className="text-sm text-gray-600">Approved</div>
+            <div className="text-sm text-muted-foreground">Approved</div>
           </div>
-          <div className="bg-white p-4 rounded-lg shadow-sm border">
-            <div className="text-2xl font-bold text-yellow-600">
+          <div className="bg-card p-4 rounded-lg shadow-sm border border-border">
+            <div className="text-2xl font-bold text-yellow-600 dark:text-yellow-400">
               {stats.pendingRequests}
             </div>
-            <div className="text-sm text-gray-600">Pending</div>
+            <div className="text-sm text-muted-foreground">Pending</div>
           </div>
-          <div className="bg-white p-4 rounded-lg shadow-sm border">
-            <div className="text-2xl font-bold text-red-600">
+          <div className="bg-card p-4 rounded-lg shadow-sm border border-border">
+            <div className="text-2xl font-bold text-red-600 dark:text-red-400">
               {stats.rejectedRequests}
             </div>
-            <div className="text-sm text-gray-600">Rejected</div>
+            <div className="text-sm text-muted-foreground">Rejected</div>
           </div>
         </div>
       )}
@@ -123,24 +123,24 @@ function LeaveTableContent() {
       <div className="flex justify-end">
         <button
           onClick={() => setShowNewLeaveForm(true)}
-          className="flex items-center gap-2 px-4 py-2 bg-[#E866B7] text-white rounded-lg hover:bg-pink-600"
+          className="flex items-center gap-2 px-4 py-2 bg-primary text-primary-foreground rounded-lg hover:bg-primary/90"
         >
-          <Plus className="w-4 h-4" />
+          <Icon icon="mage:plus" className="w-4 h-4" />
           New Leave Request
         </button>
       </div>
 
       {/* New Leave Request Form Modal */}
       {showNewLeaveForm && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-          <div className="bg-white rounded-lg p-6 w-full max-w-md">
-            <h3 className="text-lg font-semibold text-gray-900 mb-4">
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+          <div className="bg-card rounded-lg p-6 w-full max-w-md border border-border">
+            <h3 className="text-lg font-semibold text-foreground mb-4">
               New Leave Request
             </h3>
 
             <div className="space-y-4">
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
+                <label className="block text-sm font-medium text-foreground mb-1">
                   Start Date
                 </label>
                 <input
@@ -152,12 +152,12 @@ function LeaveTableContent() {
                       startDate: e.target.value,
                     }))
                   }
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm"
+                  className="w-full px-3 py-2 border border-input rounded-lg text-sm bg-card text-foreground"
                 />
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
+                <label className="block text-sm font-medium text-foreground mb-1">
                   End Date
                 </label>
                 <input
@@ -169,12 +169,12 @@ function LeaveTableContent() {
                       endDate: e.target.value,
                     }))
                   }
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm"
+                  className="w-full px-3 py-2 border border-input rounded-lg text-sm bg-card text-foreground"
                 />
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
+                <label className="block text-sm font-medium text-foreground mb-1">
                   Reason
                 </label>
                 <textarea
@@ -186,7 +186,7 @@ function LeaveTableContent() {
                     }))
                   }
                   rows={3}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm"
+                  className="w-full px-3 py-2 border border-input rounded-lg text-sm bg-card text-foreground"
                   placeholder="Enter reason for leave..."
                 />
               </div>
@@ -195,14 +195,14 @@ function LeaveTableContent() {
             <div className="flex justify-end gap-3 mt-6">
               <button
                 onClick={() => setShowNewLeaveForm(false)}
-                className="px-4 py-2 text-gray-600 bg-gray-100 rounded-lg hover:bg-gray-200"
+                className="px-4 py-2 text-muted-foreground bg-muted rounded-lg hover:bg-muted/80"
               >
                 Cancel
               </button>
               <button
                 onClick={handleCreateLeaveRequest}
                 disabled={operationLoading}
-                className="px-4 py-2 bg-[#E866B7] text-white rounded-lg hover:bg-pink-600 disabled:opacity-50 disabled:cursor-not-allowed"
+                className="px-4 py-2 bg-primary text-primary-foreground rounded-lg hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 {operationLoading ? "Submitting..." : "Submit Request"}
               </button>
@@ -212,41 +212,41 @@ function LeaveTableContent() {
       )}
 
       {/* Leave Requests Table */}
-      <div className="bg-white rounded-lg shadow-sm border">
-        <div className="px-6 py-4 border-b border-gray-200">
-          <h3 className="text-lg font-semibold text-gray-900">
+      <div className="bg-card rounded-lg shadow-sm border border-border">
+        <div className="px-6 py-4 border-b border-border">
+          <h3 className="text-lg font-semibold text-foreground">
             Leave Requests
           </h3>
         </div>
 
         <div className="overflow-x-auto">
           <table className="w-full">
-            <thead className="bg-gray-50">
+            <thead className="bg-muted">
               <tr>
-                <th className="px-6 py-3 text-left text-xs text-gray-500 tracking-wider">
+                <th className="px-6 py-3 text-left text-xs text-muted-foreground tracking-wider">
                   Date
                 </th>
-                <th className="px-6 py-3 text-left text-xs text-gray-500 tracking-wider">
+                <th className="px-6 py-3 text-left text-xs text-muted-foreground tracking-wider">
                   Duration
                 </th>
-                <th className="px-6 py-3 text-left text-xs text-gray-500 tracking-wider">
+                <th className="px-6 py-3 text-left text-xs text-muted-foreground tracking-wider">
                   Days
                 </th>
-                <th className="px-6 py-3 text-left text-xs text-gray-500 tracking-wider">
+                <th className="px-6 py-3 text-left text-xs text-muted-foreground tracking-wider">
                   Type
                 </th>
-                <th className="px-6 py-3 text-left text-xs text-gray-500 tracking-wider">
+                <th className="px-6 py-3 text-left text-xs text-muted-foreground tracking-wider">
                   Status
                 </th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-gray-200">
+            <tbody className="divide-y divide-border">
               {leaveLoading ? (
                 <tr>
                   <td colSpan={5} className="px-6 py-12 text-center">
                     <div className="flex items-center justify-center">
-                      <Loader2 className="w-6 h-6 animate-spin text-[#E866B7] mr-2" />
-                      <span className="text-gray-600">
+                      <Icon icon="mage:loader" className="w-6 h-6 animate-spin text-primary mr-2" />
+                      <span className="text-muted-foreground">
                         Loading leave requests...
                       </span>
                     </div>
@@ -256,7 +256,7 @@ function LeaveTableContent() {
                 <tr>
                   <td
                     colSpan={5}
-                    className="px-6 py-12 text-center text-red-500"
+                    className="px-6 py-12 text-center text-destructive"
                   >
                     Error loading leave requests: {leaveError}
                   </td>
@@ -265,25 +265,25 @@ function LeaveTableContent() {
                 <tr>
                   <td
                     colSpan={5}
-                    className="px-6 py-12 text-center text-gray-500"
+                    className="px-6 py-12 text-center text-muted-foreground"
                   >
                     No leave requests found
                   </td>
                 </tr>
               ) : (
                 leaveRequests.map((request, index) => (
-                  <tr key={request._id || index} className="hover:bg-gray-50">
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                  <tr key={request._id || index} className="hover:bg-muted">
+                    <td className="px-6 py-4 whitespace-nowrap text-sm text-foreground">
                       {formatDate(request.createdAt)}
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                    <td className="px-6 py-4 whitespace-nowrap text-sm text-foreground">
                       {formatDate(request.startDate)} -{" "}
                       {formatDate(request.endDate)}
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                    <td className="px-6 py-4 whitespace-nowrap text-sm text-foreground">
                       {calculateDays(request.startDate, request.endDate)} Days
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 capitalize">
+                    <td className="px-6 py-4 whitespace-nowrap text-sm text-foreground capitalize">
                       {request.reason}
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap">
@@ -312,10 +312,10 @@ function LeaveTableContent() {
 }
 
 const LeaveTableLoadingFallback = () => (
-  <div className="flex-1 bg-gray-50 min-h-screen flex items-center justify-center">
+  <div className="flex-1 bg-background min-h-screen flex items-center justify-center">
     <div className="text-center">
-      <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[#E866B7] mx-auto mb-4"></div>
-      <p className="text-gray-600">Loading leave management...</p>
+      <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto mb-4"></div>
+      <p className="text-muted-foreground">Loading leave management...</p>
     </div>
   </div>
 );

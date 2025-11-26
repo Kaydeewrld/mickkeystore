@@ -74,14 +74,14 @@ export function ProductDetails({ selectedBranch }: ProductDetailsProps) {
   };
 
   return (
-    <div className="bg-white rounded-lg shadow-sm ">
+    <div className="bg-card rounded-lg shadow-sm border border-border">
       <div className="mb-6">
-        <div className="flex px-6 py-2 items-center justify-between mb-4 bg-gray-100 ">
-          <h2 className="text-lg font-semibold text-gray-900">
+        <div className="flex px-6 py-2 items-center justify-between mb-4 bg-muted rounded-t-lg">
+          <h2 className="text-lg font-semibold text-foreground">
             Product Details
           </h2>
           <Select value={filter} onValueChange={setFilter}>
-            <SelectTrigger className="flex items-center space-x-1 text-sm text-gray-600 border border-gray-300 px-3 py-2 rounded-md bg-white focus:outline-none focus:ring-2 focus:ring-pink-500 focus:border-transparent w-[170px]">
+            <SelectTrigger className="flex items-center space-x-1 text-sm text-muted-foreground border border-border px-3 py-2 rounded-md bg-background focus:outline-none focus:ring-2 focus:ring-pink-500 focus:border-transparent w-[170px]">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -92,7 +92,7 @@ export function ProductDetails({ selectedBranch }: ProductDetailsProps) {
           </Select>
         </div>
         {filter === "custom" && (
-          <div className="mb-4">
+          <div className="mb-4 px-6">
             <DateRangePicker
               startDate={dateRange.start}
               endDate={dateRange.end}
@@ -108,30 +108,34 @@ export function ProductDetails({ selectedBranch }: ProductDetailsProps) {
       </div>
       <div className="space-y-4 px-6 pb-6">
         <div className="flex items-center justify-between">
-          <span className="text-red-500 font-medium">Low Stock Items</span>
-          <span className="text-lg font-semibold text-gray-900">
+          <span className="text-red-500 dark:text-red-400 font-medium">
+            Low Stock Items
+          </span>
+          <span className="text-lg font-semibold text-foreground">
             {inventorySalesLoading
               ? "..."
               : inventorySalesData?.inventory?.lowStockAlert?.count || 0}
           </span>
         </div>
         <div className="flex items-center justify-between">
-          <span className="text-red-500 font-medium">Out of Stock</span>
-          <span className="text-lg font-semibold text-gray-900">
+          <span className="text-red-500 dark:text-red-400 font-medium">
+            Out of Stock
+          </span>
+          <span className="text-lg font-semibold text-foreground">
             {statsLoading ? "..." : stats.outOfStockProducts}
           </span>
         </div>
         <div className="flex items-center justify-between">
-          <span className="text-gray-700 font-medium">Total Stock</span>
-          <span className="text-lg font-semibold text-gray-900">
+          <span className="text-muted-foreground font-medium">Total Stock</span>
+          <span className="text-lg font-semibold text-foreground">
             {inventorySalesLoading
               ? "..."
               : inventorySalesData?.inventory?.totalStock || 0}
           </span>
         </div>
         <div className="flex items-center justify-between">
-          <span className="text-gray-700 font-medium">Total Value</span>
-          <span className="text-lg font-semibold text-gray-900">
+          <span className="text-muted-foreground font-medium">Total Value</span>
+          <span className="text-lg font-semibold text-foreground">
             {inventorySalesLoading
               ? "..."
               : formatCurrency(

@@ -183,33 +183,37 @@ const AddNewEventPage = () => {
   };
 
   return (
-    <div className="space-y-6 bg-gray-50">
+    <div className="space-y-6 bg-background">
       <div className="max-w-2xl mx-auto">
         {/* Header */}
         <div className="mb-8">
-          <h1 className="text-2xl font-semibold text-gray-900">
+          <h1 className="text-2xl font-semibold text-foreground">
             {isEditMode ? "Edit Event" : "Add New Event"}
           </h1>
         </div>
 
         {/* Main Form Card */}
-        <div className="bg-white rounded-lg shadow-sm border p-6 md:p-8">
+        <div className="bg-card rounded-lg shadow-sm border border-border p-6 md:p-8">
           {eventLoading ? (
             <div className="flex items-center justify-center py-8">
               <Loader2 className="w-6 h-6 animate-spin text-[#FBB906]" />
-              <span className="ml-2">Loading event...</span>
+              <span className="ml-2 text-muted-foreground">
+                Loading event...
+              </span>
             </div>
           ) : eventError ? (
-            <div className="text-red-500 text-center py-8">
+            <div className="text-destructive text-center py-8">
               Error loading event: {eventError}
             </div>
           ) : employeesLoading ? (
             <div className="flex items-center justify-center py-8">
               <Loader2 className="w-6 h-6 animate-spin text-[#FBB906]" />
-              <span className="ml-2">Loading employees...</span>
+              <span className="ml-2 text-muted-foreground">
+                Loading employees...
+              </span>
             </div>
           ) : employeesError ? (
-            <div className="text-red-500 text-center py-8">
+            <div className="text-destructive text-center py-8">
               Error loading employees: {employeesError}
             </div>
           ) : (
@@ -217,7 +221,7 @@ const AddNewEventPage = () => {
               {/* Event Name and Time Row */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                  <label className="block text-sm font-medium text-foreground mb-2">
                     Event Name *
                   </label>
                   <input
@@ -225,12 +229,12 @@ const AddNewEventPage = () => {
                     placeholder="Enter event name"
                     value={formData.name}
                     onChange={(e) => handleInputChange("name", e.target.value)}
-                    className="w-full text-gray-700 px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition-all placeholder-gray-500"
+                    className="w-full text-foreground bg-background px-4 py-3 border border-border rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent outline-none transition-all placeholder-muted-foreground"
                     required
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                  <label className="block text-sm font-medium text-foreground mb-2">
                     Time *
                   </label>
                   <div className="flex items-center space-x-2">
@@ -240,7 +244,7 @@ const AddNewEventPage = () => {
                       onChange={(e) =>
                         handleTimeChange("hours", e.target.value)
                       }
-                      className="flex-1 text-gray-700 px-3 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition-all"
+                      className="flex-1 text-foreground bg-background px-3 py-3 border border-border rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent outline-none transition-all"
                       required
                     >
                       {Array.from({ length: 12 }, (_, i) => {
@@ -253,7 +257,7 @@ const AddNewEventPage = () => {
                       })}
                     </select>
 
-                    <span className="text-gray-500 font-medium">:</span>
+                    <span className="text-muted-foreground font-medium">:</span>
 
                     {/* Minutes */}
                     <select
@@ -261,7 +265,7 @@ const AddNewEventPage = () => {
                       onChange={(e) =>
                         handleTimeChange("minutes", e.target.value)
                       }
-                      className="flex-1 text-gray-700 px-3 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition-all"
+                      className="flex-1 text-foreground bg-background px-3 py-3 border border-border rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent outline-none transition-all"
                       required
                     >
                       {Array.from({ length: 60 }, (_, i) => {
@@ -278,7 +282,7 @@ const AddNewEventPage = () => {
                     <select
                       value={timeInput.ampm}
                       onChange={(e) => handleTimeChange("ampm", e.target.value)}
-                      className="flex-1 text-gray-700 px-3 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition-all"
+                      className="flex-1 text-foreground bg-background px-3 py-3 border border-border rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent outline-none transition-all"
                       required
                     >
                       <option value="AM">AM</option>
@@ -291,19 +295,19 @@ const AddNewEventPage = () => {
               {/* Date and Location Row */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                  <label className="block text-sm font-medium text-foreground mb-2">
                     Date *
                   </label>
                   <input
                     type="date"
                     value={formData.date}
                     onChange={(e) => handleInputChange("date", e.target.value)}
-                    className="w-full text-gray-700 px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition-all"
+                    className="w-full text-foreground bg-background px-4 py-3 border border-border rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent outline-none transition-all"
                     required
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                  <label className="block text-sm font-medium text-foreground mb-2">
                     Location *
                   </label>
                   <input
@@ -313,7 +317,7 @@ const AddNewEventPage = () => {
                     onChange={(e) =>
                       handleInputChange("location", e.target.value)
                     }
-                    className="w-full text-gray-700 px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition-all placeholder-gray-500"
+                    className="w-full text-foreground bg-background px-4 py-3 border border-border rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent outline-none transition-all placeholder-muted-foreground"
                     required
                   />
                 </div>
@@ -321,7 +325,7 @@ const AddNewEventPage = () => {
 
               {/* Additional Info */}
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
+                <label className="block text-sm font-medium text-foreground mb-2">
                   Additional Information
                 </label>
                 <textarea
@@ -331,20 +335,20 @@ const AddNewEventPage = () => {
                     handleInputChange("additionalInfo", e.target.value)
                   }
                   rows={3}
-                  className="w-full text-gray-700 px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition-all placeholder-gray-500 resize-none"
+                  className="w-full text-foreground bg-background px-4 py-3 border border-border rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent outline-none transition-all placeholder-muted-foreground resize-none"
                 />
               </div>
 
               {/* Attendees Selection */}
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
+                <label className="block text-sm font-medium text-foreground mb-2">
                   Attendees
                 </label>
                 <div className="flex items-center gap-2 mb-2">
                   <button
                     type="button"
                     onClick={() => setShowAttendeeModal(true)}
-                    className="bg-gray-100 text-gray-700 px-4 py-2 rounded-lg hover:bg-gray-200 transition-colors"
+                    className="bg-muted text-foreground px-4 py-2 rounded-lg hover:bg-muted/80 transition-colors"
                   >
                     Select Attendees ({selectedAttendees.length})
                   </button>
@@ -352,7 +356,7 @@ const AddNewEventPage = () => {
                     <button
                       type="button"
                       onClick={() => setSelectedAttendees([])}
-                      className="text-red-500 hover:text-red-700 text-sm"
+                      className="text-destructive hover:text-destructive/80 text-sm"
                     >
                       Clear All
                     </button>
@@ -365,13 +369,13 @@ const AddNewEventPage = () => {
                     {selectedAttendees.map((attendee) => (
                       <span
                         key={attendee._id}
-                        className="bg-blue-100 text-blue-800 px-3 py-1 rounded-full text-sm flex items-center gap-2"
+                        className="bg-blue-100 text-blue-800 dark:bg-blue-900/50 dark:text-blue-300 px-3 py-1 rounded-full text-sm flex items-center gap-2"
                       >
                         {attendee.name}
                         <button
                           type="button"
                           onClick={() => handleAttendeeToggle(attendee._id)}
-                          className="text-blue-600 hover:text-blue-800"
+                          className="text-blue-600 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-200"
                         >
                           <X className="w-3 h-3" />
                         </button>
@@ -402,7 +406,7 @@ const AddNewEventPage = () => {
               </div>
 
               {operationError && (
-                <div className="text-red-500 text-center text-sm">
+                <div className="text-destructive text-center text-sm">
                   {operationError}
                 </div>
               )}
@@ -412,15 +416,15 @@ const AddNewEventPage = () => {
 
         {/* Attendee Selection Modal */}
         {showAttendeeModal && (
-          <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-            <div className="bg-white rounded-lg p-6 max-w-2xl w-full mx-4 max-h-96 overflow-hidden flex flex-col">
+          <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+            <div className="bg-card rounded-lg p-6 max-w-2xl w-full mx-4 max-h-96 overflow-hidden flex flex-col border border-border">
               <div className="flex justify-between items-center mb-4">
-                <h3 className="text-lg font-semibold text-gray-900">
+                <h3 className="text-lg font-semibold text-foreground">
                   Select Attendees
                 </h3>
                 <button
                   onClick={() => setShowAttendeeModal(false)}
-                  className="text-gray-400 hover:text-gray-600"
+                  className="text-muted-foreground hover:text-foreground"
                 >
                   <X className="w-5 h-5" />
                 </button>
@@ -436,7 +440,7 @@ const AddNewEventPage = () => {
                     {employees?.map((employee) => (
                       <label
                         key={employee._id}
-                        className="flex items-center space-x-3 p-2 hover:bg-gray-50 rounded"
+                        className="flex items-center space-x-3 p-2 hover:bg-muted rounded cursor-pointer"
                       >
                         <input
                           type="checkbox"
@@ -444,12 +448,12 @@ const AddNewEventPage = () => {
                             (attendee) => attendee._id === employee._id
                           )}
                           onChange={() => handleAttendeeToggle(employee._id)}
-                          className="rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+                          className="rounded border-border text-primary focus:ring-primary"
                         />
-                        <span className="text-gray-900">
+                        <span className="text-foreground">
                           {employee.firstName} {employee.lastName}
                         </span>
-                        <span className="text-sm text-gray-500">
+                        <span className="text-sm text-muted-foreground">
                           ({employee.role})
                         </span>
                       </label>
@@ -458,10 +462,10 @@ const AddNewEventPage = () => {
                 )}
               </div>
 
-              <div className="flex justify-end gap-2 mt-4 pt-4 border-t">
+              <div className="flex justify-end gap-2 mt-4 pt-4 border-t border-border">
                 <button
                   onClick={() => setShowAttendeeModal(false)}
-                  className="px-4 py-2 text-gray-600 hover:text-gray-800"
+                  className="px-4 py-2 text-muted-foreground hover:text-foreground"
                 >
                   Cancel
                 </button>

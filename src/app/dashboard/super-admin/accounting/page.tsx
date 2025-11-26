@@ -45,11 +45,11 @@ interface MetricCardProps {
 }
 
 const MetricCard = ({ title, amount, icon, bgColor }: MetricCardProps) => (
-  <div className="bg-white p-6 rounded-lg card-shadow border border-gray-200">
+  <div className="bg-card p-6 rounded-lg shadow-sm border border-border">
     <div className="flex items-center justify-between">
       <div>
-        <p className="text-sm text-gray-600 mb-1">{title}</p>
-        <p className="text-2xl font-bold text-gray-900">{amount}</p>
+        <p className="text-sm text-muted-foreground mb-1">{title}</p>
+        <p className="text-2xl font-bold text-foreground">{amount}</p>
       </div>
       <div
         className={`w-12 h-12 ${bgColor} rounded-lg flex items-center justify-center`}
@@ -57,20 +57,6 @@ const MetricCard = ({ title, amount, icon, bgColor }: MetricCardProps) => (
         {icon}
       </div>
     </div>
-    {/* <div className="mt-4 flex items-center">
-      {trend === "up" ? (
-        <TrendingUp className="w-4 h-4 mr-1 text-green-500" />
-      ) : (
-        <TrendingDown className="w-4 h-4 mr-1 text-red-500" />
-      )}
-      <span
-        className={`text-sm font-medium ${
-          trend === "up" ? "text-green-500" : "text-red-500"
-        }`}
-      >
-        {percentage}
-      </span>
-    </div> */}
   </div>
 );
 
@@ -82,17 +68,17 @@ const StatusBadge = ({ status }: StatusBadgeProps) => {
   const getStatusStyles = (status: string) => {
     switch (status.toLowerCase()) {
       case "approved":
-        return "bg-green-100 text-green-800";
+        return "bg-green-100 text-green-800 dark:bg-green-900/50 dark:text-green-400";
       case "denied":
-        return "bg-red-100 text-red-800";
+        return "bg-red-100 text-red-800 dark:bg-red-900/50 dark:text-red-400";
       case "pending":
-        return "bg-yellow-100 text-yellow-800";
+        return "bg-yellow-100 text-yellow-800 dark:bg-yellow-900/50 dark:text-yellow-400";
       case "paid":
-        return "bg-green-100 text-green-800";
+        return "bg-green-100 text-green-800 dark:bg-green-900/50 dark:text-green-400";
       case "owing":
-        return "bg-red-100 text-red-800";
+        return "bg-red-100 text-red-800 dark:bg-red-900/50 dark:text-red-400";
       default:
-        return "bg-gray-100 text-gray-800";
+        return "bg-muted text-muted-foreground";
     }
   };
 
@@ -244,14 +230,14 @@ const Dashboard = () => {
       {/* Header Section */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900 font-nunito-sans">
+          <h1 className="text-2xl font-bold text-foreground font-nunito-sans">
             {userLoading ? (
-              <div className="animate-pulse bg-gray-200 h-8 w-48 rounded"></div>
+              <div className="animate-pulse bg-muted h-8 w-48 rounded"></div>
             ) : (
               `Hello ${user?.name || "User"}`
             )}
           </h1>
-          <p className="text-gray-600 font-semibold">
+          <p className="text-muted-foreground font-semibold">
             Here is an overview of Mickkystore&apos;s accounting data
           </p>
         </div>
@@ -264,7 +250,7 @@ const Dashboard = () => {
             {Array.from({ length: 4 }).map((_, i) => (
               <div
                 key={i}
-                className="bg-white p-6 rounded-lg card-shadow border border-gray-200"
+                className="bg-card p-6 rounded-lg shadow-sm border border-border relative"
               >
                 <Skeleton className="h-4 w-24 mb-4" />
                 <Skeleton className="h-8 w-32 mb-2" />
@@ -277,28 +263,36 @@ const Dashboard = () => {
             <MetricCard
               title="Total Sales"
               amount={formatCurrency(financialData?.revenue?.total || 0)}
-              bgColor="bg-green-100"
-              icon={<TrendingUp className="w-6 h-6 text-green-600" />}
+              bgColor="bg-green-100 dark:bg-green-900/50"
+              icon={
+                <TrendingUp className="w-6 h-6 text-green-600 dark:text-green-400" />
+              }
             />
             <MetricCard
               title="Expenses"
               amount={formatCurrency(financialData?.expenses?.total || 0)}
-              bgColor="bg-red-100"
-              icon={<CreditCard className="w-6 h-6 text-red-600" />}
+              bgColor="bg-red-100 dark:bg-red-900/50"
+              icon={
+                <CreditCard className="w-6 h-6 text-red-600 dark:text-red-400" />
+              }
             />
             <MetricCard
               title="Profit/Loss"
               amount={formatCurrency(financialData?.profitLoss?.amount || 0)}
-              bgColor="bg-blue-100"
-              icon={<BarChart3 className="w-6 h-6 text-blue-600" />}
+              bgColor="bg-blue-100 dark:bg-blue-900/50"
+              icon={
+                <BarChart3 className="w-6 h-6 text-blue-600 dark:text-blue-400" />
+              }
             />
             <MetricCard
               title="Unpaid invoice"
               amount={
                 unpaidLoading ? "Loading..." : formatCurrency(unpaidAmount)
               }
-              bgColor="bg-yellow-100"
-              icon={<FileText className="w-6 h-6 text-yellow-600" />}
+              bgColor="bg-yellow-100 dark:bg-yellow-900/50"
+              icon={
+                <FileText className="w-6 h-6 text-yellow-600 dark:text-yellow-400" />
+              }
             />
           </>
         )}
@@ -306,9 +300,9 @@ const Dashboard = () => {
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Sales & Expenses Chart */}
-        <div className="bg-white rounded-lg p-6 shadow-sm border border-gray-200">
+        <div className="bg-card rounded-lg p-6 shadow-sm border border-border">
           <div className="flex items-center justify-between mb-6">
-            <h2 className="text-lg font-semibold text-gray-900 font-inter">
+            <h2 className="text-lg font-semibold text-foreground font-inter">
               Sales & Expenses
             </h2>
             <div className="flex items-center space-x-4">
@@ -332,7 +326,7 @@ const Dashboard = () => {
               <Skeleton className="h-64 w-full" />
             ) : financialError ? (
               <div className="flex items-center justify-center h-full min-h-[256px]">
-                <div className="text-center text-red-500">
+                <div className="text-center text-destructive">
                   <p>Error loading chart data: {financialError}</p>
                 </div>
               </div>
@@ -341,7 +335,7 @@ const Dashboard = () => {
                 <LineChart data={chartData}>
                   <CartesianGrid
                     strokeDasharray="3 3"
-                    stroke="#f3f4f6"
+                    className="stroke-border"
                     vertical={false}
                   />
                   <XAxis
@@ -376,12 +370,15 @@ const Dashboard = () => {
                   <YAxis
                     axisLine={false}
                     tickLine={false}
-                    tick={{ fontSize: 12, fill: "#6B7280" }}
+                    tick={{
+                      fontSize: 12,
+                      fill: "hsl(var(--muted-foreground))",
+                    }}
                     tickFormatter={(value: number) => `${value}k`}
                   />
                   <ChartTooltip
                     content={<ChartTooltipContent />}
-                    cursor={{ stroke: "#e5e7eb", strokeWidth: 1 }}
+                    cursor={{ stroke: "hsl(var(--border))", strokeWidth: 1 }}
                   />
                   <Line
                     type="monotone"
@@ -409,7 +406,7 @@ const Dashboard = () => {
                   className="h-3 w-11 shrink-0 rounded-full"
                   style={{ backgroundColor: chartConfig.Sales.color }}
                 />
-                <span className="text-sm text-gray-600">
+                <span className="text-sm text-muted-foreground">
                   {chartConfig.Sales.label}
                 </span>
               </div>
@@ -418,7 +415,7 @@ const Dashboard = () => {
                   className="h-3 w-11 shrink-0 rounded-full"
                   style={{ backgroundColor: chartConfig.Expenses.color }}
                 />
-                <span className="text-sm text-gray-600">
+                <span className="text-sm text-muted-foreground">
                   {chartConfig.Expenses.label}
                 </span>
               </div>
@@ -427,9 +424,9 @@ const Dashboard = () => {
         </div>
 
         {/* Stock Transfer */}
-        <div className="bg-white rounded-lg p-6 shadow-sm border border-gray-200">
+        <div className="bg-card rounded-lg p-6 shadow-sm border border-border">
           <div className="flex items-center justify-between mb-6">
-            <h2 className="text-lg font-semibold text-gray-900 font-inter">
+            <h2 className="text-lg font-semibold text-foreground font-inter">
               Stock Transfer
             </h2>
             <div className="flex items-center space-x-4">
@@ -447,21 +444,21 @@ const Dashboard = () => {
             </div>
           </div>
           <Table>
-            <TableHeader className="bg-gray-50 p-2 font-archivo">
+            <TableHeader className="bg-muted p-2 font-archivo">
               <TableRow>
-                <TableHead className="text-left text-sm font-medium text-gray-600">
+                <TableHead className="text-left text-sm font-medium text-muted-foreground">
                   Name
                 </TableHead>
-                <TableHead className="text-left text-sm font-medium text-gray-600">
+                <TableHead className="text-left text-sm font-medium text-muted-foreground">
                   Date
                 </TableHead>
-                <TableHead className="text-left text-sm font-medium text-gray-600">
+                <TableHead className="text-left text-sm font-medium text-muted-foreground">
                   From
                 </TableHead>
-                <TableHead className="text-left text-sm font-medium text-gray-600">
+                <TableHead className="text-left text-sm font-medium text-muted-foreground">
                   To
                 </TableHead>
-                <TableHead className="text-left text-sm font-medium text-gray-600">
+                <TableHead className="text-left text-sm font-medium text-muted-foreground">
                   Status
                 </TableHead>
               </TableRow>
@@ -481,7 +478,7 @@ const Dashboard = () => {
                 <TableRow>
                   <TableCell
                     colSpan={5}
-                    className="py-8 text-center text-red-500"
+                    className="py-8 text-center text-destructive"
                   >
                     Error loading transfers: {transfersError}
                   </TableCell>
@@ -489,18 +486,18 @@ const Dashboard = () => {
               ) : transfers.length > 0 ? (
                 transfers.map((transfer) => (
                   <TableRow key={transfer._id} className="!py-4">
-                    <TableCell className="text-sm text-gray-900 !py-4">
+                    <TableCell className="text-sm text-foreground !py-4">
                       {transfer.created_by?.name || "Unknown"}
                     </TableCell>
-                    <TableCell className="text-sm text-gray-600 !py-4">
+                    <TableCell className="text-sm text-muted-foreground !py-4">
                       {transfer.created_at
                         ? formatDate(transfer.created_at)
                         : "N/A"}
                     </TableCell>
-                    <TableCell className="text-sm text-gray-600 !py-4">
+                    <TableCell className="text-sm text-muted-foreground !py-4">
                       {transfer.transfer_from?.name || "Unknown"}
                     </TableCell>
-                    <TableCell className="text-sm text-gray-600 !py-4">
+                    <TableCell className="text-sm text-muted-foreground !py-4">
                       {transfer.transfer_to?.name || "Unknown"}
                     </TableCell>
                     <TableCell className="!py-4">
@@ -512,7 +509,7 @@ const Dashboard = () => {
                 <TableRow>
                   <TableCell
                     colSpan={5}
-                    className="py-8 text-center text-gray-500"
+                    className="py-8 text-center text-muted-foreground"
                   >
                     No transfers found
                   </TableCell>
@@ -524,9 +521,9 @@ const Dashboard = () => {
       </div>
 
       {/* Vendor & Supplier */}
-      <div className="bg-white rounded-lg p-6 shadow-sm border border-gray-200">
+      <div className="bg-card rounded-lg p-6 shadow-sm border border-border">
         <div className="flex items-center justify-between mb-6">
-          <h2 className="text-lg font-semibold text-gray-900 font-inter">
+          <h2 className="text-lg font-semibold text-foreground font-inter">
             Vendor & supplier
           </h2>
           <div className="flex items-center space-x-4">
@@ -546,24 +543,24 @@ const Dashboard = () => {
         </div>
         <div className="overflow-x-auto">
           <Table className="">
-            <TableHeader className="bg-gray-50 p-2 font-archivo">
+            <TableHeader className="bg-muted p-2 font-archivo">
               <TableRow>
-                <TableHead className="text-left text-sm font-medium text-gray-600 ">
+                <TableHead className="text-left text-sm font-medium text-muted-foreground">
                   Name
                 </TableHead>
-                <TableHead className="text-left text-sm font-medium text-gray-600 ">
+                <TableHead className="text-left text-sm font-medium text-muted-foreground">
                   Date
                 </TableHead>
-                <TableHead className="text-left text-sm font-medium text-gray-600 ">
+                <TableHead className="text-left text-sm font-medium text-muted-foreground">
                   Item
                 </TableHead>
-                <TableHead className="text-left text-sm font-medium text-gray-600 ">
+                <TableHead className="text-left text-sm font-medium text-muted-foreground">
                   Price
                 </TableHead>
-                <TableHead className="text-left text-sm font-medium text-gray-600 ">
+                <TableHead className="text-left text-sm font-medium text-muted-foreground">
                   Imel/Sku
                 </TableHead>
-                <TableHead className="text-left text-sm font-medium text-gray-600 ">
+                <TableHead className="text-left text-sm font-medium text-muted-foreground">
                   Status
                 </TableHead>
               </TableRow>
@@ -581,29 +578,26 @@ const Dashboard = () => {
                 </>
               ) : vendorsError ? (
                 <TableRow>
-                  <td colSpan={6} className="py-8 text-center text-red-500">
+                  <td colSpan={6} className="py-8 text-center text-destructive">
                     Error loading vendors: {vendorsError}
                   </td>
                 </TableRow>
               ) : vendors.length > 0 ? (
                 vendors.map((vendor) => (
-                  <TableRow
-                    key={vendor._id}
-                    className="border-b border-gray-100"
-                  >
-                    <TableCell className="py-3 text-sm text-gray-900">
+                  <TableRow key={vendor._id} className="border-b border-border">
+                    <TableCell className="py-3 text-sm text-foreground">
                       {vendor.name}
                     </TableCell>
-                    <TableCell className="py-3 text-sm text-gray-600">
+                    <TableCell className="py-3 text-sm text-muted-foreground">
                       {formatDate(vendor.createdAt)}
                     </TableCell>
-                    <TableCell className="py-3 text-sm text-gray-600">
+                    <TableCell className="py-3 text-sm text-muted-foreground">
                       {vendor.products.join(", ")}
                     </TableCell>
-                    <TableCell className="py-3 text-sm text-gray-600">
+                    <TableCell className="py-3 text-sm text-muted-foreground">
                       {formatCurrency(vendor.buying_price)}
                     </TableCell>
-                    <TableCell className="py-3 text-sm text-gray-600">
+                    <TableCell className="py-3 text-sm text-muted-foreground">
                       {vendor.phone_number}
                     </TableCell>
                     <TableCell className="py-3">
@@ -617,7 +611,10 @@ const Dashboard = () => {
                 ))
               ) : (
                 <tr>
-                  <td colSpan={6} className="py-8 text-center text-gray-500">
+                  <td
+                    colSpan={6}
+                    className="py-8 text-center text-muted-foreground"
+                  >
                     No vendors found
                   </td>
                 </tr>

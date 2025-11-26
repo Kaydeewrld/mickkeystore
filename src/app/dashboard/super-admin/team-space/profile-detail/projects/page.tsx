@@ -37,55 +37,55 @@ function ProjectsTableContent() {
   return (
     <div className="space-y-6">
       {/* Projects Table */}
-      <div className="bg-white rounded-lg shadow-sm border">
-        <div className="px-6 py-4 border-b border-gray-200">
-          <h3 className="text-lg font-semibold text-gray-900">Projects</h3>
+      <div className="bg-card rounded-lg shadow-sm border border-border">
+        <div className="px-6 py-4 border-b border-border">
+          <h3 className="text-lg font-semibold text-foreground">Projects</h3>
         </div>
         
         <div className="overflow-x-auto">
           <table className="w-full">
             {/* Table Header */}
-            <thead className="bg-gray-50">
+            <thead className="bg-muted">
               <tr>
-                <th className="px-6 py-3 text-left text-xs text-gray-500 tracking-wider">
+                <th className="px-6 py-3 text-left text-xs text-muted-foreground tracking-wider">
                   Sr. No.
                 </th>
-                <th className="px-6 py-3 text-left text-xs text-gray-500 tracking-wider">
+                <th className="px-6 py-3 text-left text-xs text-muted-foreground tracking-wider">
                   Job Name
                 </th>
-                <th className="px-6 py-3 text-left text-xs text-gray-500 tracking-wider">
+                <th className="px-6 py-3 text-left text-xs text-muted-foreground tracking-wider">
                   Start Date
                 </th>
-                <th className="px-6 py-3 text-left text-xs text-gray-500 tracking-wider">
+                <th className="px-6 py-3 text-left text-xs text-muted-foreground tracking-wider">
                   Finish Date
                 </th>
-                <th className="px-6 py-3 text-left text-xs text-gray-500 tracking-wider">
+                <th className="px-6 py-3 text-left text-xs text-muted-foreground tracking-wider">
                   Status
                 </th>
               </tr>
             </thead>
             
             {/* Table Body */}
-            <tbody className="divide-y divide-gray-200">
+            <tbody className="divide-y divide-border">
               {projectsData.map((project, index) => (
-                <tr key={index} className="hover:bg-gray-50">
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                <tr key={index} className="hover:bg-muted">
+                  <td className="px-6 py-4 whitespace-nowrap text-sm text-foreground">
                     {project.srNo}
                   </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                  <td className="px-6 py-4 whitespace-nowrap text-sm text-foreground">
                     {project.jobName}
                   </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                  <td className="px-6 py-4 whitespace-nowrap text-sm text-foreground">
                     {project.startDate}
                   </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                  <td className="px-6 py-4 whitespace-nowrap text-sm text-foreground">
                     {project.finishDate}
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap">
                     <span className={`inline-flex px-3 py-1 text-xs font-medium rounded-sm ${
                       project.status === 'Completed' 
                         ? 'bg-green-500 text-white' 
-                        : 'bg-[#FBB906] text-white'
+                        : 'bg-yellow-500 text-white'
                     }`}>
                       {project.status}
                     </span>
@@ -101,10 +101,10 @@ function ProjectsTableContent() {
 }
 
 const ProjectsTableLoadingFallback = () => (
-  <div className="flex-1 bg-gray-50 min-h-screen flex items-center justify-center">
+  <div className="flex-1 bg-background min-h-screen flex items-center justify-center">
     <div className="text-center">
-      <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[#E866B7] mx-auto mb-4"></div>
-      <p className="text-gray-600">Loading projects...</p>
+      <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto mb-4"></div>
+      <p className="text-muted-foreground">Loading projects...</p>
     </div>
   </div>
 );

@@ -1,6 +1,6 @@
 'use client';
 import React, { useState, useEffect, Suspense } from 'react';
-import { Loader2, Play, Square } from 'lucide-react';
+import { Icon } from '@iconify/react';
 import { useUserAttendance, useCurrentDayAttendance, useAttendanceOperations, useAttendanceStats } from '../../../hooks/useEmployeeOperations';
 import { useAuth } from '../../../../../../hooks/useAuth';
 import ProtectedRoute from '../../../../../../components/ProtectedRoute';
@@ -75,27 +75,27 @@ function AttendanceTableContent() {
   return (
     <div className="space-y-6">
       {/* Clock In/Out Section */}
-      <div className="bg-white rounded-lg p-6 shadow-sm border">
-        <div className="flex items-center justify-between">
+      <div className="bg-card rounded-lg p-6 shadow-sm border border-border">
+        <div className="flex items-center justify-between flex-wrap gap-4">
           <div>
-            <h3 className="text-lg font-semibold text-gray-900 mb-2">Today&apos;s Attendance</h3>
+            <h3 className="text-lg font-semibold text-foreground mb-2">Today&apos;s Attendance</h3>
             {currentLoading ? (
               <div className="flex items-center">
-                <Loader2 className="w-4 h-4 animate-spin text-[#E866B7] mr-2" />
-                <span className="text-gray-600">Loading...</span>
+                <Icon icon="mage:loader" className="w-4 h-4 animate-spin text-primary mr-2" />
+                <span className="text-muted-foreground">Loading...</span>
               </div>
             ) : currentAttendance ? (
-              <div className="text-sm text-gray-600">
+              <div className="text-sm text-muted-foreground">
                 <p>Clock In: {formatTime(currentAttendance.clockInTime)}</p>
                 {currentAttendance.clockOutTime && (
                   <p>Clock Out: {formatTime(currentAttendance.clockOutTime)}</p>
                 )}
-                <p>Status: <span className={`font-medium ${currentAttendance.status === 'Late' ? 'text-red-600' : 'text-green-600'}`}>
+                <p>Status: <span className={`font-medium ${currentAttendance.status === 'Late' ? 'text-destructive' : 'text-green-600 dark:text-green-400'}`}>
                   {currentAttendance.status}
                 </span></p>
               </div>
             ) : (
-              <p className="text-gray-500">No attendance record for today</p>
+              <p className="text-muted-foreground">No attendance record for today</p>
             )}
           </div>
           <div className="flex gap-3">
@@ -105,7 +105,7 @@ function AttendanceTableContent() {
                 disabled={operationLoading}
                 className="flex items-center gap-2 px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 disabled:opacity-50 disabled:cursor-not-allowed"
               >
-                <Play className="w-4 h-4" />
+                <Icon icon="mage:play" className="w-4 h-4" />
                 Clock In
               </button>
             )}
@@ -115,12 +115,12 @@ function AttendanceTableContent() {
                 disabled={operationLoading}
                 className="flex items-center gap-2 px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 disabled:opacity-50 disabled:cursor-not-allowed"
               >
-                <Square className="w-4 h-4" />
+                <Icon icon="mage:stop" className="w-4 h-4" />
                 Clock Out
               </button>
             )}
             {hasClockedIn && hasClockedOut && (
-              <span className="px-4 py-2 bg-gray-100 text-gray-600 rounded-lg">
+              <span className="px-4 py-2 bg-muted text-muted-foreground rounded-lg">
                 Completed for today
               </span>
             )}
@@ -130,102 +130,102 @@ function AttendanceTableContent() {
 
       {/* Attendance Stats */}
       {stats && (
-        <div className="grid grid-cols-4 gap-4">
-          <div className="bg-white p-4 rounded-lg shadow-sm border">
-            <div className="text-2xl font-bold text-[#FBB906]">{stats.presentDays}</div>
-            <div className="text-sm text-gray-600">Present Days</div>
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+          <div className="bg-card p-4 rounded-lg shadow-sm border border-border">
+            <div className="text-2xl font-bold text-yellow-500">{stats.presentDays}</div>
+            <div className="text-sm text-muted-foreground">Present Days</div>
           </div>
-          <div className="bg-white p-4 rounded-lg shadow-sm border">
-            <div className="text-2xl font-bold text-red-600">{stats.absentDays}</div>
-            <div className="text-sm text-gray-600">Absent Days</div>
+          <div className="bg-card p-4 rounded-lg shadow-sm border border-border">
+            <div className="text-2xl font-bold text-red-600 dark:text-red-400">{stats.absentDays}</div>
+            <div className="text-sm text-muted-foreground">Absent Days</div>
           </div>
-          <div className="bg-white p-4 rounded-lg shadow-sm border">
-            <div className="text-2xl font-bold text-orange-600">{stats.lateDays}</div>
-            <div className="text-sm text-gray-600">Late Days</div>
+          <div className="bg-card p-4 rounded-lg shadow-sm border border-border">
+            <div className="text-2xl font-bold text-orange-600 dark:text-orange-400">{stats.lateDays}</div>
+            <div className="text-sm text-muted-foreground">Late Days</div>
           </div>
-          <div className="bg-white p-4 rounded-lg shadow-sm border">
-            <div className="text-2xl font-bold text-blue-600">{stats.attendanceRate}%</div>
-            <div className="text-sm text-gray-600">Attendance Rate</div>
+          <div className="bg-card p-4 rounded-lg shadow-sm border border-border">
+            <div className="text-2xl font-bold text-blue-600 dark:text-blue-400">{stats.attendanceRate}%</div>
+            <div className="text-sm text-muted-foreground">Attendance Rate</div>
           </div>
         </div>
       )}
 
       {/* Date Range Filter */}
-      <div className="bg-white p-4 rounded-lg shadow-sm border">
-        <div className="flex items-center gap-4">
-          <label className="text-sm font-medium text-gray-700">Date Range:</label>
+      <div className="bg-card p-4 rounded-lg shadow-sm border border-border">
+        <div className="flex items-center gap-4 flex-wrap">
+          <label className="text-sm font-medium text-foreground">Date Range:</label>
           <input
             type="date"
             value={dateRange.startDate}
             onChange={(e) => setDateRange(prev => ({ ...prev, startDate: e.target.value }))}
-            className="px-3 py-2 border border-gray-300 rounded-lg text-sm"
+            className="px-3 py-2 border border-input rounded-lg text-sm bg-card text-foreground"
           />
-          <span className="text-gray-500">to</span>
+          <span className="text-muted-foreground">to</span>
           <input
             type="date"
             value={dateRange.endDate}
             onChange={(e) => setDateRange(prev => ({ ...prev, endDate: e.target.value }))}
-            className="px-3 py-2 border border-gray-300 rounded-lg text-sm"
+            className="px-3 py-2 border border-input rounded-lg text-sm bg-card text-foreground"
           />
         </div>
       </div>
 
       {/* Attendance Table */}
-      <div className="bg-white rounded-lg shadow-sm border">
-        <div className="px-6 py-4 border-b border-gray-200">
-          <h3 className="text-lg font-semibold text-gray-900">Attendance History</h3>
+      <div className="bg-card rounded-lg shadow-sm border border-border">
+        <div className="px-6 py-4 border-b border-border">
+          <h3 className="text-lg font-semibold text-foreground">Attendance History</h3>
         </div>
         
         <div className="overflow-x-auto">
           <table className="w-full">
-            <thead className="bg-gray-50">
+            <thead className="bg-muted">
               <tr>
-                <th className="px-6 py-3 text-left text-xs text-gray-500 tracking-wider">Date</th>
-                <th className="px-6 py-3 text-left text-xs text-gray-500 tracking-wider">Clock In</th>
-                <th className="px-6 py-3 text-left text-xs text-gray-500 tracking-wider">Clock Out</th>
-                <th className="px-6 py-3 text-left text-xs text-gray-500 tracking-wider">Break</th>
-                <th className="px-6 py-3 text-left text-xs text-gray-500 tracking-wider">Work Hours</th>
-                <th className="px-6 py-3 text-left text-xs text-gray-500 tracking-wider">Status</th>
+                <th className="px-6 py-3 text-left text-xs text-muted-foreground tracking-wider">Date</th>
+                <th className="px-6 py-3 text-left text-xs text-muted-foreground tracking-wider">Clock In</th>
+                <th className="px-6 py-3 text-left text-xs text-muted-foreground tracking-wider">Clock Out</th>
+                <th className="px-6 py-3 text-left text-xs text-muted-foreground tracking-wider">Break</th>
+                <th className="px-6 py-3 text-left text-xs text-muted-foreground tracking-wider">Work Hours</th>
+                <th className="px-6 py-3 text-left text-xs text-muted-foreground tracking-wider">Status</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-gray-200">
+            <tbody className="divide-y divide-border">
               {attendanceLoading ? (
                 <tr>
                   <td colSpan={6} className="px-6 py-12 text-center">
                     <div className="flex items-center justify-center">
-                      <Loader2 className="w-6 h-6 animate-spin text-[#E866B7] mr-2" />
-                      <span className="text-gray-600">Loading attendance...</span>
+                      <Icon icon="mage:loader" className="w-6 h-6 animate-spin text-primary mr-2" />
+                      <span className="text-muted-foreground">Loading attendance...</span>
                     </div>
                   </td>
                 </tr>
               ) : attendanceError ? (
                 <tr>
-                  <td colSpan={6} className="px-6 py-12 text-center text-red-500">
+                  <td colSpan={6} className="px-6 py-12 text-center text-destructive">
                     Error loading attendance: {attendanceError}
                   </td>
                 </tr>
               ) : attendance.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="px-6 py-12 text-center text-gray-500">
+                  <td colSpan={6} className="px-6 py-12 text-center text-muted-foreground">
                     No attendance records found
                   </td>
                 </tr>
               ) : (
                 attendance.map((record, index) => (
-                  <tr key={record._id || index} className="hover:bg-gray-50">
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                  <tr key={record._id || index} className="hover:bg-muted">
+                    <td className="px-6 py-4 whitespace-nowrap text-sm text-foreground">
                       {formatDate(record.date)}
                   </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                  <td className="px-6 py-4 whitespace-nowrap text-sm text-foreground">
                       {formatTime(record.clockInTime)}
                   </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                  <td className="px-6 py-4 whitespace-nowrap text-sm text-foreground">
                       {record.clockOutTime ? formatTime(record.clockOutTime) : '-'}
                   </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                  <td className="px-6 py-4 whitespace-nowrap text-sm text-foreground">
                       {record.breakTime || '-'}
                   </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                  <td className="px-6 py-4 whitespace-nowrap text-sm text-foreground">
                       {record.workHours || '-'}
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap">
@@ -234,7 +234,7 @@ function AttendanceTableContent() {
                         ? 'bg-red-500 text-white' 
                           : record.status === 'On Time'
                           ? 'bg-green-500 text-white'
-                          : 'bg-gray-500 text-white'
+                          : 'bg-muted-foreground text-white'
                     }`}>
                       {record.status}
                     </span>
@@ -251,10 +251,10 @@ function AttendanceTableContent() {
 }
 
 const AttendanceTableLoadingFallback = () => (
-  <div className="flex-1 bg-gray-50 min-h-screen flex items-center justify-center">
+  <div className="flex-1 bg-background min-h-screen flex items-center justify-center">
     <div className="text-center">
-      <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[#E866B7] mx-auto mb-4"></div>
-      <p className="text-gray-600">Loading attendance management...</p>
+      <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto mb-4"></div>
+      <p className="text-muted-foreground">Loading attendance management...</p>
     </div>
   </div>
 );

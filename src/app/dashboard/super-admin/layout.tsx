@@ -37,12 +37,12 @@ export default function DashboardLayout({
       href: "/dashboard/super-admin",
     },
     {
-      icon: "mage:calculator",
+      icon: "ri:exchange-funds-fill",
       label: "Accounting",
       href: "/dashboard/super-admin/accounting",
     },
     {
-      icon: "mage:chart-up",
+      icon: "icon-park-outline:sales-report",
       label: "Inventory",
       href: "/dashboard/super-admin/inventory",
     },
@@ -52,7 +52,7 @@ export default function DashboardLayout({
       href: "/dashboard/super-admin/repair-tracking",
     },
     {
-      icon: "mage:message",
+      icon: "tabler:messages",
       label: "Cross Messaging",
       href: "/dashboard/super-admin/cross-messaging",
     },
@@ -62,7 +62,7 @@ export default function DashboardLayout({
       href: "/dashboard/super-admin/team-space",
     },
     {
-      icon: "mage:file-text",
+      icon: "icon-park-outline:audit",
       label: "Audit Logs",
       href: "/dashboard/super-admin/audit-logs",
     },

@@ -196,17 +196,17 @@ const VendorsDashboard = () => {
       {/* Page Header */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-bold text-gray-900">
+          <h1 className="text-2xl sm:text-3xl font-bold text-foreground">
             Vendors
           </h1>
-          <p className="text-sm text-gray-500 mt-1">
+          <p className="text-sm text-muted-foreground mt-1">
             Manage your vendor relationships and track supplier statistics
           </p>
         </div>
         <div className="flex items-center gap-3">
           <Button
             onClick={() => setShowNewSupplierModal(true)}
-            className="bg-[#E866B7] hover:bg-[#D840A3] text-white"
+            className="bg-primary hover:bg-primary/90 text-primary-foreground"
           >
             <Plus className="w-4 h-4 mr-2" />
             Add Vendor
@@ -282,7 +282,7 @@ const VendorsDashboard = () => {
           <Card>
             <CardContent className="p-6">
               <div className="mb-6">
-                <CardTitle className="text-lg font-semibold text-gray-900 mb-1">
+                <CardTitle className="text-lg font-semibold text-foreground mb-1">
                   Vendor Distribution
                 </CardTitle>
                 <CardDescription>
@@ -339,10 +339,10 @@ const VendorsDashboard = () => {
                           className="w-3 h-3 rounded-full"
                           style={{ backgroundColor: item.color }}
                         />
-                        <span className="text-sm text-gray-700">
+                        <span className="text-sm text-muted-foreground">
                           {item.name}
                         </span>
-                        <span className="text-sm font-semibold text-gray-900">
+                        <span className="text-sm font-semibold text-foreground">
                           {item.value}
                         </span>
                       </div>
@@ -356,7 +356,7 @@ const VendorsDashboard = () => {
           <Card>
             <CardContent className="p-6">
               <div className="mb-6">
-                <CardTitle className="text-lg font-semibold text-gray-900 mb-1">
+                <CardTitle className="text-lg font-semibold text-foreground mb-1">
                   Vendor Type Breakdown
                 </CardTitle>
                 <CardDescription>
@@ -366,15 +366,18 @@ const VendorsDashboard = () => {
               <div className="h-80">
                 <ChartContainer config={chartConfig} className="h-full w-full">
                   <BarChart data={vendorTypeChartData}>
-                    <CartesianGrid strokeDasharray="3 3" />
+                    <CartesianGrid
+                      strokeDasharray="3 3"
+                      className="stroke-border"
+                    />
                     <XAxis
                       dataKey="name"
-                      tick={{ fill: "#6b7280" }}
-                      tickLine={{ stroke: "#6b7280" }}
+                      tick={{ fill: "hsl(var(--muted-foreground))" }}
+                      tickLine={{ stroke: "hsl(var(--muted-foreground))" }}
                     />
                     <YAxis
-                      tick={{ fill: "#6b7280" }}
-                      tickLine={{ stroke: "#6b7280" }}
+                      tick={{ fill: "hsl(var(--muted-foreground))" }}
+                      tickLine={{ stroke: "hsl(var(--muted-foreground))" }}
                     />
                     <ChartTooltip
                       content={<ChartTooltipContent />}
@@ -406,13 +409,13 @@ const VendorsDashboard = () => {
         <CardContent className="p-6">
           <div className="flex flex-col sm:flex-row gap-4">
             <div className="relative flex-1">
-              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
+              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground w-4 h-4" />
               <Input
                 type="text"
                 placeholder="Search vendors by name, product, or phone number..."
                 value={searchTerm}
                 onChange={handleSearchChange}
-                className="pl-10 text-gray-900"
+                className="pl-10"
               />
             </div>
             <Select
@@ -422,7 +425,7 @@ const VendorsDashboard = () => {
                 setCurrentPage(1);
               }}
             >
-              <SelectTrigger className="w-full sm:w-[200px] text-gray-900">
+              <SelectTrigger className="w-full sm:w-[200px]">
                 <SelectValue placeholder="Filter by type" />
               </SelectTrigger>
               <SelectContent>
@@ -441,7 +444,7 @@ const VendorsDashboard = () => {
                 setProductFilter(e.target.value);
                 setCurrentPage(1);
               }}
-              className="w-full sm:w-[200px] text-gray-900"
+              className="w-full sm:w-[200px]"
             />
           </div>
         </CardContent>
@@ -453,7 +456,7 @@ const VendorsDashboard = () => {
           <div className="overflow-x-auto">
             <Table>
               <TableHeader>
-                <TableRow>
+                <TableRow className="bg-muted">
                   <TableHead className="px-6">Vendor&apos;s Name</TableHead>
                   <TableHead className="px-6">Product</TableHead>
                   <TableHead className="px-6">Contact Number</TableHead>
@@ -475,7 +478,7 @@ const VendorsDashboard = () => {
                   <TableRow>
                     <TableCell
                       colSpan={6}
-                      className="px-6 text-center text-red-500 py-8"
+                      className="px-6 text-center text-destructive py-8"
                     >
                       Error loading vendors: {vendorsError}
                     </TableCell>
@@ -484,34 +487,34 @@ const VendorsDashboard = () => {
                   vendors.map((vendor) => (
                     <TableRow
                       key={vendor._id}
-                      className="hover:bg-gray-50 cursor-pointer"
+                      className="hover:bg-muted/50 cursor-pointer"
                     >
-                      <TableCell className="px-6 text-sm text-gray-900 font-medium">
+                      <TableCell className="px-6 text-sm text-foreground font-medium">
                         {vendor.name}
                       </TableCell>
-                      <TableCell className="px-6 text-sm text-gray-700">
+                      <TableCell className="px-6 text-sm text-muted-foreground">
                         {vendor.products.length > 0
                           ? vendor.products.join(", ")
                           : "No products"}
                       </TableCell>
-                      <TableCell className="px-6 text-sm text-gray-700">
+                      <TableCell className="px-6 text-sm text-muted-foreground">
                         {vendor.phone_number}
                       </TableCell>
-                      <TableCell className="px-6 text-sm text-gray-700">
+                      <TableCell className="px-6 text-sm text-muted-foreground">
                         {vendor.email}
                       </TableCell>
                       <TableCell className="px-6">
                         {vendor.type === "taking return" ? (
-                          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800">
+                          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800 dark:bg-green-950 dark:text-green-400">
                             Taking Return
                           </span>
                         ) : (
-                          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-red-100 text-red-800">
+                          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-400">
                             Not Taking Return
                           </span>
                         )}
                       </TableCell>
-                      <TableCell className="px-6 text-sm text-gray-900 font-medium">
+                      <TableCell className="px-6 text-sm text-foreground font-medium">
                         {vendor.quantity}
                       </TableCell>
                     </TableRow>
@@ -520,7 +523,7 @@ const VendorsDashboard = () => {
                   <TableRow>
                     <TableCell
                       colSpan={6}
-                      className="px-6 text-center text-gray-500 py-8"
+                      className="px-6 text-center text-muted-foreground py-8"
                     >
                       No vendors found
                     </TableCell>
@@ -532,7 +535,7 @@ const VendorsDashboard = () => {
 
           {/* Pagination */}
           {pagination && (
-            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between p-4 border-t border-gray-200">
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between p-4 border-t border-border">
               <Button
                 variant="outline"
                 onClick={() => setCurrentPage((prev) => Math.max(1, prev - 1))}
@@ -540,7 +543,7 @@ const VendorsDashboard = () => {
               >
                 Previous
               </Button>
-              <span className="text-sm text-gray-600 my-2 sm:my-0">
+              <span className="text-sm text-muted-foreground my-2 sm:my-0">
                 Page {pagination.current_page} of {pagination.total_pages}
               </span>
               <Button
@@ -571,12 +574,14 @@ const VendorsDashboard = () => {
           <div className="space-y-4">
             {/* Profile Picture Section */}
             <div className="flex flex-col items-center mb-6">
-              <div className="w-16 h-16 border-2 border-dashed border-gray-300 rounded-full flex items-center justify-center mb-2">
-                <User className="h-8 w-8 text-gray-400" />
+              <div className="w-16 h-16 border-2 border-dashed border-border rounded-full flex items-center justify-center mb-2">
+                <User className="h-8 w-8 text-muted-foreground" />
               </div>
-              <p className="text-sm text-gray-500 mb-1">Drag image here</p>
-              <p className="text-sm text-gray-500 mb-2">or</p>
-              <button className="text-blue-600 text-sm hover:underline">
+              <p className="text-sm text-muted-foreground mb-1">
+                Drag image here
+              </p>
+              <p className="text-sm text-muted-foreground mb-2">or</p>
+              <button className="text-blue-600 dark:text-blue-400 text-sm hover:underline">
                 Browse image
               </button>
             </div>
@@ -584,7 +589,7 @@ const VendorsDashboard = () => {
             {/* Form Fields */}
             <div className="space-y-4">
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
+                <label className="block text-sm font-medium text-foreground mb-1">
                   Vendor&apos;s Name
                 </label>
                 <Input
@@ -593,12 +598,11 @@ const VendorsDashboard = () => {
                   value={formData.vendorName}
                   onChange={handleInputChange}
                   placeholder="Enter Vendor's name"
-                  className="text-gray-900"
                 />
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
+                <label className="block text-sm font-medium text-foreground mb-1">
                   Product
                 </label>
                 <Input
@@ -607,12 +611,11 @@ const VendorsDashboard = () => {
                   value={formData.product}
                   onChange={handleInputChange}
                   placeholder="Enter product"
-                  className="text-gray-900"
                 />
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
+                <label className="block text-sm font-medium text-foreground mb-1">
                   Quantity
                 </label>
                 <Input
@@ -621,12 +624,11 @@ const VendorsDashboard = () => {
                   value={formData.quantity}
                   onChange={handleInputChange}
                   placeholder="Quantity"
-                  className="text-gray-900"
                 />
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
+                <label className="block text-sm font-medium text-foreground mb-1">
                   Buying Price
                 </label>
                 <Input
@@ -635,12 +637,11 @@ const VendorsDashboard = () => {
                   value={formData.buyingPrice}
                   onChange={handleInputChange}
                   placeholder="Enter buying price"
-                  className="text-gray-900"
                 />
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
+                <label className="block text-sm font-medium text-foreground mb-1">
                   Contact Number
                 </label>
                 <Input
@@ -649,12 +650,11 @@ const VendorsDashboard = () => {
                   value={formData.contactNumber}
                   onChange={handleInputChange}
                   placeholder="Enter supplier contact number"
-                  className="text-gray-900"
                 />
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
+                <label className="block text-sm font-medium text-foreground mb-1">
                   Email
                 </label>
                 <Input
@@ -663,12 +663,11 @@ const VendorsDashboard = () => {
                   value={formData.email}
                   onChange={handleInputChange}
                   placeholder="Enter supplier email"
-                  className="text-gray-900"
                 />
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
+                <label className="block text-sm font-medium text-foreground mb-2">
                   Type
                 </label>
                 <div className="flex flex-col gap-2">
@@ -682,8 +681,8 @@ const VendorsDashboard = () => {
                     }}
                     className={`px-4 py-2 rounded-lg border text-sm font-medium text-left transition-colors ${
                       supplierType === "Not taking return"
-                        ? "border-pink-500 bg-pink-50 text-pink-700"
-                        : "border-gray-200 text-gray-700 hover:bg-gray-50"
+                        ? "border-primary bg-primary/10 text-primary"
+                        : "border-border text-muted-foreground hover:bg-muted"
                     }`}
                   >
                     Not taking return
@@ -698,8 +697,8 @@ const VendorsDashboard = () => {
                     }}
                     className={`px-4 py-2 rounded-lg border text-sm font-medium text-left transition-colors ${
                       supplierType === "Taking return"
-                        ? "border-pink-500 bg-pink-50 text-pink-700"
-                        : "border-gray-200 text-gray-700 hover:bg-gray-50"
+                        ? "border-primary bg-primary/10 text-primary"
+                        : "border-border text-muted-foreground hover:bg-muted"
                     }`}
                   >
                     Taking return
@@ -715,7 +714,7 @@ const VendorsDashboard = () => {
             </Button>
             <Button
               onClick={handleAddSupplier}
-              className="bg-pink-500 hover:bg-pink-600 text-white"
+              className="bg-primary hover:bg-primary/90 text-primary-foreground"
             >
               Add Supplier
             </Button>

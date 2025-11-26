@@ -217,10 +217,10 @@ const AccountingInventoryPage = () => {
       {/* Page Header */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-bold text-gray-900">
+          <h1 className="text-2xl sm:text-3xl font-bold text-foreground">
             Inventory Management
           </h1>
-          <p className="text-sm text-gray-500 mt-1">
+          <p className="text-sm text-muted-foreground mt-1">
             Track and manage your inventory across all branches
           </p>
         </div>
@@ -237,7 +237,7 @@ const AccountingInventoryPage = () => {
         <CardContent className="p-6">
           <div className="flex flex-col lg:flex-row gap-4">
             <div className="relative flex-1">
-              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
+              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground w-4 h-4" />
               <Input
                 type="text"
                 placeholder="Search products..."
@@ -392,10 +392,10 @@ const AccountingInventoryPage = () => {
           <Card>
             <CardContent className="p-6">
               <div className="mb-6">
-                <h3 className="text-lg font-semibold text-gray-900 mb-1">
+                <h3 className="text-lg font-semibold text-foreground mb-1">
                   Sales Overview
                 </h3>
-                <p className="text-sm text-gray-500">
+                <p className="text-sm text-muted-foreground">
                   Distribution by sales channel
                 </p>
               </div>
@@ -448,9 +448,9 @@ const AccountingInventoryPage = () => {
                     </PieChart>
                   </ChartContainer>
                 ) : (
-                  <div className="h-full flex items-center justify-center text-gray-500">
+                  <div className="h-full flex items-center justify-center text-muted-foreground">
                     <div className="text-center">
-                      <BarChart3 className="w-12 h-12 mx-auto mb-4 text-gray-300" />
+                      <BarChart3 className="w-12 h-12 mx-auto mb-4 text-muted-foreground/30" />
                       <p className="text-sm">No sales data available</p>
                     </div>
                   </div>
@@ -463,14 +463,18 @@ const AccountingInventoryPage = () => {
                       className="w-4 h-4 rounded-full"
                       style={{ backgroundColor: "#d97706" }}
                     />
-                    <span className="text-sm text-gray-700">Sales (Outer)</span>
+                    <span className="text-sm text-muted-foreground">
+                      Sales (Outer)
+                    </span>
                   </div>
                   <div className="flex items-center gap-2">
                     <div
                       className="w-4 h-4 rounded-full"
                       style={{ backgroundColor: "#14b8a6" }}
                     />
-                    <span className="text-sm text-gray-700">Stock (Inner)</span>
+                    <span className="text-sm text-muted-foreground">
+                      Stock (Inner)
+                    </span>
                   </div>
                 </div>
               )}
@@ -481,10 +485,10 @@ const AccountingInventoryPage = () => {
           <Card>
             <CardContent className="p-6">
               <div className="mb-6">
-                <h3 className="text-lg font-semibold text-gray-900 mb-1">
+                <h3 className="text-lg font-semibold text-foreground mb-1">
                   Stock Status
                 </h3>
-                <p className="text-sm text-gray-500">
+                <p className="text-sm text-muted-foreground">
                   Current inventory distribution
                 </p>
               </div>
@@ -497,23 +501,29 @@ const AccountingInventoryPage = () => {
                     <BarChart data={stockStatusData}>
                       <CartesianGrid
                         strokeDasharray="3 3"
-                        stroke="#f0f0f0"
+                        className="stroke-border"
                         vertical={false}
                       />
                       <XAxis
                         dataKey="name"
                         axisLine={false}
                         tickLine={false}
-                        tick={{ fontSize: 12, fill: "#9ca3af" }}
+                        tick={{
+                          fontSize: 12,
+                          fill: "hsl(var(--muted-foreground))",
+                        }}
                       />
                       <YAxis
                         axisLine={false}
                         tickLine={false}
-                        tick={{ fontSize: 12, fill: "#9ca3af" }}
+                        tick={{
+                          fontSize: 12,
+                          fill: "hsl(var(--muted-foreground))",
+                        }}
                       />
                       <ChartTooltip
                         content={<ChartTooltipContent />}
-                        cursor={{ fill: "#f3f4f6", opacity: 0.5 }}
+                        cursor={{ fill: "hsl(var(--muted))", opacity: 0.5 }}
                       />
                       <ChartLegend />
                       <Bar dataKey="value" radius={[8, 8, 0, 0]}>
@@ -524,9 +534,9 @@ const AccountingInventoryPage = () => {
                     </BarChart>
                   </ChartContainer>
                 ) : (
-                  <div className="h-full flex items-center justify-center text-gray-500">
+                  <div className="h-full flex items-center justify-center text-muted-foreground">
                     <div className="text-center">
-                      <Package className="w-12 h-12 mx-auto mb-4 text-gray-300" />
+                      <Package className="w-12 h-12 mx-auto mb-4 text-muted-foreground/30" />
                       <p className="text-sm">No stock data available</p>
                     </div>
                   </div>
@@ -540,13 +550,13 @@ const AccountingInventoryPage = () => {
       {/* Products Table */}
       <Card>
         <CardContent className="p-0">
-          <div className="p-6 border-b border-gray-200">
+          <div className="p-6 border-b border-border">
             <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
               <div>
-                <h3 className="text-lg font-semibold text-gray-900 mb-1">
+                <h3 className="text-lg font-semibold text-foreground mb-1">
                   Products
                 </h3>
-                <p className="text-sm text-gray-500">
+                <p className="text-sm text-muted-foreground">
                   {pagination.total_items > 0
                     ? `${pagination.total_items} total products`
                     : "No products found"}
@@ -566,23 +576,23 @@ const AccountingInventoryPage = () => {
           <div className="overflow-x-auto">
             <Table>
               <TableHeader>
-                <TableRow className="bg-gray-50">
-                  <TableHead className="text-xs font-semibold text-gray-600 uppercase px-6">
+                <TableRow className="bg-muted">
+                  <TableHead className="text-xs font-semibold text-muted-foreground uppercase px-6">
                     Product
                   </TableHead>
-                  <TableHead className="text-xs font-semibold text-gray-600 uppercase px-6">
+                  <TableHead className="text-xs font-semibold text-muted-foreground uppercase px-6">
                     Cost Price
                   </TableHead>
-                  <TableHead className="text-xs font-semibold text-gray-600 uppercase px-6">
+                  <TableHead className="text-xs font-semibold text-muted-foreground uppercase px-6">
                     Selling Price
                   </TableHead>
-                  <TableHead className="text-xs font-semibold text-gray-600 uppercase px-6">
+                  <TableHead className="text-xs font-semibold text-muted-foreground uppercase px-6">
                     Stock
                   </TableHead>
-                  <TableHead className="text-xs font-semibold text-gray-600 uppercase px-6">
+                  <TableHead className="text-xs font-semibold text-muted-foreground uppercase px-6">
                     Category
                   </TableHead>
-                  <TableHead className="text-xs font-semibold text-gray-600 uppercase px-6">
+                  <TableHead className="text-xs font-semibold text-muted-foreground uppercase px-6">
                     Status
                   </TableHead>
                 </TableRow>
@@ -592,8 +602,8 @@ const AccountingInventoryPage = () => {
                   <TableRow>
                     <TableCell colSpan={6} className="h-32 px-6">
                       <div className="flex items-center justify-center">
-                        <Loader2 className="w-6 h-6 animate-spin text-gray-400 mr-2" />
-                        <span className="text-gray-600">
+                        <Loader2 className="w-6 h-6 animate-spin text-muted-foreground mr-2" />
+                        <span className="text-muted-foreground">
                           Loading products...
                         </span>
                       </div>
@@ -612,8 +622,8 @@ const AccountingInventoryPage = () => {
                   <TableRow>
                     <TableCell colSpan={6} className="h-32 px-6 text-center">
                       <div className="flex flex-col items-center justify-center">
-                        <Package className="w-12 h-12 text-gray-300 mb-2" />
-                        <p className="text-gray-500 font-medium">
+                        <Package className="w-12 h-12 text-muted-foreground/30 mb-2" />
+                        <p className="text-muted-foreground font-medium">
                           {searchTerm
                             ? `No products found for "${searchTerm}"`
                             : "No products available"}
@@ -629,7 +639,7 @@ const AccountingInventoryPage = () => {
                     return (
                       <TableRow
                         key={product._id}
-                        className="hover:bg-gray-50 transition-colors"
+                        className="hover:bg-muted/50 transition-colors"
                       >
                         <TableCell className="px-6">
                           <Link
@@ -637,46 +647,46 @@ const AccountingInventoryPage = () => {
                             className="group"
                           >
                             <div>
-                              <span className="text-sm font-medium text-blue-600 group-hover:text-blue-800 transition-colors">
+                              <span className="text-sm font-medium text-blue-600 dark:text-blue-400 group-hover:text-blue-800 dark:group-hover:text-blue-300 transition-colors">
                                 {product.itemName}
                               </span>
-                              <p className="text-xs text-gray-500 mt-1">
+                              <p className="text-xs text-muted-foreground mt-1">
                                 {product.imeiSku}
                               </p>
                             </div>
                           </Link>
                         </TableCell>
-                        <TableCell className="px-6 text-sm text-gray-900">
+                        <TableCell className="px-6 text-sm text-foreground">
                           {formatPrice(product.costPrice)}
                         </TableCell>
-                        <TableCell className="px-6 text-sm text-gray-900">
+                        <TableCell className="px-6 text-sm text-foreground">
                           {formatPrice(product.sellingPrice)}
                         </TableCell>
                         <TableCell className="px-6">
                           <span
                             className={`text-sm font-medium ${
                               totalQuantity === 0
-                                ? "text-red-600"
+                                ? "text-red-600 dark:text-red-400"
                                 : totalQuantity < 5
-                                ? "text-yellow-600"
-                                : "text-emerald-600"
+                                ? "text-yellow-600 dark:text-yellow-400"
+                                : "text-emerald-600 dark:text-emerald-400"
                             }`}
                           >
                             {totalQuantity}{" "}
                             {totalQuantity === 1 ? "piece" : "pieces"}
                           </span>
                         </TableCell>
-                        <TableCell className="px-6 text-sm text-gray-900 capitalize">
+                        <TableCell className="px-6 text-sm text-foreground capitalize">
                           {product.category.name}
                         </TableCell>
                         <TableCell className="px-6">
                           <span
                             className={`inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium ${
                               stockStatus.status === "In Stock"
-                                ? "bg-emerald-100 text-emerald-700"
+                                ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-400"
                                 : stockStatus.status === "Low Stock"
-                                ? "bg-amber-100 text-amber-700"
-                                : "bg-red-100 text-red-700"
+                                ? "bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-400"
+                                : "bg-red-100 text-red-700 dark:bg-red-950 dark:text-red-400"
                             }`}
                           >
                             {stockStatus.status}
@@ -692,9 +702,9 @@ const AccountingInventoryPage = () => {
 
           {/* Pagination */}
           {pagination.total_pages > 1 && (
-            <div className="border-t border-gray-200 bg-gray-50 px-6 py-4">
+            <div className="border-t border-border bg-muted px-6 py-4">
               <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-                <span className="text-sm text-gray-600 text-center sm:text-left">
+                <span className="text-sm text-muted-foreground text-center sm:text-left">
                   Page {pagination.current_page} of {pagination.total_pages}
                   {pagination.total_items > 0 &&
                     ` (${pagination.total_items} items)`}

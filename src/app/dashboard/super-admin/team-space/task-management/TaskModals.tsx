@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Calendar, CheckCircle, AlertTriangle } from "lucide-react";
+import { Icon } from "@iconify/react";
 import {
   Dialog,
   DialogContent,
@@ -72,10 +72,10 @@ export const TaskDetailsModal: React.FC<TaskDetailsModalProps> = ({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-[600px]">
         <DialogHeader>
-          <DialogTitle className="text-xl font-semibold text-gray-900">
+          <DialogTitle className="text-xl font-semibold text-foreground">
             {task.title}
           </DialogTitle>
-          <DialogDescription className="text-sm text-gray-600">
+          <DialogDescription className="text-sm text-muted-foreground">
             View complete task details and current status
           </DialogDescription>
         </DialogHeader>
@@ -84,23 +84,23 @@ export const TaskDetailsModal: React.FC<TaskDetailsModalProps> = ({
           {/* Description */}
           <div>
             <div className="flex items-center gap-2 mb-3">
-              <div className="w-5 h-5 rounded-full border-2 border-gray-300 flex items-center justify-center">
-                <div className="w-2 h-2 bg-gray-300 rounded-full"></div>
+              <div className="w-5 h-5 rounded-full border-2 border-border flex items-center justify-center">
+                <div className="w-2 h-2 bg-muted-foreground rounded-full"></div>
               </div>
-              <span className="font-medium text-gray-900">Description</span>
+              <span className="font-medium text-foreground">Description</span>
             </div>
-            <p className="text-sm text-gray-600 ml-7">{task.description}</p>
+            <p className="text-sm text-muted-foreground ml-7">{task.description}</p>
           </div>
 
           {/* Assignment and Due Date */}
-          <div className="flex justify-between items-start border-b border-gray-200 pb-6">
+          <div className="flex justify-between items-start border-b border-border pb-6">
             <div>
-              <p className="text-sm font-medium text-gray-600 mb-1">
+              <p className="text-sm font-medium text-muted-foreground mb-1">
                 Assigned to
               </p>
               <div className="flex items-center gap-2">
-                <div className="w-8 h-8 bg-gray-200 rounded-full flex items-center justify-center">
-                  <span className="text-xs font-medium text-gray-600">
+                <div className="w-8 h-8 bg-muted rounded-full flex items-center justify-center">
+                  <span className="text-xs font-medium text-muted-foreground">
                     {task.assignedTo
                       .split(" ")
                       .map((n) => n[0])
@@ -108,33 +108,33 @@ export const TaskDetailsModal: React.FC<TaskDetailsModalProps> = ({
                   </span>
                 </div>
                 <div>
-                  <p className="text-sm font-medium text-gray-900">
+                  <p className="text-sm font-medium text-foreground">
                     {task.assignedTo}
                   </p>
-                  <p className="text-xs text-gray-500">{task.department}</p>
+                  <p className="text-xs text-muted-foreground">{task.department}</p>
                 </div>
               </div>
             </div>
             <div className="text-right">
               <div className="flex items-center gap-1 mb-1">
-                <Calendar className="h-4 w-4 text-gray-400" />
-                <span className="text-sm font-medium text-gray-600">
+                <Icon icon="mage:calendar" className="h-4 w-4 text-muted-foreground" />
+                <span className="text-sm font-medium text-muted-foreground">
                   Due Date
                 </span>
               </div>
               <p
                 className={`text-sm font-medium ${
-                  task.overdue ? "text-red-600" : "text-gray-900"
+                  task.overdue ? "text-destructive" : "text-foreground"
                 }`}
               >
                 {task.dueDate}
               </p>
-              {task.overdue && <p className="text-xs text-red-600">Overdue</p>}
+              {task.overdue && <p className="text-xs text-destructive">Overdue</p>}
             </div>
           </div>
 
           {/* Footer Info */}
-          <div className="flex justify-between items-center text-xs text-gray-500">
+          <div className="flex justify-between items-center text-xs text-muted-foreground">
             <span>Created by: {task.createdBy || "Alex Manager"}</span>
             <span>Task ID: #{task.id}</span>
           </div>
@@ -152,7 +152,7 @@ export const TaskDetailsModal: React.FC<TaskDetailsModalProps> = ({
             onClick={() => {
               onEdit();
             }}
-            className="flex-1 bg-pink-500 hover:bg-pink-600"
+            className="flex-1 bg-primary hover:bg-primary/90"
           >
             Edit Task
           </Button>
@@ -181,10 +181,10 @@ export const StartTaskModal: React.FC<StartTaskModalProps> = ({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-[600px]">
         <DialogHeader>
-          <DialogTitle className="text-xl font-semibold text-gray-900">
+          <DialogTitle className="text-xl font-semibold text-foreground">
             Start Task
           </DialogTitle>
-          <DialogDescription className="text-sm text-gray-600">
+          <DialogDescription className="text-sm text-muted-foreground">
             Confirm starting this task and move it to &quot;In Progress&quot;
             status
           </DialogDescription>
@@ -192,9 +192,9 @@ export const StartTaskModal: React.FC<StartTaskModalProps> = ({
 
         <div className="space-y-6">
           {/* Task Card */}
-          <div className="bg-gray-50 rounded-lg p-4">
+          <div className="bg-muted rounded-lg p-4">
             <div className="flex justify-between items-start mb-3">
-              <h3 className="font-medium text-gray-900">{task.title}</h3>
+              <h3 className="font-medium text-foreground">{task.title}</h3>
               <span
                 className={`text-xs px-2 py-1 rounded-md font-medium border ${
                   task.priority === "High"
@@ -207,17 +207,17 @@ export const StartTaskModal: React.FC<StartTaskModalProps> = ({
                 {task.priority}
               </span>
             </div>
-            <p className="text-sm text-gray-600 mb-3">{task.description}</p>
+            <p className="text-sm text-muted-foreground mb-3">{task.description}</p>
             <div className="flex justify-between items-center">
               <div>
-                <p className="text-sm font-medium text-gray-900">
+                <p className="text-sm font-medium text-foreground">
                   {task.assignedTo}
                 </p>
-                <p className="text-xs text-gray-500">{task.department}</p>
+                <p className="text-xs text-muted-foreground">{task.department}</p>
               </div>
               <p
                 className={`text-sm font-medium ${
-                  task.overdue ? "text-red-600" : "text-gray-600"
+                  task.overdue ? "text-destructive" : "text-muted-foreground"
                 }`}
               >
                 Due {task.dueDate} {task.overdue && "(Overdue)"}
@@ -227,23 +227,23 @@ export const StartTaskModal: React.FC<StartTaskModalProps> = ({
 
           {/* Add Note */}
           <div>
-            <label className="block text-sm font-medium text-gray-900 mb-2">
+            <label className="block text-sm font-medium text-foreground mb-2">
               Add a Note (Optional)
             </label>
             <Textarea
               value={note}
               onChange={(e) => setNote(e.target.value)}
               placeholder="Add any Note about starting this Task"
-              className="bg-gray-100 text-gray-700 border-gray-200 resize-none"
+              className="bg-muted text-foreground border-input resize-none"
               rows={3}
             />
           </div>
 
           {/* Warning */}
           {task.overdue && (
-            <div className="bg-red-50 border border-red-200 rounded-lg p-3 flex items-start gap-2">
-              <AlertTriangle className="h-4 w-4 text-red-600 mt-0.5 flex-shrink-0" />
-              <p className="text-sm text-red-700">
+            <div className="bg-destructive/10 border border-destructive/20 rounded-lg p-3 flex items-start gap-2">
+              <Icon icon="mage:alert-triangle" className="h-4 w-4 text-destructive mt-0.5 flex-shrink-0" />
+              <p className="text-sm text-destructive">
                 This task is overdue. Consider updating the due date after
                 starting.
               </p>
@@ -261,9 +261,9 @@ export const StartTaskModal: React.FC<StartTaskModalProps> = ({
           </Button>
           <Button
             onClick={handleConfirm}
-            className="flex-1 bg-pink-500 hover:bg-pink-600 gap-2"
+            className="flex-1 bg-primary hover:bg-primary/90 gap-2"
           >
-            <CheckCircle className="h-4 w-4" />
+            <Icon icon="mage:check-circle" className="h-4 w-4" />
             Start Task
           </Button>
         </DialogFooter>
@@ -306,10 +306,10 @@ export const UpdateTaskModal: React.FC<UpdateTaskModalProps> = ({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-[600px] max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle className="text-xl font-semibold text-gray-900">
+          <DialogTitle className="text-xl font-semibold text-foreground">
             Update Task
           </DialogTitle>
-          <DialogDescription className="text-sm text-gray-600">
+          <DialogDescription className="text-sm text-muted-foreground">
             Make changes to the task details and assignment information.
           </DialogDescription>
         </DialogHeader>
@@ -317,7 +317,7 @@ export const UpdateTaskModal: React.FC<UpdateTaskModalProps> = ({
         <div className="space-y-4">
           {/* Task Title */}
           <div>
-            <label className="block text-sm font-medium text-red-600 mb-2">
+            <label className="block text-sm font-medium text-destructive mb-2">
               Task Title*
             </label>
             <Input
@@ -326,13 +326,13 @@ export const UpdateTaskModal: React.FC<UpdateTaskModalProps> = ({
               onChange={(e) =>
                 setFormData({ ...formData, title: e.target.value })
               }
-              className="bg-gray-100 text-gray-700 border-gray-200"
+              className="bg-muted text-foreground border-input"
             />
           </div>
 
           {/* Description */}
           <div>
-            <label className="block text-sm font-medium text-red-600 mb-2">
+            <label className="block text-sm font-medium text-destructive mb-2">
               Description*
             </label>
             <Textarea
@@ -340,7 +340,7 @@ export const UpdateTaskModal: React.FC<UpdateTaskModalProps> = ({
               onChange={(e) =>
                 setFormData({ ...formData, description: e.target.value })
               }
-              className="bg-gray-100 text-gray-700 border-gray-200 resize-none"
+              className="bg-muted text-foreground border-input resize-none"
               rows={3}
             />
           </div>
@@ -348,7 +348,7 @@ export const UpdateTaskModal: React.FC<UpdateTaskModalProps> = ({
           {/* Assign to and Status */}
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="block text-sm font-medium text-red-600 mb-2">
+              <label className="block text-sm font-medium text-destructive mb-2">
                 Assign to*
               </label>
               <Select
@@ -357,7 +357,7 @@ export const UpdateTaskModal: React.FC<UpdateTaskModalProps> = ({
                   setFormData({ ...formData, assignedTo: value })
                 }
               >
-                <SelectTrigger className="bg-gray-100 text-gray-700 border-gray-200">
+                <SelectTrigger className="bg-muted text-foreground border-input">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -376,7 +376,7 @@ export const UpdateTaskModal: React.FC<UpdateTaskModalProps> = ({
               </Select>
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
+              <label className="block text-sm font-medium text-foreground mb-2">
                 Status
               </label>
               <Select
@@ -385,7 +385,7 @@ export const UpdateTaskModal: React.FC<UpdateTaskModalProps> = ({
                   setFormData({ ...formData, status: value as Task["status"] })
                 }
               >
-                <SelectTrigger className="bg-gray-100 text-gray-700 border-gray-200">
+                <SelectTrigger className="bg-muted text-foreground border-input">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -400,7 +400,7 @@ export const UpdateTaskModal: React.FC<UpdateTaskModalProps> = ({
           {/* Due Date and Priority */}
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="block text-sm font-medium text-red-600 mb-2">
+              <label className="block text-sm font-medium text-destructive mb-2">
                 Due Date*
               </label>
               <div className="relative">
@@ -411,13 +411,13 @@ export const UpdateTaskModal: React.FC<UpdateTaskModalProps> = ({
                   onChange={(e) =>
                     setFormData({ ...formData, dueDate: e.target.value })
                   }
-                  className="text-gray-700 border-gray-200"
+                  className="text-foreground border-input"
                 />
-                <Calendar className="absolute right-3 top-3 h-4 w-4 text-gray-400 pointer-events-none" />
+                <Icon icon="mage:calendar" className="absolute right-3 top-3 h-4 w-4 text-muted-foreground pointer-events-none" />
               </div>
             </div>
             <div>
-              <label className="block text-sm font-medium text-red-600 mb-2">
+              <label className="block text-sm font-medium text-destructive mb-2">
                 Priority*
               </label>
               <Select
@@ -429,7 +429,7 @@ export const UpdateTaskModal: React.FC<UpdateTaskModalProps> = ({
                   })
                 }
               >
-                <SelectTrigger className="bg-gray-100 text-gray-700 border-gray-200">
+                <SelectTrigger className="bg-muted text-foreground border-input">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -443,7 +443,7 @@ export const UpdateTaskModal: React.FC<UpdateTaskModalProps> = ({
 
           {/* Tags */}
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">
+            <label className="block text-sm font-medium text-foreground mb-2">
               Tags (Comma separated)
             </label>
             <Input
@@ -453,7 +453,7 @@ export const UpdateTaskModal: React.FC<UpdateTaskModalProps> = ({
               onChange={(e) =>
                 setFormData({ ...formData, tags: e.target.value })
               }
-              className="bg-gray-100 text-gray-700 border-gray-200"
+              className="bg-muted text-foreground border-input"
             />
           </div>
         </div>
@@ -468,9 +468,9 @@ export const UpdateTaskModal: React.FC<UpdateTaskModalProps> = ({
           </Button>
           <Button
             onClick={handleSubmit}
-            className="flex-1 bg-pink-500 hover:bg-pink-600 gap-2"
+            className="flex-1 bg-primary hover:bg-primary/90 gap-2"
           >
-            <CheckCircle className="h-4 w-4" />
+            <Icon icon="mage:check-circle" className="h-4 w-4" />
             Update Task
           </Button>
         </DialogFooter>
@@ -540,10 +540,10 @@ export const AddTaskModal: React.FC<AddTaskModalProps> = ({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-[600px] max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle className="text-xl font-semibold text-gray-900">
+          <DialogTitle className="text-xl font-semibold text-foreground">
             Add New Task
           </DialogTitle>
-          <DialogDescription className="text-sm text-gray-600">
+          <DialogDescription className="text-sm text-muted-foreground">
             Create a new task and assign it to a team member with a due date and
             priority level.
           </DialogDescription>
@@ -552,7 +552,7 @@ export const AddTaskModal: React.FC<AddTaskModalProps> = ({
         <div className="space-y-4">
           {/* Task Title */}
           <div>
-            <label className="block text-sm font-medium text-red-600 mb-2">
+            <label className="block text-sm font-medium text-destructive mb-2">
               Task Title*
             </label>
             <Input
@@ -562,13 +562,13 @@ export const AddTaskModal: React.FC<AddTaskModalProps> = ({
               onChange={(e) =>
                 setFormData({ ...formData, title: e.target.value })
               }
-              className="bg-gray-100 text-gray-800 border-gray-200"
+              className="bg-muted text-foreground border-input"
             />
           </div>
 
           {/* Description */}
           <div>
-            <label className="block text-sm font-medium text-red-600 mb-2">
+            <label className="block text-sm font-medium text-destructive mb-2">
               Description*
             </label>
             <Textarea
@@ -577,7 +577,7 @@ export const AddTaskModal: React.FC<AddTaskModalProps> = ({
               onChange={(e) =>
                 setFormData({ ...formData, description: e.target.value })
               }
-              className="bg-gray-100 text-gray-800 border-gray-200 resize-none"
+              className="bg-muted text-foreground border-input resize-none"
               rows={3}
             />
           </div>
@@ -585,14 +585,14 @@ export const AddTaskModal: React.FC<AddTaskModalProps> = ({
           {/* Assign to and Priority */}
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="block text-sm font-medium text-red-600 mb-2">
+              <label className="block text-sm font-medium text-destructive mb-2">
                 Assign to*
               </label>
               <Select
                 value={formData.assignedTo}
                 onValueChange={handleAssigneeChange}
               >
-                <SelectTrigger className="bg-gray-100 text-gray-700 border-gray-200">
+                <SelectTrigger className="bg-muted text-foreground border-input">
                   <SelectValue placeholder="Select Staff member" />
                 </SelectTrigger>
                 <SelectContent>
@@ -608,7 +608,7 @@ export const AddTaskModal: React.FC<AddTaskModalProps> = ({
               </Select>
             </div>
             <div>
-              <label className="block text-sm font-medium text-red-600 mb-2">
+              <label className="block text-sm font-medium text-destructive mb-2">
                 Priority*
               </label>
               <Select
@@ -620,7 +620,7 @@ export const AddTaskModal: React.FC<AddTaskModalProps> = ({
                   })
                 }
               >
-                <SelectTrigger className="bg-gray-100 text-gray-700 border-gray-200">
+                <SelectTrigger className="bg-muted text-foreground border-input">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -634,7 +634,7 @@ export const AddTaskModal: React.FC<AddTaskModalProps> = ({
 
           {/* Due Date */}
           <div>
-            <label className="block text-sm font-medium text-red-600 mb-2">
+            <label className="block text-sm font-medium text-destructive mb-2">
               Due Date*
             </label>
             <div className="relative">
@@ -645,15 +645,15 @@ export const AddTaskModal: React.FC<AddTaskModalProps> = ({
                 onChange={(e) =>
                   setFormData({ ...formData, dueDate: e.target.value })
                 }
-                className="text-gray-800 border-gray-200"
+                className="text-foreground border-input"
               />
-              <Calendar className="absolute right-3 top-3 h-4 w-4 text-gray-400 pointer-events-none" />
+              <Icon icon="mage:calendar" className="absolute right-3 top-3 h-4 w-4 text-muted-foreground pointer-events-none" />
             </div>
           </div>
 
           {/* Tags */}
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">
+            <label className="block text-sm font-medium text-foreground mb-2">
               Tags (Comma separated)
             </label>
             <Input
@@ -663,7 +663,7 @@ export const AddTaskModal: React.FC<AddTaskModalProps> = ({
               onChange={(e) =>
                 setFormData({ ...formData, tags: e.target.value })
               }
-              className="bg-gray-100 text-gray-800 border-gray-200"
+              className="bg-muted text-foreground border-input"
             />
           </div>
         </div>
@@ -678,9 +678,9 @@ export const AddTaskModal: React.FC<AddTaskModalProps> = ({
           </Button>
           <Button
             onClick={handleSubmit}
-            className="flex-1 bg-pink-500 hover:bg-pink-600 gap-2"
+            className="flex-1 bg-primary hover:bg-primary/90 gap-2"
           >
-            <CheckCircle className="h-4 w-4" />
+            <Icon icon="mage:check-circle" className="h-4 w-4" />
             Create Task
           </Button>
         </DialogFooter>
@@ -699,13 +699,13 @@ export const TaskActionButtons: React.FC<{
       <Button
         variant="outline"
         onClick={onViewDetails}
-        className="flex-1 rounded-lg border border-gray-300 hover:bg-gray-50"
+        className="flex-1 rounded-lg border border-input hover:bg-muted"
       >
         View Details
       </Button>
       <Button
         onClick={onStart}
-        className="flex-1 rounded-lg bg-pink-500 hover:bg-pink-600 text-white"
+        className="flex-1 rounded-lg bg-primary hover:bg-primary/90 text-primary-foreground"
       >
         Start
       </Button>

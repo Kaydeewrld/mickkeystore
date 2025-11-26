@@ -182,10 +182,10 @@ const Dashboard = () => {
       {/* Page Header */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-bold text-gray-900">
+          <h1 className="text-2xl sm:text-3xl font-bold text-foreground">
             Accounting Reports
           </h1>
-          <p className="text-sm text-gray-500 mt-1">
+          <p className="text-sm text-muted-foreground mt-1">
             Monitor all financial activities, revenue, expenses, and invoices
           </p>
         </div>
@@ -196,13 +196,13 @@ const Dashboard = () => {
         <CardContent className="p-6">
           <div className="flex flex-col sm:flex-row gap-4">
             <div className="relative flex-1">
-              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
+              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground w-4 h-4" />
               <Input
                 type="text"
                 placeholder="Search reports..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                className="pl-10 text-gray-900"
+                className="pl-10 text-foreground"
               />
             </div>
             <Select
@@ -210,7 +210,7 @@ const Dashboard = () => {
               onValueChange={handleLocationChange}
               disabled={branchesLoading}
             >
-              <SelectTrigger className="w-full sm:w-[200px] text-gray-900">
+              <SelectTrigger className="w-full sm:w-[200px] text-foreground">
                 <SelectValue placeholder="All Branches" />
               </SelectTrigger>
               <SelectContent>
@@ -393,7 +393,7 @@ const Dashboard = () => {
         <CardContent className="p-6">
           <div className="flex items-center justify-between mb-6">
             <div>
-              <CardTitle className="text-lg font-semibold text-gray-900 mb-1">
+              <CardTitle className="text-lg font-semibold text-foreground mb-1">
                 Sales Details
               </CardTitle>
               <CardDescription>
@@ -406,7 +406,7 @@ const Dashboard = () => {
                 setSelectedPeriod(value as "daily" | "weekly" | "monthly")
               }
             >
-              <SelectTrigger className="w-[140px] text-gray-900">
+              <SelectTrigger className="w-[140px] text-foreground">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -428,19 +428,25 @@ const Dashboard = () => {
                 <LineChart data={salesData}>
                   <CartesianGrid
                     strokeDasharray="3 3"
-                    stroke="#f3f4f6"
+                    className="stroke-border"
                     vertical={false}
                   />
                   <XAxis
                     dataKey="name"
                     axisLine={false}
                     tickLine={false}
-                    tick={{ fontSize: 12, fill: "#6b7280" }}
+                    tick={{
+                      fontSize: 12,
+                      fill: "hsl(var(--muted-foreground))",
+                    }}
                   />
                   <YAxis
                     axisLine={false}
                     tickLine={false}
-                    tick={{ fontSize: 12, fill: "#6b7280" }}
+                    tick={{
+                      fontSize: 12,
+                      fill: "hsl(var(--muted-foreground))",
+                    }}
                     tickFormatter={(value: number) => `${value}`}
                   />
                   <ChartTooltip
@@ -458,7 +464,7 @@ const Dashboard = () => {
                 </LineChart>
               </ChartContainer>
             ) : (
-              <div className="h-full flex items-center justify-center text-gray-500">
+              <div className="h-full flex items-center justify-center text-muted-foreground">
                 <div className="text-center">
                   <p className="text-lg font-medium mb-2">
                     No Sales Data Available
@@ -480,7 +486,7 @@ const Dashboard = () => {
           <CardContent className="p-6">
             <div className="flex items-center justify-between mb-6">
               <div>
-                <CardTitle className="text-lg font-semibold text-gray-900 mb-1">
+                <CardTitle className="text-lg font-semibold text-foreground mb-1">
                   Overdue Invoices
                 </CardTitle>
                 <CardDescription>
@@ -503,10 +509,10 @@ const Dashboard = () => {
             ) : (
               <div className="space-y-4">
                 <div>
-                  <p className="text-sm text-gray-600 mb-2">
+                  <p className="text-sm text-muted-foreground mb-2">
                     Total unpaid invoice
                   </p>
-                  <div className="w-full bg-gray-200 rounded-full h-2 mb-2">
+                  <div className="w-full bg-muted rounded-full h-2 mb-2">
                     <div
                       className="bg-red-500 h-2 rounded-full transition-all"
                       style={{
@@ -524,7 +530,7 @@ const Dashboard = () => {
                   <p className="text-sm font-medium text-red-500">
                     Total overdue
                   </p>
-                  <p className="text-xl font-semibold text-gray-800">
+                  <p className="text-xl font-semibold text-foreground">
                     {formatCurrency(invoiceStats?.totalUnpaidAmount || 0)}
                   </p>
                 </div>
@@ -537,7 +543,7 @@ const Dashboard = () => {
         <Card>
           <CardContent className="p-6">
             <div className="mb-6">
-              <CardTitle className="text-lg font-semibold text-gray-900 mb-1">
+              <CardTitle className="text-lg font-semibold text-foreground mb-1">
                 Best Selling Products
               </CardTitle>
               <CardDescription>
@@ -576,7 +582,7 @@ const Dashboard = () => {
                             {formatCurrency(product.revenue)}
                           </TableCell>
                           <TableCell className="px-6 text-right">
-                            <span className="text-green-600 font-medium">
+                            <span className="text-green-600 dark:text-green-400 font-medium">
                               {product.quantity_sold}
                             </span>
                           </TableCell>
@@ -586,7 +592,7 @@ const Dashboard = () => {
                 </Table>
               </div>
             ) : (
-              <div className="text-center py-8 text-gray-500">
+              <div className="text-center py-8 text-muted-foreground">
                 <p className="text-sm">No product data available</p>
               </div>
             )}
@@ -599,7 +605,7 @@ const Dashboard = () => {
         <CardContent className="p-6">
           <div className="flex items-center justify-between mb-6">
             <div>
-              <CardTitle className="text-lg font-semibold text-gray-900 mb-1">
+              <CardTitle className="text-lg font-semibold text-foreground mb-1">
                 Profit & Revenue
               </CardTitle>
               <CardDescription>Financial overview by branch</CardDescription>
@@ -609,7 +615,7 @@ const Dashboard = () => {
               onValueChange={handleLocationChange}
               disabled={branchesLoading}
             >
-              <SelectTrigger className="w-[180px] text-gray-900">
+              <SelectTrigger className="w-[180px] text-foreground">
                 <SelectValue placeholder="All Branches" />
               </SelectTrigger>
               <SelectContent>
@@ -634,19 +640,25 @@ const Dashboard = () => {
                 <LineChart data={profitRevenueData}>
                   <CartesianGrid
                     strokeDasharray="3 3"
-                    stroke="#f3f4f6"
+                    className="stroke-border"
                     vertical={false}
                   />
                   <XAxis
                     dataKey="month"
                     axisLine={false}
                     tickLine={false}
-                    tick={{ fontSize: 12, fill: "#6b7280" }}
+                    tick={{
+                      fontSize: 12,
+                      fill: "hsl(var(--muted-foreground))",
+                    }}
                   />
                   <YAxis
                     axisLine={false}
                     tickLine={false}
-                    tick={{ fontSize: 12, fill: "#6b7280" }}
+                    tick={{
+                      fontSize: 12,
+                      fill: "hsl(var(--muted-foreground))",
+                    }}
                     tickFormatter={(value: number) =>
                       `₦${(value / 1000).toFixed(0)}k`
                     }
@@ -678,7 +690,7 @@ const Dashboard = () => {
                 </LineChart>
               </ChartContainer>
             ) : (
-              <div className="h-full flex items-center justify-center text-gray-500">
+              <div className="h-full flex items-center justify-center text-muted-foreground">
                 <div className="text-center">
                   <p className="text-sm font-medium mb-1">
                     No Financial Data Available

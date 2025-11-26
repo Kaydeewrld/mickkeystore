@@ -111,17 +111,17 @@ export function AccountingSidebar() {
   };
 
   return (
-    <Sidebar collapsible="icon" className="border-r border-gray-200 bg-white">
+    <Sidebar collapsible="icon" className="border-r border-border bg-background">
       {/* Logo Header */}
       {!isCollapsed && (
-        <SidebarHeader className="border-b border-gray-200 p-4">
+        <SidebarHeader className="border-b border-border p-4">
           <div className="flex items-center justify-between">
             <Image
               src="/logo.png"
               alt="MickkyStore Logo"
               width={180}
               height={40}
-              className="h-8 object-contain"
+              className="h-8 object-contain dark:invert"
             />
           </div>
         </SidebarHeader>
@@ -132,7 +132,7 @@ export function AccountingSidebar() {
         {/* Home Section */}
         <SidebarGroup>
           {!isCollapsed && (
-            <SidebarGroupLabel className="px-4 mb-1 text-gray-600 text-sm font-medium">
+            <SidebarGroupLabel className="px-4 mb-1 text-muted-foreground text-sm font-medium">
               Home
             </SidebarGroupLabel>
           )}
@@ -150,7 +150,7 @@ export function AccountingSidebar() {
                       className={
                         active
                           ? "gradient-primary text-white hover:bg-[#E866B7] hover:text-white data-[active=true]:gradient-primary data-[active=true]:text-white"
-                          : "text-gray-700 hover:bg-gray-100 hover:text-gray-900"
+                          : "text-foreground hover:bg-muted hover:text-foreground"
                       }
                     >
                       <Link href={item.href}>
@@ -168,7 +168,7 @@ export function AccountingSidebar() {
         {/* Others Section */}
         <SidebarGroup className="mt-4">
           {!isCollapsed && (
-            <SidebarGroupLabel className="px-4 mb-1 text-gray-600 text-sm font-medium">
+            <SidebarGroupLabel className="px-4 mb-1 text-muted-foreground text-sm font-medium">
               Others
             </SidebarGroupLabel>
           )}
@@ -186,7 +186,7 @@ export function AccountingSidebar() {
                       className={
                         active
                           ? "bg-[#E866B7] text-white hover:bg-[#E866B7] hover:text-white data-[active=true]:bg-[#E866B7] data-[active=true]:text-white"
-                          : "text-gray-700 hover:bg-gray-100 hover:text-gray-900"
+                          : "text-foreground hover:bg-muted hover:text-foreground"
                       }
                     >
                       <Link href={item.href}>
@@ -207,13 +207,13 @@ export function AccountingSidebar() {
         <SidebarGroup className="">
           {!isCollapsed && (
             <SidebarGroupContent>
-              <aside className="bg-[#FFFCF4] rounded-[8px] px-[15px] py-[11px] border border-gray-200">
+              <aside className="bg-amber-50 dark:bg-amber-950/30 rounded-[8px] px-[15px] py-[11px] border border-border">
                 <div className="flex items-center gap-2 mb-2">
                   <CircleHelpIcon className="text-blue-500" />
-                  <p className="font-inter font-bold">Need Help</p>
+                  <p className="font-inter font-bold text-foreground">Need Help</p>
                 </div>
 
-                <p className="font-inter font-normal text-sm text-black mb-5">
+                <p className="font-inter font-normal text-sm text-muted-foreground mb-5">
                   You can message the IT head for issues, or create a ticket.
                 </p>
 
@@ -222,7 +222,7 @@ export function AccountingSidebar() {
                 </Button>
               </aside>
 
-              <aside className="flex items-center gap-2.5 text-sm mt-14 text-[#E33E40] bg-[#F5F6F8] py-3 px-4 rounded-[8px]">
+              <aside className="flex items-center gap-2.5 text-sm mt-14 text-destructive bg-muted py-3 px-4 rounded-[8px] cursor-pointer hover:bg-muted/80 transition-colors">
                 <LogOutIcon />
                 <p className="font-inter font-medium">Log Out</p>
               </aside>

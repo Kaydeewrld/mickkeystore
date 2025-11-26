@@ -110,8 +110,8 @@ const AuditLogsPage = () => {
       {/* Header */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-6 gap-4">
         <div className="font-inter">
-          <h1 className="text-2xl font-semibold text-gray-900">Audit Logs</h1>
-          <p className="text-gray-600 text-sm">
+          <h1 className="text-2xl font-semibold text-foreground">Audit Logs</h1>
+          <p className="text-muted-foreground text-sm">
             View the system&apos;s Audit log
           </p>
         </div>
@@ -119,7 +119,7 @@ const AuditLogsPage = () => {
           <button
             onClick={handleExportAuditLogs}
             disabled={!auditData || auditData.length === 0 || logsLoading}
-            className="flex text-black items-center gap-2 px-4 py-2 border border-gray-300 rounded-lg text-sm hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
+            className="flex text-foreground items-center gap-2 px-4 py-2 border border-border rounded-lg text-sm hover:bg-muted disabled:opacity-50 disabled:cursor-not-allowed"
           >
             Export
             <Download className="w-4 h-4" />
@@ -129,80 +129,96 @@ const AuditLogsPage = () => {
 
       {/* Stats Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-        <div className="bg-white rounded-lg p-6 shadow-sm border">
+        <div className="bg-card rounded-lg p-6 shadow-sm border border-border">
           <div className="flex justify-between items-start">
             <div>
-              <p className="text-gray-600 text-sm mb-1">Total Actions Logged</p>
+              <p className="text-muted-foreground text-sm mb-1">
+                Total Actions Logged
+              </p>
               {statsLoading ? (
                 <div className="flex items-center">
                   <Loader2 className="w-4 h-4 animate-spin mr-2" />
-                  <span className="text-sm text-gray-500">Loading...</span>
+                  <span className="text-sm text-muted-foreground">
+                    Loading...
+                  </span>
                 </div>
               ) : (
-                <p className="text-2xl font-bold text-gray-900">
+                <p className="text-2xl font-bold text-foreground">
                   {activityStats?.total_logs || summary?.total_logs || 0}
                 </p>
               )}
             </div>
-            <div className="w-8 h-8 bg-purple-100 rounded-lg flex items-center justify-center">
-              <Calendar className="w-5 h-5 text-green-500" />
+            <div className="w-8 h-8 bg-purple-100 dark:bg-purple-900/50 rounded-lg flex items-center justify-center">
+              <Calendar className="w-5 h-5 text-green-500 dark:text-green-400" />
             </div>
           </div>
         </div>
 
-        <div className="bg-white rounded-lg p-6 shadow-sm border">
+        <div className="bg-card rounded-lg p-6 shadow-sm border border-border">
           <div className="flex justify-between items-start">
             <div>
-              <p className="text-gray-600 text-sm mb-1">Product Activities</p>
+              <p className="text-muted-foreground text-sm mb-1">
+                Product Activities
+              </p>
               {statsLoading ? (
                 <div className="flex items-center">
                   <Loader2 className="w-4 h-4 animate-spin mr-2" />
-                  <span className="text-sm text-gray-500">Loading...</span>
+                  <span className="text-sm text-muted-foreground">
+                    Loading...
+                  </span>
                 </div>
               ) : (
-                <p className="text-2xl font-bold text-gray-900">
+                <p className="text-2xl font-bold text-foreground">
                   {activityStats?.product_logs || summary?.product_logs || 0}
                 </p>
               )}
             </div>
-            <div className="w-8 h-8 bg-purple-100 rounded-lg flex items-center justify-center">
-              <CandlestickChart className="w-5 h-5 text-yellow-500" />
+            <div className="w-8 h-8 bg-purple-100 dark:bg-purple-900/50 rounded-lg flex items-center justify-center">
+              <CandlestickChart className="w-5 h-5 text-yellow-500 dark:text-yellow-400" />
             </div>
           </div>
         </div>
 
-        <div className="bg-white rounded-lg p-6 shadow-sm border">
+        <div className="bg-card rounded-lg p-6 shadow-sm border border-border">
           <div className="flex justify-between items-start">
             <div>
-              <p className="text-gray-600 text-sm mb-1">Security Events</p>
+              <p className="text-muted-foreground text-sm mb-1">
+                Security Events
+              </p>
               {statsLoading ? (
                 <div className="flex items-center">
                   <Loader2 className="w-4 h-4 animate-spin mr-2" />
-                  <span className="text-sm text-gray-500">Loading...</span>
+                  <span className="text-sm text-muted-foreground">
+                    Loading...
+                  </span>
                 </div>
               ) : (
-                <p className="text-2xl font-bold text-gray-900">
+                <p className="text-2xl font-bold text-foreground">
                   {securityEvents.length} Events
                 </p>
               )}
             </div>
-            <div className="w-8 h-8 bg-purple-100 rounded-lg flex items-center justify-center">
-              <AlertTriangle className="w-5 h-5 text-red-500" />
+            <div className="w-8 h-8 bg-purple-100 dark:bg-purple-900/50 rounded-lg flex items-center justify-center">
+              <AlertTriangle className="w-5 h-5 text-red-500 dark:text-red-400" />
             </div>
           </div>
         </div>
 
-        <div className="bg-white rounded-lg p-6 shadow-sm border">
+        <div className="bg-card rounded-lg p-6 shadow-sm border border-border">
           <div className="flex justify-between items-start">
             <div>
-              <p className="text-gray-600 text-sm mb-1">Repair Activities</p>
+              <p className="text-muted-foreground text-sm mb-1">
+                Repair Activities
+              </p>
               {statsLoading ? (
                 <div className="flex items-center">
                   <Loader2 className="w-4 h-4 animate-spin mr-2" />
-                  <span className="text-sm text-gray-500">Loading...</span>
+                  <span className="text-sm text-muted-foreground">
+                    Loading...
+                  </span>
                 </div>
               ) : (
-                <p className="text-2xl font-bold text-gray-900">
+                <p className="text-2xl font-bold text-foreground">
                   {activityStats?.repair_logs || summary?.repair_logs || 0}
                 </p>
               )}
@@ -213,9 +229,9 @@ const AuditLogsPage = () => {
 
       {/* Audit Log Table */}
       <div className=" mb-6">
-        <div className="p-4 border-b border-gray-200 bg-white mb-6 rounded-[14px]">
+        <div className="p-4 border-b border-border bg-card mb-6 rounded-[14px]">
           <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-            <h2 className="text-lg font-semibold text-gray-900 font-inter">
+            <h2 className="text-lg font-semibold text-foreground font-inter">
               Audit Log
             </h2>
             <div className="flex flex-wrap gap-3">
@@ -264,7 +280,7 @@ const AuditLogsPage = () => {
                   setSeverityFilter("");
                   setActionTypeFilter("");
                 }}
-                className="flex items-center gap-1 text-sm text-gray-600 hover:text-gray-900 px-3 py-1.5 border rounded"
+                className="flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground px-3 py-1.5 border border-border rounded"
               >
                 Clear Filters
               </button>
@@ -272,7 +288,7 @@ const AuditLogsPage = () => {
               <button
                 onClick={handleExportAuditLogs}
                 disabled={!auditData || auditData.length === 0 || logsLoading}
-                className="flex items-center gap-2 text-sm text-gray-600 hover:text-gray-900 px-3 py-1.5 border rounded disabled:opacity-50 disabled:cursor-not-allowed"
+                className="flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground px-3 py-1.5 border border-border rounded disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 Export
                 <Download className="w-4 h-4" />
@@ -281,40 +297,40 @@ const AuditLogsPage = () => {
           </div>
         </div>
 
-        <div className="overflow-x-auto bg-white rounded-[14px] border border-[#DFDFDF]">
+        <div className="overflow-x-auto bg-card rounded-[14px] border border-border">
           <table className="w-full">
-            <thead className="bg-[#F1F4F9] font-archivo">
+            <thead className="bg-muted font-archivo">
               <tr>
-                <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                <th className="px-4 py-3 text-left text-xs font-medium text-muted-foreground uppercase tracking-wider">
                   Action ID
                 </th>
-                <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                <th className="px-4 py-3 text-left text-xs font-medium text-muted-foreground uppercase tracking-wider">
                   Staff
                 </th>
-                <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                <th className="px-4 py-3 text-left text-xs font-medium text-muted-foreground uppercase tracking-wider">
                   Role
                 </th>
-                <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                <th className="px-4 py-3 text-left text-xs font-medium text-muted-foreground uppercase tracking-wider">
                   Action Type
                 </th>
-                <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                <th className="px-4 py-3 text-left text-xs font-medium text-muted-foreground uppercase tracking-wider">
                   Description
                 </th>
-                <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                <th className="px-4 py-3 text-left text-xs font-medium text-muted-foreground uppercase tracking-wider">
                   Branch
                 </th>
-                <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                <th className="px-4 py-3 text-left text-xs font-medium text-muted-foreground uppercase tracking-wider">
                   Timestamp
                 </th>
               </tr>
             </thead>
-            <tbody className="bg-white divide-y divide-gray-200 font-inter">
+            <tbody className="bg-card divide-y divide-border font-inter">
               {logsLoading ? (
                 <tr>
                   <td colSpan={7} className="px-4 py-12 text-center">
                     <div className="flex items-center justify-center">
                       <Loader2 className="w-6 h-6 animate-spin text-[#E866B7] mr-2" />
-                      <span className="text-gray-600">
+                      <span className="text-muted-foreground">
                         Loading audit logs...
                       </span>
                     </div>
@@ -324,7 +340,7 @@ const AuditLogsPage = () => {
                 <tr>
                   <td
                     colSpan={7}
-                    className="px-4 py-12 text-center text-red-500"
+                    className="px-4 py-12 text-center text-destructive"
                   >
                     Error loading audit logs: {logsError}
                   </td>
@@ -333,45 +349,45 @@ const AuditLogsPage = () => {
                 <tr>
                   <td
                     colSpan={7}
-                    className="px-4 py-12 text-center text-gray-500"
+                    className="px-4 py-12 text-center text-muted-foreground"
                   >
                     No audit logs found
                   </td>
                 </tr>
               ) : (
                 auditData.map((item, index) => (
-                  <tr key={item.id || index} className="hover:bg-gray-50 ">
-                    <td className="px-6 py-5.5 text-sm text-gray-900">
+                  <tr key={item.id || index} className="hover:bg-muted/50">
+                    <td className="px-6 py-5.5 text-sm text-foreground">
                       {item.id}
                     </td>
-                    <td className="px-6 py-5.5 text-sm text-gray-900">
+                    <td className="px-6 py-5.5 text-sm text-foreground">
                       {item.staff}
                     </td>
-                    <td className="px-6 py-5.5 text-sm text-gray-600">
+                    <td className="px-6 py-5.5 text-sm text-muted-foreground">
                       {item.role}
                     </td>
-                    <td className="px-6 py-5.5 text-sm text-gray-600">
+                    <td className="px-6 py-5.5 text-sm text-muted-foreground">
                       <span
                         className={`px-2 py-1 rounded-full text-xs font-medium ${
                           item.severity === "critical"
-                            ? "bg-red-100 text-red-800"
+                            ? "bg-red-100 text-red-800 dark:bg-red-900/50 dark:text-red-400"
                             : item.severity === "high"
-                            ? "bg-orange-100 text-orange-800"
+                            ? "bg-orange-100 text-orange-800 dark:bg-orange-900/50 dark:text-orange-400"
                             : item.severity === "medium"
-                            ? "bg-yellow-100 text-yellow-800"
-                            : "bg-green-100 text-green-800"
+                            ? "bg-yellow-100 text-yellow-800 dark:bg-yellow-900/50 dark:text-yellow-400"
+                            : "bg-green-100 text-green-800 dark:bg-green-900/50 dark:text-green-400"
                         }`}
                       >
                         {item.actionType}
                       </span>
                     </td>
-                    <td className="px-6 py-5.5 text-sm text-gray-600">
+                    <td className="px-6 py-5.5 text-sm text-muted-foreground">
                       {item.description}
                     </td>
-                    <td className="px-6 py-5.5 text-sm text-gray-600">
+                    <td className="px-6 py-5.5 text-sm text-muted-foreground">
                       {String(item.branch)}
                     </td>
-                    <td className="px-6 py-5.5 text-sm text-gray-600">
+                    <td className="px-6 py-5.5 text-sm text-muted-foreground">
                       {item.timestamp}
                     </td>
                   </tr>
@@ -382,8 +398,8 @@ const AuditLogsPage = () => {
         </div>
 
         {/* Pagination */}
-        <div className="p-4 border-t border-gray-200 flex items-center justify-between">
-          <div className="text-sm text-gray-600">
+        <div className="p-4 border-t border-border flex items-center justify-between">
+          <div className="text-sm text-muted-foreground">
             {pagination && (
               <>
                 Showing {(pagination.page - 1) * pagination.limit + 1} to{" "}
@@ -396,17 +412,17 @@ const AuditLogsPage = () => {
             <button
               onClick={() => setCurrentPage((prev) => Math.max(1, prev - 1))}
               disabled={currentPage === 1 || logsLoading}
-              className="px-3 py-1 border rounded text-sm hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
+              className="px-3 py-1 border border-border rounded text-sm hover:bg-muted disabled:opacity-50 disabled:cursor-not-allowed text-foreground"
             >
               Previous
             </button>
-            <span className="px-3 py-1 text-sm">
+            <span className="px-3 py-1 text-sm text-foreground">
               Page {currentPage} of {pagination?.pages || 1}
             </span>
             <button
               onClick={() => setCurrentPage((prev) => prev + 1)}
               disabled={currentPage >= (pagination?.pages || 1) || logsLoading}
-              className="px-3 py-1 border rounded text-sm hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
+              className="px-3 py-1 border border-border rounded text-sm hover:bg-muted disabled:opacity-50 disabled:cursor-not-allowed text-foreground"
             >
               Next
             </button>
@@ -417,9 +433,9 @@ const AuditLogsPage = () => {
       {/* Bottom Section */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Admin Alerts */}
-        <div className="bg-white rounded-lg shadow-sm border">
-          <div className="p-4 border-b border-gray-200 bg-[#F1F4F9]">
-            <h3 className="text-lg font-semibold text-gray-900 font-archivo">
+        <div className="bg-card rounded-lg shadow-sm border border-border">
+          <div className="p-4 border-b border-border bg-muted">
+            <h3 className="text-lg font-semibold text-foreground font-archivo">
               Admin Alerts
             </h3>
           </div>
@@ -428,19 +444,19 @@ const AuditLogsPage = () => {
               {logsLoading ? (
                 <div className="flex items-center justify-center py-8">
                   <Loader2 className="w-5 h-5 animate-spin text-[#E866B7] mr-2" />
-                  <span className="text-gray-600 text-sm">
+                  <span className="text-muted-foreground text-sm">
                     Loading alerts...
                   </span>
                 </div>
               ) : adminAlerts.length === 0 ? (
-                <div className="text-center py-8 text-gray-500 text-sm">
+                <div className="text-center py-8 text-muted-foreground text-sm">
                   No recent alerts
                 </div>
               ) : (
                 adminAlerts.map((alert, index) => (
                   <div
                     key={index}
-                    className="text-sm text-gray-700 py-2 border-b border-gray-100 last:border-b-0"
+                    className="text-sm text-foreground py-2 border-b border-border last:border-b-0"
                   >
                     {alert}
                   </div>
@@ -451,7 +467,7 @@ const AuditLogsPage = () => {
               <div className="mt-4 text-center">
                 <button
                   onClick={() => refetchLogs()}
-                  className="text-orange-500 text-sm hover:text-orange-600"
+                  className="text-orange-500 dark:text-orange-400 text-sm hover:text-orange-600 dark:hover:text-orange-300"
                 >
                   Refresh Alerts
                 </button>
@@ -461,9 +477,9 @@ const AuditLogsPage = () => {
         </div>
 
         {/* Security Event Log */}
-        <div className="bg-white rounded-lg shadow-sm border">
-          <div className="p-4 border-b border-gray-200 flex justify-between items-center bg-[#F1F4F9]">
-            <h3 className="text-lg font-semibold text-gray-900 font-archivo">
+        <div className="bg-card rounded-lg shadow-sm border border-border">
+          <div className="p-4 border-b border-border flex justify-between items-center bg-muted">
+            <h3 className="text-lg font-semibold text-foreground font-archivo">
               Security Event Log
             </h3>
             <button
@@ -495,7 +511,7 @@ const AuditLogsPage = () => {
                 }
               }}
               disabled={securityEvents.length === 0 || logsLoading}
-              className="flex items-center gap-2 text-sm text-gray-600 hover:text-gray-900 disabled:opacity-50 disabled:cursor-not-allowed"
+              className="flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground disabled:opacity-50 disabled:cursor-not-allowed"
             >
               Export
               <Download className="w-4 h-4" />
@@ -503,26 +519,26 @@ const AuditLogsPage = () => {
           </div>
           <div className="p-4 font-inter">
             <div className="space-y-4">
-              <div className="grid grid-cols-2 gap-4 text-xs font-medium text-gray-500 uppercase tracking-wider pb-2 border-b border-gray-200">
+              <div className="grid grid-cols-2 gap-4 text-xs font-medium text-muted-foreground uppercase tracking-wider pb-2 border-b border-border">
                 <div>Time</div>
                 <div>Event</div>
               </div>
               {logsLoading ? (
                 <div className="flex items-center justify-center py-8">
                   <Loader2 className="w-5 h-5 animate-spin text-[#E866B7] mr-2" />
-                  <span className="text-gray-600 text-sm">
+                  <span className="text-muted-foreground text-sm">
                     Loading security events...
                   </span>
                 </div>
               ) : securityEvents.length === 0 ? (
-                <div className="text-center py-8 text-gray-500 text-sm">
+                <div className="text-center py-8 text-muted-foreground text-sm">
                   No security events found
                 </div>
               ) : (
                 securityEvents.map((event, index) => (
                   <div key={index} className="grid grid-cols-2 gap-4 text-sm">
-                    <div className="text-gray-900">{event.time}</div>
-                    <div className="text-gray-700">{event.event}</div>
+                    <div className="text-foreground">{event.time}</div>
+                    <div className="text-muted-foreground">{event.event}</div>
                   </div>
                 ))
               )}

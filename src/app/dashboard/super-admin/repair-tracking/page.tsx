@@ -1,15 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import {
-  Calendar as CalendarIcon,
-  ChevronDown,
-  X,
-  Loader2,
-  Plus,
-  Check,
-  ChevronsUpDown,
-} from "lucide-react";
+import { Icon } from "@iconify/react";
 import { Calendar } from "@/components/ui/calendar";
 import {
   Select,
@@ -170,19 +162,19 @@ const RepairTrackingPage = () => {
   const getStatusColor = (status: string) => {
     switch (status) {
       case "Pending":
-        return "bg-yellow-100 text-yellow-600 border border-yellow-200";
+        return "bg-yellow-100/20 text-yellow-600 dark:text-yellow-400 border border-yellow-200/30";
       case "In progress":
-        return "bg-orange-100 text-orange-600 border border-orange-200";
+        return "bg-orange-100/20 text-orange-600 dark:text-orange-400 border border-orange-200/30";
       case "Repaired":
-        return "bg-blue-100 text-blue-600 border border-blue-200";
+        return "bg-blue-100/20 text-blue-600 dark:text-blue-400 border border-blue-200/30";
       case "Repaired and sent back":
-        return "bg-purple-100 text-purple-600 border border-purple-200";
+        return "bg-purple-100/20 text-purple-600 dark:text-purple-400 border border-purple-200/30";
       case "Completed":
-        return "bg-green-100 text-green-600 border border-green-200";
+        return "bg-green-100/20 text-green-600 dark:text-green-400 border border-green-200/30";
       case "Completed and ready for pick up":
-        return "bg-green-100 text-green-600 border border-green-200";
+        return "bg-green-100/20 text-green-600 dark:text-green-400 border border-green-200/30";
       default:
-        return "bg-gray-100 text-gray-600 border border-gray-200";
+        return "bg-muted text-muted-foreground border border-border";
     }
   };
 
@@ -202,18 +194,18 @@ const RepairTrackingPage = () => {
         <div className="mb-6">
           <div className="flex items-center justify-between mb-2">
             <div>
-              <h1 className="text-2xl font-semibold text-gray-900">
+              <h1 className="text-2xl font-semibold text-foreground">
                 {userLoading ? (
-                  <div className="animate-pulse bg-gray-200 h-8 w-48 rounded"></div>
+                  <div className="animate-pulse bg-muted h-8 w-48 rounded"></div>
                 ) : (
                   `All Repair Logs`
                 )}
               </h1>
-              <p className="text-gray-500">Repair tracking</p>
+              <p className="text-muted-foreground">Repair tracking</p>
             </div>
             <Link href="/dashboard/super-admin/repair-tracking/new-repair">
               <Button>
-                <Plus className="w-4 h-4" />
+                <Icon icon="mage:plus" className="w-4 h-4" />
                 New Repair
               </Button>
             </Link>
@@ -221,17 +213,17 @@ const RepairTrackingPage = () => {
         </div>
 
         {/* Filters */}
-        <div className="  mb-6">
-          <div className="p-4 border mb-12 bg-white rounded-[14px]">
-            <div className="flex items-center justify-between">
-              <h2 className="font-medium text-gray-900">
+        <div className="mb-6">
+          <div className="p-4 border border-border mb-12 bg-card rounded-[14px]">
+            <div className="flex items-center justify-between flex-wrap gap-4">
+              <h2 className="font-medium text-foreground">
                 All Repair logs ({repairsPagination.total_items || 0})
               </h2>
-              <div className="flex items-center gap-4">
+              <div className="flex items-center gap-4 flex-wrap">
                 <Popover>
                   <PopoverTrigger asChild>
-                    <button className="flex items-center gap-2 text-sm text-gray-600 border border-gray-300 rounded px-3 py-1.5 hover:bg-gray-50">
-                      <CalendarIcon className="w-4 h-4 text-gray-400" />
+                    <button className="flex items-center gap-2 text-sm text-muted-foreground border border-input rounded px-3 py-1.5 hover:bg-muted">
+                      <Icon icon="mage:calendar" className="w-4 h-4 text-muted-foreground" />
                       {dateFilter ? format(dateFilter, "PPP") : "Select date"}
                     </button>
                   </PopoverTrigger>
@@ -243,10 +235,10 @@ const RepairTrackingPage = () => {
                       initialFocus
                     />
                     {dateFilter && (
-                      <div className="p-2 border-t">
+                      <div className="p-2 border-t border-border">
                         <button
                           onClick={() => setDateFilter(undefined)}
-                          className="w-full text-xs text-gray-600 hover:text-gray-900 py-1"
+                          className="w-full text-xs text-muted-foreground hover:text-foreground py-1"
                         >
                           Clear date
                         </button>
@@ -255,7 +247,7 @@ const RepairTrackingPage = () => {
                   </PopoverContent>
                 </Popover>
                 <Select value={statusFilter} onValueChange={setStatusFilter}>
-                  <SelectTrigger className="w-[180px] text-sm text-gray-600 border border-gray-300 rounded px-2 py-1">
+                  <SelectTrigger className="w-[180px] text-sm text-muted-foreground border border-input rounded px-2 py-1">
                     <SelectValue placeholder="All Status" />
                   </SelectTrigger>
                   <SelectContent>
@@ -281,10 +273,10 @@ const RepairTrackingPage = () => {
                       variant="outline"
                       role="combobox"
                       aria-expanded={engineerComboboxOpen}
-                      className="w-[200px] justify-between text-sm text-gray-600 border border-gray-300 rounded px-2 py-1 h-auto"
+                      className="w-[200px] justify-between text-sm text-muted-foreground border border-input rounded px-2 py-1 h-auto"
                     >
                       {selectedEngineerName || "Select engineer..."}
-                      <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                      <Icon icon="mage:chevron-up-down" className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                     </Button>
                   </PopoverTrigger>
                   <PopoverContent className="w-[200px] p-0" align="start">
@@ -314,7 +306,8 @@ const RepairTrackingPage = () => {
                                   setEngineerComboboxOpen(false);
                                 }}
                               >
-                                <Check
+                                <Icon
+                                  icon="mage:check"
                                   className={cn(
                                     "mr-2 h-4 w-4",
                                     engineerFilter === engineer._id
@@ -338,7 +331,7 @@ const RepairTrackingPage = () => {
                     onClick={() => setEngineerFilter("")}
                     className="h-auto p-1"
                   >
-                    <X className="h-4 w-4" />
+                    <Icon icon="mage:multiply" className="h-4 w-4" />
                   </Button>
                 )}
               </div>
@@ -346,43 +339,43 @@ const RepairTrackingPage = () => {
           </div>
 
           {/* Table */}
-          <div className="overflow-x-auto bg-white rounded-[14px] border">
+          <div className="overflow-x-auto bg-card rounded-[14px] border border-border">
             <table className="w-full">
-              <thead className="bg-[#F1F4F9]">
+              <thead className="bg-muted">
                 <tr>
-                  <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">
+                  <th className="px-4 py-3 text-left text-xs font-medium text-muted-foreground uppercase">
                     Ticket ID
                   </th>
-                  <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">
+                  <th className="px-4 py-3 text-left text-xs font-medium text-muted-foreground uppercase">
                     Device
                   </th>
-                  <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">
+                  <th className="px-4 py-3 text-left text-xs font-medium text-muted-foreground uppercase">
                     Issue
                   </th>
-                  <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">
+                  <th className="px-4 py-3 text-left text-xs font-medium text-muted-foreground uppercase">
                     Branch
                   </th>
-                  <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">
+                  <th className="px-4 py-3 text-left text-xs font-medium text-muted-foreground uppercase">
                     Engineer Assigned
                   </th>
-                  <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">
+                  <th className="px-4 py-3 text-left text-xs font-medium text-muted-foreground uppercase">
                     Tag Date
                   </th>
-                  <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">
+                  <th className="px-4 py-3 text-left text-xs font-medium text-muted-foreground uppercase">
                     Due Date
                   </th>
-                  <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">
+                  <th className="px-4 py-3 text-left text-xs font-medium text-muted-foreground uppercase">
                     Status
                   </th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-gray-200">
+              <tbody className="divide-y divide-border">
                 {repairsLoading ? (
                   <tr>
                     <td colSpan={8} className="px-4 py-8 text-center">
                       <div className="flex items-center justify-center">
-                        <Loader2 className="w-6 h-6 animate-spin mr-2" />
-                        <span className="text-gray-600">
+                        <Icon icon="mage:loader" className="w-6 h-6 animate-spin mr-2" />
+                        <span className="text-muted-foreground">
                           Loading repairs...
                         </span>
                       </div>
@@ -392,7 +385,7 @@ const RepairTrackingPage = () => {
                   <tr>
                     <td
                       colSpan={8}
-                      className="px-4 py-8 text-center text-red-600"
+                      className="px-4 py-8 text-center text-destructive"
                     >
                       Error: {repairsError}
                     </td>
@@ -401,7 +394,7 @@ const RepairTrackingPage = () => {
                   <tr>
                     <td
                       colSpan={8}
-                      className="px-4 py-8 text-center text-gray-500"
+                      className="px-4 py-8 text-center text-muted-foreground"
                     >
                       No repairs found
                     </td>
@@ -410,24 +403,24 @@ const RepairTrackingPage = () => {
                   repairs.map((repair) => (
                     <tr
                       key={repair._id}
-                      className="hover:bg-gray-50 cursor-pointer"
+                      className="hover:bg-muted cursor-pointer"
                       onClick={() => handleTicketClick(repair)}
                     >
                       <td className="px-4 py-4">
-                        <span className="text-blue-600 text-xs font-medium">
+                        <span className="text-primary text-xs font-medium">
                           {repair.ticketId}
                         </span>
                       </td>
-                      <td className="px-4 py-4 text-xs text-gray-900">
+                      <td className="px-4 py-4 text-xs text-foreground">
                         {repair.device}
                       </td>
-                      <td className="px-4 py-4 text-xs text-gray-900">
+                      <td className="px-4 py-4 text-xs text-foreground">
                         {repair.issueReported}
                       </td>
-                      <td className="px-4 py-4 text-xs text-gray-900">
+                      <td className="px-4 py-4 text-xs text-foreground">
                         {selectedBranch}
                       </td>
-                      <td className="px-4 py-4 text-xs text-gray-900">
+                      <td className="px-4 py-4 text-xs text-foreground">
                         {repair.assignedEngineer
                           ? `${
                               (
@@ -441,10 +434,10 @@ const RepairTrackingPage = () => {
                             }`.trim() || "Assigned"
                           : "Unassigned"}
                       </td>
-                      <td className="px-4 py-4 text-xs text-gray-900">
+                      <td className="px-4 py-4 text-xs text-foreground">
                         {formatDate(repair.createdAt)}
                       </td>
-                      <td className="px-4 py-4 text-xs text-gray-900">
+                      <td className="px-4 py-4 text-xs text-foreground">
                         {repair.expectedCompletionDate
                           ? formatDate(repair.expectedCompletionDate)
                           : "N/A"}
@@ -467,11 +460,11 @@ const RepairTrackingPage = () => {
         </div>
 
         {/* Activity Logs - Full Width */}
-        <div className="bg-white rounded-lg shadow-sm border">
-          <div className="p-4 border-b flex items-center justify-between">
-            <h3 className="font-medium text-gray-900">Activity Logs</h3>
+        <div className="bg-card rounded-lg shadow-sm border border-border">
+          <div className="p-4 border-b border-border flex items-center justify-between">
+            <h3 className="font-medium text-foreground">Activity Logs</h3>
             <div className="flex items-center gap-1">
-              <span className="text-sm text-gray-600">
+              <span className="text-sm text-muted-foreground">
                 {selectedTicket
                   ? formatDate(selectedTicket.createdAt)
                   : "Select a repair"}
@@ -480,29 +473,29 @@ const RepairTrackingPage = () => {
           </div>
           <div className="overflow-x-auto">
             <table className="w-full">
-              <thead className="bg-gray-50">
+              <thead className="bg-muted">
                 <tr>
-                  <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">
+                  <th className="px-4 py-3 text-left text-xs font-medium text-muted-foreground uppercase">
                     Time
                   </th>
-                  <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">
+                  <th className="px-4 py-3 text-left text-xs font-medium text-muted-foreground uppercase">
                     Action
                   </th>
-                  <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">
+                  <th className="px-4 py-3 text-left text-xs font-medium text-muted-foreground uppercase">
                     Description
                   </th>
-                  <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">
+                  <th className="px-4 py-3 text-left text-xs font-medium text-muted-foreground uppercase">
                     Performed By
                   </th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-gray-200">
+              <tbody className="divide-y divide-border">
                 {activityLogsLoading ? (
                   <tr>
                     <td colSpan={4} className="px-4 py-8 text-center">
                       <div className="flex items-center justify-center">
-                        <Loader2 className="w-4 h-4 animate-spin mr-2" />
-                        <span className="text-gray-600">
+                        <Icon icon="mage:loader" className="w-4 h-4 animate-spin mr-2" />
+                        <span className="text-muted-foreground">
                           Loading activity logs...
                         </span>
                       </div>
@@ -512,7 +505,7 @@ const RepairTrackingPage = () => {
                   <tr>
                     <td
                       colSpan={4}
-                      className="px-4 py-8 text-center text-red-600"
+                      className="px-4 py-8 text-center text-destructive"
                     >
                       Error: {activityLogsError}
                     </td>
@@ -521,7 +514,7 @@ const RepairTrackingPage = () => {
                   <tr>
                     <td
                       colSpan={4}
-                      className="px-4 py-8 text-center text-gray-500"
+                      className="px-4 py-8 text-center text-muted-foreground"
                     >
                       {selectedTicket
                         ? "No activity logs found"
@@ -530,17 +523,17 @@ const RepairTrackingPage = () => {
                   </tr>
                 ) : (
                   activityLogs.map((log, index) => (
-                    <tr key={index}>
-                      <td className="px-4 py-3 text-xs text-gray-900">
+                    <tr key={index} className="hover:bg-muted">
+                      <td className="px-4 py-3 text-xs text-foreground">
                         {formatDateTime(log.timestamp)}
                       </td>
-                      <td className="px-4 py-3 text-xs text-gray-900 capitalize">
+                      <td className="px-4 py-3 text-xs text-foreground capitalize">
                         {log.action.replace("_", " ")}
                       </td>
-                      <td className="px-4 py-3 text-xs text-gray-900">
+                      <td className="px-4 py-3 text-xs text-foreground">
                         {log.description}
                       </td>
-                      <td className="px-4 py-3 text-xs text-gray-900">
+                      <td className="px-4 py-3 text-xs text-foreground">
                         {log.performedBy
                           ? `${log.performedBy.firstName} ${log.performedBy.lastName}`
                           : "System"}
@@ -685,89 +678,89 @@ const RepairTrackingPage = () => {
 
         {/* Modal */}
         {showModal && selectedTicket && (
-          <div className="fixed inset-0 flex items-center justify-center z-50 p-4 backdrop-blur-sm font-archivo">
-            <div className="bg-white rounded-lg shadow-xl w-full max-w-sm sm:max-w-md">
-              <aside className=" p-4 border-b bg-[#F1F4F9]">
+          <div className="fixed inset-0 flex items-center justify-center z-50 p-4 backdrop-blur-sm bg-black/50 font-archivo">
+            <div className="bg-card rounded-lg shadow-xl w-full max-w-sm sm:max-w-md border border-border">
+              <aside className="p-4 border-b border-border bg-muted rounded-t-lg">
                 <div className="flex items-center justify-between">
-                  <h2 className="text-lg font-semibold text-gray-900">
+                  <h2 className="text-lg font-semibold text-foreground">
                     Repair Detail
                   </h2>
                   <button
                     onClick={closeModal}
-                    className="p-1 hover:bg-[#FBB906] bg-[#FBB906] rounded-full transition-colors cursor-pointer"
+                    className="p-1 hover:bg-yellow-500 bg-yellow-500 rounded-full transition-colors cursor-pointer"
                   >
-                    <X className="w-5 h-5 text-white" />
+                    <Icon icon="mage:multiply" className="w-5 h-5 text-white" />
                   </button>
                 </div>
                 <div className="flex items-center gap-1">
-                  <label className="block text-xs font-medium text-gray-500">
+                  <label className="block text-xs font-medium text-muted-foreground">
                     Ticket ID:
                   </label>
-                  <span className="text-sm text-gray-900">
+                  <span className="text-sm text-foreground">
                     {selectedTicket.ticketId}
                   </span>
                 </div>
               </aside>
               <div className="p-4 space-y-3 max-h-140 overflow-y-auto">
                 <div className="flex items-center gap-1 justify-between">
-                  <label className="block text-xs font-medium text-gray-500 mb-1">
+                  <label className="block text-xs font-medium text-muted-foreground mb-1">
                     Customer Name:
                   </label>
-                  <span className="text-sm text-gray-900">
+                  <span className="text-sm text-foreground">
                     {selectedTicket.customerName || "N/A"}
                   </span>
                 </div>
 
                 <div className="flex items-center gap-1 justify-between">
-                  <label className="block text-xs font-medium text-gray-500 mb-1">
+                  <label className="block text-xs font-medium text-muted-foreground mb-1">
                     Phone Number:
                   </label>
-                  <span className="text-sm text-gray-900">
+                  <span className="text-sm text-foreground">
                     {selectedTicket.customerPhoneNumber || "N/A"}
                   </span>
                 </div>
 
                 <div className="flex items-center gap-1 justify-between">
-                  <label className="block text-xs font-medium text-gray-500 mb-1">
+                  <label className="block text-xs font-medium text-muted-foreground mb-1">
                     Email:
                   </label>
-                  <span className="text-sm text-gray-900">
+                  <span className="text-sm text-foreground">
                     {selectedTicket.customerEmail || "N/A"}
                   </span>
                 </div>
 
                 <div className="flex items-center gap-1 justify-between">
-                  <label className="block text-xs font-medium text-gray-500 mb-1">
+                  <label className="block text-xs font-medium text-muted-foreground mb-1">
                     Device:
                   </label>
-                  <span className="text-sm text-gray-900">
+                  <span className="text-sm text-foreground">
                     {selectedTicket.device}
                   </span>
                 </div>
 
                 <div className="flex items-center gap-1 justify-between">
-                  <label className="block text-xs font-medium text-gray-500 mb-1">
+                  <label className="block text-xs font-medium text-muted-foreground mb-1">
                     Serial/IMEI:
                   </label>
-                  <span className="text-sm text-gray-900">
+                  <span className="text-sm text-foreground">
                     {selectedTicket.imei || "N/A"}
                   </span>
                 </div>
 
                 <div className="flex items-center gap-1 justify-between">
-                  <label className="block text-xs font-medium text-gray-500 mb-1">
+                  <label className="block text-xs font-medium text-muted-foreground mb-1">
                     Issue Reported:
                   </label>
-                  <span className="text-sm text-gray-900">
+                  <span className="text-sm text-foreground">
                     {selectedTicket.issueReported}
                   </span>
                 </div>
 
                 <div className="flex items-center gap-1 justify-between">
-                  <label className="block text-xs font-medium text-gray-500 mb-1">
+                  <label className="block text-xs font-medium text-muted-foreground mb-1">
                     Assigned Engineer:
                   </label>
-                  <span className="text-sm text-gray-900">
+                  <span className="text-sm text-foreground">
                     {selectedTicket.assignedEngineer
                       ? `${
                           (
@@ -787,7 +780,7 @@ const RepairTrackingPage = () => {
                 </div>
 
                 <div className="flex items-center gap-1 justify-between">
-                  <label className="block text-xs font-medium text-gray-500 mb-1">
+                  <label className="block text-xs font-medium text-muted-foreground mb-1">
                     Status:
                   </label>
                   <span
@@ -800,28 +793,28 @@ const RepairTrackingPage = () => {
                 </div>
 
                 <div className="flex items-center gap-1 justify-between">
-                  <label className="block text-xs font-medium text-gray-500 mb-1">
+                  <label className="block text-xs font-medium text-muted-foreground mb-1">
                     Priority Level:
                   </label>
-                  <span className="text-sm text-gray-900">
+                  <span className="text-sm text-foreground">
                     {selectedTicket.priorityLevel || "N/A"}
                   </span>
                 </div>
 
                 <div className="flex items-center gap-1 justify-between">
-                  <label className="block text-xs font-medium text-gray-500 mb-1">
+                  <label className="block text-xs font-medium text-muted-foreground mb-1">
                     Date Created:
                   </label>
-                  <span className="text-sm text-gray-900">
+                  <span className="text-sm text-foreground">
                     {formatDate(selectedTicket.createdAt)}
                   </span>
                 </div>
 
                 <div className="flex items-center gap-1 justify-between">
-                  <label className="block text-xs font-medium text-gray-500 mb-1">
+                  <label className="block text-xs font-medium text-muted-foreground mb-1">
                     Expected Completion Date:
                   </label>
-                  <span className="text-sm text-gray-900">
+                  <span className="text-sm text-foreground">
                     {selectedTicket.expectedCompletionDate
                       ? formatDate(selectedTicket.expectedCompletionDate)
                       : "N/A"}
@@ -829,20 +822,20 @@ const RepairTrackingPage = () => {
                 </div>
 
                 <div className="flex items-center gap-1 justify-between">
-                  <label className="block text-xs font-medium text-gray-500 mb-1">
+                  <label className="block text-xs font-medium text-muted-foreground mb-1">
                     Price:
                   </label>
-                  <span className="text-sm text-gray-900">
+                  <span className="text-sm text-foreground">
                     {selectedTicket.price || "N/A"}
                   </span>
                 </div>
 
                 <div className="flex items-center gap-1 justify-between">
-                  <label className="block text-xs font-medium text-gray-500 mb-2">
+                  <label className="block text-xs font-medium text-muted-foreground mb-2">
                     Diagnosis/Notes:
                   </label>
-                  <div className="border rounded p-2 bg-gray-50 min-h-[60px] text-sm">
-                    <span className="text-gray-600">
+                  <div className="border border-border rounded p-2 bg-muted min-h-[60px] text-sm">
+                    <span className="text-muted-foreground">
                       {selectedTicket.diagnosis || "No diagnosis available"}
                     </span>
                   </div>

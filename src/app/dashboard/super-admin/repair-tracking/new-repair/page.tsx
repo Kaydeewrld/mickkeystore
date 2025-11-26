@@ -8,7 +8,7 @@ import { frontdeskApi } from "../../../../../api/frontdeskApi";
 import { toast } from "sonner";
 import { useRouter } from "next/navigation";
 import { format } from "date-fns";
-import { CalendarIcon, Loader2 } from "lucide-react";
+import { Icon } from "@iconify/react";
 import {
   Form,
   FormControl,
@@ -155,18 +155,18 @@ export default function RepairRequestForm() {
   };
 
   return (
-    <div className="flex-1 p-6 bg-gray-50 min-h-screen">
+    <div className="flex-1 p-6 bg-background min-h-screen">
       <div className="max-w-7xl mx-auto">
         {/* Breadcrumb */}
-        <nav className="flex items-center space-x-2 text-sm text-gray-500 mb-6">
+        <nav className="flex items-center space-x-2 text-sm text-muted-foreground mb-6">
           <span>New Repair</span>
         </nav>
 
-        <div className="flex space-x-8 mb-8 border-b border-gray-200 pb-4">
-          <h3 className="text-lg font-medium text-gray-900">
+        <div className="flex space-x-8 mb-8 border-b border-border pb-4">
+          <h3 className="text-lg font-medium text-foreground">
             New Repair Request
           </h3>
-          <h3 className="text-lg font-medium text-green-500">
+          <h3 className="text-lg font-medium text-green-500 dark:text-green-400">
             Log a new customer repair ticket
           </h3>
         </div>
@@ -182,18 +182,18 @@ export default function RepairRequestForm() {
                   name="fullName"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel className="text-sm font-medium text-black">
+                      <FormLabel className="text-sm font-medium text-foreground">
                         Full name
-                        <span className="text-red-600 ml-1">*</span>
+                        <span className="text-destructive ml-1">*</span>
                       </FormLabel>
                       <FormControl>
                         <Input
                           {...field}
                           placeholder="Enter full name"
-                          className="text-black"
+                          className="text-foreground"
                         />
                       </FormControl>
-                      <FormMessage className="text-red-600" />
+                      <FormMessage className="text-destructive" />
                     </FormItem>
                   )}
                 />
@@ -203,19 +203,19 @@ export default function RepairRequestForm() {
                   name="phoneNumber"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel className="text-sm font-medium text-black">
+                      <FormLabel className="text-sm font-medium text-foreground">
                         Phone number
-                        <span className="text-red-600 ml-1">*</span>
+                        <span className="text-destructive ml-1">*</span>
                       </FormLabel>
                       <FormControl>
                         <Input
                           {...field}
                           type="tel"
                           placeholder="Phone number"
-                          className="text-black"
+                          className="text-foreground"
                         />
                       </FormControl>
-                      <FormMessage className="text-red-600" />
+                      <FormMessage className="text-destructive" />
                     </FormItem>
                   )}
                 />
@@ -228,19 +228,19 @@ export default function RepairRequestForm() {
                   name="fault"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel className="text-sm font-medium text-black">
+                      <FormLabel className="text-sm font-medium text-foreground">
                         Fault
-                        <span className="text-red-600 ml-1">*</span>
+                        <span className="text-destructive ml-1">*</span>
                       </FormLabel>
                       <FormControl>
                         <Textarea
                           {...field}
                           placeholder="State the issue of the device here"
                           rows={4}
-                          className="text-black resize-none"
+                          className="text-foreground resize-none"
                         />
                       </FormControl>
-                      <FormMessage className="text-red-600" />
+                      <FormMessage className="text-destructive" />
                     </FormItem>
                   )}
                 />
@@ -250,19 +250,19 @@ export default function RepairRequestForm() {
                   name="email"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel className="text-sm font-medium text-black">
+                      <FormLabel className="text-sm font-medium text-foreground">
                         Email
-                        <span className="text-red-600 ml-1">*</span>
+                        <span className="text-destructive ml-1">*</span>
                       </FormLabel>
                       <FormControl>
                         <Input
                           {...field}
                           type="email"
                           placeholder="Email"
-                          className="text-black"
+                          className="text-foreground"
                         />
                       </FormControl>
-                      <FormMessage className="text-red-600" />
+                      <FormMessage className="text-destructive" />
                     </FormItem>
                   )}
                 />
@@ -273,7 +273,7 @@ export default function RepairRequestForm() {
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
               {/* Item Details */}
               <div>
-                <h2 className="text-lg font-semibold text-black mb-4">
+                <h2 className="text-lg font-semibold text-foreground mb-4">
                   Item Details
                 </h2>
                 <FormField
@@ -281,18 +281,18 @@ export default function RepairRequestForm() {
                   name="deviceName"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel className="text-sm font-medium text-black">
+                      <FormLabel className="text-sm font-medium text-foreground">
                         Device Name
-                        <span className="text-red-600 ml-1">*</span>
+                        <span className="text-destructive ml-1">*</span>
                       </FormLabel>
                       <FormControl>
                         <Input
                           {...field}
                           placeholder="Device Name"
-                          className="text-black"
+                          className="text-foreground"
                         />
                       </FormControl>
-                      <FormMessage className="text-red-600" />
+                      <FormMessage className="text-destructive" />
                     </FormItem>
                   )}
                 />
@@ -300,24 +300,24 @@ export default function RepairRequestForm() {
 
               {/* IMEI */}
               <div>
-                <h2 className="text-lg font-semibold text-black mb-4">Imei</h2>
+                <h2 className="text-lg font-semibold text-foreground mb-4">Imei</h2>
                 <FormField
                   control={form.control}
                   name="serialNumber"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel className="text-sm font-medium text-black">
+                      <FormLabel className="text-sm font-medium text-foreground">
                         Serial Number / IMEI
-                        <span className="text-red-600 ml-1">*</span>
+                        <span className="text-destructive ml-1">*</span>
                       </FormLabel>
                       <FormControl>
                         <Input
                           {...field}
                           placeholder="Serial Number / IMEI"
-                          className="text-black"
+                          className="text-foreground"
                         />
                       </FormControl>
-                      <FormMessage className="text-red-600" />
+                      <FormMessage className="text-destructive" />
                     </FormItem>
                   )}
                 />
@@ -328,7 +328,7 @@ export default function RepairRequestForm() {
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
               {/* Assignment */}
               <div>
-                <h2 className="text-lg font-semibold text-black mb-4">
+                <h2 className="text-lg font-semibold text-foreground mb-4">
                   Assignment
                 </h2>
                 <FormField
@@ -336,9 +336,9 @@ export default function RepairRequestForm() {
                   name="tagEngineer"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel className="text-sm font-medium text-black">
+                      <FormLabel className="text-sm font-medium text-foreground">
                         Tag Engineer
-                        <span className="text-red-600 ml-1">*</span>
+                        <span className="text-destructive ml-1">*</span>
                       </FormLabel>
                       <Select
                         onValueChange={field.onChange}
@@ -346,7 +346,7 @@ export default function RepairRequestForm() {
                         disabled={engineersLoading}
                       >
                         <FormControl>
-                          <SelectTrigger className="text-black">
+                          <SelectTrigger className="text-foreground">
                             <SelectValue placeholder="Select Engineer" />
                           </SelectTrigger>
                         </FormControl>
@@ -360,7 +360,7 @@ export default function RepairRequestForm() {
                           ))}
                         </SelectContent>
                       </Select>
-                      <FormMessage className="text-red-600" />
+                      <FormMessage className="text-destructive" />
                     </FormItem>
                   )}
                 />
@@ -368,7 +368,7 @@ export default function RepairRequestForm() {
 
               {/* Priority */}
               <div>
-                <h2 className="text-lg font-semibold text-black mb-4">
+                <h2 className="text-lg font-semibold text-foreground mb-4">
                   Priority
                 </h2>
                 <FormField
@@ -376,16 +376,16 @@ export default function RepairRequestForm() {
                   name="priorityLevel"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel className="text-sm font-medium text-black">
+                      <FormLabel className="text-sm font-medium text-foreground">
                         Priority Level
-                        <span className="text-red-600 ml-1">*</span>
+                        <span className="text-destructive ml-1">*</span>
                       </FormLabel>
                       <Select
                         onValueChange={field.onChange}
                         value={field.value}
                       >
                         <FormControl>
-                          <SelectTrigger className="text-black">
+                          <SelectTrigger className="text-foreground">
                             <SelectValue placeholder="Priority Level" />
                           </SelectTrigger>
                         </FormControl>
@@ -396,7 +396,7 @@ export default function RepairRequestForm() {
                           <SelectItem value="Urgent">Urgent</SelectItem>
                         </SelectContent>
                       </Select>
-                      <FormMessage className="text-red-600" />
+                      <FormMessage className="text-destructive" />
                     </FormItem>
                   )}
                 />
@@ -407,7 +407,7 @@ export default function RepairRequestForm() {
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
               {/* Diagnosis/Notes */}
               <div>
-                <h2 className="text-lg font-semibold text-black mb-4">
+                <h2 className="text-lg font-semibold text-foreground mb-4">
                   Diagnosis/Notes
                 </h2>
                 <FormField
@@ -415,19 +415,19 @@ export default function RepairRequestForm() {
                   name="diagnosisNotes"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel className="text-sm font-medium text-black">
+                      <FormLabel className="text-sm font-medium text-foreground">
                         Diagnosis/Notes
-                        <span className="text-red-600 ml-1">*</span>
+                        <span className="text-destructive ml-1">*</span>
                       </FormLabel>
                       <FormControl>
                         <Textarea
                           {...field}
                           placeholder="Add any note of the item while receiving it"
                           rows={4}
-                          className="text-black resize-none"
+                          className="text-foreground resize-none"
                         />
                       </FormControl>
-                      <FormMessage className="text-red-600" />
+                      <FormMessage className="text-destructive" />
                     </FormItem>
                   )}
                 />
@@ -436,7 +436,7 @@ export default function RepairRequestForm() {
               {/* Date and Price */}
               <div className="space-y-6">
                 <div>
-                  <h2 className="text-lg font-semibold text-black mb-4">
+                  <h2 className="text-lg font-semibold text-foreground mb-4">
                     Date
                   </h2>
                   <FormField
@@ -444,9 +444,9 @@ export default function RepairRequestForm() {
                     name="estimatedDate"
                     render={({ field }) => (
                       <FormItem className="flex flex-col">
-                        <FormLabel className="text-sm font-medium text-black">
+                        <FormLabel className="text-sm font-medium text-foreground">
                           Estimated completion date
-                          <span className="text-red-600 ml-1">*</span>
+                          <span className="text-destructive ml-1">*</span>
                         </FormLabel>
                         <Popover>
                           <PopoverTrigger asChild>
@@ -454,7 +454,7 @@ export default function RepairRequestForm() {
                               <Button
                                 variant={"outline"}
                                 className={cn(
-                                  "w-full pl-3 text-left font-normal text-black",
+                                  "w-full pl-3 text-left font-normal text-foreground",
                                   !field.value && "text-muted-foreground"
                                 )}
                               >
@@ -463,7 +463,7 @@ export default function RepairRequestForm() {
                                 ) : (
                                   <span>Pick a date</span>
                                 )}
-                                <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
+                                <Icon icon="mage:calendar" className="ml-auto h-4 w-4 opacity-50" />
                               </Button>
                             </FormControl>
                           </PopoverTrigger>
@@ -479,14 +479,14 @@ export default function RepairRequestForm() {
                             />
                           </PopoverContent>
                         </Popover>
-                        <FormMessage className="text-red-600" />
+                        <FormMessage className="text-destructive" />
                       </FormItem>
                     )}
                   />
                 </div>
 
                 <div>
-                  <h2 className="text-lg font-semibold text-black mb-4">
+                  <h2 className="text-lg font-semibold text-foreground mb-4">
                     Price
                   </h2>
                   <FormField
@@ -494,9 +494,9 @@ export default function RepairRequestForm() {
                     name="price"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel className="text-sm font-medium text-black">
+                        <FormLabel className="text-sm font-medium text-foreground">
                           Price
-                          <span className="text-red-600 ml-1">*</span>
+                          <span className="text-destructive ml-1">*</span>
                         </FormLabel>
                         <FormControl>
                           <Input
@@ -504,10 +504,10 @@ export default function RepairRequestForm() {
                             type="number"
                             step="0.01"
                             placeholder="Enter price"
-                            className="text-black"
+                            className="text-foreground"
                           />
                         </FormControl>
-                        <FormMessage className="text-red-600" />
+                        <FormMessage className="text-destructive" />
                       </FormItem>
                     )}
                   />
@@ -520,11 +520,11 @@ export default function RepairRequestForm() {
               <Button
                 type="submit"
                 disabled={createRepairMutation.isPending}
-                className="px-7 py-2.5 bg-[#E866B7] text-white font-medium rounded-lg hover:bg-pink-600 focus:outline-none focus:ring-2 focus:ring-pink-500 focus:ring-offset-2 transition-colors"
+                className="px-7 py-2.5 bg-primary text-primary-foreground font-medium rounded-lg hover:bg-primary/90 focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 transition-colors"
               >
                 {createRepairMutation.isPending ? (
                   <>
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    <Icon icon="mage:loader" className="mr-2 h-4 w-4 animate-spin" />
                     Creating...
                   </>
                 ) : (
@@ -535,7 +535,7 @@ export default function RepairRequestForm() {
                 type="button"
                 variant="outline"
                 onClick={handleCancel}
-                className="px-7 py-2.5 bg-white border border-gray-300 text-gray-700 font-medium rounded-lg hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-gray-500 focus:ring-offset-2 transition-colors"
+                className="px-7 py-2.5 bg-card border border-input text-foreground font-medium rounded-lg hover:bg-muted focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 transition-colors"
               >
                 Cancel
               </Button>

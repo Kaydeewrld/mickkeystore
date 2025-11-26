@@ -109,15 +109,17 @@ export function StockTransfer({ branches, products }: StockTransferProps) {
   };
 
   return (
-    <div className="bg-white rounded-lg shadow-sm border border-gray-200">
-      <div className="mb-6 bg-gray-100 px-6 py-3">
-        <h2 className="text-lg font-semibold text-gray-900">Stock Transfer</h2>
+    <div className="bg-card rounded-lg shadow-sm border border-border">
+      <div className="mb-6 bg-muted rounded-t-lg px-6 py-3">
+        <h2 className="text-lg font-semibold text-foreground">
+          Stock Transfer
+        </h2>
       </div>
 
       <div className="space-y-4 px-6 pb-6">
         <div className="grid grid-cols-2 gap-4">
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">
+            <label className="block text-sm font-medium text-foreground mb-2">
               Product
             </label>
             <div className="relative">
@@ -130,7 +132,7 @@ export function StockTransfer({ branches, products }: StockTransferProps) {
                   })
                 }
               >
-                <SelectTrigger className="w-full px-3 py-2 border text-black border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-transparent appearance-none bg-white">
+                <SelectTrigger className="w-full px-3 py-2 border text-foreground border-border rounded-md focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-transparent appearance-none bg-background">
                   <SelectValue placeholder="Select product" />
                 </SelectTrigger>
                 <SelectContent>
@@ -141,11 +143,11 @@ export function StockTransfer({ branches, products }: StockTransferProps) {
                   ))}
                 </SelectContent>
               </Select>
-              <ChevronDown className="absolute right-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none" />
+              <ChevronDown className="absolute right-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-muted-foreground pointer-events-none" />
             </div>
           </div>
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">
+            <label className="block text-sm font-medium text-foreground mb-2">
               From Branch
             </label>
             <div className="relative">
@@ -158,7 +160,7 @@ export function StockTransfer({ branches, products }: StockTransferProps) {
                   })
                 }
               >
-                <SelectTrigger className="w-full px-3 py-2 border text-black border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-transparent appearance-none bg-white">
+                <SelectTrigger className="w-full px-3 py-2 border text-foreground border-border rounded-md focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-transparent appearance-none bg-background">
                   <SelectValue placeholder="Select from branch" />
                 </SelectTrigger>
                 <SelectContent>
@@ -169,13 +171,13 @@ export function StockTransfer({ branches, products }: StockTransferProps) {
                   ))}
                 </SelectContent>
               </Select>
-              <ChevronDown className="absolute right-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none" />
+              <ChevronDown className="absolute right-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-muted-foreground pointer-events-none" />
             </div>
           </div>
         </div>
         <div className="grid grid-cols-2 gap-4">
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">
+            <label className="block text-sm font-medium text-foreground mb-2">
               To Branch
             </label>
             <div className="relative">
@@ -188,7 +190,7 @@ export function StockTransfer({ branches, products }: StockTransferProps) {
                   })
                 }
               >
-                <SelectTrigger className="w-full px-3 py-2 border text-black border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-transparent appearance-none bg-white">
+                <SelectTrigger className="w-full px-3 py-2 border text-foreground border-border rounded-md focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-transparent appearance-none bg-background">
                   <SelectValue placeholder="Select to branch" />
                 </SelectTrigger>
                 <SelectContent>
@@ -203,11 +205,11 @@ export function StockTransfer({ branches, products }: StockTransferProps) {
                     ))}
                 </SelectContent>
               </Select>
-              <ChevronDown className="absolute right-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none" />
+              <ChevronDown className="absolute right-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-muted-foreground pointer-events-none" />
             </div>
           </div>
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">
+            <label className="block text-sm font-medium text-foreground mb-2">
               Quantity
             </label>
             <Input
@@ -216,14 +218,14 @@ export function StockTransfer({ branches, products }: StockTransferProps) {
               onChange={(e) =>
                 setTransferForm({ ...transferForm, quantity: e.target.value })
               }
-              className="w-full px-3 py-2 border text-black border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-transparent"
+              className="w-full px-3 py-2 border text-foreground border-border rounded-md focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-transparent bg-background"
               placeholder="Enter quantity"
               min="1"
             />
           </div>
         </div>
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-2">
+          <label className="block text-sm font-medium text-foreground mb-2">
             Optional Notes
           </label>
           <textarea
@@ -231,7 +233,7 @@ export function StockTransfer({ branches, products }: StockTransferProps) {
             onChange={(e) =>
               setTransferForm({ ...transferForm, notes: e.target.value })
             }
-            className="w-full px-3 py-2 border text-black border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-transparent resize-none"
+            className="w-full px-3 py-2 border text-foreground border-border rounded-md focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-transparent resize-none bg-background placeholder:text-muted-foreground"
             rows={3}
             placeholder="Add optional notes..."
           />
@@ -240,7 +242,7 @@ export function StockTransfer({ branches, products }: StockTransferProps) {
           <button
             onClick={handleTransferCancel}
             disabled={transferMutation.isPending}
-            className="px-4 py-2 text-gray-600 border border-gray-300 rounded-md hover:bg-gray-50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            className="px-4 py-2 text-muted-foreground border border-border rounded-md hover:bg-muted transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
           >
             Cancel
           </button>
@@ -253,7 +255,7 @@ export function StockTransfer({ branches, products }: StockTransferProps) {
               !transferForm.quantity ||
               transferMutation.isPending
             }
-            className="px-4 py-2 bg-[#E866B7] text-white rounded-md hover:bg-pink-600 transition-colors disabled:bg-gray-300 disabled:cursor-not-allowed flex items-center gap-2"
+            className="px-4 py-2 bg-[#E866B7] text-white rounded-md hover:bg-pink-600 transition-colors disabled:bg-muted disabled:text-muted-foreground disabled:cursor-not-allowed flex items-center gap-2"
           >
             {transferMutation.isPending && (
               <Loader2 className="w-4 h-4 animate-spin" />
