@@ -5,6 +5,7 @@ import {
   LeaveSearchParams,
   CreateLeaveRequest
 } from '../../../../api/employeeOperationsApi';
+import { CrossMessagingErrorResponse } from '@/api/crossMessagingApi';
 
 // Query Keys
 export const attendanceKeys = {
@@ -52,6 +53,9 @@ export const useUserAttendance = (
       const response = await employeeOperationsApi.getUserAttendance(userId, params);
       return response.data;
     },
+    onError: (error: CrossMessagingErrorResponse) => {
+      return error;
+    },
     enabled: !!userId,
   });
 };
@@ -64,13 +68,17 @@ export const useAllAttendance = (params?: AttendanceSearchParams) => {
       const response = await employeeOperationsApi.getAllAttendance(params);
       return response.data;
     },
+    onError: (error: CrossMessagingErrorResponse) => {
+      
+      return error
+    },
   });
 
   return {
     attendance: query.data?.attendance || [],
     pagination: query.data?.pagination || null,
     loading: query.isLoading,
-    error: query.error?.message || null,
+    error: query.error || null,
     refetch: query.refetch,
   };
 };
@@ -147,7 +155,7 @@ export const useAttendanceOperations = () => {
       return result.data.attendance;
     },
     loading: clockInMutation.isPending || clockOutMutation.isPending || updateBreakTimeMutation.isPending,
-    error: clockInMutation.error?.message || clockOutMutation.error?.message || updateBreakTimeMutation.error?.message || null,
+    error: clockInMutation.error || clockOutMutation.error || updateBreakTimeMutation.error || null,
     clearError: () => {
       clockInMutation.reset();
       clockOutMutation.reset();
@@ -172,7 +180,7 @@ export const useAllLeaveRequests = (params?: LeaveSearchParams) => {
     leaveRequests: query.data?.leaveRequests || [],
     pagination: query.data?.pagination || null,
     loading: query.isLoading,
-    error: query.error?.message || null,
+    error: query.error || null,
     refetch: query.refetch,
   };
 };
@@ -185,13 +193,16 @@ export const useUserLeaveRequests = (userId: string) => {
       const response = await employeeOperationsApi.getUserLeaveRequests(userId);
       return response.data;
     },
+    onError: (error: CrossMessagingErrorResponse) => {
+      return error;
+    },
     enabled: !!userId,
   });
 
   return {
     leaveRequests: query.data?.leaveRequests || [],
     loading: query.isLoading,
-    error: query.error?.message || null,
+      error: query.error || null,
     refetch: query.refetch,
   };
 };
@@ -210,7 +221,7 @@ export const useLeaveRequest = (leaveId: string) => {
   return {
     leaveRequest: query.data?.leaveRequest || null,
     loading: query.isLoading,
-    error: query.error?.message || null,
+    error: query.error || null,
     refetch: query.refetch,
   };
 };
@@ -230,7 +241,7 @@ export const useLeaveStats = (
   return {
     stats: query.data?.data || null,
     loading: query.isLoading,
-    error: query.error?.message || null,
+    error: query.error || null,
     refetch: query.refetch,
   };
 };
@@ -278,7 +289,7 @@ export const useLeaveOperations = () => {
       return result.data.leaveRequest;
     },
     loading: createMutation.isPending || updateStatusMutation.isPending,
-    error: createMutation.error?.message || updateStatusMutation.error?.message || null,
+    error: createMutation.error || updateStatusMutation.error || null,
     clearError: () => {
       createMutation.reset();
       updateStatusMutation.reset();
@@ -350,7 +361,7 @@ export const useAttendanceExport = () => {
     exportAttendance: (format: 'csv' | 'excel' = 'csv', params?: AttendanceSearchParams) => 
       mutation.mutateAsync({ format, params }),
     loading: mutation.isPending,
-    error: mutation.error?.message || null,
+    error: mutation.error || null,
     clearError: () => mutation.reset(),
   };
 };
@@ -362,7 +373,7 @@ export const useLeaveExport = () => {
     exportLeaveRequests: (format: 'csv' | 'excel' = 'csv', params?: LeaveSearchParams) => 
       mutation.mutateAsync({ format, params }),
     loading: mutation.isPending,
-    error: mutation.error?.message || null,
+    error: mutation.error || null,
     clearError: () => mutation.reset(),
   };
 };

@@ -245,7 +245,10 @@ function LeaveTableContent() {
                 <tr>
                   <td colSpan={5} className="px-6 py-12 text-center">
                     <div className="flex items-center justify-center">
-                      <Icon icon="mage:loader" className="w-6 h-6 animate-spin text-primary mr-2" />
+                      <Icon
+                        icon="mage:loader"
+                        className="w-6 h-6 animate-spin text-primary mr-2"
+                      />
                       <span className="text-muted-foreground">
                         Loading leave requests...
                       </span>
@@ -258,7 +261,7 @@ function LeaveTableContent() {
                     colSpan={5}
                     className="px-6 py-12 text-center text-destructive"
                   >
-                    Error loading leave requests: {leaveError}
+                    Error loading leave requests: {leaveError?.error}
                   </td>
                 </tr>
               ) : leaveRequests.length === 0 ? (

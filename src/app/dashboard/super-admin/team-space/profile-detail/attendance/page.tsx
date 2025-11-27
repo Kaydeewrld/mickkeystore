@@ -1,16 +1,23 @@
-'use client';
-import React, { useState, useEffect, Suspense } from 'react';
-import { Icon } from '@iconify/react';
-import { useUserAttendance, useCurrentDayAttendance, useAttendanceOperations, useAttendanceStats } from '../../../hooks/useEmployeeOperations';
-import { useAuth } from '../../../../../../hooks/useAuth';
-import ProtectedRoute from '../../../../../../components/ProtectedRoute';
-import { useSearchParams } from 'next/navigation';
+"use client";
+import React, { useState, useEffect, Suspense } from "react";
+import { Icon } from "@iconify/react";
+import {
+  useUserAttendance,
+  useCurrentDayAttendance,
+  useAttendanceOperations,
+  useAttendanceStats,
+} from "../../../hooks/useEmployeeOperations";
+import { useAuth } from "../../../../../../hooks/useAuth";
+import ProtectedRoute from "../../../../../../components/ProtectedRoute";
+import { useSearchParams } from "next/navigation";
 
 function AttendanceTableContent() {
   const [employeeId, setEmployeeId] = useState<string | null>(null);
   const [dateRange, setDateRange] = useState({
-    startDate: new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0], // 30 days ago
-    endDate: new Date().toISOString().split('T')[0] // Today
+    startDate: new Date(Date.now() - 30 * 24 * 60 * 60 * 1000)
+      .toISOString()
+      .split("T")[0], // 30 days ago
+    endDate: new Date().toISOString().split("T")[0], // Today
   });
 
   const { user } = useAuth();
@@ -18,25 +25,39 @@ function AttendanceTableContent() {
 
   // Get employee ID from URL params or use current user
   useEffect(() => {
-    const empId = searchParams.get('employeeId');
+    const empId = searchParams.get("employeeId");
     setEmployeeId(empId || user?.id || null);
   }, [searchParams, user]);
 
   // API hooks
-  const { attendance, loading: attendanceLoading, error: attendanceError, refetch: refetchAttendance } = useUserAttendance(
-    employeeId || '',
-    {
-      startDate: dateRange.startDate,
-      endDate: dateRange.endDate
-    }
-  );
-
-  const { attendance: currentAttendance, hasClockedIn, hasClockedOut, loading: currentLoading } = useCurrentDayAttendance();
-  const { clockIn, clockOut, loading: operationLoading } = useAttendanceOperations();
-  const { stats } = useAttendanceStats({
+  const {
+    data: attendance,
+    isLoading: attendanceLoading,
+    error: attendanceError,
+    refetch: refetchAttendance,
+  } = useUserAttendance(employeeId || "", {
     startDate: dateRange.startDate,
     endDate: dateRange.endDate,
-    userId: employeeId || undefined
+  });
+
+  const {
+    data: currentAttendance,
+    isLoading: currentLoading,
+    error: currentError,
+  } = useCurrentDayAttendance();
+  const {
+    clockIn,
+    clockOut,
+    loading: operationLoading,
+  } = useAttendanceOperations();
+  const {
+    data: stats,
+    isLoading: statsLoading,
+    error: statsError,
+  } = useAttendanceStats({
+    startDate: dateRange.startDate,
+    endDate: dateRange.endDate,
+    userId: employeeId || undefined,
   });
 
   const handleClockIn = async () => {
@@ -44,7 +65,7 @@ function AttendanceTableContent() {
       await clockIn();
       refetchAttendance();
     } catch (error) {
-      console.error('Error clocking in:', error);
+      console.error("Error clocking in:", error);
     }
   };
 
@@ -53,23 +74,23 @@ function AttendanceTableContent() {
       await clockOut();
       refetchAttendance();
     } catch (error) {
-      console.error('Error clocking out:', error);
+      console.error("Error clocking out:", error);
     }
   };
 
   const formatDate = (dateString: string) => {
-    return new Date(dateString).toLocaleDateString('en-US', {
-      month: 'short',
-      day: '2-digit',
-      year: 'numeric'
+    return new Date(dateString).toLocaleDateString("en-US", {
+      month: "short",
+      day: "2-digit",
+      year: "numeric",
     });
   };
 
   const formatTime = (timeString: string) => {
-    return new Date(timeString).toLocaleTimeString('en-US', {
-      hour: '2-digit',
-      minute: '2-digit',
-      hour12: true
+    return new Date(timeString).toLocaleTimeString("en-US", {
+      hour: "2-digit",
+      minute: "2-digit",
+      hour12: true,
     });
   };
   return (
@@ -78,28 +99,52 @@ function AttendanceTableContent() {
       <div className="bg-card rounded-lg p-6 shadow-sm border border-border">
         <div className="flex items-center justify-between flex-wrap gap-4">
           <div>
-            <h3 className="text-lg font-semibold text-foreground mb-2">Today&apos;s Attendance</h3>
+            <h3 className="text-lg font-semibold text-foreground mb-2">
+              Today&apos;s Attendance
+            </h3>
             {currentLoading ? (
               <div className="flex items-center">
-                <Icon icon="mage:loader" className="w-4 h-4 animate-spin text-primary mr-2" />
+                <Icon
+                  icon="mage:loader"
+                  className="w-4 h-4 animate-spin text-primary mr-2"
+                />
                 <span className="text-muted-foreground">Loading...</span>
               </div>
             ) : currentAttendance ? (
               <div className="text-sm text-muted-foreground">
-                <p>Clock In: {formatTime(currentAttendance.clockInTime)}</p>
-                {currentAttendance.clockOutTime && (
-                  <p>Clock Out: {formatTime(currentAttendance.clockOutTime)}</p>
+                <p>
+                  Clock In:{" "}
+                  {formatTime(currentAttendance?.attendance?.clockInTime || "")}
+                </p>
+                {currentAttendance?.attendance?.clockOutTime && (
+                  <p>
+                    Clock Out:{" "}
+                    {formatTime(
+                      currentAttendance?.attendance?.clockOutTime || ""
+                    )}
+                  </p>
                 )}
-                <p>Status: <span className={`font-medium ${currentAttendance.status === 'Late' ? 'text-destructive' : 'text-green-600 dark:text-green-400'}`}>
-                  {currentAttendance.status}
-                </span></p>
+                <p>
+                  Status:{" "}
+                  <span
+                    className={`font-medium ${
+                      currentAttendance?.attendance?.status === "Late"
+                        ? "text-destructive"
+                        : "text-green-600 dark:text-green-400"
+                    }`}
+                  >
+                    {currentAttendance?.attendance?.status}
+                  </span>
+                </p>
               </div>
             ) : (
-              <p className="text-muted-foreground">No attendance record for today</p>
+              <p className="text-muted-foreground">
+                No attendance record for today
+              </p>
             )}
           </div>
           <div className="flex gap-3">
-            {!hasClockedIn && (
+            {!currentAttendance?.hasClockedIn && (
               <button
                 onClick={handleClockIn}
                 disabled={operationLoading}
@@ -109,21 +154,23 @@ function AttendanceTableContent() {
                 Clock In
               </button>
             )}
-            {hasClockedIn && !hasClockedOut && (
-              <button
-                onClick={handleClockOut}
-                disabled={operationLoading}
-                className="flex items-center gap-2 px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 disabled:opacity-50 disabled:cursor-not-allowed"
-              >
-                <Icon icon="mage:stop" className="w-4 h-4" />
-                Clock Out
-              </button>
-            )}
-            {hasClockedIn && hasClockedOut && (
-              <span className="px-4 py-2 bg-muted text-muted-foreground rounded-lg">
-                Completed for today
-              </span>
-            )}
+            {currentAttendance?.hasClockedIn &&
+              !currentAttendance?.hasClockedOut && (
+                <button
+                  onClick={handleClockOut}
+                  disabled={operationLoading}
+                  className="flex items-center gap-2 px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  <Icon icon="mage:stop" className="w-4 h-4" />
+                  Clock Out
+                </button>
+              )}
+            {currentAttendance?.hasClockedIn &&
+              currentAttendance?.hasClockedOut && (
+                <span className="px-4 py-2 bg-muted text-muted-foreground rounded-lg">
+                  Completed for today
+                </span>
+              )}
           </div>
         </div>
       </div>
@@ -132,19 +179,27 @@ function AttendanceTableContent() {
       {stats && (
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
           <div className="bg-card p-4 rounded-lg shadow-sm border border-border">
-            <div className="text-2xl font-bold text-yellow-500">{stats.presentDays}</div>
+            <div className="text-2xl font-bold text-yellow-500">
+              {stats?.data?.presentDays}
+            </div>
             <div className="text-sm text-muted-foreground">Present Days</div>
           </div>
           <div className="bg-card p-4 rounded-lg shadow-sm border border-border">
-            <div className="text-2xl font-bold text-red-600 dark:text-red-400">{stats.absentDays}</div>
+            <div className="text-2xl font-bold text-red-600 dark:text-red-400">
+              {stats?.data?.absentDays}
+            </div>
             <div className="text-sm text-muted-foreground">Absent Days</div>
           </div>
           <div className="bg-card p-4 rounded-lg shadow-sm border border-border">
-            <div className="text-2xl font-bold text-orange-600 dark:text-orange-400">{stats.lateDays}</div>
+            <div className="text-2xl font-bold text-orange-600 dark:text-orange-400">
+              {stats?.data?.lateDays}
+            </div>
             <div className="text-sm text-muted-foreground">Late Days</div>
           </div>
           <div className="bg-card p-4 rounded-lg shadow-sm border border-border">
-            <div className="text-2xl font-bold text-blue-600 dark:text-blue-400">{stats.attendanceRate}%</div>
+            <div className="text-2xl font-bold text-blue-600 dark:text-blue-400">
+              {stats?.data?.attendanceRate}%
+            </div>
             <div className="text-sm text-muted-foreground">Attendance Rate</div>
           </div>
         </div>
@@ -153,18 +208,24 @@ function AttendanceTableContent() {
       {/* Date Range Filter */}
       <div className="bg-card p-4 rounded-lg shadow-sm border border-border">
         <div className="flex items-center gap-4 flex-wrap">
-          <label className="text-sm font-medium text-foreground">Date Range:</label>
+          <label className="text-sm font-medium text-foreground">
+            Date Range:
+          </label>
           <input
             type="date"
             value={dateRange.startDate}
-            onChange={(e) => setDateRange(prev => ({ ...prev, startDate: e.target.value }))}
+            onChange={(e) =>
+              setDateRange((prev) => ({ ...prev, startDate: e.target.value }))
+            }
             className="px-3 py-2 border border-input rounded-lg text-sm bg-card text-foreground"
           />
           <span className="text-muted-foreground">to</span>
           <input
             type="date"
             value={dateRange.endDate}
-            onChange={(e) => setDateRange(prev => ({ ...prev, endDate: e.target.value }))}
+            onChange={(e) =>
+              setDateRange((prev) => ({ ...prev, endDate: e.target.value }))
+            }
             className="px-3 py-2 border border-input rounded-lg text-sm bg-card text-foreground"
           />
         </div>
@@ -173,19 +234,33 @@ function AttendanceTableContent() {
       {/* Attendance Table */}
       <div className="bg-card rounded-lg shadow-sm border border-border">
         <div className="px-6 py-4 border-b border-border">
-          <h3 className="text-lg font-semibold text-foreground">Attendance History</h3>
+          <h3 className="text-lg font-semibold text-foreground">
+            Attendance History
+          </h3>
         </div>
-        
+
         <div className="overflow-x-auto">
           <table className="w-full">
             <thead className="bg-muted">
               <tr>
-                <th className="px-6 py-3 text-left text-xs text-muted-foreground tracking-wider">Date</th>
-                <th className="px-6 py-3 text-left text-xs text-muted-foreground tracking-wider">Clock In</th>
-                <th className="px-6 py-3 text-left text-xs text-muted-foreground tracking-wider">Clock Out</th>
-                <th className="px-6 py-3 text-left text-xs text-muted-foreground tracking-wider">Break</th>
-                <th className="px-6 py-3 text-left text-xs text-muted-foreground tracking-wider">Work Hours</th>
-                <th className="px-6 py-3 text-left text-xs text-muted-foreground tracking-wider">Status</th>
+                <th className="px-6 py-3 text-left text-xs text-muted-foreground tracking-wider">
+                  Date
+                </th>
+                <th className="px-6 py-3 text-left text-xs text-muted-foreground tracking-wider">
+                  Clock In
+                </th>
+                <th className="px-6 py-3 text-left text-xs text-muted-foreground tracking-wider">
+                  Clock Out
+                </th>
+                <th className="px-6 py-3 text-left text-xs text-muted-foreground tracking-wider">
+                  Break
+                </th>
+                <th className="px-6 py-3 text-left text-xs text-muted-foreground tracking-wider">
+                  Work Hours
+                </th>
+                <th className="px-6 py-3 text-left text-xs text-muted-foreground tracking-wider">
+                  Status
+                </th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border">
@@ -193,53 +268,68 @@ function AttendanceTableContent() {
                 <tr>
                   <td colSpan={6} className="px-6 py-12 text-center">
                     <div className="flex items-center justify-center">
-                      <Icon icon="mage:loader" className="w-6 h-6 animate-spin text-primary mr-2" />
-                      <span className="text-muted-foreground">Loading attendance...</span>
+                      <Icon
+                        icon="mage:loader"
+                        className="w-6 h-6 animate-spin text-primary mr-2"
+                      />
+                      <span className="text-muted-foreground">
+                        Loading attendance...
+                      </span>
                     </div>
                   </td>
                 </tr>
               ) : attendanceError ? (
                 <tr>
-                  <td colSpan={6} className="px-6 py-12 text-center text-destructive">
-                    Error loading attendance: {attendanceError}
+                  <td
+                    colSpan={6}
+                    className="px-6 py-12 text-center text-destructive"
+                  >
+                    Error loading attendance: {attendanceError?.error}
                   </td>
                 </tr>
-              ) : attendance.length === 0 ? (
+              ) : attendance?.attendance?.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="px-6 py-12 text-center text-muted-foreground">
+                  <td
+                    colSpan={6}
+                    className="px-6 py-12 text-center text-muted-foreground"
+                  >
                     No attendance records found
                   </td>
                 </tr>
               ) : (
-                attendance.map((record, index) => (
+                attendance?.attendance?.map((record, index) => (
                   <tr key={record._id || index} className="hover:bg-muted">
                     <td className="px-6 py-4 whitespace-nowrap text-sm text-foreground">
                       {formatDate(record.date)}
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-foreground">
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap text-sm text-foreground">
                       {formatTime(record.clockInTime)}
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-foreground">
-                      {record.clockOutTime ? formatTime(record.clockOutTime) : '-'}
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-foreground">
-                      {record.breakTime || '-'}
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-foreground">
-                      {record.workHours || '-'}
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap">
-                    <span className={`inline-flex px-3 py-1 text-xs font-medium rounded-sm ${
-                      record.status === 'Late' 
-                        ? 'bg-red-500 text-white' 
-                          : record.status === 'On Time'
-                          ? 'bg-green-500 text-white'
-                          : 'bg-muted-foreground text-white'
-                    }`}>
-                      {record.status}
-                    </span>
-                  </td>
-                </tr>
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap text-sm text-foreground">
+                      {record.clockOutTime
+                        ? formatTime(record.clockOutTime)
+                        : "-"}
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap text-sm text-foreground">
+                      {record.breakTime || "-"}
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap text-sm text-foreground">
+                      {record.workHours || "-"}
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap">
+                      <span
+                        className={`inline-flex px-3 py-1 text-xs font-medium rounded-sm ${
+                          record.status === "Late"
+                            ? "bg-red-500 text-white"
+                            : record.status === "On Time"
+                            ? "bg-green-500 text-white"
+                            : "bg-muted-foreground text-white"
+                        }`}
+                      >
+                        {record.status}
+                      </span>
+                    </td>
+                  </tr>
                 ))
               )}
             </tbody>
@@ -261,7 +351,7 @@ const AttendanceTableLoadingFallback = () => (
 
 const AttendancePage = () => {
   return (
-    <ProtectedRoute requiredRoles={['Super Admin', 'Admin', 'Staff']}>
+    <ProtectedRoute requiredRoles={["Super Admin", "Admin", "Staff"]}>
       <Suspense fallback={<AttendanceTableLoadingFallback />}>
         <AttendanceTableContent />
       </Suspense>

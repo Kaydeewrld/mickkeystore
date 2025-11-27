@@ -1,27 +1,17 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React from "react";
 import {
   ChevronDown,
   MessageSquare,
   AlertTriangle,
   Clock,
   Users,
-  RefreshCw,
   AlertCircle,
   CheckCircle,
-  Loader2,
 } from "lucide-react";
-import {
-  useMessages,
-  useMessageAnalytics,
-  useWebhookTest,
-  useMessageUtils,
-} from "../hooks/useMessaging";
-import { branchesApi } from "../../../../api/branchesApi";
 import { useAuth } from "../../../../hooks/useAuth";
 import ProtectedRoute from "../../../../components/ProtectedRoute";
-import { useBranchStore } from "@/stores/branch-store";
 import MetricCard from "./_components/metricCard";
 
 interface IntegrationStatus {
@@ -71,107 +61,88 @@ const StatusBadge = ({ status }: StatusBadgeProps) => {
 };
 
 const CrossMessagingMain = () => {
-  const { selectedBranch, setSelectedBranch } = useBranchStore();
   const { user } = useAuth();
 
-  // Fetch real data using hooks
-  const {
-    messages,
-    loading: messagesLoading,
-    error: messagesError,
-  } = useMessages({
-    // Add branch filtering when API supports it
-  });
+  // Dummy analytics data while APIs are not ready
+  const messagingStats = {
+    totalMessages: {
+      count: 128,
+      percentageChange: 1.8,
+      timeframe: "today",
+    },
+    unreadMessages: {
+      count: 14,
+      percentageChange: -4.3,
+      timeframe: "today",
+    },
+    avgResponseTime: {
+      time: "3 mins",
+      percentageChange: -0.8,
+      timeframe: "today",
+    },
+    onlineSalesRep: {
+      active: 3,
+      total: 4,
+      percentageChange: 2.1,
+      timeframe: "today",
+    },
+  };
 
-  const {
-    analytics,
-    loading: analyticsLoading,
-    error: analyticsError,
-  } = useMessageAnalytics();
-
-  const {
-    loading: webhookLoading,
-    error: webhookError,
-    testWebhook,
-  } = useWebhookTest();
-
-  const { formatTimestamp } = useMessageUtils();
-
-  // Transform analytics data to match the expected interface
-  const messagingStats = analytics
-    ? {
-        totalMessages: {
-          count: analytics.totalMessages,
-          percentageChange: 0, // Calculate based on historical data when available
-          timeframe: "today",
-        },
-        unreadMessages: {
-          count: analytics.totalMessages - analytics.readCount,
-          percentageChange: 0,
-          timeframe: "today",
-        },
-        avgResponseTime: {
-          time: "2.5 min", // This would come from API when available
-          percentageChange: 0,
-          timeframe: "today",
-        },
-        onlineSalesRep: {
-          active: 5, // This would come from a staff API when available
-          total: 8,
-          percentageChange: 0,
-          timeframe: "today",
-        },
-      }
-    : null;
-
-  // Transform messages to activities format
-  const messageActivities =
-    messages?.slice(0, 10).map((msg) => ({
-      id: msg._id || Math.random().toString(),
-      customer: msg.from,
-      channel: msg.channel,
-      assignedTo: "Auto-assigned", // This would come from assignment logic
-      firstMessage: formatTimestamp(msg.timestamp),
-      lastReply: formatTimestamp(msg.timestamp),
-      status: msg.status === "read" ? ("Closed" as const) : ("Active" as const),
-    })) || [];
-
-  // Mock staff performance data (would come from a dedicated API)
-  const staffPerformance = [
+  const messageActivities = [
     {
       id: "1",
-      name: "John Doe",
-      messagesHandled: 25,
-      avgResponse: "1.2 min",
-      unread: 3,
-      chatsClosed: 18,
+      customer: "Adékéke Semiu",
+      channel: "WhatsApp",
+      assignedTo: "Nifemi",
+      firstMessage: "10:02 AM",
+      lastReply: "10:18 AM",
+      status: "Active" as const,
     },
     {
       id: "2",
-      name: "Jane Smith",
-      messagesHandled: 32,
-      avgResponse: "2.1 min",
-      unread: 5,
-      chatsClosed: 24,
+      customer: "Osas Chibuzor",
+      channel: "Instagram",
+      assignedTo: "Dennis",
+      firstMessage: "09:50 AM",
+      lastReply: "11:18 AM",
+      status: "Closed" as const,
     },
     {
       id: "3",
-      name: "Mike Johnson",
-      messagesHandled: 18,
-      avgResponse: "1.8 min",
-      unread: 2,
-      chatsClosed: 15,
+      customer: "Osas Chibuzor",
+      channel: "Facebook",
+      assignedTo: "Dennis",
+      firstMessage: "09:50 AM",
+      lastReply: "11:18 AM",
+      status: "Active" as const,
     },
   ];
 
-  // Mock integration status (would come from webhook config)
+  const staffPerformance = [
+    {
+      id: "1",
+      name: "Nifemi",
+      messagesHandled: 48,
+      avgResponse: "2m 12s",
+      unread: 3,
+      chatsClosed: 41,
+    },
+    {
+      id: "2",
+      name: "Dennis",
+      messagesHandled: 48,
+      avgResponse: "2m 12s",
+      unread: 3,
+      chatsClosed: 41,
+    },
+  ];
+
   const integrationStatus: IntegrationStatus = {
-    whatsapp: { status: "Connected", message: undefined },
-    instagram: { status: "Connected", message: undefined },
+    whatsapp: { status: "Connected" },
+    instagram: { status: "Connected" },
     facebook: { status: "Error", message: "Token expired" },
   };
 
-  // Mock admin alerts
   const adminAlerts = [
     { id: "1", message: "WhatsApp integration healthy", type: "info" as const },
     {
@@ -182,39 +153,13 @@ const CrossMessagingMain = () => {
     { id: "3", message: "Facebook integration failed", type: "error" as const },
   ];
 
-  // Mock platform status
   const platformStatus = {
     isOffline: false,
-    lastSync: new Date().toISOString(),
-  };
-
-  // Loading and error states
-  const statsLoading = messagesLoading || analyticsLoading;
-  const statsError = messagesError || analyticsError;
-  const activitiesLoading = messagesLoading;
-  const activitiesError = messagesError;
-  const staffLoading = false;
-  const staffError = null;
-  const integrationLoading = webhookLoading;
-  const integrationError = webhookError;
-  const alertsLoading = false;
-  const alertsError = null;
-  const platformLoading = false;
-  const platformError = null;
-  const refreshLoading = false;
-
-  const handleRefreshIntegrations = async () => {
-    try {
-      await testWebhook();
-      // The integration status will automatically refresh due to the hook
-    } catch (error) {
-      console.error("Failed to refresh integrations:", error);
-    }
+    lastSync: "Today, 09:30 AM",
   };
 
   const handleExportData = () => {
-    // Handle export data
-    console.log("Exporting data...");
+    console.log("Export data clicked");
   };
 
   return (
@@ -236,78 +181,46 @@ const CrossMessagingMain = () => {
 
         {/* Stats Cards */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-          {statsLoading ? (
-            <div className="col-span-4 flex items-center justify-center py-8">
-              <div className="text-center">
-                <Loader2 className="w-8 h-8 animate-spin mx-auto mb-4 text-[#E866B7]" />
-                <p className="text-muted-foreground">
-                  Loading messaging stats...
-                </p>
-              </div>
-            </div>
-          ) : statsError ? (
-            <div className="col-span-4 flex items-center justify-center py-8">
-              <div className="text-center text-destructive">
-                <AlertCircle className="w-8 h-8 mx-auto mb-4" />
-                <p>Error loading stats: {statsError}</p>
-              </div>
-            </div>
-          ) : messagingStats ? (
-            <>
-              <MetricCard
-                title="Total Messages today"
-                value={messagingStats.totalMessages.count}
-                percentageChange={messagingStats.totalMessages.percentageChange}
-                timeframe={messagingStats.totalMessages.timeframe}
-                bgColor="bg-orange-100 dark:bg-orange-900/50"
-                icon={
-                  <MessageSquare className="w-6 h-6 text-orange-600 dark:text-orange-400" />
-                }
-              />
-              <MetricCard
-                title="Unread messages"
-                value={messagingStats.unreadMessages.count}
-                percentageChange={
-                  messagingStats.unreadMessages.percentageChange
-                }
-                timeframe={messagingStats.unreadMessages.timeframe}
-                bgColor="bg-pink-100 dark:bg-pink-900/50"
-                icon={
-                  <AlertTriangle className="w-6 h-6 text-pink-600 dark:text-pink-400" />
-                }
-              />
-              <MetricCard
-                title="Avg response time"
-                value={messagingStats.avgResponseTime.time}
-                percentageChange={
-                  messagingStats.avgResponseTime.percentageChange
-                }
-                timeframe={messagingStats.avgResponseTime.timeframe}
-                bgColor="bg-purple-100 dark:bg-purple-900/50"
-                icon={
-                  <Clock className="w-6 h-6 text-purple-600 dark:text-purple-400" />
-                }
-              />
-              <MetricCard
-                title="Online sales rep active"
-                value={`${messagingStats.onlineSalesRep.active}/${messagingStats.onlineSalesRep.total}`}
-                percentageChange={
-                  messagingStats.onlineSalesRep.percentageChange
-                }
-                timeframe={messagingStats.onlineSalesRep.timeframe}
-                bgColor="bg-green-100 dark:bg-green-900/50"
-                icon={
-                  <Users className="w-6 h-6 text-green-600 dark:text-green-400" />
-                }
-              />
-            </>
-          ) : (
-            <div className="col-span-4 flex items-center justify-center py-8">
-              <div className="text-center text-muted-foreground">
-                <p>No messaging stats available</p>
-              </div>
-            </div>
-          )}
+          <MetricCard
+            title="Total Messages today"
+            value={messagingStats.totalMessages.count}
+            percentageChange={messagingStats.totalMessages.percentageChange}
+            timeframe={messagingStats.totalMessages.timeframe}
+            bgColor="bg-orange-100 dark:bg-orange-900/50"
+            icon={
+              <MessageSquare className="w-6 h-6 text-orange-600 dark:text-orange-400" />
+            }
+          />
+          <MetricCard
+            title="Unread messages"
+            value={messagingStats.unreadMessages.count}
+            percentageChange={messagingStats.unreadMessages.percentageChange}
+            timeframe={messagingStats.unreadMessages.timeframe}
+            bgColor="bg-pink-100 dark:bg-pink-900/50"
+            icon={
+              <AlertTriangle className="w-6 h-6 text-pink-600 dark:text-pink-400" />
+            }
+          />
+          <MetricCard
+            title="Avg response time"
+            value={messagingStats.avgResponseTime.time}
+            percentageChange={messagingStats.avgResponseTime.percentageChange}
+            timeframe={messagingStats.avgResponseTime.timeframe}
+            bgColor="bg-purple-100 dark:bg-purple-900/50"
+            icon={
+              <Clock className="w-6 h-6 text-purple-600 dark:text-purple-400" />
+            }
+          />
+          <MetricCard
+            title="Online sales rep active"
+            value={`${messagingStats.onlineSalesRep.active}/${messagingStats.onlineSalesRep.total}`}
+            percentageChange={messagingStats.onlineSalesRep.percentageChange}
+            timeframe={messagingStats.onlineSalesRep.timeframe}
+            bgColor="bg-green-100 dark:bg-green-900/50"
+            icon={
+              <Users className="w-6 h-6 text-green-600 dark:text-green-400" />
+            }
+          />
         </div>
 
         {/* Message Activity Log */}
@@ -333,23 +246,7 @@ const CrossMessagingMain = () => {
           </div>
 
           <div className="overflow-x-auto bg-card rounded-[14px] border border-border p-6">
-            {activitiesLoading ? (
-              <div className="flex items-center justify-center py-8">
-                <div className="text-center">
-                  <Loader2 className="w-6 h-6 animate-spin mx-auto mb-2 text-[#E866B7]" />
-                  <p className="text-muted-foreground">
-                    Loading message activities...
-                  </p>
-                </div>
-              </div>
-            ) : activitiesError ? (
-              <div className="flex items-center justify-center py-8">
-                <div className="text-center text-destructive">
-                  <AlertCircle className="w-6 h-6 mx-auto mb-2" />
-                  <p>Error loading activities: {activitiesError}</p>
-                </div>
-              </div>
-            ) : messageActivities && messageActivities.length > 0 ? (
+            {messageActivities && messageActivities.length > 0 ? (
               <table className="w-full">
                 <thead>
                   <tr className="border-b border-border">
@@ -431,23 +328,7 @@ const CrossMessagingMain = () => {
           </div>
 
           <div className="overflow-x-auto bg-card rounded-[14px] border border-border p-6">
-            {staffLoading ? (
-              <div className="flex items-center justify-center py-8">
-                <div className="text-center">
-                  <Loader2 className="w-6 h-6 animate-spin mx-auto mb-2 text-[#E866B7]" />
-                  <p className="text-muted-foreground">
-                    Loading staff performance...
-                  </p>
-                </div>
-              </div>
-            ) : staffError ? (
-              <div className="flex items-center justify-center py-8">
-                <div className="text-center text-destructive">
-                  <AlertCircle className="w-6 h-6 mx-auto mb-2" />
-                  <p>Error loading staff performance: {staffError}</p>
-                </div>
-              </div>
-            ) : staffPerformance && staffPerformance.length > 0 ? (
+            {staffPerformance && staffPerformance.length > 0 ? (
               <table className="w-full">
                 <thead>
                   <tr className="border-b border-border">
@@ -509,37 +390,9 @@ const CrossMessagingMain = () => {
               <h2 className="text-lg font-semibold text-foreground">
                 Integration Settings
               </h2>
-              <button
-                onClick={handleRefreshIntegrations}
-                disabled={refreshLoading}
-                className="flex items-center space-x-2 text-sm text-muted-foreground border border-orange-300 dark:border-orange-700 px-3 py-1 rounded hover:bg-orange-50 dark:hover:bg-orange-900/30 disabled:opacity-50 disabled:cursor-not-allowed"
-              >
-                {refreshLoading ? (
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                ) : (
-                  <RefreshCw className="w-4 h-4" />
-                )}
-                <span>{refreshLoading ? "Refreshing..." : "Refresh"}</span>
-              </button>
             </div>
 
-            {integrationLoading ? (
-              <div className="flex items-center justify-center py-8">
-                <div className="text-center">
-                  <Loader2 className="w-6 h-6 animate-spin mx-auto mb-2 text-[#E866B7]" />
-                  <p className="text-muted-foreground">
-                    Loading integration status...
-                  </p>
-                </div>
-              </div>
-            ) : integrationError ? (
-              <div className="flex items-center justify-center py-8">
-                <div className="text-center text-destructive">
-                  <AlertCircle className="w-6 h-6 mx-auto mb-2" />
-                  <p>Error loading integration status: {integrationError}</p>
-                </div>
-              </div>
-            ) : integrationStatus ? (
+            {integrationStatus ? (
               <div className="space-y-4">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center space-x-2">
@@ -603,28 +456,7 @@ const CrossMessagingMain = () => {
             )}
 
             {/* Platform Status */}
-            {platformLoading ? (
-              <div className="mt-6 p-4 bg-muted border border-border rounded-lg">
-                <div className="flex items-center space-x-2">
-                  <Loader2 className="w-5 h-5 animate-spin text-muted-foreground" />
-                  <span className="text-sm font-medium text-foreground">
-                    Loading platform status...
-                  </span>
-                </div>
-              </div>
-            ) : platformError ? (
-              <div className="mt-6 p-4 bg-red-50 dark:bg-red-900/30 border border-red-200 dark:border-red-800 rounded-lg">
-                <div className="flex items-center space-x-2">
-                  <AlertCircle className="w-5 h-5 text-red-600 dark:text-red-400" />
-                  <span className="text-sm font-medium text-red-800 dark:text-red-300">
-                    Error loading platform status
-                  </span>
-                </div>
-                <p className="text-sm text-red-700 dark:text-red-400 mt-1">
-                  {platformError}
-                </p>
-              </div>
-            ) : platformStatus && platformStatus.isOffline ? (
+            {platformStatus && platformStatus.isOffline ? (
               <div className="mt-6 p-4 bg-yellow-50 dark:bg-yellow-900/30 border border-yellow-200 dark:border-yellow-800 rounded-lg">
                 <div className="flex items-center space-x-2">
                   <AlertTriangle className="w-5 h-5 text-yellow-600 dark:text-yellow-400" />
@@ -655,23 +487,7 @@ const CrossMessagingMain = () => {
             <h2 className="text-lg font-semibold text-foreground mb-6">
               Admin Alerts
             </h2>
-            {alertsLoading ? (
-              <div className="flex items-center justify-center py-8">
-                <div className="text-center">
-                  <Loader2 className="w-6 h-6 animate-spin mx-auto mb-2 text-[#E866B7]" />
-                  <p className="text-muted-foreground">
-                    Loading admin alerts...
-                  </p>
-                </div>
-              </div>
-            ) : alertsError ? (
-              <div className="flex items-center justify-center py-8">
-                <div className="text-center text-destructive">
-                  <AlertCircle className="w-6 h-6 mx-auto mb-2" />
-                  <p>Error loading alerts: {alertsError}</p>
-                </div>
-              </div>
-            ) : adminAlerts && adminAlerts.length > 0 ? (
+            {adminAlerts && adminAlerts.length > 0 ? (
               <div className="space-y-4">
                 {adminAlerts.map((alert) => (
                   <div

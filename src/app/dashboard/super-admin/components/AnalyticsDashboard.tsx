@@ -152,7 +152,7 @@ const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
                   axisLine={false}
                   tickLine={false}
                   tick={{ fontSize: 12, fill: "hsl(var(--muted-foreground))" }}
-                  tickFormatter={(value) =>
+                  tickFormatter={(value: string) =>
                     new Date(value).toLocaleDateString("en-US", {
                       weekday: "short",
                     })

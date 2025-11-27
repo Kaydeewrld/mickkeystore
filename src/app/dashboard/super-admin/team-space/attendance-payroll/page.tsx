@@ -459,7 +459,7 @@ export default function AttendancePayrollPage() {
     loading: attendanceLoading,
     error: attendanceError,
   } = useAllAttendance({
-    limit: 10,
+    limit: 50,
   });
 
   // Fetch payroll data
@@ -545,7 +545,7 @@ export default function AttendancePayrollPage() {
                 icon="mage:exclamation-circle"
                 className="w-12 h-12 mx-auto mb-2"
               />
-              <p>{attendanceError}</p>
+              <p>{attendanceError.error}</p>
             </div>
           ) : attendance.length === 0 ? (
             <div className="text-center py-8 text-muted-foreground">
