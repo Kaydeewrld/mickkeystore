@@ -40,6 +40,7 @@ export default function DashboardLayout({
   children: React.ReactNode;
 }) {
   const [isManuallyCollapsed, setIsManuallyCollapsed] = useState(false);
+  const [sidebarOpen, setSidebarOpen] = useState(true);
   const [expandedMenus, setExpandedMenus] = useState<string[]>([]);
   const pathname = usePathname();
 
@@ -116,7 +117,11 @@ export default function DashboardLayout({
   );
 
   // Determine if sidebar should be collapsed
-  const shouldCollapseToIcons = isOnMessagesRoute && !isManuallyCollapsed;
+  // For messages route, use the manual collapse state
+  // For other routes, use the general sidebarOpen state
+  const shouldCollapseToIcons = isOnMessagesRoute
+    ? isManuallyCollapsed
+    : !sidebarOpen;
 
   const isActiveRoute = (href: string) => {
     // For exact match on superadmin home
@@ -187,6 +192,8 @@ export default function DashboardLayout({
   const toggleSidebarCollapse = () => {
     if (isOnMessagesRoute) {
       setIsManuallyCollapsed(!isManuallyCollapsed);
+    } else {
+      setSidebarOpen(!sidebarOpen);
     }
   };
 
@@ -196,6 +203,8 @@ export default function DashboardLayout({
       onOpenChange={(open) => {
         if (isOnMessagesRoute) {
           setIsManuallyCollapsed(!open);
+        } else {
+          setSidebarOpen(open);
         }
       }}
       className="bg-transparent font-nunito"
@@ -209,7 +218,7 @@ export default function DashboardLayout({
           <div className="flex items-center justify-between px-2 ">
             <div className="flex items-center overflow-hidden">
               {shouldCollapseToIcons ? (
-                <div className="w-8 h-8 bg-gradient-to-r from-purple-500 to-pink-500 rounded-full flex items-center justify-center">
+                <div className="w-8 h-8 bg-background/80 rounded-full flex items-center justify-center">
                   <span className="text-white font-bold text-sm">M</span>
                 </div>
               ) : (

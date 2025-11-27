@@ -3,6 +3,7 @@
 import React from "react";
 import { usePathname } from "next/navigation";
 import { ModeToggle } from "@/components/ui/mode-toggle";
+import { SidebarTrigger } from "@/components/ui/sidebar";
 
 // Map route segments to display names and descriptions
 const getPageInfo = (
@@ -109,13 +110,16 @@ export function AccountingHeader() {
       <div className="flex flex-col gap-4">
         {/* Title and Last Update */}
         <div className="flex items-start justify-between">
-          <div>
-            <h1 className="text-2xl font-semibold text-foreground">
-              {pageInfo.title}
-            </h1>
-            <p className="text-sm text-muted-foreground mt-1">
-              {pageInfo.description}
-            </p>
+          <div className="flex items-center gap-3">
+            <SidebarTrigger />
+            <div>
+              <h1 className="text-2xl font-semibold text-foreground">
+                {pageInfo.title}
+              </h1>
+              <p className="text-sm text-muted-foreground mt-1">
+                {pageInfo.description}
+              </p>
+            </div>
           </div>
           <ModeToggle />
         </div>

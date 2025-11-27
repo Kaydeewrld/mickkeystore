@@ -174,7 +174,7 @@ export function SuperAdminHeader({
   return (
     <header className="bg-background/80 dark:bg-background/95 backdrop-blur-2xl border-b border-border px-4 sm:px-6 py-3 flex items-center justify-between gap-3">
       <div className="flex items-center gap-2 text-muted-foreground">
-        <SidebarTrigger className="lg:hidden mr-1" />
+        <SidebarTrigger className="mr-1" />
         <Star className="h-5 w-5 text-foreground" />
         <span className="text-sm font-medium text-foreground">{pageTitle}</span>
       </div>
