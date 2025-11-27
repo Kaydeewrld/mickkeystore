@@ -30,14 +30,14 @@ export function FrontDeskHeader() {
     : "Front desk officer";
 
   return (
-    <header className="sticky top-0 z-50 hidden md:block px-8 py-4 backdrop-blur-sm">
+    <header className="sticky top-0 z-40 hidden border-b border-border bg-background/95 px-8 py-4 backdrop-blur md:block">
       <div className="flex items-center justify-between">
         {/* Left side - Greeting */}
         <div>
-          <h1 className="text-2xl font-semibold text-gray-900">
+          <h1 className="text-2xl font-semibold text-foreground">
             Hello {isLoading ? "..." : userName}
           </h1>
-          <p className="text-sm text-gray-600 mt-1">
+          <p className="mt-1 text-sm text-muted-foreground">
             Monitor all sales, repairs and orders
           </p>
         </div>
@@ -48,12 +48,9 @@ export function FrontDeskHeader() {
           <Button
             variant="ghost"
             size="icon"
-            className="relative text-gray-900 hover:text-gray-900 hover:bg-gray-100"
+            className="relative rounded-full text-muted-foreground hover:bg-muted hover:text-foreground"
           >
-            <Bell className="h-6 w-6" />
-            {/* <span className="absolute -top-0.5 -right-0.5 h-3 w-3 bg-red-500 rounded-full flex items-center justify-center">
-              <span className="text-[10px] text-white font-medium">+</span>
-            </span> */}
+            <Bell className="h-5 w-5" />
           </Button>
 
           {/* User Menu */}
@@ -61,39 +58,40 @@ export function FrontDeskHeader() {
             <PopoverTrigger asChild>
               <Button
                 variant="ghost"
-                className="flex items-center space-x-3 hover:bg-transparent px-0 py-0 h-auto"
+                className="flex items-center space-x-3 px-0 py-0 hover:bg-transparent"
               >
-                <div className="h-8 w-8 rounded-full bg-gray-300 flex items-center justify-center flex-shrink-0 overflow-hidden">
-                  <User className="h-5 w-5 text-gray-500" />
+                <div className="flex h-8 w-8 flex-shrink-0 items-center justify-center overflow-hidden rounded-full bg-muted">
+                  <User className="h-4 w-4 text-muted-foreground" />
                 </div>
                 <div className="flex flex-col items-start">
-                  <span className="text-sm font-medium text-gray-900">
+                  <span className="text-sm font-medium text-foreground">
                     {isLoading ? "Loading..." : "User"}
                   </span>
-                  <span className="text-xs text-gray-500">{userRole}</span>
+                  <span className="text-xs text-muted-foreground">
+                    {userRole}
+                  </span>
                 </div>
-                <div className="h-6 w-6 rounded-full flex items-center justify-center flex-shrink-0">
-                  <ChevronDown className="h-3 w-3 text-gray-400" />
+                <div className="flex h-6 w-6 flex-shrink-0 items-center justify-center">
+                  <ChevronDown className="h-3 w-3 text-muted-foreground" />
                 </div>
               </Button>
             </PopoverTrigger>
-            <PopoverContent className="w-56 p-2" align="end">
+            <PopoverContent
+              className="w-56 border border-border bg-card p-2"
+              align="end"
+            >
               <div className="space-y-1">
                 <Button
                   variant="ghost"
                   className="w-full justify-start text-sm"
-                  onClick={() => {
-                    router.push("/dashboard/front-desk/settings");
-                  }}
+                  onClick={() => router.push("/dashboard/front-desk/settings")}
                 >
                   Settings
                 </Button>
                 <Button
                   variant="ghost"
-                  className="w-full justify-start text-sm text-red-600 hover:text-red-700 hover:bg-red-50"
-                  onClick={() => {
-                    router.push("/logout");
-                  }}
+                  className="w-full justify-start text-sm text-destructive hover:bg-destructive/10 hover:text-destructive"
+                  onClick={() => router.push("/logout")}
                 >
                   Log Out
                 </Button>

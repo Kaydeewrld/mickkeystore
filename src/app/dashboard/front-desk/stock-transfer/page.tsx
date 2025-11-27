@@ -202,10 +202,10 @@ export default function StockTransferForm() {
       {/* Page Header */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-bold text-gray-900">
+          <h1 className="text-2xl sm:text-3xl font-bold text-foreground">
             Stock Transfer
           </h1>
-          <p className="text-sm text-gray-500 mt-1">
+          <p className="text-sm text-muted-foreground mt-1">
             Transfer products between branches
           </p>
         </div>
@@ -227,17 +227,17 @@ export default function StockTransferForm() {
       </div>
 
       {/* Breadcrumb */}
-      <nav className="flex items-center space-x-2 text-sm text-gray-500">
+      <nav className="flex items-center space-x-2 text-sm text-muted-foreground">
         <Link
           href="/dashboard/front-desk/inventory"
-          className="hover:text-gray-900"
+          className="hover:text-foreground"
         >
           Inventory
         </Link>
         <span>›</span>
-        <span className="text-gray-900">Stock Transfer</span>
+        <span className="text-foreground">Stock Transfer</span>
         <span>›</span>
-        <span className="text-gray-900 font-medium">New Transfer</span>
+        <span className="text-foreground font-medium">New Transfer</span>
       </nav>
 
       {/* Main Form */}
@@ -247,7 +247,7 @@ export default function StockTransferForm() {
           <Card>
             <CardContent className="p-6">
               <div className="mb-6">
-                <CardTitle className="text-lg font-semibold text-gray-900 mb-1">
+                <CardTitle className="text-lg font-semibold text-foreground mb-1">
                   Item Information
                 </CardTitle>
                 <CardDescription>
@@ -262,7 +262,7 @@ export default function StockTransferForm() {
                   name="productId"
                   render={({ field }) => (
                     <FormItem className="flex flex-col">
-                      <FormLabel className="text-sm font-medium text-gray-900">
+                      <FormLabel className="text-sm font-medium text-foreground">
                         Device Name <span className="text-red-500">*</span>
                       </FormLabel>
                       <Popover
@@ -285,7 +285,7 @@ export default function StockTransferForm() {
                                   }
                                 }}
                                 onFocus={() => setProductComboboxOpen(true)}
-                                className="text-gray-900 pr-10"
+                                className="text-foreground pr-10"
                               />
                             </FormControl>
                             <Button
@@ -297,7 +297,7 @@ export default function StockTransferForm() {
                                 setProductComboboxOpen(!productComboboxOpen)
                               }
                             >
-                              <ChevronsUpDown className="h-4 w-4 text-gray-400" />
+                              <ChevronsUpDown className="h-4 w-4 text-muted-foreground" />
                             </Button>
                           </div>
                         </PopoverAnchor>
@@ -315,8 +315,8 @@ export default function StockTransferForm() {
                             <CommandList>
                               {productsLoading ? (
                                 <div className="flex items-center justify-center py-6">
-                                  <Loader2 className="h-4 w-4 animate-spin text-gray-400" />
-                                  <span className="ml-2 text-sm text-gray-500">
+                                  <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
+                                  <span className="ml-2 text-sm text-muted-foreground">
                                     Loading...
                                   </span>
                                 </div>
@@ -352,11 +352,11 @@ export default function StockTransferForm() {
                                           <Package className="w-4 h-4 text-blue-600" />
                                         </div>
                                         <div className="flex-1 min-w-0">
-                                          <p className="text-sm font-medium text-gray-900">
+                                          <p className="text-sm font-medium text-foreground">
                                             {product.itemName || product._id}
                                           </p>
                                           {product.imeiSku && (
-                                            <p className="text-xs text-gray-500 truncate">
+                                            <p className="text-xs text-muted-foreground truncate">
                                               IMEI: {product.imeiSku}
                                             </p>
                                           )}
@@ -381,7 +381,7 @@ export default function StockTransferForm() {
                   name="productId"
                   render={() => (
                     <FormItem>
-                      <FormLabel className="text-sm font-medium text-gray-900">
+                      <FormLabel className="text-sm font-medium text-foreground">
                         Product ID
                       </FormLabel>
                       <FormControl>
@@ -389,7 +389,7 @@ export default function StockTransferForm() {
                           placeholder="Enter product id or scan IMEI"
                           value={form.watch("productId")}
                           readOnly
-                          className="bg-gray-50 text-gray-600"
+                          className="bg-background text-muted-foreground"
                         />
                       </FormControl>
                       <FormDescription>
@@ -406,7 +406,7 @@ export default function StockTransferForm() {
                   name="serialNumber"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel className="text-sm font-medium text-gray-900">
+                      <FormLabel className="text-sm font-medium text-foreground">
                         Serial Number / IMEI{" "}
                         <span className="text-red-500">*</span>
                       </FormLabel>
@@ -414,7 +414,7 @@ export default function StockTransferForm() {
                         <Input
                           placeholder="Serial Number / IMEI"
                           {...field}
-                          className="text-gray-900"
+                          className="text-foreground"
                         />
                       </FormControl>
                       <FormMessage className="text-red-500" />
@@ -428,7 +428,7 @@ export default function StockTransferForm() {
                   name="quantity"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel className="text-sm font-medium text-gray-900">
+                      <FormLabel className="text-sm font-medium text-foreground">
                         Quantity <span className="text-red-500">*</span>
                       </FormLabel>
                       <FormControl>
@@ -439,7 +439,7 @@ export default function StockTransferForm() {
                           onChange={(e) =>
                             field.onChange(Number(e.target.value))
                           }
-                          className="w-32 text-gray-900"
+                          className="w-32 text-foreground"
                         />
                       </FormControl>
                       <FormMessage className="text-red-500" />
@@ -454,7 +454,7 @@ export default function StockTransferForm() {
           <Card>
             <CardContent className="p-6">
               <div className="mb-6">
-                <CardTitle className="text-lg font-semibold text-gray-900 mb-1">
+                <CardTitle className="text-lg font-semibold text-foreground mb-1">
                   Transfer Details
                 </CardTitle>
                 <CardDescription>
@@ -469,7 +469,7 @@ export default function StockTransferForm() {
                   name="fromBranch"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel className="text-sm font-medium text-gray-900">
+                      <FormLabel className="text-sm font-medium text-foreground">
                         From Branch <span className="text-red-500">*</span>
                       </FormLabel>
                       <Select
@@ -478,7 +478,7 @@ export default function StockTransferForm() {
                         disabled={branchesLoading}
                       >
                         <FormControl>
-                          <SelectTrigger className="text-gray-900">
+                          <SelectTrigger className="text-foreground">
                             <SelectValue placeholder="Select source branch" />
                           </SelectTrigger>
                         </FormControl>
@@ -501,7 +501,7 @@ export default function StockTransferForm() {
                   name="toBranch"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel className="text-sm font-medium text-gray-900">
+                      <FormLabel className="text-sm font-medium text-foreground">
                         To Branch <span className="text-red-500">*</span>
                       </FormLabel>
                       <Select
@@ -510,7 +510,7 @@ export default function StockTransferForm() {
                         disabled={branchesLoading}
                       >
                         <FormControl>
-                          <SelectTrigger className="text-gray-900">
+                          <SelectTrigger className="text-foreground">
                             <SelectValue placeholder="Select destination branch" />
                           </SelectTrigger>
                         </FormControl>
@@ -533,7 +533,7 @@ export default function StockTransferForm() {
                   name="transferReason"
                   render={({ field }) => (
                     <FormItem className="lg:col-span-2">
-                      <FormLabel className="text-sm font-medium text-gray-900">
+                      <FormLabel className="text-sm font-medium text-foreground">
                         Reason for Transfer{" "}
                         <span className="text-red-500">*</span>
                       </FormLabel>
@@ -542,7 +542,7 @@ export default function StockTransferForm() {
                           placeholder="State the reason for the transfer here..."
                           rows={4}
                           {...field}
-                          className="text-gray-900"
+                          className="text-foreground"
                         />
                       </FormControl>
                       <FormMessage className="text-red-500" />
@@ -552,14 +552,14 @@ export default function StockTransferForm() {
 
                 {/* Date of Transfer Request */}
                 <FormItem>
-                  <FormLabel className="text-sm font-medium text-gray-900">
+                  <FormLabel className="text-sm font-medium text-foreground">
                     Date of Transfer Request
                   </FormLabel>
                   <Input
                     type="text"
                     value={currentDate}
                     readOnly
-                    className="bg-gray-50 text-gray-600"
+                    className="bg-background text-muted-foreground"
                   />
                   <FormDescription>
                     Automatically set to current date
@@ -575,20 +575,20 @@ export default function StockTransferForm() {
             <Card>
               <CardContent className="p-6">
                 <div className="mb-6">
-                  <CardTitle className="text-lg font-semibold text-gray-900 mb-1">
+                  <CardTitle className="text-lg font-semibold text-foreground mb-1">
                     Assignment
                   </CardTitle>
                   <CardDescription>Transfer initiation details</CardDescription>
                 </div>
                 <FormItem>
-                  <FormLabel className="text-sm font-medium text-gray-900">
+                  <FormLabel className="text-sm font-medium text-foreground">
                     Transfer Initiated By
                   </FormLabel>
                   <Input
                     type="text"
                     value="Auto-filled with current staff"
                     readOnly
-                    className="bg-gray-50 text-gray-600"
+                    className="bg-background text-muted-foreground"
                   />
                   <FormDescription>
                     Automatically filled with your account information
@@ -601,7 +601,7 @@ export default function StockTransferForm() {
             <Card>
               <CardContent className="p-6">
                 <div className="mb-6">
-                  <CardTitle className="text-lg font-semibold text-gray-900 mb-1">
+                  <CardTitle className="text-lg font-semibold text-foreground mb-1">
                     Approval
                   </CardTitle>
                   <CardDescription>Accountant approval status</CardDescription>
@@ -611,7 +611,7 @@ export default function StockTransferForm() {
                   name="approval"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel className="text-sm font-medium text-gray-900">
+                      <FormLabel className="text-sm font-medium text-foreground">
                         Accountant Approval
                       </FormLabel>
                       <Select
@@ -619,7 +619,7 @@ export default function StockTransferForm() {
                         value={field.value}
                       >
                         <FormControl>
-                          <SelectTrigger className="text-gray-900">
+                          <SelectTrigger className="text-foreground">
                             <SelectValue placeholder="Select approval status" />
                           </SelectTrigger>
                         </FormControl>

@@ -376,10 +376,10 @@ export default function NewSalesReceipt() {
       {/* Page Header */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-bold text-gray-900">
+          <h1 className="text-2xl sm:text-3xl font-bold text-foreground">
             New Sales Receipt
           </h1>
-          <p className="text-sm text-gray-500 mt-1">
+          <p className="text-sm text-muted-foreground mt-1">
             Create a new sales receipt for customer transactions
           </p>
         </div>
@@ -396,7 +396,7 @@ export default function NewSalesReceipt() {
           <Card>
             <CardContent className="p-6">
               <div className="mb-6">
-                <CardTitle className="text-lg font-semibold text-gray-900 mb-1">
+                <CardTitle className="text-lg font-semibold text-foreground mb-1">
                   Customer Information
                 </CardTitle>
                 <CardDescription>
@@ -411,7 +411,7 @@ export default function NewSalesReceipt() {
                   name="customerId"
                   render={({ field }) => (
                     <FormItem className="flex flex-col">
-                      <FormLabel className="text-sm font-medium text-gray-900">
+                      <FormLabel className="text-sm font-medium text-foreground">
                         Customer <span className="text-red-500">*</span>
                       </FormLabel>
                       <Popover
@@ -432,7 +432,7 @@ export default function NewSalesReceipt() {
                                   }
                                 }}
                                 onFocus={() => setCustomerComboboxOpen(true)}
-                                className="text-gray-900 pr-10"
+                                className="text-foreground pr-10"
                               />
                             </FormControl>
                             <Button
@@ -444,7 +444,7 @@ export default function NewSalesReceipt() {
                                 setCustomerComboboxOpen(!customerComboboxOpen)
                               }
                             >
-                              <ChevronsUpDown className="h-4 w-4 text-gray-400" />
+                              <ChevronsUpDown className="h-4 w-4 text-muted-foreground" />
                             </Button>
                           </div>
                         </PopoverAnchor>
@@ -462,15 +462,15 @@ export default function NewSalesReceipt() {
                             <CommandList>
                               {customersLoading || customersSearchLoading ? (
                                 <div className="flex items-center justify-center py-6">
-                                  <Loader2 className="h-4 w-4 animate-spin text-gray-400" />
-                                  <span className="ml-2 text-sm text-gray-500">
+                                  <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
+                                  <span className="ml-2 text-sm text-muted-foreground">
                                     Loading...
                                   </span>
                                 </div>
                               ) : customers.length === 0 ? (
                                 <CommandEmpty>
                                   <div className="py-6 text-center">
-                                    <p className="text-sm text-gray-500 mb-2">
+                                    <p className="text-sm text-muted-foreground mb-2">
                                       No customers found
                                     </p>
                                     <Button
@@ -511,10 +511,10 @@ export default function NewSalesReceipt() {
                                             .toUpperCase()}
                                         </div>
                                         <div className="flex-1 min-w-0">
-                                          <p className="text-sm font-medium text-gray-900">
+                                          <p className="text-sm font-medium text-foreground">
                                             {customer.name}
                                           </p>
-                                          <p className="text-xs text-gray-500 truncate">
+                                          <p className="text-xs text-muted-foreground truncate">
                                             {customer.phoneNumber}
                                           </p>
                                         </div>
@@ -538,14 +538,14 @@ export default function NewSalesReceipt() {
                   name="customerNumber"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel className="text-sm font-medium text-gray-900">
+                      <FormLabel className="text-sm font-medium text-foreground">
                         Customer Number <span className="text-red-500">*</span>
                       </FormLabel>
                       <FormControl>
                         <Input
                           placeholder="Customer phone number"
                           {...field}
-                          className="text-gray-900"
+                          className="text-foreground"
                         />
                       </FormControl>
                       <FormMessage className="text-red-500" />
@@ -559,7 +559,7 @@ export default function NewSalesReceipt() {
                   name="dateOfReceipt"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel className="text-sm font-medium text-gray-900">
+                      <FormLabel className="text-sm font-medium text-foreground">
                         Date of Receipt <span className="text-red-500">*</span>
                       </FormLabel>
                       <FormControl>
@@ -576,7 +576,7 @@ export default function NewSalesReceipt() {
                           onChange={(e) => {
                             field.onChange(new Date(e.target.value));
                           }}
-                          className="text-gray-900"
+                          className="text-foreground"
                         />
                       </FormControl>
                       <FormMessage className="text-red-500" />
@@ -590,7 +590,7 @@ export default function NewSalesReceipt() {
                   name="branchId"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel className="text-sm font-medium text-gray-900">
+                      <FormLabel className="text-sm font-medium text-foreground">
                         Branch <span className="text-red-500">*</span>
                       </FormLabel>
                       <Select
@@ -599,7 +599,7 @@ export default function NewSalesReceipt() {
                         disabled={branchesLoading}
                       >
                         <FormControl>
-                          <SelectTrigger className="text-gray-900">
+                          <SelectTrigger className="text-foreground">
                             <SelectValue placeholder="Select branch" />
                           </SelectTrigger>
                         </FormControl>
@@ -622,7 +622,7 @@ export default function NewSalesReceipt() {
                   name="loyaltyId"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel className="text-sm font-medium text-gray-900">
+                      <FormLabel className="text-sm font-medium text-foreground">
                         Loyalty ID
                       </FormLabel>
                       <Select
@@ -631,7 +631,7 @@ export default function NewSalesReceipt() {
                         disabled={loyaltyDiscountsLoading}
                       >
                         <FormControl>
-                          <SelectTrigger className="text-gray-900">
+                          <SelectTrigger className="text-foreground">
                             <SelectValue placeholder="Select loyalty code" />
                           </SelectTrigger>
                         </FormControl>
@@ -660,14 +660,14 @@ export default function NewSalesReceipt() {
                   name="salesReceipt"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel className="text-sm font-medium text-gray-900">
+                      <FormLabel className="text-sm font-medium text-foreground">
                         Sales Receipt
                       </FormLabel>
                       <FormControl>
                         <Input
                           {...field}
                           readOnly
-                          className="bg-gray-50 text-gray-600"
+                          className="bg-background text-muted-foreground"
                         />
                       </FormControl>
                       <FormDescription>
@@ -682,7 +682,7 @@ export default function NewSalesReceipt() {
                   name="salesperson"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel className="text-sm font-medium text-gray-900">
+                      <FormLabel className="text-sm font-medium text-foreground">
                         Salesperson <span className="text-red-500">*</span>
                       </FormLabel>
                       <Select
@@ -690,7 +690,7 @@ export default function NewSalesReceipt() {
                         value={field.value}
                       >
                         <FormControl>
-                          <SelectTrigger className="text-gray-900">
+                          <SelectTrigger className="text-foreground">
                             <SelectValue placeholder="Select salesperson" />
                           </SelectTrigger>
                         </FormControl>
@@ -713,7 +713,7 @@ export default function NewSalesReceipt() {
           <Card>
             <CardContent className="p-6">
               <div className="mb-6">
-                <CardTitle className="text-lg font-semibold text-gray-900 mb-1">
+                <CardTitle className="text-lg font-semibold text-foreground mb-1">
                   Items
                 </CardTitle>
                 <CardDescription>
@@ -749,8 +749,8 @@ export default function NewSalesReceipt() {
                           <TableRow key={item.id}>
                             <TableCell className="px-6">
                               <div className="flex items-center gap-3">
-                                <div className="w-12 h-12 bg-gray-100 rounded border-2 border-dashed border-gray-300 flex items-center justify-center">
-                                  <ImageIcon className="h-6 w-6 text-gray-400" />
+                                <div className="w-12 h-12 bg-muted rounded border-2 border-dashed border-border flex items-center justify-center">
+                                  <ImageIcon className="h-6 w-6 text-muted-foreground" />
                                 </div>
                                 <Input
                                   placeholder="Select or type item"
@@ -762,7 +762,7 @@ export default function NewSalesReceipt() {
                                       e.target.value
                                     )
                                   }
-                                  className="text-gray-900"
+                                  className="text-foreground"
                                 />
                               </div>
                             </TableCell>
@@ -772,7 +772,7 @@ export default function NewSalesReceipt() {
                                 onChange={(e) =>
                                   updateItem(item.id, "imei", e.target.value)
                                 }
-                                className="text-center text-gray-900"
+                                className="text-center text-foreground"
                               />
                             </TableCell>
                             <TableCell className="px-6">
@@ -786,7 +786,7 @@ export default function NewSalesReceipt() {
                                     Number(e.target.value)
                                   )
                                 }
-                                className="text-center text-gray-900"
+                                className="text-center text-foreground"
                               />
                             </TableCell>
                             <TableCell className="px-6">
@@ -800,7 +800,7 @@ export default function NewSalesReceipt() {
                                     Number(e.target.value)
                                   )
                                 }
-                                className="text-center text-gray-900"
+                                className="text-center text-foreground"
                               />
                             </TableCell>
                             <TableCell className="px-6">
@@ -814,7 +814,7 @@ export default function NewSalesReceipt() {
                                     Number(e.target.value)
                                   )
                                 }
-                                className="text-center text-gray-900"
+                                className="text-center text-foreground"
                               />
                             </TableCell>
                             <TableCell className="px-6">
@@ -828,14 +828,14 @@ export default function NewSalesReceipt() {
                                     Number(e.target.value)
                                   )
                                 }
-                                className="text-center text-gray-900"
+                                className="text-center text-foreground"
                               />
                             </TableCell>
                             <TableCell className="px-6">
                               <Input
                                 value={formatCurrency(item.amount)}
                                 readOnly
-                                className="text-center bg-gray-50 text-gray-600"
+                                className="text-center bg-background text-muted-foreground"
                               />
                             </TableCell>
                           </TableRow>
@@ -866,7 +866,7 @@ export default function NewSalesReceipt() {
                 name="customerNote"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel className="text-sm font-medium text-gray-900">
+                    <FormLabel className="text-sm font-medium text-foreground">
                       Customer Note
                     </FormLabel>
                     <FormControl>
@@ -874,7 +874,7 @@ export default function NewSalesReceipt() {
                         placeholder="Add a note for your customer..."
                         rows={4}
                         {...field}
-                        className="text-gray-900"
+                        className="text-foreground"
                       />
                     </FormControl>
                     <FormMessage className="text-red-500" />
@@ -890,7 +890,7 @@ export default function NewSalesReceipt() {
             <Card>
               <CardContent className="p-6">
                 <div className="mb-6">
-                  <CardTitle className="text-lg font-semibold text-gray-900 mb-1">
+                  <CardTitle className="text-lg font-semibold text-foreground mb-1">
                     Payment Details
                   </CardTitle>
                   <CardDescription>
@@ -904,7 +904,7 @@ export default function NewSalesReceipt() {
                     name="paymentMode"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel className="text-sm font-medium text-gray-900">
+                        <FormLabel className="text-sm font-medium text-foreground">
                           Payment Mode <span className="text-red-500">*</span>
                         </FormLabel>
                         <Select
@@ -912,7 +912,7 @@ export default function NewSalesReceipt() {
                           value={field.value}
                         >
                           <FormControl>
-                            <SelectTrigger className="text-gray-900">
+                            <SelectTrigger className="text-foreground">
                               <SelectValue placeholder="Choose payment mode" />
                             </SelectTrigger>
                           </FormControl>
@@ -934,14 +934,14 @@ export default function NewSalesReceipt() {
                     name="bank"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel className="text-sm font-medium text-gray-900">
+                        <FormLabel className="text-sm font-medium text-foreground">
                           Bank
                         </FormLabel>
                         <FormControl>
                           <Input
                             placeholder="Type the receiving bank"
                             {...field}
-                            className="text-gray-900"
+                            className="text-foreground"
                           />
                         </FormControl>
                         <FormMessage className="text-red-500" />
@@ -954,14 +954,14 @@ export default function NewSalesReceipt() {
                     name="branchSold"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel className="text-sm font-medium text-gray-900">
+                        <FormLabel className="text-sm font-medium text-foreground">
                           Branch Sold From
                         </FormLabel>
                         <FormControl>
                           <Input
                             placeholder="Type the branch sold from"
                             {...field}
-                            className="text-gray-900"
+                            className="text-foreground"
                           />
                         </FormControl>
                         <FormMessage className="text-red-500" />
@@ -976,7 +976,7 @@ export default function NewSalesReceipt() {
             <Card>
               <CardContent className="p-6">
                 <div className="mb-6">
-                  <CardTitle className="text-lg font-semibold text-gray-900 mb-1">
+                  <CardTitle className="text-lg font-semibold text-foreground mb-1">
                     Order Summary
                   </CardTitle>
                   <CardDescription>Review totals and discounts</CardDescription>
@@ -984,15 +984,15 @@ export default function NewSalesReceipt() {
 
                 <div className="space-y-4">
                   <div className="flex justify-between items-center">
-                    <span className="text-sm text-gray-600">Sub Total</span>
-                    <span className="text-sm font-medium text-gray-900">
+                    <span className="text-sm text-muted-foreground">Sub Total</span>
+                    <span className="text-sm font-medium text-foreground">
                       {formatCurrency(subTotal)}
                     </span>
                   </div>
 
                   {selectedLoyaltyDiscount && (
                     <div className="flex justify-between items-center">
-                      <span className="text-sm text-gray-600">
+                      <span className="text-sm text-muted-foreground">
                         Loyalty Discount (
                         {selectedLoyaltyDiscount.percentage_deduction}%)
                       </span>
@@ -1008,13 +1008,13 @@ export default function NewSalesReceipt() {
                     render={({ field }) => (
                       <FormItem>
                         <div className="flex justify-between items-center">
-                          <FormLabel className="text-sm text-gray-600">
+                          <FormLabel className="text-sm text-muted-foreground">
                             Delivery Fee
                           </FormLabel>
                           <FormControl>
                             <Input
                               {...field}
-                              className="text-right w-32 text-gray-900"
+                              className="text-right w-32 text-foreground"
                               onChange={(e) => {
                                 const value = e.target.value.replace(/,/g, "");
                                 if (!isNaN(Number(value)) || value === "") {
@@ -1029,12 +1029,12 @@ export default function NewSalesReceipt() {
                     )}
                   />
 
-                  <div className="border-t border-gray-200 pt-4 mt-4">
+                  <div className="border-t border-border pt-4 mt-4">
                     <div className="flex justify-between items-center">
-                      <span className="text-lg font-semibold text-gray-900">
+                      <span className="text-lg font-semibold text-foreground">
                         Total (NGN)
                       </span>
-                      <span className="text-lg font-bold text-gray-900">
+                      <span className="text-lg font-bold text-foreground">
                         {formatCurrency(total)}
                       </span>
                     </div>

@@ -337,10 +337,10 @@ const AccountingDashboard = () => {
       {/* Page Header */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-bold text-gray-900">
+          <h1 className="text-2xl sm:text-3xl font-bold text-foreground">
             Inventory Management
           </h1>
-          <p className="text-sm text-gray-500 mt-1">
+          <p className="text-sm text-muted-foreground mt-1">
             Monitor stock levels, product availability, and inventory value
           </p>
         </div>
@@ -372,7 +372,7 @@ const AccountingDashboard = () => {
                   Total Stock
                 </p>
                 {loading ? (
-                  <Skeleton className="h-8 w-24 bg-white/20" />
+                  <Skeleton className="h-8 w-24 bg-card/20" />
                 ) : (
                   <p className="text-2xl font-bold text-white">
                     {analyticsData?.inventory?.totalStock || 0}
@@ -380,7 +380,7 @@ const AccountingDashboard = () => {
                 )}
                 <p className="text-xs text-white/70 mt-1">Total items</p>
               </div>
-              <div className="w-12 h-12 bg-white/20 rounded-lg flex items-center justify-center">
+              <div className="w-12 h-12 bg-card/20 rounded-lg flex items-center justify-center">
                 <Package className="w-6 h-6 text-white" />
               </div>
             </div>
@@ -396,7 +396,7 @@ const AccountingDashboard = () => {
                   Inventory Value
                 </p>
                 {loading ? (
-                  <Skeleton className="h-8 w-32 bg-white/20" />
+                  <Skeleton className="h-8 w-32 bg-card/20" />
                 ) : (
                   <p className="text-2xl font-bold text-white">
                     {formatCurrency(
@@ -406,7 +406,7 @@ const AccountingDashboard = () => {
                 )}
                 <p className="text-xs text-white/70 mt-1">Total worth</p>
               </div>
-              <div className="w-12 h-12 bg-white/20 rounded-lg flex items-center justify-center">
+              <div className="w-12 h-12 bg-card/20 rounded-lg flex items-center justify-center">
                 <TrendingUp className="w-6 h-6 text-white" />
               </div>
             </div>
@@ -422,7 +422,7 @@ const AccountingDashboard = () => {
                   Low Stock Alert
                 </p>
                 {loading ? (
-                  <Skeleton className="h-8 w-16 bg-white/20" />
+                  <Skeleton className="h-8 w-16 bg-card/20" />
                 ) : (
                   <p className="text-2xl font-bold text-white">
                     {analyticsData?.inventory?.lowStockAlert?.count || 0}
@@ -430,7 +430,7 @@ const AccountingDashboard = () => {
                 )}
                 <p className="text-xs text-white/70 mt-1">Items ≤ 5 pieces</p>
               </div>
-              <div className="w-12 h-12 bg-white/20 rounded-lg flex items-center justify-center">
+              <div className="w-12 h-12 bg-card/20 rounded-lg flex items-center justify-center">
                 <AlertTriangle className="w-6 h-6 text-white" />
               </div>
             </div>
@@ -446,7 +446,7 @@ const AccountingDashboard = () => {
                   Total Products
                 </p>
                 {loading ? (
-                  <Skeleton className="h-8 w-16 bg-white/20" />
+                  <Skeleton className="h-8 w-16 bg-card/20" />
                 ) : (
                   <p className="text-2xl font-bold text-white">
                     {allProductsData?.products?.length || 0}
@@ -454,7 +454,7 @@ const AccountingDashboard = () => {
                 )}
                 <p className="text-xs text-white/70 mt-1">Unique items</p>
               </div>
-              <div className="w-12 h-12 bg-white/20 rounded-lg flex items-center justify-center">
+              <div className="w-12 h-12 bg-card/20 rounded-lg flex items-center justify-center">
                 <ShoppingCart className="w-6 h-6 text-white" />
               </div>
             </div>
@@ -466,9 +466,9 @@ const AccountingDashboard = () => {
       <Card>
         <CardContent className="p-0">
           {/* Table Header */}
-          <div className="flex flex-col md:flex-row md:justify-between md:items-center p-6 border-b border-gray-200 gap-4">
+          <div className="flex flex-col md:flex-row md:justify-between md:items-center p-6 border-b border-border gap-4">
             <div>
-              <CardTitle className="text-xl font-semibold text-gray-900">
+              <CardTitle className="text-xl font-semibold text-foreground">
                 Products
               </CardTitle>
               <CardDescription className="mt-1">
@@ -514,8 +514,8 @@ const AccountingDashboard = () => {
             </div>
           ) : products.length === 0 ? (
             <div className="p-12 text-center">
-              <Package className="w-12 h-12 mx-auto text-gray-400 mb-4" />
-              <p className="text-gray-500 text-sm">No products found</p>
+              <Package className="w-12 h-12 mx-auto text-muted-foreground mb-4" />
+              <p className="text-muted-foreground text-sm">No products found</p>
             </div>
           ) : (
             <>
@@ -540,7 +540,7 @@ const AccountingDashboard = () => {
                       return (
                         <TableRow
                           key={product._id}
-                          className="hover:bg-gray-50 cursor-pointer transition-colors"
+                          className="hover:bg-background cursor-pointer transition-colors"
                           onClick={() => {
                             window.location.href = `/dashboard/front-desk/inventory/inventory-details?id=${product._id}`;
                           }}
@@ -550,18 +550,18 @@ const AccountingDashboard = () => {
                               <div className="w-10 h-10 bg-gradient-to-br from-blue-100 to-cyan-100 rounded-lg flex items-center justify-center">
                                 <Package className="w-5 h-5 text-blue-600" />
                               </div>
-                              <span className="text-sm font-medium text-gray-900 hover:text-blue-600 transition-colors">
+                              <span className="text-sm font-medium text-foreground hover:text-blue-600 transition-colors">
                                 {product.itemName}
                               </span>
                             </div>
                           </TableCell>
                           <TableCell className="px-6">
-                            <span className="text-sm text-gray-900">
+                            <span className="text-sm text-foreground">
                               {formatCurrency(product.costPrice)}
                             </span>
                           </TableCell>
                           <TableCell className="px-6">
-                            <span className="text-sm text-gray-900">
+                            <span className="text-sm text-foreground">
                               {formatCurrency(product.sellingPrice)}
                             </span>
                           </TableCell>
@@ -570,7 +570,7 @@ const AccountingDashboard = () => {
                               className={`text-sm font-medium ${
                                 totalQuantity <= 0
                                   ? "text-red-600"
-                                  : "text-gray-900"
+                                  : "text-foreground"
                               }`}
                             >
                               {totalQuantity} pieces
@@ -578,8 +578,8 @@ const AccountingDashboard = () => {
                           </TableCell>
                           <TableCell className="px-6">
                             <div className="flex items-center gap-2">
-                              <Building2 className="w-4 h-4 text-gray-400" />
-                              <span className="text-sm text-gray-900">
+                              <Building2 className="w-4 h-4 text-muted-foreground" />
+                              <span className="text-sm text-foreground">
                                 {primaryBranch}
                               </span>
                             </div>
@@ -597,7 +597,7 @@ const AccountingDashboard = () => {
               </div>
 
               {/* Pagination */}
-              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between px-6 py-4 border-t border-gray-200 gap-4">
+              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between px-6 py-4 border-t border-border gap-4">
                 <Button
                   variant="outline"
                   size="sm"
@@ -610,7 +610,7 @@ const AccountingDashboard = () => {
                   <ArrowLeft className="w-4 h-4" />
                   Previous
                 </Button>
-                <span className="text-sm text-gray-600 text-center">
+                <span className="text-sm text-muted-foreground text-center">
                   Page {currentPage} of {totalPages}
                 </span>
                 <Button

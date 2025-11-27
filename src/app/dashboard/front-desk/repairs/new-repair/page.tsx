@@ -96,15 +96,15 @@ export default function RepairRequestForm() {
   };
 
   return (
-    <div className="flex-1 p-6 bg-gray-50 min-h-screen">
+    <div className="flex-1 p-6 bg-background min-h-screen">
       <div className="max-w-7xl mx-auto">
         {/* Breadcrumb */}
-        <nav className="flex items-center space-x-2 text-sm text-gray-500 mb-6">
+        <nav className="flex items-center space-x-2 text-sm text-muted-foreground mb-6">
           <span>New Repair</span>
         </nav>
 
-        <div className="flex space-x-8 mb-8 border-b border-gray-200 pb-4">
-          <h3 className="text-lg font-medium text-gray-900">
+        <div className="flex space-x-8 mb-8 border-b border-border pb-4">
+          <h3 className="text-lg font-medium text-foreground">
             New Repair Request
           </h3>
           <h3 className="text-lg font-medium text-green-500">
@@ -130,7 +130,7 @@ export default function RepairRequestForm() {
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
                   placeholder="Enter first name"
-                  className="w-full px-3 py-3 text-gray-700 text-sm border border-gray-300 rounded-md shadow-sm placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-pink-500 focus:border-transparent"
+                  className="w-full px-3 py-3 text-muted-foreground text-sm border border-border rounded-md shadow-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-pink-500 focus:border-transparent"
                 />
               </div>
 
@@ -147,7 +147,7 @@ export default function RepairRequestForm() {
                   value={phoneNumber}
                   onChange={(e) => setPhoneNumber(e.target.value)}
                   placeholder="Phone number"
-                  className="w-full px-3 py-3 text-gray-700 text-sm border border-gray-300 rounded-md shadow-sm placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-pink-500 focus:border-transparent"
+                  className="w-full px-3 py-3 text-muted-foreground text-sm border border-border rounded-md shadow-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-pink-500 focus:border-transparent"
                 />
               </div>
             </div>
@@ -168,11 +168,11 @@ export default function RepairRequestForm() {
                     onChange={(e) => setFault(e.target.value)}
                     placeholder="State the issue of the device here"
                     rows={4}
-                    className="w-full px-3 py-3 text-gray-700 text-sm border border-gray-300 rounded-md shadow-sm placeholder-gray-400 resize-none focus:outline-none focus:ring-2 focus:ring-pink-500 focus:border-transparent"
+                    className="w-full px-3 py-3 text-muted-foreground text-sm border border-border rounded-md shadow-sm placeholder:text-muted-foreground resize-none focus:outline-none focus:ring-2 focus:ring-pink-500 focus:border-transparent"
                   />
                   <button
                     type="button"
-                    className="absolute top-3 right-3 text-gray-400 hover:text-gray-600"
+                    className="absolute top-3 right-3 text-muted-foreground hover:text-muted-foreground"
                   >
                     <XMarkIcon className="h-5 w-5" />
                   </button>
@@ -192,7 +192,7 @@ export default function RepairRequestForm() {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="Email"
-                  className="w-full px-3 py-3 text-gray-700 text-sm border border-gray-300 rounded-md shadow-sm placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-pink-500 focus:border-transparent"
+                  className="w-full px-3 py-3 text-muted-foreground text-sm border border-border rounded-md shadow-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-pink-500 focus:border-transparent"
                 />
               </div>
             </div>
@@ -202,7 +202,7 @@ export default function RepairRequestForm() {
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
             {/* Item Details */}
             <div>
-              <h2 className="text-lg font-semibold text-gray-900 mb-4">
+              <h2 className="text-lg font-semibold text-foreground mb-4">
                 Item Details
               </h2>
               <div>
@@ -218,18 +218,18 @@ export default function RepairRequestForm() {
                   value={deviceName}
                   onChange={(e) => setDeviceName(e.target.value)}
                   placeholder="Device Name"
-                  className="w-full px-3 py-3 text-gray-700 text-sm border border-gray-300 rounded-md shadow-sm placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-pink-500 focus:border-transparent"
+                  className="w-full px-3 py-3 text-muted-foreground text-sm border border-border rounded-md shadow-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-pink-500 focus:border-transparent"
                 />
               </div>
             </div>
 
             {/* IMEI */}
             <div>
-              <h2 className="text-lg font-semibold text-gray-900 mb-4">Imei</h2>
+              <h2 className="text-lg font-semibold text-foreground mb-4">Imei</h2>
               <div>
                 <label
                   htmlFor="serialNumber"
-                  className="block text-sm font-medium text-gray-700 mb-2"
+                  className="block text-sm font-medium text-muted-foreground mb-2"
                 >
                   Serial Number / IMEI (optional)
                 </label>
@@ -239,7 +239,7 @@ export default function RepairRequestForm() {
                   value={serialNumber}
                   onChange={(e) => setSerialNumber(e.target.value)}
                   placeholder="Serial Number / IMEI (optional)"
-                  className="w-full px-3 py-3 text-gray-700 text-sm border border-gray-300 rounded-md shadow-sm placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-pink-500 focus:border-transparent"
+                  className="w-full px-3 py-3 text-muted-foreground text-sm border border-border rounded-md shadow-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-pink-500 focus:border-transparent"
                 />
               </div>
             </div>
@@ -249,13 +249,13 @@ export default function RepairRequestForm() {
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
             {/* Assignment */}
             <div>
-              <h2 className="text-lg font-semibold text-gray-900 mb-4">
+              <h2 className="text-lg font-semibold text-foreground mb-4">
                 Assignment
               </h2>
               <div>
                 <label
                   htmlFor="tagEngineer"
-                  className="block text-sm font-medium text-gray-700 mb-2"
+                  className="block text-sm font-medium text-muted-foreground mb-2"
                 >
                   Tag Engineer
                 </label>
@@ -264,9 +264,9 @@ export default function RepairRequestForm() {
                     id="tagEngineer"
                     value={tagEngineer}
                     onChange={(e) => setTagEngineer(e.target.value)}
-                    className="w-full px-3 py-3 text-gray-700 text-sm border border-gray-300 rounded-md shadow-sm bg-white appearance-none focus:outline-none focus:ring-2 focus:ring-pink-500 focus:border-transparent"
+                    className="w-full px-3 py-3 text-muted-foreground text-sm border border-border rounded-md shadow-sm bg-card appearance-none focus:outline-none focus:ring-2 focus:ring-pink-500 focus:border-transparent"
                   >
-                    <option value="" className="text-gray-400">
+                    <option value="" className="text-muted-foreground">
                       Select Engineer
                     </option>
                     {engineers.map((eng) => (
@@ -277,20 +277,20 @@ export default function RepairRequestForm() {
                       </option>
                     ))}
                   </select>
-                  <ChevronDownIcon className="absolute right-3 top-1/2 transform -translate-y-1/2 h-5 w-5 text-gray-400 pointer-events-none" />
+                  <ChevronDownIcon className="absolute right-3 top-1/2 transform -translate-y-1/2 h-5 w-5 text-muted-foreground pointer-events-none" />
                 </div>
               </div>
             </div>
 
             {/* Priority */}
             <div>
-              <h2 className="text-lg font-semibold text-gray-900 mb-4">
+              <h2 className="text-lg font-semibold text-foreground mb-4">
                 Priority
               </h2>
               <div>
                 <label
                   htmlFor="priorityLevel"
-                  className="block text-sm font-medium text-gray-700 mb-2"
+                  className="block text-sm font-medium text-muted-foreground mb-2"
                 >
                   Priority Level
                 </label>
@@ -299,9 +299,9 @@ export default function RepairRequestForm() {
                     id="priorityLevel"
                     value={priorityLevel}
                     onChange={(e) => setPriorityLevel(e.target.value)}
-                    className="w-full px-3 py-3 text-gray-700 text-sm border border-gray-300 rounded-md shadow-sm bg-white appearance-none focus:outline-none focus:ring-2 focus:ring-pink-500 focus:border-transparent"
+                    className="w-full px-3 py-3 text-muted-foreground text-sm border border-border rounded-md shadow-sm bg-card appearance-none focus:outline-none focus:ring-2 focus:ring-pink-500 focus:border-transparent"
                   >
-                    <option value="" className="text-gray-400">
+                    <option value="" className="text-muted-foreground">
                       Priority Level
                     </option>
                     <option value="low">Low</option>
@@ -309,7 +309,7 @@ export default function RepairRequestForm() {
                     <option value="high">High</option>
                     <option value="urgent">Urgent</option>
                   </select>
-                  <ChevronDownIcon className="absolute right-3 top-1/2 transform -translate-y-1/2 h-5 w-5 text-gray-400 pointer-events-none" />
+                  <ChevronDownIcon className="absolute right-3 top-1/2 transform -translate-y-1/2 h-5 w-5 text-muted-foreground pointer-events-none" />
                 </div>
               </div>
             </div>
@@ -319,7 +319,7 @@ export default function RepairRequestForm() {
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
             {/* Diagnosis/Notes */}
             <div>
-              <h2 className="text-lg font-semibold text-gray-900 mb-4">
+              <h2 className="text-lg font-semibold text-foreground mb-4">
                 Diagnosis/Notes
               </h2>
               <div className="relative">
@@ -328,11 +328,11 @@ export default function RepairRequestForm() {
                   onChange={(e) => setDiagnosisNotes(e.target.value)}
                   placeholder="Add any note of the item while receiving it"
                   rows={4}
-                  className="w-full px-3 py-3 text-gray-700 text-sm border border-gray-300 rounded-md shadow-sm placeholder-gray-400 resize-none focus:outline-none focus:ring-2 focus:ring-pink-500 focus:border-transparent"
+                  className="w-full px-3 py-3 text-muted-foreground text-sm border border-border rounded-md shadow-sm placeholder:text-muted-foreground resize-none focus:outline-none focus:ring-2 focus:ring-pink-500 focus:border-transparent"
                 />
                 <button
                   type="button"
-                  className="absolute top-3 right-3 text-gray-400 hover:text-gray-600"
+                  className="absolute top-3 right-3 text-muted-foreground hover:text-muted-foreground"
                 >
                   <XMarkIcon className="h-5 w-5" />
                 </button>
@@ -341,11 +341,11 @@ export default function RepairRequestForm() {
 
             {/* Date */}
             <div>
-              <h2 className="text-lg font-semibold text-gray-900 mb-4">Date</h2>
+              <h2 className="text-lg font-semibold text-foreground mb-4">Date</h2>
               <div>
                 <label
                   htmlFor="estimatedDate"
-                  className="block text-sm font-medium text-gray-700 mb-2"
+                  className="block text-sm font-medium text-muted-foreground mb-2"
                 >
                   Estimated completion date
                 </label>
@@ -355,7 +355,7 @@ export default function RepairRequestForm() {
                   value={estimatedDate}
                   onChange={(e) => setEstimatedDate(e.target.value)}
                   placeholder="Date"
-                  className="w-full px-3 py-3 text-gray-700 text-sm border border-gray-300 rounded-md shadow-sm placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-pink-500 focus:border-transparent"
+                  className="w-full px-3 py-3 text-muted-foreground text-sm border border-border rounded-md shadow-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-pink-500 focus:border-transparent"
                 />
               </div>
             </div>
@@ -375,7 +375,7 @@ export default function RepairRequestForm() {
             <button
               type="button"
               onClick={handleCancel}
-              className="px-7 py-2.5 bg-white border border-gray-300 text-gray-700 font-medium rounded-lg hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-gray-500 focus:ring-offset-2 transition-colors"
+              className="px-7 py-2.5 bg-card border border-border text-muted-foreground font-medium rounded-lg hover:bg-background focus:outline-none focus:ring-2 focus:ring-muted-foreground focus:ring-offset-2 transition-colors"
             >
               Cancel
             </button>

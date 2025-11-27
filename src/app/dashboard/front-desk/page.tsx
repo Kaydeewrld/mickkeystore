@@ -261,7 +261,7 @@ export default function DashboardMain(): React.ReactElement {
       case "cancelled":
         return "bg-red-500 hover:bg-red-600";
       default:
-        return "bg-gray-500 hover:bg-gray-600";
+        return "bg-muted hover:bg-muted/80 text-foreground";
     }
   };
 
@@ -270,10 +270,10 @@ export default function DashboardMain(): React.ReactElement {
       {/* Page Header */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-bold text-gray-900">
+          <h1 className="text-2xl sm:text-3xl font-bold text-foreground">
             Front Desk Dashboard
           </h1>
-          <p className="text-sm text-gray-500 mt-1">
+          <p className="text-sm text-muted-foreground mt-1">
             Manage sales, repairs, and customer interactions
           </p>
         </div>
@@ -298,102 +298,118 @@ export default function DashboardMain(): React.ReactElement {
       <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-6">
         {/* Today's Sales */}
         <Card className="bg-gradient-to-br from-emerald-500 to-green-500 text-white">
-          <CardContent className="p-6">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-sm text-white/90 mb-1">Today&apos;s Sales</p>
-                <p className="text-3xl font-bold">₦60,000</p>
+          <Link href="/dashboard/front-desk/sales">
+            <CardContent className="p-6">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-sm text-white/90 mb-1">
+                    Today&apos;s Sales
+                  </p>
+                  <p className="text-3xl font-bold">₦60,000</p>
+                </div>
+                <div className="w-12 h-12 bg-card/20 rounded-full flex items-center justify-center">
+                  <DollarSign className="w-6 h-6 text-white" />
+                </div>
               </div>
-              <div className="w-12 h-12 bg-white/20 rounded-full flex items-center justify-center">
-                <DollarSign className="w-6 h-6 text-white" />
-              </div>
-            </div>
-            <Button
-              className="w-full mt-4 bg-white/20 hover:bg-white/30 text-white border-white/30"
-              size="sm"
-            >
-              <Plus className="w-4 h-4 mr-2" />
-              New Sale
-            </Button>
-          </CardContent>
+              <Button
+                className="w-full mt-4 bg-card/20 hover:bg-card/30 text-white border-white/30"
+                size="sm"
+              >
+                <Plus className="w-4 h-4 mr-2" />
+                New Sale
+              </Button>
+            </CardContent>
+          </Link>
         </Card>
 
         {/* Ongoing Repairs */}
         <Card className="bg-gradient-to-br from-blue-500 to-cyan-500 text-white">
-          <CardContent className="p-6">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-sm text-white/90 mb-1">Ongoing Repairs</p>
-                {loading ? (
-                  <Skeleton className="h-8 w-16 bg-white/20" />
-                ) : (
-                  <p className="text-3xl font-bold">{ongoingRepairsCount}</p>
-                )}
+          <Link href="/dashboard/front-desk/repairs">
+            <CardContent className="p-6">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-sm text-white/90 mb-1">Ongoing Repairs</p>
+                  {loading ? (
+                    <Skeleton className="h-8 w-16 bg-card/20" />
+                  ) : (
+                    <p className="text-3xl font-bold">{ongoingRepairsCount}</p>
+                  )}
+                </div>
+                <div className="w-12 h-12 bg-card/20 rounded-full flex items-center justify-center">
+                  <Wrench className="w-6 h-6 text-white" />
+                </div>
               </div>
-              <div className="w-12 h-12 bg-white/20 rounded-full flex items-center justify-center">
-                <Wrench className="w-6 h-6 text-white" />
-              </div>
-            </div>
-            <Button
-              className="w-full mt-4 bg-white/20 hover:bg-white/30 text-white border-white/30"
-              size="sm"
-            >
-              <Target className="w-4 h-4 mr-2" />
-              Track Repair
-            </Button>
-          </CardContent>
+              <Button
+                className="w-full mt-4 bg-card/20 hover:bg-card/30 text-white border-white/30"
+                size="sm"
+              >
+                <Target className="w-4 h-4 mr-2" />
+                Track Repair
+              </Button>
+            </CardContent>
+          </Link>
         </Card>
 
         {/* Pending Approval */}
         <Card className="bg-gradient-to-br from-rose-500 to-pink-500 text-white">
-          <CardContent className="p-6">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-sm text-white/90 mb-1">Pending Approval</p>
-                {loading ? (
-                  <Skeleton className="h-8 w-16 bg-white/20" />
-                ) : (
-                  <div className="flex items-center gap-2">
-                    <div className="w-2 h-2 bg-white rounded-full"></div>
-                    <p className="text-3xl font-bold">{pendingApprovalCount}</p>
-                  </div>
-                )}
+          <Link href="/dashboard/front-desk/sales">
+            <CardContent className="p-6">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-sm text-white/90 mb-1">Pending Approval</p>
+                  {loading ? (
+                    <Skeleton className="h-8 w-16 bg-card/20" />
+                  ) : (
+                    <div className="flex items-center gap-2">
+                      <div className="w-2 h-2 bg-card rounded-full"></div>
+                      <p className="text-3xl font-bold">
+                        {pendingApprovalCount}
+                      </p>
+                    </div>
+                  )}
+                </div>
+                <div className="w-12 h-12 bg-card/20 rounded-full flex items-center justify-center">
+                  <TrendingUp className="w-6 h-6 text-white" />
+                </div>
               </div>
-              <div className="w-12 h-12 bg-white/20 rounded-full flex items-center justify-center">
-                <TrendingUp className="w-6 h-6 text-white" />
-              </div>
-            </div>
-            <Button
-              className="w-full mt-4 bg-white/20 hover:bg-white/30 text-white border-white/30"
-              size="sm"
-            >
-              <Eye className="w-4 h-4 mr-2" />
-              View Details
-            </Button>
-          </CardContent>
+              <Button
+                className="w-full mt-4 bg-card/20 hover:bg-card/30 text-white border-white/30"
+                size="sm"
+              >
+                <Eye className="w-4 h-4 mr-2" />
+                View Details
+              </Button>
+            </CardContent>
+          </Link>
         </Card>
 
         {/* Inventory Status */}
         <Card className="bg-gradient-to-br from-amber-500 to-orange-500 text-white">
-          <CardContent className="p-6">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-sm text-white/90 mb-1">Stock Transferred</p>
-                <p className="text-3xl font-bold">5</p>
-                <p className="text-xs text-white/70 mt-1">2 pending approval</p>
+          <Link href="/dashboard/front-desk/inventory">
+            <CardContent className="p-6">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-sm text-white/90 mb-1">
+                    Stock Transferred
+                  </p>
+                  <p className="text-3xl font-bold">5</p>
+                  <p className="text-xs text-white/70 mt-1">
+                    2 pending approval
+                  </p>
+                </div>
+                <div className="w-12 h-12 bg-card/20 rounded-full flex items-center justify-center">
+                  <Package className="w-6 h-6 text-white" />
+                </div>
               </div>
-              <div className="w-12 h-12 bg-white/20 rounded-full flex items-center justify-center">
-                <Package className="w-6 h-6 text-white" />
-              </div>
-            </div>
-            <Button
-              className="w-full mt-4 bg-white/20 hover:bg-white/30 text-white border-white/30"
-              size="sm"
-            >
-              <Eye className="w-4 h-4 mr-2" />
-              View Inventory
-            </Button>
-          </CardContent>
+              <Button
+                className="w-full mt-4 bg-card/20 hover:bg-card/30 text-white border-white/30"
+                size="sm"
+              >
+                <Eye className="w-4 h-4 mr-2" />
+                View Inventory
+              </Button>
+            </CardContent>
+          </Link>
         </Card>
       </div>
 
@@ -402,9 +418,9 @@ export default function DashboardMain(): React.ReactElement {
         {/* In House Messages */}
         <Card>
           <CardContent className="p-0">
-            <div className="p-6 border-b border-gray-200">
+            <div className="p-6 border-b border-border">
               <div className="flex items-center justify-between">
-                <CardTitle className="text-lg font-semibold text-gray-900">
+                <CardTitle className="text-lg font-semibold text-foreground">
                   In House Messages
                 </CardTitle>
                 {unreadCount > 0 && (
@@ -414,7 +430,7 @@ export default function DashboardMain(): React.ReactElement {
                 )}
               </div>
             </div>
-            <div className="divide-y divide-gray-100">
+            <div className="divide-y divide-border">
               {loading ? (
                 [0, 1, 2].map((i) => (
                   <div key={i} className="p-6">
@@ -431,7 +447,7 @@ export default function DashboardMain(): React.ReactElement {
                 messages.map((message) => (
                   <div
                     key={message.id}
-                    className="p-6 hover:bg-gray-50 transition-colors cursor-pointer"
+                    className="p-6 hover:bg-background transition-colors cursor-pointer"
                   >
                     <div className="flex gap-4">
                       <div className="flex-shrink-0">
@@ -451,14 +467,14 @@ export default function DashboardMain(): React.ReactElement {
                       </div>
                       <div className="flex-1 min-w-0">
                         <div className="flex items-start justify-between mb-1">
-                          <p className="text-sm font-semibold text-gray-900">
+                          <p className="text-sm font-semibold text-foreground">
                             {message.sender}
                           </p>
-                          <span className="text-xs text-gray-500">
+                          <span className="text-xs text-muted-foreground">
                             {message.time}
                           </span>
                         </div>
-                        <p className="text-sm text-gray-600 leading-relaxed line-clamp-2">
+                        <p className="text-sm text-muted-foreground leading-relaxed line-clamp-2">
                           {message.message}
                         </p>
                       </div>
@@ -466,8 +482,8 @@ export default function DashboardMain(): React.ReactElement {
                   </div>
                 ))
               ) : (
-                <div className="p-6 text-center text-gray-500">
-                  <MessageSquare className="w-12 h-12 mx-auto mb-2 text-gray-300" />
+                <div className="p-6 text-center text-muted-foreground">
+                  <MessageSquare className="w-12 h-12 mx-auto mb-2 text-muted-foreground/60" />
                   <p className="text-sm">No messages yet</p>
                 </div>
               )}
@@ -478,12 +494,12 @@ export default function DashboardMain(): React.ReactElement {
         {/* Recent Activity */}
         <Card>
           <CardContent className="p-0">
-            <div className="p-6 border-b border-gray-200">
-              <CardTitle className="text-lg font-semibold text-gray-900">
+            <div className="p-6 border-b border-border">
+              <CardTitle className="text-lg font-semibold text-foreground">
                 Recent Activity
               </CardTitle>
             </div>
-            <div className="divide-y divide-gray-100">
+            <div className="divide-y divide-border">
               {loading ? (
                 [0, 1, 2, 3].map((i) => (
                   <div key={i} className="p-6">
@@ -510,7 +526,7 @@ export default function DashboardMain(): React.ReactElement {
                   return (
                     <div
                       key={activity.id}
-                      className="p-6 hover:bg-gray-50 transition-colors"
+                      className="p-6 hover:bg-background transition-colors"
                     >
                       <div className="flex gap-4">
                         <div className="flex-shrink-0">
@@ -524,10 +540,10 @@ export default function DashboardMain(): React.ReactElement {
                           </div>
                         </div>
                         <div className="flex-1 min-w-0">
-                          <p className="text-sm text-gray-900 mb-1">
+                          <p className="text-sm text-foreground mb-1">
                             {activity.title}
                           </p>
-                          <span className="text-xs text-gray-500">
+                          <span className="text-xs text-muted-foreground">
                             {activity.time}
                           </span>
                         </div>
@@ -536,8 +552,8 @@ export default function DashboardMain(): React.ReactElement {
                   );
                 })
               ) : (
-                <div className="p-6 text-center text-gray-500">
-                  <FileText className="w-12 h-12 mx-auto mb-2 text-gray-300" />
+                <div className="p-6 text-center text-muted-foreground">
+                  <FileText className="w-12 h-12 mx-auto mb-2 text-muted-foreground/60" />
                   <p className="text-sm">No recent activity</p>
                 </div>
               )}
@@ -549,10 +565,10 @@ export default function DashboardMain(): React.ReactElement {
       {/* Orders/Receipts Table */}
       <Card>
         <CardContent className="p-0">
-          <div className="p-6 border-b border-gray-200">
+          <div className="p-6 border-b border-border">
             <div className="flex items-center justify-between">
               <div>
-                <CardTitle className="text-lg font-semibold text-gray-900">
+                <CardTitle className="text-lg font-semibold text-foreground">
                   Recent Orders
                 </CardTitle>
                 <CardDescription>
@@ -576,7 +592,7 @@ export default function DashboardMain(): React.ReactElement {
                 {orders.map((order) => (
                   <TableRow
                     key={order.id}
-                    className="hover:bg-gray-50 transition-colors"
+                    className="hover:bg-background transition-colors"
                   >
                     <TableCell className="px-6">
                       <div className="flex items-center gap-3">
@@ -584,10 +600,10 @@ export default function DashboardMain(): React.ReactElement {
                           <ShoppingCart className="w-5 h-5 text-white" />
                         </div>
                         <div>
-                          <p className="font-medium text-sm text-gray-900">
+                          <p className="font-medium text-sm text-foreground">
                             {order.product}
                           </p>
-                          <p className="text-xs text-gray-500">
+                          <p className="text-xs text-muted-foreground">
                             {order.orderId}
                           </p>
                           <div className="flex gap-2 mt-1">
@@ -607,17 +623,17 @@ export default function DashboardMain(): React.ReactElement {
                     </TableCell>
                     <TableCell className="px-6">
                       <div>
-                        <p className="text-sm font-medium text-gray-900">
+                        <p className="text-sm font-medium text-foreground">
                           {order.customer}
                         </p>
-                        <p className="text-xs text-gray-500">
+                        <p className="text-xs text-muted-foreground">
                           Source: {order.source}
                         </p>
                       </div>
                     </TableCell>
                     <TableCell className="px-6">
                       <div>
-                        <p className="text-sm font-medium text-gray-900">
+                        <p className="text-sm font-medium text-foreground">
                           {order.amount}
                         </p>
                         {order.stock && (

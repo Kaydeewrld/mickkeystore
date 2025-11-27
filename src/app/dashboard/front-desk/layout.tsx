@@ -20,23 +20,23 @@ function FrontDeskLayout({ children }: FrontDeskLayoutProps) {
 
   return (
     <SidebarProvider open={sidebarOpen} onOpenChange={setSidebarOpen}>
-      <div className="flex min-h-screen w-full bg-gray-50">
+      <div className="flex min-h-screen w-full bg-background text-foreground">
         {/* Sidebar */}
         <FrontDeskSidebar />
 
         {/* Main Content Area */}
-        <SidebarInset className="flex flex-col bg-[#F5F6FA]">
+        <SidebarInset className="flex flex-col bg-background">
           {/* Mobile Header */}
-          <header className="sticky top-0 z-50 flex items-center gap-3 px-4 py-3 md:hidden">
-            <SidebarTrigger className="p-2 hover:bg-gray-100 rounded-md">
-              <Menu className="w-5 h-5 text-gray-600" />
+          <header className="sticky top-0 z-50 flex items-center gap-3 border-b border-border bg-background/95 px-4 py-3 backdrop-blur md:hidden">
+            <SidebarTrigger className="p-2 rounded-md border border-border text-muted-foreground hover:bg-muted">
+              <Menu className="h-5 w-5" />
             </SidebarTrigger>
             <Image
               src="/logo.png"
               alt="MickkyStore Logo"
               width={140}
               height={32}
-              className="h-8 object-contain"
+              className="h-8 w-auto object-contain dark:invert dark:brightness-0 dark:contrast-100"
             />
           </header>
 
@@ -44,7 +44,9 @@ function FrontDeskLayout({ children }: FrontDeskLayoutProps) {
           <FrontDeskHeader />
 
           {/* Main Content */}
-          <main className="flex-1 overflow-y-auto p-4 lg:p-8">{children}</main>
+          <main className="flex-1 overflow-y-auto bg-background p-4 lg:p-8">
+            {children}
+          </main>
         </SidebarInset>
       </div>
     </SidebarProvider>

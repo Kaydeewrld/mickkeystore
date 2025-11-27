@@ -204,7 +204,7 @@ const CalendarPage = () => {
     <div className="space-y-6">
       <div className="flex flex-col xl:flex-row gap-6">
         <div className="p-4">
-          <h3 className="text-lg font-semibold text-gray-900 mb-4">
+          <h3 className="text-lg font-semibold text-foreground mb-4">
             Upcoming Events
           </h3>
           {upcomingLoading ? (
@@ -216,7 +216,7 @@ const CalendarPage = () => {
               Error loading upcoming events
             </div>
           ) : upcomingEvents.length === 0 ? (
-            <div className="text-gray-500 text-sm text-center py-4">
+            <div className="text-muted-foreground text-sm text-center py-4">
               No upcoming events
             </div>
           ) : (
@@ -229,12 +229,12 @@ const CalendarPage = () => {
                 return (
                   <div key={event._id} className="space-y-2">
                     <h4
-                      className="font-medium text-gray-900 cursor-pointer hover:text-blue-600"
+                      className="font-medium text-foreground cursor-pointer hover:text-blue-600"
                       onClick={() => handleEventClick(event)}
                     >
                       {event.name}
                     </h4>
-                    <div className="text-sm text-gray-600 space-y-1">
+                    <div className="text-sm text-muted-foreground space-y-1">
                       <p>{event.time}</p>
                       <p>{event.location}</p>
                       {event.additionalInfo && <p>{event.additionalInfo}</p>}
@@ -243,7 +243,7 @@ const CalendarPage = () => {
                       {attendeeNames.slice(0, 3).map((attendee) => (
                         <div
                           key={attendee.id}
-                          className="w-8 h-8 rounded-full bg-gray-300 flex items-center justify-center text-xs font-medium text-gray-600"
+                          className="w-8 h-8 rounded-full bg-muted flex items-center justify-center text-xs font-medium text-muted-foreground"
                         >
                           {attendee.name.charAt(0)}
                         </div>
@@ -255,7 +255,7 @@ const CalendarPage = () => {
                       )}
                     </div>
                     {index < Math.min(upcomingEvents.length, 4) - 1 && (
-                      <hr className="border-gray-200" />
+                      <hr className="border-border" />
                     )}
                   </div>
                 );
@@ -270,29 +270,29 @@ const CalendarPage = () => {
         </div>
         {/* Main Calendar */}
         <div className="flex-1">
-          <div className="bg-white rounded-lg shadow-sm border">
+          <div className="bg-card rounded-lg shadow-sm border">
             {/* Calendar Header */}
-            <div className="p-4 border-b border-gray-200">
+            <div className="p-4 border-b border-border">
               <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
                 <div className="flex items-center gap-4">
-                  <button className=" text-sm text-gray-600 hover:text-gray-900">
+                  <button className=" text-sm text-muted-foreground hover:text-foreground">
                     Today
                   </button>
                   <div className="flex items-center gap-2">
                     <button
                       onClick={() => navigateMonth("prev")}
-                      className="p-1 hover:bg-gray-100 rounded"
+                      className="p-1 hover:bg-muted rounded"
                     >
-                      <ChevronLeft className="w-5 h-5 text-gray-600" />
+                      <ChevronLeft className="w-5 h-5 text-muted-foreground" />
                     </button>
-                    <h2 className="text-xl font-semibold text-gray-900 min-w-0">
+                    <h2 className="text-xl font-semibold text-foreground min-w-0">
                       {currentMonthName} {currentYear}
                     </h2>
                     <button
                       onClick={() => navigateMonth("next")}
-                      className="p-1 hover:bg-gray-100 rounded"
+                      className="p-1 hover:bg-muted rounded"
                     >
-                      <ChevronRight className="w-5 h-5 text-gray-600" />
+                      <ChevronRight className="w-5 h-5 text-muted-foreground" />
                     </button>
                   </div>
                 </div>
@@ -311,7 +311,7 @@ const CalendarPage = () => {
                 {daysOfWeek.map((day) => (
                   <div
                     key={day}
-                    className="text-center text-sm font-medium text-gray-500 py-2"
+                    className="text-center text-sm font-medium text-muted-foreground py-2"
                   >
                     {day}
                   </div>
@@ -332,17 +332,17 @@ const CalendarPage = () => {
                   return (
                     <div
                       key={index}
-                      className={`min-h-20 sm:min-h-24 p-1 sm:p-2 border border-gray-100 hover:bg-gray-50 cursor-pointer ${
+                      className={`min-h-20 sm:min-h-24 p-1 sm:p-2 border border-border hover:bg-background cursor-pointer ${
                         !dayInfo.isCurrentMonth
-                          ? "text-gray-400 bg-gray-50/50"
+                          ? "text-muted-foreground bg-background/50"
                           : ""
                       }`}
                     >
                       <div
                         className={`text-sm font-medium mb-1 ${
                           !dayInfo.isCurrentMonth
-                            ? "text-gray-400"
-                            : "text-gray-900"
+                            ? "text-muted-foreground"
+                            : "text-foreground"
                         }`}
                       >
                         {dayInfo.day}
@@ -371,14 +371,14 @@ const CalendarPage = () => {
       {/* Event Details Modal */}
       {showEventModal && selectedEvent && (
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-          <div className="bg-white rounded-lg p-6 max-w-md w-full mx-4">
+          <div className="bg-card rounded-lg p-6 max-w-md w-full mx-4">
             <div className="flex justify-between items-start mb-4">
-              <h3 className="text-lg font-semibold text-gray-900">
+              <h3 className="text-lg font-semibold text-foreground">
                 {selectedEvent.name}
               </h3>
               <button
                 onClick={() => setShowEventModal(false)}
-                className="text-gray-400 hover:text-gray-600"
+                className="text-muted-foreground hover:text-muted-foreground"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -386,40 +386,40 @@ const CalendarPage = () => {
 
             <div className="space-y-3 mb-6">
               <div>
-                <span className="text-sm font-medium text-gray-600">Date:</span>
-                <p className="text-gray-900">
+                <span className="text-sm font-medium text-muted-foreground">Date:</span>
+                <p className="text-foreground">
                   {new Date(selectedEvent.date).toLocaleDateString()}
                 </p>
               </div>
               <div>
-                <span className="text-sm font-medium text-gray-600">Time:</span>
-                <p className="text-gray-900">{selectedEvent.time}</p>
+                <span className="text-sm font-medium text-muted-foreground">Time:</span>
+                <p className="text-foreground">{selectedEvent.time}</p>
               </div>
               <div>
-                <span className="text-sm font-medium text-gray-600">
+                <span className="text-sm font-medium text-muted-foreground">
                   Location:
                 </span>
-                <p className="text-gray-900">{selectedEvent.location}</p>
+                <p className="text-foreground">{selectedEvent.location}</p>
               </div>
               {selectedEvent.additionalInfo && (
                 <div>
-                  <span className="text-sm font-medium text-gray-600">
+                  <span className="text-sm font-medium text-muted-foreground">
                     Additional Info:
                   </span>
-                  <p className="text-gray-900">
+                  <p className="text-foreground">
                     {selectedEvent.additionalInfo}
                   </p>
                 </div>
               )}
               <div>
-                <span className="text-sm font-medium text-gray-600">
+                <span className="text-sm font-medium text-muted-foreground">
                   Attendees:
                 </span>
                 <div className="flex flex-wrap gap-1 mt-1">
                   {selectedEvent.attendees.map((attendee) => (
                     <span
                       key={attendee._id}
-                      className="text-xs bg-gray-100 text-gray-700 px-2 py-1 rounded"
+                      className="text-xs bg-muted text-muted-foreground px-2 py-1 rounded"
                     >
                       {attendee.name}
                     </span>

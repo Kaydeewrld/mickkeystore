@@ -54,6 +54,7 @@ interface StatCard {
   changeType: "positive" | "negative";
   bgColor: string;
   iconColor: string;
+  link: string;
 }
 
 interface ChartData {
@@ -143,6 +144,7 @@ const DashboardPage = () => {
           changeType: "negative",
           bgColor: "bg-analogous-1",
           iconColor: "text-white",
+          link: "/dashboard/super-admin/team-space",
         },
         {
           title: "Total Sales",
@@ -152,6 +154,7 @@ const DashboardPage = () => {
           changeType: "positive",
           bgColor: "bg-analogous-2",
           iconColor: "text-white",
+          link: "/dashboard/super-admin/accounting",
         },
         {
           title: "Transferred Items",
@@ -161,6 +164,7 @@ const DashboardPage = () => {
           changeType: "negative",
           bgColor: "bg-tint-2",
           iconColor: "text-white",
+          link: "/dashboard/super-admin/inventory",
         },
         {
           title: "Completed repairs",
@@ -170,6 +174,7 @@ const DashboardPage = () => {
           changeType: "negative",
           bgColor: "bg-tint-1",
           iconColor: "text-white",
+          link: "/dashboard/super-admin/repair-tracking",
         },
       ]
     : [];
@@ -258,7 +263,7 @@ const DashboardPage = () => {
       {
         name: "Repair tracking",
         icon: "/check.svg",
-        route: "/dashboard/super-admin/repair-tracking",
+        route: "/dashboard/super-admin/engineer",
       },
     ];
   }, []);
@@ -313,32 +318,34 @@ const DashboardPage = () => {
                   stat.bgColor
                 )}
               >
-                <CardContent className="p-6">
-                  <div className="flex items-start justify-between">
-                    <div className="flex-1">
-                      <p className="text-sm font-medium text-white/80 mb-1">
-                        {stat.title}
-                      </p>
-                      <p className="text-2xl font-bold text-white mb-2">
-                        {stat.value}
-                      </p>
-                      <div className="flex items-center gap-1">
-                        <span
-                          className={`text-xs font-medium ${
-                            stat.changeType === "positive"
-                              ? "text-white/90"
-                              : "text-white/80"
-                          }`}
-                        >
-                          {stat.change}
-                        </span>
+                <Link href={stat.link}>
+                  <CardContent className="p-6">
+                    <div className="flex items-start justify-between">
+                      <div className="flex-1">
+                        <p className="text-sm font-medium text-white/80 mb-1">
+                          {stat.title}
+                        </p>
+                        <p className="text-2xl font-bold text-white mb-2">
+                          {stat.value}
+                        </p>
+                        <div className="flex items-center gap-1">
+                          <span
+                            className={`text-xs font-medium ${
+                              stat.changeType === "positive"
+                                ? "text-white/90"
+                                : "text-white/80"
+                            }`}
+                          >
+                            {stat.change}
+                          </span>
+                        </div>
+                      </div>
+                      <div className="flex h-14 w-14 items-center justify-center rounded-xl backdrop-blur-sm flex-shrink-0">
+                        <span className={stat.iconColor}>{stat.icon}</span>
                       </div>
                     </div>
-                    <div className="flex h-14 w-14 items-center justify-center rounded-xl backdrop-blur-sm flex-shrink-0">
-                      <span className={stat.iconColor}>{stat.icon}</span>
-                    </div>
-                  </div>
-                </CardContent>
+                  </CardContent>
+                </Link>
               </Card>
             ))}
           </div>

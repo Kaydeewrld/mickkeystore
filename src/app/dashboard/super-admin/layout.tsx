@@ -50,6 +50,11 @@ export default function DashboardLayout({
       href: "/dashboard/super-admin",
     },
     {
+      icon: "icon-park-outline:sales-report",
+      label: "Sales",
+      href: "/dashboard/super-admin/sales",
+    },
+    {
       icon: "ri:exchange-funds-fill",
       label: "Accounting",
       href: "/dashboard/super-admin/accounting",
@@ -89,6 +94,11 @@ export default function DashboardLayout({
       ],
     },
     {
+      icon: "tabler:messages",
+      label: "Messaging",
+      href: "/dashboard/super-admin/messaging",
+    },
+    {
       icon: "icon-park-outline:audit",
       label: "Audit Logs",
       href: "/dashboard/super-admin/audit-logs",
@@ -102,7 +112,7 @@ export default function DashboardLayout({
 
   // Check if we're on the messages route
   const isOnMessagesRoute = pathname.startsWith(
-    "/dashboard/super-admin/messages"
+    "/dashboard/super-admin/messaging"
   );
 
   // Determine if sidebar should be collapsed
@@ -252,7 +262,7 @@ export default function DashboardLayout({
 
                   return (
                     <React.Fragment key={item.href}>
-                      {index === 3 && !shouldCollapseToIcons && (
+                      {index === 4 && !shouldCollapseToIcons && (
                         <SidebarGroupLabel className="mt-2">
                           Others
                         </SidebarGroupLabel>

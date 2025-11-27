@@ -115,10 +115,13 @@ export function FrontDeskSidebar() {
   };
 
   return (
-    <Sidebar collapsible="icon" className="border-r border-gray-200 bg-white">
+    <Sidebar
+      collapsible="icon"
+      className="border-r border-border bg-card text-foreground"
+    >
       {/* Logo Header */}
       {!isCollapsed && (
-        <SidebarHeader className="border-b border-gray-200 p-4">
+        <SidebarHeader className="border-b border-border p-4">
           <div className="flex items-center justify-between">
             <Image
               src="/logo.png"
@@ -136,12 +139,12 @@ export function FrontDeskSidebar() {
         {/* Home Section */}
         <SidebarGroup>
           {!isCollapsed && (
-            <SidebarGroupLabel className="px-4 mb-1 text-gray-600 text-sm font-medium">
+            <SidebarGroupLabel className="px-4 mb-1 text-sm font-medium text-muted-foreground">
               Home
             </SidebarGroupLabel>
           )}
           <SidebarGroupContent>
-            <SidebarMenu className="gap-4.5">
+            <SidebarMenu className="gap-[22px]">
               {mainNavigationItems.map((item) => {
                 const Icon = item.icon;
                 const active = isActive(item.href);
@@ -153,8 +156,8 @@ export function FrontDeskSidebar() {
                       tooltip={isCollapsed ? item.name : undefined}
                       className={
                         active
-                          ? "gradient-primary text-white hover:bg-gradient-primary hover:text-white data-[active=true]:gradient-primary data-[active=true]:text-white"
-                          : "text-gray-700 hover:bg-gray-100 hover:text-gray-900"
+                          ? "gradient-primary text-primary-foreground hover:bg-gradient-primary hover:text-primary-foreground data-[active=true]:gradient-primary data-[active=true]:text-primary-foreground"
+                          : "text-muted-foreground hover:bg-muted hover:text-foreground"
                       }
                     >
                       <Link href={item.href}>
@@ -172,12 +175,12 @@ export function FrontDeskSidebar() {
         {/* Others Section */}
         <SidebarGroup className="mt-4">
           {!isCollapsed && (
-            <SidebarGroupLabel className="px-4 mb-1 text-gray-600 text-sm font-medium">
+            <SidebarGroupLabel className="px-4 mb-1 text-sm font-medium text-muted-foreground">
               Others
             </SidebarGroupLabel>
           )}
           <SidebarGroupContent>
-            <SidebarMenu className="gap-4.5">
+            <SidebarMenu className="gap-[22px]">
               {otherItems.map((item) => {
                 const Icon = item.icon;
                 const active = isActive(item.href);
@@ -189,8 +192,8 @@ export function FrontDeskSidebar() {
                       tooltip={isCollapsed ? item.name : undefined}
                       className={
                         active
-                          ? "gradient-primary text-white hover:bg-gradient-primary hover:text-white data-[active=true]:gradient-primary data-[active=true]:text-white"
-                          : "text-gray-700 hover:bg-gray-100 hover:text-gray-900"
+                          ? "gradient-primary text-primary-foreground hover:bg-gradient-primary hover:text-primary-foreground data-[active=true]:gradient-primary data-[active=true]:text-primary-foreground"
+                          : "text-muted-foreground hover:bg-muted hover:text-foreground"
                       }
                     >
                       <Link href={item.href}>
@@ -207,10 +210,10 @@ export function FrontDeskSidebar() {
       </SidebarContent>
 
       {/* Bottom Section */}
-      <SidebarFooter className="py-4">
+      <SidebarFooter className="py-4 border-t border-border">
         <SidebarGroup>
           {!isCollapsed && (
-            <SidebarGroupLabel className="px-4 mb-1 text-xs font-semibold text-gray-500 uppercase tracking-wider">
+            <SidebarGroupLabel className="px-4 mb-1 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
               Preferences
             </SidebarGroupLabel>
           )}
@@ -227,10 +230,10 @@ export function FrontDeskSidebar() {
                       tooltip={isCollapsed ? item.name : undefined}
                       className={
                         item.isLogout
-                          ? "text-red-600 hover:bg-red-50 hover:text-red-700"
+                          ? "text-destructive hover:bg-destructive/10 hover:text-destructive"
                           : active
-                          ? "bg-[#E866B7] text-white hover:bg-[#E866B7] hover:text-white data-[active=true]:bg-[#E866B7] data-[active=true]:text-white"
-                          : "text-gray-700 hover:bg-gray-100 hover:text-gray-900"
+                          ? "gradient-primary text-primary-foreground hover:bg-gradient-primary hover:text-primary-foreground data-[active=true]:gradient-primary data-[active=true]:text-primary-foreground"
+                          : "text-muted-foreground hover:bg-muted hover:text-foreground"
                       }
                     >
                       <Link href={item.href}>

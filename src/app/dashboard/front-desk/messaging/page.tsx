@@ -131,7 +131,7 @@ const DeliveryChatApp = () => {
   ];
 
   return (
-    <div className="flex h-full bg-gray-50 relative min-h-screen">
+    <div className="flex h-full bg-background relative min-h-screen">
       {/* Mobile Overlay */}
       {(showSidebar || showRightPanel) && (
         <div 
@@ -148,25 +148,25 @@ const DeliveryChatApp = () => {
         ${showSidebar ? 'translate-x-0' : '-translate-x-full'}
         lg:translate-x-0 lg:relative
         fixed left-0 top-0 h-full w-80 sm:w-80 md:w-80 lg:w-80 
-        bg-white border-r border-gray-200 flex flex-col z-50
+        bg-card border-r border-border flex flex-col z-50
         transition-transform duration-300 ease-in-out
       `}>
-        <div className="p-4 border-b border-gray-200">
+        <div className="p-4 border-b border-border">
           <div className="flex items-center justify-between mb-4">
-            <h2 className="text-xl font-semibold text-gray-900">Messages</h2>
+            <h2 className="text-xl font-semibold text-foreground">Messages</h2>
             <button 
-              className="lg:hidden p-2 text-gray-400 hover:text-gray-600"
+              className="lg:hidden p-2 text-muted-foreground hover:text-muted-foreground"
               onClick={() => setShowSidebar(false)}
             >
               <X className="w-5 h-5" />
             </button>
           </div>
           <div className="relative">
-            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
+            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground w-4 h-4" />
             <input
               type="text"
               placeholder="Search..."
-              className="w-full pl-10 pr-4 py-2 bg-gray-100 rounded-lg text-sm"
+              className="w-full pl-10 pr-4 py-2 bg-muted rounded-lg text-sm"
             />
           </div>
         </div>
@@ -175,7 +175,7 @@ const DeliveryChatApp = () => {
           {conversations.map((conv) => (
             <div
               key={conv.id}
-              className={`flex items-center p-4 hover:bg-gray-50 cursor-pointer ${
+              className={`flex items-center p-4 hover:bg-background cursor-pointer ${
                 selectedChat === conv.id ? 'bg-blue-50' : ''
               }`}
               onClick={() => {
@@ -183,7 +183,7 @@ const DeliveryChatApp = () => {
                 setShowSidebar(false);
               }}
             >
-              <div className="w-12 h-12 rounded-full bg-gray-200 flex items-center justify-center mr-3 overflow-hidden">
+              <div className="w-12 h-12 rounded-full bg-muted/70 flex items-center justify-center mr-3 overflow-hidden">
                 <Image
                   src={`/logo.png`}
                   alt={conv.name}
@@ -194,11 +194,11 @@ const DeliveryChatApp = () => {
               </div>
               <div className="flex-1 min-w-0">
                 <div className="flex items-center justify-between">
-                  <h3 className="font-medium text-gray-900 truncate">{conv.name}</h3>
-                  <span className="text-xs text-gray-500">{conv.time}</span>
+                  <h3 className="font-medium text-foreground truncate">{conv.name}</h3>
+                  <span className="text-xs text-muted-foreground">{conv.time}</span>
                 </div>
                 <div className="flex items-center justify-between">
-                  <p className="text-sm text-gray-600 truncate">
+                  <p className="text-sm text-muted-foreground truncate">
                     {conv.status || conv.lastMessage}
                   </p>
                   {conv.hasNotification && (
@@ -213,8 +213,8 @@ const DeliveryChatApp = () => {
           ))}
         </div>
 
-        <div className="p-4 border-t border-gray-200">
-          <button className="text-sm text-gray-600 hover:text-gray-800">
+        <div className="p-4 border-t border-border">
+          <button className="text-sm text-muted-foreground hover:text-foreground">
             All Messages
           </button>
         </div>
@@ -223,15 +223,15 @@ const DeliveryChatApp = () => {
       {/* Middle Section - Chat */}
       <div className="flex-1 flex flex-col min-w-0">
         {/* Chat Header */}
-        <div className="bg-white border-b border-gray-200 p-4 flex items-center justify-between">
+        <div className="bg-card border-b border-border p-4 flex items-center justify-between">
           <div className="flex items-center min-w-0">
             <button 
-              className="lg:hidden p-2 mr-2 text-gray-400 hover:text-gray-600"
+              className="lg:hidden p-2 mr-2 text-muted-foreground hover:text-muted-foreground"
               onClick={() => setShowSidebar(true)}
             >
               <Menu className="w-5 h-5" />
             </button>
-            <div className="w-10 h-10 rounded-full bg-gray-200 flex items-center justify-center mr-3 overflow-hidden flex-shrink-0">
+            <div className="w-10 h-10 rounded-full bg-muted/70 flex items-center justify-center mr-3 overflow-hidden flex-shrink-0">
               <Image
                 src={`/logo.png`}
                 alt="Delivery group"
@@ -241,21 +241,21 @@ const DeliveryChatApp = () => {
               />
             </div>
             <div className="min-w-0">
-              <h3 className="font-medium text-gray-900 truncate">Delivery group</h3>
-              <p className="text-sm text-gray-600">20 members, 10 online</p>
+              <h3 className="font-medium text-foreground truncate">Delivery group</h3>
+              <p className="text-sm text-muted-foreground">20 members, 10 online</p>
             </div>
           </div>
           <div className="flex items-center space-x-2 flex-shrink-0">
             <button 
-              className="lg:hidden p-2 text-gray-400 hover:text-gray-600"
+              className="lg:hidden p-2 text-muted-foreground hover:text-muted-foreground"
               onClick={() => setShowRightPanel(true)}
             >
               <Users className="w-5 h-5" />
             </button>
-            <button className="p-2 text-gray-400 hover:text-gray-600">
+            <button className="p-2 text-muted-foreground hover:text-muted-foreground">
               <MoreVertical className="w-5 h-5" />
             </button>
-            <button className="p-2 text-gray-400 hover:text-gray-600">
+            <button className="p-2 text-muted-foreground hover:text-muted-foreground">
               <Plus className="w-5 h-5" />
             </button>
           </div>
@@ -266,12 +266,12 @@ const DeliveryChatApp = () => {
           {messages.map((message, index) => (
             <div key={message.id}>
               {message.isToday && index > 0 && (
-                <div className="text-center text-xs text-gray-500 my-4">
+                <div className="text-center text-xs text-muted-foreground my-4">
                   Today, March 24
                 </div>
               )}
               <div className="flex items-start space-x-2 sm:space-x-3">
-                <div className="w-6 h-6 sm:w-8 sm:h-8 rounded-full bg-gray-200 flex items-center justify-center overflow-hidden flex-shrink-0">
+                <div className="w-6 h-6 sm:w-8 sm:h-8 rounded-full bg-muted/70 flex items-center justify-center overflow-hidden flex-shrink-0">
                   <Image
                     src={`/logo.png`}
                     alt={message.sender}
@@ -282,16 +282,16 @@ const DeliveryChatApp = () => {
                 </div>
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center space-x-2 mb-1">
-                    <span className="font-medium text-sm text-gray-900 truncate">{message.sender}</span>
-                    <span className="text-xs text-gray-500 flex-shrink-0">{message.time}</span>
+                    <span className="font-medium text-sm text-foreground truncate">{message.sender}</span>
+                    <span className="text-xs text-muted-foreground flex-shrink-0">{message.time}</span>
                   </div>
                   <div className="bg-yellow-100 rounded-lg p-2 sm:p-3 max-w-full sm:max-w-md">
-                    <p className="text-sm text-gray-800">{message.text}</p>
+                    <p className="text-sm text-foreground">{message.text}</p>
                     {message.hasImages && (
                       <div className="flex space-x-2 mt-2 overflow-x-auto">
                         {message.images.map((img, idx) => (
-                          <div key={idx} className="w-20 sm:w-24 h-24 sm:h-32 bg-gray-800 rounded overflow-hidden flex-shrink-0">
-                            <div className="w-full h-full bg-gradient-to-b from-gray-700 to-gray-900 flex items-center justify-center text-white text-xs">
+                          <div key={idx} className="w-20 sm:w-24 h-24 sm:h-32 bg-muted rounded overflow-hidden flex-shrink-0">
+                            <div className="w-full h-full bg-gradient-to-b from-muted to-background flex items-center justify-center text-foreground text-xs">
                               Screenshot
                             </div>
                           </div>
@@ -300,7 +300,7 @@ const DeliveryChatApp = () => {
                     )}
                   </div>
                 </div>
-                <button className="text-gray-400 hover:text-gray-600 flex-shrink-0 p-1">
+                <button className="text-muted-foreground hover:text-muted-foreground flex-shrink-0 p-1">
                   <MoreVertical className="w-3 h-3 sm:w-4 sm:h-4" />
                 </button>
               </div>
@@ -309,7 +309,7 @@ const DeliveryChatApp = () => {
         </div>
 
         {/* Message Input */}
-        <div className="bg-white border-t border-gray-200 p-2 sm:p-4">
+        <div className="bg-card border-t border-border p-2 sm:p-4">
           <div className="flex items-center space-x-2 sm:space-x-3">
             <button className="text-yellow-500 flex-shrink-0 p-1">
               <Plus className="w-4 h-4 sm:w-5 sm:h-5" />
@@ -318,13 +318,13 @@ const DeliveryChatApp = () => {
               <input
                 type="text"
                 placeholder="Add a comment..."
-                className="w-full px-3 sm:px-4 py-2 bg-gray-100 rounded-full text-sm pr-16 sm:pr-20"
+                className="w-full px-3 sm:px-4 py-2 bg-muted rounded-full text-sm pr-16 sm:pr-20"
               />
               <div className="absolute right-2 top-1/2 transform -translate-y-1/2 flex items-center space-x-1 sm:space-x-2">
-                <button className="text-gray-400 hover:text-gray-600 p-1">
+                <button className="text-muted-foreground hover:text-muted-foreground p-1">
                   <Paperclip className="w-3 h-3 sm:w-4 sm:h-4" />
                 </button>
-                <button className="text-gray-400 hover:text-gray-600 p-1">
+                <button className="text-muted-foreground hover:text-muted-foreground p-1">
                   <Smile className="w-3 h-3 sm:w-4 sm:h-4" />
                 </button>
                 <button className="text-blue-500 p-1">
@@ -341,22 +341,22 @@ const DeliveryChatApp = () => {
         ${showRightPanel ? 'translate-x-0' : 'translate-x-full'}
         lg:translate-x-0 lg:relative
         fixed right-0 top-0 h-full w-80 sm:w-80 md:w-80 lg:w-80
-        bg-white border-l border-gray-200 flex flex-col z-50
+        bg-card border-l border-border flex flex-col z-50
         transition-transform duration-300 ease-in-out
        lg:flex
         ${showRightPanel ? 'flex' : ''}
       `}>
         <div className="p-4 lg:p-6 text-center">
           <div className="flex items-center justify-between mb-4 lg:hidden">
-            <h3 className="font-medium text-gray-900">Member Info</h3>
+            <h3 className="font-medium text-foreground">Member Info</h3>
             <button 
-              className="p-2 text-gray-400 hover:text-gray-600"
+              className="p-2 text-muted-foreground hover:text-muted-foreground"
               onClick={() => setShowRightPanel(false)}
             >
               <X className="w-5 h-5" />
             </button>
           </div>
-          <div className="w-16 h-16 lg:w-20 lg:h-20 rounded-full bg-gray-200 flex items-center justify-center mx-auto mb-4 overflow-hidden">
+          <div className="w-16 h-16 lg:w-20 lg:h-20 rounded-full bg-muted/70 flex items-center justify-center mx-auto mb-4 overflow-hidden">
             <Image 
               src={`/logo.png`}
               alt="Michael Oyelola"
@@ -365,24 +365,24 @@ const DeliveryChatApp = () => {
               className="w-full h-full object-cover"
             />
           </div>
-          <h3 className="font-semibold text-gray-900">Michael Oyelola</h3>
-          <p className="text-sm text-gray-600">Mickystore1@gmail.com</p>
+          <h3 className="font-semibold text-foreground">Michael Oyelola</h3>
+          <p className="text-sm text-muted-foreground">Mickystore1@gmail.com</p>
         </div>
 
         <div className="px-4 lg:px-6 pb-4">
           <div className="flex items-center justify-between mb-3">
-            <h4 className="font-medium text-gray-900">Attachments</h4>
-            <ChevronDown className="w-4 h-4 text-gray-400" />
+            <h4 className="font-medium text-foreground">Attachments</h4>
+            <ChevronDown className="w-4 h-4 text-muted-foreground" />
           </div>
           <div className="space-y-2">
             {attachments.map((attachment, index) => (
-              <div key={index} className="flex items-center space-x-3 p-2 hover:bg-gray-50 rounded">
+              <div key={index} className="flex items-center space-x-3 p-2 hover:bg-background rounded">
                 <div className="w-8 h-8 bg-orange-100 rounded flex items-center justify-center flex-shrink-0">
                   <div className="w-4 h-4 bg-orange-400 rounded"></div>
                 </div>
                 <div className="flex-1 min-w-0">
-                  <p className="text-sm font-medium text-gray-900">{attachment.name}</p>
-                  <p className="text-xs text-gray-500 truncate">{attachment.size} {attachment.time}</p>
+                  <p className="text-sm font-medium text-foreground">{attachment.name}</p>
+                  <p className="text-xs text-muted-foreground truncate">{attachment.size} {attachment.time}</p>
                 </div>
               </div>
             ))}
@@ -394,8 +394,8 @@ const DeliveryChatApp = () => {
 
         <div className="px-4 lg:px-6 pb-4">
           <div className="flex items-center justify-between mb-3">
-            <h4 className="font-medium text-gray-900">Members</h4>
-            <ChevronDown className="w-4 h-4 text-gray-400" />
+            <h4 className="font-medium text-foreground">Members</h4>
+            <ChevronDown className="w-4 h-4 text-muted-foreground" />
           </div>
           <button className="flex items-center space-x-2 text-sm text-blue-500 hover:text-blue-600 mb-4">
             <Plus className="w-4 h-4" />
@@ -413,7 +413,7 @@ const DeliveryChatApp = () => {
                     className="w-full h-full object-cover"
                   />
               </div>
-              <span className="text-sm text-gray-900 truncate">{member.name}</span>
+              <span className="text-sm text-foreground truncate">{member.name}</span>
               </div>
             ))}
           </div>

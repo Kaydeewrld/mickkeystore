@@ -305,13 +305,13 @@ const NewItemForm = () => {
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
         {/* Search */}
         <div className="relative w-full sm:flex-1 sm:max-w-md">
-          <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-900 w-4 h-4" />
+          <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-foreground w-4 h-4" />
           <input
             type="text"
             placeholder="Search"
-            className="w-full pl-10 pr-16 py-2.5 text-black border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#E866B7] focus:border-transparent"
+            className="w-full pl-10 pr-16 py-2.5 text-black border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-[#E866B7] focus:border-transparent"
           />
-          <span className="absolute right-3 top-1/2 transform -translate-y-1/2 bg-gray-100 text-gray-600 px-2 py-1 rounded text-xs font-medium">
+          <span className="absolute right-3 top-1/2 transform -translate-y-1/2 bg-muted text-muted-foreground px-2 py-1 rounded text-xs font-medium">
             ⌘ K
           </span>
         </div>
@@ -325,7 +325,7 @@ const NewItemForm = () => {
             <Plus className="w-4 h-4" />
             New Invoice
           </Link>
-          <button className="px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-300 transition-colors flex items-center justify-center gap-2 text-sm">
+          <button className="px-4 py-2 border border-border text-muted-foreground rounded-lg hover:bg-muted transition-colors flex items-center justify-center gap-2 text-sm">
             <Download className="h-4 w-4" />
             Download Report
           </button>
@@ -365,8 +365,8 @@ const NewItemForm = () => {
       {/* Main Content */}
       <div className="space-y-6">
         {/* Container 1: New Item */}
-        <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
-          <h2 className="text-xl font-semibold text-gray-900 mb-6">New Item</h2>
+        <div className="bg-card rounded-lg shadow-sm border border-border p-6">
+          <h2 className="text-xl font-semibold text-foreground mb-6">New Item</h2>
 
           {/* Two Column Layout - Left: Item Details, Right: Quantity & IMEI */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
@@ -383,7 +383,7 @@ const NewItemForm = () => {
                   onChange={(e) =>
                     handleInputChange("itemName", e.target.value)
                   }
-                  className="w-full px-3 text-gray-900 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-pink-500 focus:border-transparent"
+                  className="w-full px-3 text-foreground py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-pink-500 focus:border-transparent"
                 />
               </div>
 
@@ -398,7 +398,7 @@ const NewItemForm = () => {
                   }
                   disabled={categoriesLoading}
                 >
-                  <SelectTrigger className="w-full px-3 py-2 border text-black border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-transparent appearance-none bg-white">
+                  <SelectTrigger className="w-full px-3 py-2 border text-black border-border rounded-md focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-transparent appearance-none bg-card">
                     <SelectValue placeholder="Select category" />
                   </SelectTrigger>
                   <SelectContent>
@@ -415,7 +415,7 @@ const NewItemForm = () => {
             {/* Right Column: Quantity & IMEI Fields */}
             <div className="space-y-6">
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
+                <label className="block text-sm font-medium text-muted-foreground mb-2">
                   Quantity
                 </label>
                 <input
@@ -425,7 +425,7 @@ const NewItemForm = () => {
                   onChange={(e) =>
                     handleInputChange("quantity", e.target.value)
                   }
-                  className="w-full px-3 py-2 text-gray-900 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-pink-500 focus:border-transparent"
+                  className="w-full px-3 py-2 text-foreground border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-pink-500 focus:border-transparent"
                 />
               </div>
 
@@ -445,7 +445,7 @@ const NewItemForm = () => {
                           onChange={(e) =>
                             handleImeiChange(index, e.target.value)
                           }
-                          className="w-full px-3 py-2 text-gray-900 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-pink-500 focus:border-transparent"
+                          className="w-full px-3 py-2 text-foreground border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-pink-500 focus:border-transparent"
                         />
                       </div>
                     ))}
@@ -457,15 +457,15 @@ const NewItemForm = () => {
         </div>
 
         {/* Container 2: Purchase Information */}
-        <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
-          <h2 className="text-xl font-semibold text-gray-900 mb-6">
+        <div className="bg-card rounded-lg shadow-sm border border-border p-6">
+          <h2 className="text-xl font-semibold text-foreground mb-6">
             Purchase Information
           </h2>
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
             {/* Purchase Details */}
             <div>
-              <h3 className="text-lg font-semibold text-gray-900 mb-4">
+              <h3 className="text-lg font-semibold text-foreground mb-4">
                 Purchase Details
               </h3>
 
@@ -475,7 +475,7 @@ const NewItemForm = () => {
                     Cost price*
                   </label>
                   <div className="relative">
-                    <span className="absolute left-[1px] top-1/2 transform -translate-y-1/2 text-gray-500 bg-gray-100 px-2 py-2.5 rounded-lg text-sm">
+                    <span className="absolute left-[1px] top-1/2 transform -translate-y-1/2 text-muted-foreground bg-muted px-2 py-2.5 rounded-lg text-sm">
                       NGN
                     </span>
                     <input
@@ -484,13 +484,13 @@ const NewItemForm = () => {
                       onChange={(e) =>
                         handleInputChange("costPrice", e.target.value)
                       }
-                      className="w-full pl-16 pr-3 py-2 text-gray-900 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-pink-500 focus:border-transparent"
+                      className="w-full pl-16 pr-3 py-2 text-foreground border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-pink-500 focus:border-transparent"
                     />
                   </div>
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                  <label className="block text-sm font-medium text-muted-foreground mb-2">
                     Profit NGN
                   </label>
                   <input
@@ -500,19 +500,19 @@ const NewItemForm = () => {
                     onChange={(e) =>
                       handleInputChange("profit", e.target.value)
                     }
-                    className="w-full px-3 py-2 text-gray-900 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-pink-500 focus:border-transparent"
+                    className="w-full px-3 py-2 text-foreground border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-pink-500 focus:border-transparent"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                  <label className="block text-sm font-medium text-muted-foreground mb-2">
                     Tax
                   </label>
                   <input
                     type="text"
                     value="Tax 7.5% (Automated)"
                     readOnly
-                    className="w-full px-3 py-2 text-gray-900 border border-gray-300 rounded-lg bg-gray-50"
+                    className="w-full px-3 py-2 text-foreground border border-border rounded-lg bg-background"
                   />
                 </div>
 
@@ -526,7 +526,7 @@ const NewItemForm = () => {
                       handleInputChange("purchaseDescription", e.target.value)
                     }
                     rows={4}
-                    className="w-full px-3 py-2 text-gray-900 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-pink-500 focus:border-transparent resize-none"
+                    className="w-full px-3 py-2 text-foreground border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-pink-500 focus:border-transparent resize-none"
                   />
                 </div>
               </div>
@@ -534,7 +534,7 @@ const NewItemForm = () => {
 
             {/* Sales Details */}
             <div>
-              <h3 className="text-lg font-semibold text-gray-900 mb-4">
+              <h3 className="text-lg font-semibold text-foreground mb-4">
                 Sales Details
               </h3>
 
@@ -547,7 +547,7 @@ const NewItemForm = () => {
                     type="text"
                     placeholder="Selling Price (Automated)"
                     readOnly
-                    className="w-full px-3 py-2 text-gray-900 bg-gray-100 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-pink-500 focus:border-transparent"
+                    className="w-full px-3 py-2 text-foreground bg-muted border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-pink-500 focus:border-transparent"
                   />
                 </div>
 
@@ -562,7 +562,7 @@ const NewItemForm = () => {
                     }
                     disabled={vendorsLoading}
                   >
-                    <SelectTrigger className="w-full px-3 py-2 border text-black border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-transparent appearance-none bg-white">
+                    <SelectTrigger className="w-full px-3 py-2 border text-black border-border rounded-md focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-transparent appearance-none bg-card">
                       <SelectValue placeholder="Select supplier" />
                     </SelectTrigger>
                     <SelectContent>
@@ -590,7 +590,7 @@ const NewItemForm = () => {
                       handleInputChange("salesDescription", e.target.value)
                     }
                     rows={4}
-                    className="w-full px-3 py-2 text-gray-900 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-pink-500 focus:border-transparent resize-none"
+                    className="w-full px-3 py-2 text-foreground border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-pink-500 focus:border-transparent resize-none"
                   />
                 </div>
               </div>
@@ -599,8 +599,8 @@ const NewItemForm = () => {
         </div>
 
         {/* Container 3: Branch Information with Action Buttons */}
-        <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
-          <h2 className="text-xl font-semibold text-gray-900 mb-6">
+        <div className="bg-card rounded-lg shadow-sm border border-border p-6">
+          <h2 className="text-xl font-semibold text-foreground mb-6">
             Branch Information
           </h2>
 
@@ -616,7 +616,7 @@ const NewItemForm = () => {
                 }
                 disabled={branchesLoading}
               >
-                <SelectTrigger className="w-full px-3 py-2 border text-black border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-transparent appearance-none bg-white">
+                <SelectTrigger className="w-full px-3 py-2 border text-black border-border rounded-md focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-transparent appearance-none bg-card">
                   <SelectValue placeholder="Select branch" />
                 </SelectTrigger>
                 <SelectContent>
@@ -645,7 +645,7 @@ const NewItemForm = () => {
                 onChange={(e) =>
                   handleInputChange("openingStock", e.target.value)
                 }
-                className="w-full px-3 py-2 text-gray-900 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-pink-500 focus:border-transparent"
+                className="w-full px-3 py-2 text-foreground border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-pink-500 focus:border-transparent"
               />
             </div>
 
@@ -660,7 +660,7 @@ const NewItemForm = () => {
                 onChange={(e) =>
                   handleInputChange("closingStock", e.target.value)
                 }
-                className="w-full px-3 py-2 text-gray-900 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-pink-500 focus:border-transparent"
+                className="w-full px-3 py-2 text-foreground border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-pink-500 focus:border-transparent"
               />
             </div>
           </div>
@@ -694,7 +694,7 @@ const NewItemForm = () => {
             <button
               onClick={handleCancel}
               disabled={saveLoading}
-              className="bg-white hover:bg-gray-50 text-gray-700 px-6 py-2 rounded-lg border border-gray-300 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+              className="bg-card hover:bg-background text-muted-foreground px-6 py-2 rounded-lg border border-border transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
             >
               Cancel
             </button>
@@ -705,17 +705,17 @@ const NewItemForm = () => {
       {/* Cancel Modal */}
       {showCancelModal && (
         <div className="fixed inset-0 bg-opacity-10 flex items-center justify-center z-50 p-4">
-          <div className="bg-white border border-gray-700 rounded-lg max-w-md w-full p-6">
+          <div className="bg-card border border-border rounded-lg max-w-md w-full p-6">
             <div className="flex flex-col items-center text-center">
               <div className="w-12 h-12 bg-orange-100 rounded-full flex items-center justify-center mb-4">
                 <AlertTriangle className="w-6 h-6 text-orange-500" />
               </div>
 
-              <h3 className="text-lg font-semibold text-gray-900 mb-2">
+              <h3 className="text-lg font-semibold text-foreground mb-2">
                 Leave without <span className="text-orange-500">saving</span>?
               </h3>
 
-              <p className="text-gray-600 mb-6">
+              <p className="text-muted-foreground mb-6">
                 If you leave, your unsaved changes will be discarded.
               </p>
 
@@ -728,7 +728,7 @@ const NewItemForm = () => {
                 </button>
                 <button
                   onClick={handleLeaveAndDiscard}
-                  className="flex-1 bg-gray-100 hover:bg-gray-200 text-gray-700 py-2 px-4 rounded-lg transition-colors"
+                  className="flex-1 bg-muted hover:bg-muted/70 text-muted-foreground py-2 px-4 rounded-lg transition-colors"
                 >
                   Leave & Discard Changes
                 </button>

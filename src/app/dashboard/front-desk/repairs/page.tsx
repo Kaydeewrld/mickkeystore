@@ -155,7 +155,7 @@ const RepairTrackingPage = () => {
       case "Repaired and sent back":
         return "bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400 border-blue-200 dark:border-blue-800";
       default:
-        return "bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-300 border-gray-200 dark:border-gray-700";
+        return "bg-muted text-muted-foreground dark:bg-muted/80 dark:text-muted-foreground border-border dark:border-border";
     }
   };
 
@@ -177,10 +177,10 @@ const RepairTrackingPage = () => {
       {/* Page Header */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 dark:text-gray-100">
+          <h1 className="text-2xl sm:text-3xl font-bold text-foreground dark:text-foreground">
             Repair Tracking
           </h1>
-          <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
+          <p className="text-sm text-muted-foreground dark:text-muted-foreground mt-1">
             Monitor and manage all repair requests
           </p>
         </div>
@@ -214,12 +214,12 @@ const RepairTrackingPage = () => {
             {/* Search */}
             <div className="flex-1">
               <div className="relative">
-                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
+                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                 <Input
                   placeholder="Search by ticket ID, device, customer name..."
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  className="pl-10 dark:bg-gray-800 dark:text-gray-100"
+                  className="pl-10 dark:bg-muted/80 dark:text-foreground"
                 />
               </div>
             </div>
@@ -235,7 +235,7 @@ const RepairTrackingPage = () => {
                 }
               }}
             >
-              <SelectTrigger className="w-full lg:w-[180px] dark:bg-gray-800">
+              <SelectTrigger className="w-full lg:w-[180px] dark:bg-muted/80">
                 <SelectValue placeholder="All Status" />
               </SelectTrigger>
               <SelectContent>
@@ -265,7 +265,7 @@ const RepairTrackingPage = () => {
               }}
               disabled={engineersLoading}
             >
-              <SelectTrigger className="w-full lg:w-[200px] dark:bg-gray-800">
+              <SelectTrigger className="w-full lg:w-[200px] dark:bg-muted/80">
                 <SelectValue placeholder="All Engineers" />
               </SelectTrigger>
               <SelectContent>
@@ -292,7 +292,7 @@ const RepairTrackingPage = () => {
               }}
               disabled={branchesLoading}
             >
-              <SelectTrigger className="w-full lg:w-[180px] dark:bg-gray-800">
+              <SelectTrigger className="w-full lg:w-[180px] dark:bg-muted/80">
                 <SelectValue placeholder="All Branches" />
               </SelectTrigger>
               <SelectContent>
@@ -329,38 +329,38 @@ const RepairTrackingPage = () => {
             </Alert>
           ) : repairs.length === 0 ? (
             <div className="text-center py-12">
-              <Wrench className="h-12 w-12 text-gray-400 dark:text-gray-500 mx-auto mb-4" />
-              <p className="text-gray-500 dark:text-gray-400">
+              <Wrench className="h-12 w-12 text-muted-foreground dark:text-muted-foreground mx-auto mb-4" />
+              <p className="text-muted-foreground dark:text-muted-foreground">
                 No repairs found. Try adjusting your filters.
               </p>
             </div>
           ) : (
-            <div className="rounded-md border dark:border-gray-700">
+            <div className="rounded-md border dark:border-border">
               <Table>
                 <TableHeader>
-                  <TableRow className="bg-gray-50 dark:bg-gray-800">
-                    <TableHead className="font-semibold text-gray-900 dark:text-gray-100">
+                  <TableRow className="bg-background dark:bg-muted/80">
+                    <TableHead className="font-semibold text-foreground dark:text-foreground">
                       Ticket ID
                     </TableHead>
-                    <TableHead className="font-semibold text-gray-900 dark:text-gray-100">
+                    <TableHead className="font-semibold text-foreground dark:text-foreground">
                       Device
                     </TableHead>
-                    <TableHead className="font-semibold text-gray-900 dark:text-gray-100">
+                    <TableHead className="font-semibold text-foreground dark:text-foreground">
                       Issue
                     </TableHead>
-                    <TableHead className="font-semibold text-gray-900 dark:text-gray-100">
+                    <TableHead className="font-semibold text-foreground dark:text-foreground">
                       Branch
                     </TableHead>
-                    <TableHead className="font-semibold text-gray-900 dark:text-gray-100">
+                    <TableHead className="font-semibold text-foreground dark:text-foreground">
                       Engineer
                     </TableHead>
-                    <TableHead className="font-semibold text-gray-900 dark:text-gray-100">
+                    <TableHead className="font-semibold text-foreground dark:text-foreground">
                       Tag Date
                     </TableHead>
-                    <TableHead className="font-semibold text-gray-900 dark:text-gray-100">
+                    <TableHead className="font-semibold text-foreground dark:text-foreground">
                       Due Date
                     </TableHead>
-                    <TableHead className="font-semibold text-gray-900 dark:text-gray-100">
+                    <TableHead className="font-semibold text-foreground dark:text-foreground">
                       Status
                     </TableHead>
                   </TableRow>
@@ -369,7 +369,7 @@ const RepairTrackingPage = () => {
                   {repairs.map((repair: Repair) => (
                     <TableRow
                       key={repair._id}
-                      className="cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-800/50 transition-colors"
+                      className="cursor-pointer hover:bg-muted/70 dark:hover:bg-muted/60 transition-colors"
                       onClick={() => handleRepairClick(repair)}
                     >
                       <TableCell className="font-medium">
@@ -377,29 +377,29 @@ const RepairTrackingPage = () => {
                           {repair.ticketId}
                         </span>
                       </TableCell>
-                      <TableCell className="text-sm text-gray-900 dark:text-gray-100">
+                      <TableCell className="text-sm text-foreground dark:text-foreground">
                         {repair.device}
                       </TableCell>
-                      <TableCell className="text-sm text-gray-900 dark:text-gray-100 max-w-xs truncate">
+                      <TableCell className="text-sm text-foreground dark:text-foreground max-w-xs truncate">
                         {repair.issueReported}
                       </TableCell>
-                      <TableCell className="text-sm text-gray-900 dark:text-gray-100">
+                      <TableCell className="text-sm text-foreground dark:text-foreground">
                         <div className="flex items-center gap-2">
-                          <Building2 className="h-4 w-4 text-gray-400" />
+                          <Building2 className="h-4 w-4 text-muted-foreground" />
                           {getBranchName()}
                         </div>
                       </TableCell>
-                      <TableCell className="text-sm text-gray-900 dark:text-gray-100">
+                      <TableCell className="text-sm text-foreground dark:text-foreground">
                         {repair.assignedEngineer
                           ? `${repair.assignedEngineer.firstName || ""} ${
                               repair.assignedEngineer.lastName || ""
                             }`.trim() || "Unassigned"
                           : "Unassigned"}
                       </TableCell>
-                      <TableCell className="text-sm text-gray-900 dark:text-gray-100">
+                      <TableCell className="text-sm text-foreground dark:text-foreground">
                         {formatDate(repair.createdAt)}
                       </TableCell>
-                      <TableCell className="text-sm text-gray-900 dark:text-gray-100">
+                      <TableCell className="text-sm text-foreground dark:text-foreground">
                         {formatDate(repair.expectedCompletionDate)}
                       </TableCell>
                       <TableCell>
@@ -424,9 +424,9 @@ const RepairTrackingPage = () => {
 
       {/* Repair Detail Dialog */}
       <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto dark:bg-gray-900 dark:border-gray-700">
+        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto dark:bg-background dark:border-border">
           <DialogHeader>
-            <DialogTitle className="text-xl font-semibold text-gray-900 dark:text-gray-100">
+            <DialogTitle className="text-xl font-semibold text-foreground dark:text-foreground">
               Repair Details
             </DialogTitle>
             <DialogDescription>
@@ -439,16 +439,16 @@ const RepairTrackingPage = () => {
               {/* Basic Information */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
-                  <label className="text-xs font-medium text-gray-500 dark:text-gray-400 mb-1 block">
+                  <label className="text-xs font-medium text-muted-foreground dark:text-muted-foreground mb-1 block">
                     Ticket ID
                   </label>
-                  <p className="text-sm font-medium text-gray-900 dark:text-gray-100">
+                  <p className="text-sm font-medium text-foreground dark:text-foreground">
                     {selectedRepair.ticketId}
                   </p>
                 </div>
 
                 <div>
-                  <label className="text-xs font-medium text-gray-500 dark:text-gray-400 mb-1 block">
+                  <label className="text-xs font-medium text-muted-foreground dark:text-muted-foreground mb-1 block">
                     Status
                   </label>
                   <Badge
@@ -463,37 +463,37 @@ const RepairTrackingPage = () => {
                 </div>
 
                 <div>
-                  <label className="text-xs font-medium text-gray-500 dark:text-gray-400 mb-1 block">
+                  <label className="text-xs font-medium text-muted-foreground dark:text-muted-foreground mb-1 block">
                     Priority Level
                   </label>
-                  <p className="text-sm text-gray-900 dark:text-gray-100">
+                  <p className="text-sm text-foreground dark:text-foreground">
                     {selectedRepair.priorityLevel}
                   </p>
                 </div>
 
                 <div>
-                  <label className="text-xs font-medium text-gray-500 dark:text-gray-400 mb-1 block">
+                  <label className="text-xs font-medium text-muted-foreground dark:text-muted-foreground mb-1 block">
                     Device
                   </label>
-                  <p className="text-sm text-gray-900 dark:text-gray-100">
+                  <p className="text-sm text-foreground dark:text-foreground">
                     {selectedRepair.device}
                   </p>
                 </div>
 
                 <div>
-                  <label className="text-xs font-medium text-gray-500 dark:text-gray-400 mb-1 block">
+                  <label className="text-xs font-medium text-muted-foreground dark:text-muted-foreground mb-1 block">
                     Serial/IMEI
                   </label>
-                  <p className="text-sm text-gray-900 dark:text-gray-100">
+                  <p className="text-sm text-foreground dark:text-foreground">
                     {selectedRepair.imei || "N/A"}
                   </p>
                 </div>
 
                 <div>
-                  <label className="text-xs font-medium text-gray-500 dark:text-gray-400 mb-1 block">
+                  <label className="text-xs font-medium text-muted-foreground dark:text-muted-foreground mb-1 block">
                     Assigned Engineer
                   </label>
-                  <p className="text-sm text-gray-900 dark:text-gray-100">
+                  <p className="text-sm text-foreground dark:text-foreground">
                     {selectedRepair.assignedEngineer
                       ? `${selectedRepair.assignedEngineer.firstName || ""} ${
                           selectedRepair.assignedEngineer.lastName || ""
@@ -504,43 +504,43 @@ const RepairTrackingPage = () => {
               </div>
 
               {/* Customer Information */}
-              <div className="border-t dark:border-gray-700 pt-4">
-                <h3 className="text-sm font-semibold text-gray-900 dark:text-gray-100 mb-3">
+              <div className="border-t dark:border-border pt-4">
+                <h3 className="text-sm font-semibold text-foreground dark:text-foreground mb-3">
                   Customer Information
                 </h3>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div>
-                    <label className="text-xs font-medium text-gray-500 dark:text-gray-400 mb-1 block">
+                    <label className="text-xs font-medium text-muted-foreground dark:text-muted-foreground mb-1 block">
                       Customer Name
                     </label>
-                    <p className="text-sm text-gray-900 dark:text-gray-100">
+                    <p className="text-sm text-foreground dark:text-foreground">
                       {selectedRepair.customerName || "N/A"}
                     </p>
                   </div>
 
                   <div>
-                    <label className="text-xs font-medium text-gray-500 dark:text-gray-400 mb-1 block">
+                    <label className="text-xs font-medium text-muted-foreground dark:text-muted-foreground mb-1 block">
                       Phone Number
                     </label>
-                    <p className="text-sm text-gray-900 dark:text-gray-100">
+                    <p className="text-sm text-foreground dark:text-foreground">
                       {selectedRepair.customerPhoneNumber || "N/A"}
                     </p>
                   </div>
 
                   <div>
-                    <label className="text-xs font-medium text-gray-500 dark:text-gray-400 mb-1 block">
+                    <label className="text-xs font-medium text-muted-foreground dark:text-muted-foreground mb-1 block">
                       Email
                     </label>
-                    <p className="text-sm text-gray-900 dark:text-gray-100">
+                    <p className="text-sm text-foreground dark:text-foreground">
                       {selectedRepair.customerEmail || "N/A"}
                     </p>
                   </div>
 
                   <div>
-                    <label className="text-xs font-medium text-gray-500 dark:text-gray-400 mb-1 block">
+                    <label className="text-xs font-medium text-muted-foreground dark:text-muted-foreground mb-1 block">
                       Address
                     </label>
-                    <p className="text-sm text-gray-900 dark:text-gray-100">
+                    <p className="text-sm text-foreground dark:text-foreground">
                       {selectedRepair.customerAddress || "N/A"}
                     </p>
                   </div>
@@ -548,26 +548,26 @@ const RepairTrackingPage = () => {
               </div>
 
               {/* Issue and Diagnosis */}
-              <div className="border-t dark:border-gray-700 pt-4">
-                <h3 className="text-sm font-semibold text-gray-900 dark:text-gray-100 mb-3">
+              <div className="border-t dark:border-border pt-4">
+                <h3 className="text-sm font-semibold text-foreground dark:text-foreground mb-3">
                   Issue & Diagnosis
                 </h3>
                 <div className="space-y-4">
                   <div>
-                    <label className="text-xs font-medium text-gray-500 dark:text-gray-400 mb-1 block">
+                    <label className="text-xs font-medium text-muted-foreground dark:text-muted-foreground mb-1 block">
                       Issue Reported
                     </label>
-                    <p className="text-sm text-gray-900 dark:text-gray-100">
+                    <p className="text-sm text-foreground dark:text-foreground">
                       {selectedRepair.issueReported}
                     </p>
                   </div>
 
                   <div>
-                    <label className="text-xs font-medium text-gray-500 dark:text-gray-400 mb-1 block">
+                    <label className="text-xs font-medium text-muted-foreground dark:text-muted-foreground mb-1 block">
                       Diagnosis/Notes
                     </label>
-                    <div className="border dark:border-gray-700 rounded-md p-3 bg-gray-50 dark:bg-gray-800 min-h-[80px]">
-                      <p className="text-sm text-gray-700 dark:text-gray-300">
+                    <div className="border dark:border-border rounded-md p-3 bg-background dark:bg-muted/80 min-h-[80px]">
+                      <p className="text-sm text-muted-foreground dark:text-muted-foreground">
                         {selectedRepair.diagnosis || "No diagnosis available"}
                       </p>
                     </div>
@@ -576,43 +576,43 @@ const RepairTrackingPage = () => {
               </div>
 
               {/* Dates and Pricing */}
-              <div className="border-t dark:border-gray-700 pt-4">
-                <h3 className="text-sm font-semibold text-gray-900 dark:text-gray-100 mb-3">
+              <div className="border-t dark:border-border pt-4">
+                <h3 className="text-sm font-semibold text-foreground dark:text-foreground mb-3">
                   Timeline & Pricing
                 </h3>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div>
-                    <label className="text-xs font-medium text-gray-500 dark:text-gray-400 mb-1 block">
+                    <label className="text-xs font-medium text-muted-foreground dark:text-muted-foreground mb-1 block">
                       Date Tagged
                     </label>
-                    <p className="text-sm text-gray-900 dark:text-gray-100">
+                    <p className="text-sm text-foreground dark:text-foreground">
                       {formatDate(selectedRepair.createdAt)}
                     </p>
                   </div>
 
                   <div>
-                    <label className="text-xs font-medium text-gray-500 dark:text-gray-400 mb-1 block">
+                    <label className="text-xs font-medium text-muted-foreground dark:text-muted-foreground mb-1 block">
                       Expected Completion Date
                     </label>
-                    <p className="text-sm text-gray-900 dark:text-gray-100">
+                    <p className="text-sm text-foreground dark:text-foreground">
                       {formatDate(selectedRepair.expectedCompletionDate)}
                     </p>
                   </div>
 
                   <div>
-                    <label className="text-xs font-medium text-gray-500 dark:text-gray-400 mb-1 block">
+                    <label className="text-xs font-medium text-muted-foreground dark:text-muted-foreground mb-1 block">
                       Price
                     </label>
-                    <p className="text-sm text-gray-900 dark:text-gray-100">
+                    <p className="text-sm text-foreground dark:text-foreground">
                       {selectedRepair.price || "N/A"}
                     </p>
                   </div>
 
                   <div>
-                    <label className="text-xs font-medium text-gray-500 dark:text-gray-400 mb-1 block">
+                    <label className="text-xs font-medium text-muted-foreground dark:text-muted-foreground mb-1 block">
                       Created By
                     </label>
-                    <p className="text-sm text-gray-900 dark:text-gray-100">
+                    <p className="text-sm text-foreground dark:text-foreground">
                       {selectedRepair.createdBy
                         ? `${selectedRepair.createdBy.firstName || ""} ${
                             selectedRepair.createdBy.lastName || ""
