@@ -74,9 +74,21 @@ import {
   formatChatTime,
 } from "./chat-helpers";
 import { useEmployees } from "@/app/dashboard/super-admin/hooks/useEmployees";
+import socketService from "@/services/socket.service";
+
+interface TypingUser {
+  chatId: string;
+  user: {
+    _id: string;
+    email: string;
+    name?: string;
+  };
+}
 
 interface ChatAreaProps {
   selectedChat?: ChatResponse["data"];
+  typingUsers?: TypingUser[];
+  isUserOnline?: (userId: string) => boolean;
 }
 
 // Helper to determine if file is an image
@@ -94,7 +106,11 @@ const isAudioFile = (fileType: string) =>
   fileType.startsWith("audio/") ||
   ["mp3", "wav", "ogg", "m4a"].includes(fileType.toLowerCase());
 
-export default function ChatArea({ selectedChat }: ChatAreaProps) {
+export default function ChatArea({
+  selectedChat,
+  typingUsers = [],
+  isUserOnline,
+}: ChatAreaProps) {
   const queryClient = useQueryClient();
   const { user } = useAuth();
   const { setShowSidebar, setShowRightPanel, setSelectedChatId } =
@@ -144,12 +160,63 @@ export default function ChatArea({ selectedChat }: ChatAreaProps) {
 
   const { employees, loading: employeesLoading } = useEmployees({ limit: 100 });
 
+  // Typing indicator state and debounce
+  const typingTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const isTypingRef = useRef(false);
+
   useEffect(() => {
     setMessageInput("");
     setChatName(selectedChat?.name || "");
     setChatDescription(selectedChat?.description || "");
     setReplyingTo(null);
+    
+    // Clean up typing when switching chats
+    if (isTypingRef.current && selectedChat?._id) {
+      socketService.stopTyping(selectedChat._id);
+      isTypingRef.current = false;
+    }
   }, [selectedChat]);
+
+  // Cleanup typing indicator on unmount
+  useEffect(() => {
+    return () => {
+      if (typingTimeoutRef.current) {
+        clearTimeout(typingTimeoutRef.current);
+      }
+      if (selectedChat?._id && isTypingRef.current) {
+        socketService.stopTyping(selectedChat._id);
+      }
+    };
+  }, [selectedChat?._id]);
+
+  // Handle typing indicator
+  const handleTypingChange = useCallback(
+    (value: string) => {
+      setMessageInput(value);
+
+      if (!selectedChat?._id) return;
+
+      // Start typing if not already
+      if (!isTypingRef.current && value.trim()) {
+        socketService.startTyping(selectedChat._id);
+        isTypingRef.current = true;
+      }
+
+      // Clear existing timeout
+      if (typingTimeoutRef.current) {
+        clearTimeout(typingTimeoutRef.current);
+      }
+
+      // Set timeout to stop typing after 2 seconds of no input
+      typingTimeoutRef.current = setTimeout(() => {
+        if (selectedChat?._id && isTypingRef.current) {
+          socketService.stopTyping(selectedChat._id);
+          isTypingRef.current = false;
+        }
+      }, 2000);
+    },
+    [selectedChat?._id]
+  );
 
   const messageQueryParams = useMemo(() => ({ page: 1, limit: 100 }), []);
   const chatId = selectedChat?._id ?? "";
@@ -274,6 +341,9 @@ export default function ChatArea({ selectedChat }: ChatAreaProps) {
       setSelectedFiles([]);
       setReplyingTo(null);
       invalidateChatQueries();
+      
+      // Stop typing indicator after sending
+      socketService.stopTyping(selectedChat._id);
     } catch (error) {
       if (error instanceof AxiosError && error.response?.data?.message) {
         toast.error(error.response.data.message);
@@ -939,6 +1009,24 @@ export default function ChatArea({ selectedChat }: ChatAreaProps) {
         )}
 
         <div className="bg-card border-t border-border p-4 flex-shrink-0">
+          {/* Typing indicator */}
+          {typingUsers.length > 0 && (
+            <div className="flex items-center gap-2 mb-2 text-sm text-muted-foreground animate-pulse">
+              <div className="flex gap-1">
+                <span className="w-2 h-2 bg-primary rounded-full animate-bounce" style={{ animationDelay: "0ms" }} />
+                <span className="w-2 h-2 bg-primary rounded-full animate-bounce" style={{ animationDelay: "150ms" }} />
+                <span className="w-2 h-2 bg-primary rounded-full animate-bounce" style={{ animationDelay: "300ms" }} />
+              </div>
+              <span>
+                {typingUsers.length === 1
+                  ? `${typingUsers[0].user.name || typingUsers[0].user.email} is typing...`
+                  : typingUsers.length === 2
+                  ? `${typingUsers[0].user.name || typingUsers[0].user.email} and ${typingUsers[1].user.name || typingUsers[1].user.email} are typing...`
+                  : `${typingUsers.length} people are typing...`}
+              </span>
+            </div>
+          )}
+
           {/* Hidden file inputs */}
           <input
             ref={fileInputRef}
@@ -975,7 +1063,7 @@ export default function ChatArea({ selectedChat }: ChatAreaProps) {
               <textarea
                 placeholder="Send a message..."
                 value={messageInput}
-                onChange={(e) => setMessageInput(e.target.value)}
+                onChange={(e) => handleTypingChange(e.target.value)}
                 onKeyDown={(e) => {
                   if (e.key === "Enter" && !e.shiftKey) {
                     e.preventDefault();

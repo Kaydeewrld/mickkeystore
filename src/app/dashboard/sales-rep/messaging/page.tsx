@@ -1,15 +1,14 @@
 "use client";
 
-import React, { useMemo } from "react";
+import React, { useMemo, useEffect } from "react";
 import { Sheet, SheetContent } from "@/components/ui/sheet";
 
 import { useMessagingStore } from "@/stores/messaging-store";
 import { useChatsQuery } from "@/api/messagingApi";
+import { useSocket } from "@/hooks/useSocket";
 import ContactsSidebar from "./_components/contacts-sidebar";
 import ChatArea from "./_components/chat-area";
-import ChatInfoPanel, {
-  ChatInfoPanelContent,
-} from "./_components/chat-info-panel";
+import { ChatInfoPanelContent } from "./_components/chat-info-panel";
 import { getChatDisplayName } from "./_components/chat-helpers";
 
 export default function MessagingPage() {
@@ -23,6 +22,18 @@ export default function MessagingPage() {
     searchQuery,
     chatTypeFilter,
   } = useMessagingStore();
+
+  // Initialize socket connection with auto-connect
+  const {
+    isConnected,
+    joinChat,
+    leaveChat,
+    getTypingUsersForChat,
+    isUserOnline,
+  } = useSocket({
+    autoConnect: true,
+    enableNotifications: true,
+  });
 
   const { data: chatsData, isLoading: chatsLoading } = useChatsQuery({
     chatType: chatTypeFilter,
@@ -47,14 +58,50 @@ export default function MessagingPage() {
     });
   }, [chats, searchQuery]);
 
-  React.useEffect(() => {
+  // Auto-select first chat if none selected
+  useEffect(() => {
     if (!selectedChatId && filteredChats.length > 0) {
       setSelectedChatId(filteredChats[0]._id);
     }
   }, [filteredChats, selectedChatId, setSelectedChatId]);
 
+  // Handle chat room joining/leaving when selected chat changes
+  useEffect(() => {
+    if (!isConnected) return;
+
+    // Join the selected chat room
+    if (selectedChatId) {
+      joinChat(selectedChatId);
+    }
+
+    // Cleanup: leave chat when component unmounts or chat changes
+    return () => {
+      if (selectedChatId) {
+        leaveChat(selectedChatId);
+      }
+    };
+  }, [selectedChatId, isConnected, joinChat, leaveChat]);
+
+  // Get typing users for the selected chat
+  const typingUsers = selectedChatId
+    ? getTypingUsersForChat(selectedChatId)
+    : [];
+
   return (
     <div className="flex h-[calc(100vh-4rem)] bg-background">
+      {/* Connection status indicator (optional, for debugging) */}
+      {process.env.NODE_ENV === "development" && (
+        <div
+          className={`fixed bottom-4 right-4 z-50 px-3 py-1.5 rounded-full text-xs font-medium ${
+            isConnected
+              ? "bg-green-500/20 text-green-500"
+              : "bg-red-500/20 text-red-500"
+          }`}
+        >
+          {isConnected ? "● Connected" : "○ Disconnected"}
+        </div>
+      )}
+
       {(showSidebar || showRightPanel) && (
         <div
           className="fixed inset-0 bg-black/50 z-40 lg:hidden"
@@ -68,14 +115,22 @@ export default function MessagingPage() {
       <ContactsSidebar
         filteredChats={filteredChats}
         chatsLoading={chatsLoading}
+        isUserOnline={isUserOnline}
       />
 
-      <ChatArea selectedChat={selectedChat} />
+      <ChatArea
+        selectedChat={selectedChat}
+        typingUsers={typingUsers}
+        isUserOnline={isUserOnline}
+      />
 
       <Sheet open={showRightPanel} onOpenChange={setShowRightPanel}>
         <SheetContent side="right" className="w-80 p-0">
           {selectedChat ? (
-            <ChatInfoPanelContent selectedChat={selectedChat} />
+            <ChatInfoPanelContent
+              selectedChat={selectedChat}
+              isUserOnline={isUserOnline}
+            />
           ) : (
             <div className="p-6 text-center text-sm text-muted-foreground">
               Select a chat to view details

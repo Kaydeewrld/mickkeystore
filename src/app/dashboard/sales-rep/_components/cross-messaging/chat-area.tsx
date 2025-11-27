@@ -408,21 +408,44 @@ export function ChatArea({
 
                   {/* Message content */}
                   {msg.content && (
-                    <div
-                      className={cn(
-                        "px-4 py-2.5 rounded-2xl",
-                        msg.type === "sent"
-                          ? "text-white"
-                          : "bg-card border text-foreground"
-                      )}
-                      style={{
-                        backgroundColor:
+                    <div className="relative">
+                      <div
+                        className={cn(
+                          "px-4 py-2.5 rounded-2xl",
                           msg.type === "sent"
-                            ? config.primaryColor
-                            : undefined,
-                      }}
-                    >
-                      <p className="text-sm whitespace-pre-wrap">{msg.content}</p>
+                            ? "text-white"
+                            : "bg-card border text-foreground"
+                        )}
+                        style={{
+                          backgroundColor:
+                            msg.type === "sent"
+                              ? config.primaryColor
+                              : undefined,
+                        }}
+                      >
+                        <p className="text-sm whitespace-pre-wrap">{msg.content}</p>
+                      </div>
+                      
+                      {/* Reactions */}
+                      {msg.reactions && msg.reactions.length > 0 && (
+                        <div
+                          className={cn(
+                            "absolute -bottom-3 flex items-center gap-0.5 bg-card border rounded-full px-1.5 py-0.5 shadow-sm",
+                            msg.type === "sent" ? "right-2" : "left-2"
+                          )}
+                        >
+                          {msg.reactions.slice(0, 3).map((emoji, idx) => (
+                            <span key={idx} className="text-sm">
+                              {emoji}
+                            </span>
+                          ))}
+                          {msg.reactions.length > 3 && (
+                            <span className="text-xs text-muted-foreground ml-0.5">
+                              +{msg.reactions.length - 3}
+                            </span>
+                          )}
+                        </div>
+                      )}
                     </div>
                   )}
 

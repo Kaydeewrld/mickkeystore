@@ -24,11 +24,13 @@ import { StartChatDialog } from "./start-chat-dialog";
 interface ContactsSidebarProps {
   filteredChats: ChatResponse["data"][];
   chatsLoading: boolean;
+  isUserOnline?: (userId: string) => boolean;
 }
 
 const ContactsSidebarComponent = ({
   filteredChats,
   chatsLoading,
+  isUserOnline,
 }: ContactsSidebarProps) => {
   const {
     showSidebar,

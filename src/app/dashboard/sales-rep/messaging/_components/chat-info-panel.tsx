@@ -16,12 +16,15 @@ import {
 
 interface ChatInfoPanelProps {
   selectedChat?: ChatResponse["data"];
+  isUserOnline?: (userId: string) => boolean;
 }
 
 export function ChatInfoPanelContent({
   selectedChat,
+  isUserOnline,
 }: {
   selectedChat: ChatResponse["data"];
+  isUserOnline?: (userId: string) => boolean;
 }) {
   return (
     <div className="flex flex-col h-full">
@@ -98,11 +101,11 @@ export function ChatInfoPanelContent({
   );
 }
 
-export default function ChatInfoPanel({ selectedChat }: ChatInfoPanelProps) {
+export default function ChatInfoPanel({ selectedChat, isUserOnline }: ChatInfoPanelProps) {
   return (
     <aside className="hidden lg:flex w-80 border-l border-border bg-card flex-col sticky top-0 h-full">
       {selectedChat ? (
-        <ChatInfoPanelContent selectedChat={selectedChat} />
+        <ChatInfoPanelContent selectedChat={selectedChat} isUserOnline={isUserOnline} />
       ) : (
         <div className="flex-1 flex items-center justify-center p-6 text-center text-sm text-muted-foreground">
           Select a chat to view details

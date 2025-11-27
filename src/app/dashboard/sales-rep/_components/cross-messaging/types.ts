@@ -26,6 +26,7 @@ export interface CrossChatMessage {
     fileName?: string;
     duration?: string; // For audio/video
   }[];
+  reactions?: string[]; // Emoji reactions (Instagram)
 }
 
 export interface CrossMessagingConfig {

@@ -64,10 +64,7 @@ function TaskManagement() {
             | "in process"
             | "completed")
         : undefined,
-    task_type:
-      selectedRole !== "All Roles"
-        ? (selectedRole.toLowerCase() as "repairs" | "others")
-        : undefined,
+    task_type: "others",
     page: 1,
     limit: 50,
   });
@@ -197,7 +194,9 @@ function TaskManagement() {
           <h1 className="text-2xl font-semibold text-foreground">
             Task Management
           </h1>
-          <p className="text-muted-foreground">Manage and track tasks for your team</p>
+          <p className="text-muted-foreground">
+            Manage and track tasks for your team
+          </p>
         </div>
         <button
           onClick={() => setShowAddModal(true)}
@@ -287,7 +286,10 @@ function TaskManagement() {
           </div>
 
           <div className="flex items-center gap-2">
-            <Icon icon="mage:filter" className="w-5 h-5 text-muted-foreground" />
+            <Icon
+              icon="mage:filter"
+              className="w-5 h-5 text-muted-foreground"
+            />
             <span className="text-sm text-muted-foreground">Filters:</span>
           </div>
 
@@ -343,7 +345,10 @@ function TaskManagement() {
         {loading ? (
           <div className="col-span-full flex items-center justify-center py-12">
             <div className="text-center">
-              <Icon icon="mage:loader" className="w-8 h-8 animate-spin text-primary mx-auto mb-4" />
+              <Icon
+                icon="mage:loader"
+                className="w-8 h-8 animate-spin text-primary mx-auto mb-4"
+              />
               <p className="text-muted-foreground">Loading tasks...</p>
             </div>
           </div>
@@ -384,8 +389,12 @@ function TaskManagement() {
                 </span>
               </div>
 
-              <h4 className="font-semibold text-foreground mb-2">{task.name}</h4>
-              <p className="text-sm text-muted-foreground mb-4">{task.description}</p>
+              <h4 className="font-semibold text-foreground mb-2">
+                {task.name}
+              </h4>
+              <p className="text-sm text-muted-foreground mb-4">
+                {task.description}
+              </p>
 
               <div className="flex items-center justify-between mb-4">
                 <div className="flex items-center gap-2">
@@ -398,7 +407,9 @@ function TaskManagement() {
                     <p className="text-sm text-foreground font-medium">
                       {task.user?.firstName} {task.user?.lastName}
                     </p>
-                    <p className="text-xs text-muted-foreground">{task.task_type}</p>
+                    <p className="text-xs text-muted-foreground">
+                      {task.task_type}
+                    </p>
                   </div>
                 </div>
               </div>

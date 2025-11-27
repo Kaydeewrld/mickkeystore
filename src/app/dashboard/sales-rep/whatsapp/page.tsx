@@ -1,42 +1,80 @@
 "use client";
 
-import React, { useState, useMemo } from "react";
+import React, { useState, useMemo, useEffect, useRef } from "react";
 import { toast } from "sonner";
 import { useQueryClient } from "@tanstack/react-query";
 import { AxiosError } from "axios";
+import { Icon } from "@iconify/react";
 
 import {
   useWhatsAppMessagesQuery,
   useSendWhatsAppMessageMutation,
   CrossMessage,
 } from "@/api/crossMessagingApi";
-import {
-  ConversationList,
-  ChatArea,
-  CrossConversation,
-  CrossChatMessage,
-  CrossMessagingConfig,
-} from "../_components/cross-messaging";
 import { useAuth } from "@/hooks/useAuth";
+import { useCrossMessagingSocket } from "@/hooks/useCrossMessagingSocket";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Label } from "@/components/ui/label";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Badge } from "@/components/ui/badge";
+import { Skeleton } from "@/components/ui/skeleton";
+import { cn } from "@/lib/utils";
 
-// WhatsApp configuration
-const whatsappConfig: CrossMessagingConfig = {
-  channel: "whatsapp",
-  primaryColor: "#25D366",
-  secondaryColor: "#128C7E",
-  platformName: "WhatsApp",
-  platformIcon: "logos:whatsapp-icon",
-  showCallButton: true,
-  showProfileButton: true,
-};
+// Types
+interface Conversation {
+  id: string;
+  name: string;
+  phoneNumber: string;
+  lastMessage: string;
+  time: string;
+  unreadCount: number;
+}
+
+interface ChatMessage {
+  id: string;
+  type: "sent" | "received";
+  content: string;
+  time: string;
+  status?: string;
+}
+
+// WhatsApp brand colors
+const WHATSAPP_GREEN = "#25D366";
+const WHATSAPP_DARK = "#128C7E";
 
 export default function WhatsAppPage() {
   const queryClient = useQueryClient();
-  const { user } = useAuth();
+  useAuth();
   const [selectedConversationId, setSelectedConversationId] = useState<
     string | null
   >(null);
-  const [showChat, setShowChat] = useState(false);
+  const [showMobileChat, setShowMobileChat] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [messageInput, setMessageInput] = useState("");
+  const messagesEndRef = useRef<HTMLDivElement>(null);
+  const messagesContainerRef = useRef<HTMLDivElement>(null);
+
+  // New chat dialog state
+  const [showNewChatDialog, setShowNewChatDialog] = useState(false);
+  const [newChatPhone, setNewChatPhone] = useState("");
+  const [newChatMessage, setNewChatMessage] = useState("");
+
+  // Initialize socket connection for WhatsApp
+  const { isConnected } = useCrossMessagingSocket({
+    channel: "whatsapp",
+    autoConnect: true,
+    enableNotifications: true,
+  });
 
   // Fetch WhatsApp messages
   const { data: messagesData, isLoading: messagesLoading } =
@@ -57,27 +95,24 @@ export default function WhatsAppPage() {
       },
     });
 
-  // Get current user's identifier (using email as fallback since phone may not be in User type)
-  const currentUserPhone = user?.email || user?._id || "";
+  // Your WhatsApp Business phone number
+  const currentUserPhone = "+2349133938572";
 
   // Transform messages into conversations
-  const conversations = useMemo<CrossConversation[]>(() => {
+  const conversations = useMemo<Conversation[]>(() => {
     if (!messagesData?.messages) return [];
 
-    // Group messages by contact (the other party in the conversation)
     const conversationMap = new Map<
       string,
       { messages: CrossMessage[]; lastMessage: CrossMessage }
     >();
 
     messagesData.messages.forEach((msg) => {
-      // Determine the other party's phone number
       const otherParty = msg.from === currentUserPhone ? msg.to : msg.from;
-
       const existing = conversationMap.get(otherParty);
+
       if (existing) {
         existing.messages.push(msg);
-        // Update last message if this one is newer
         if (
           new Date(msg.timestamp || 0) >
           new Date(existing.lastMessage.timestamp || 0)
@@ -85,14 +120,10 @@ export default function WhatsAppPage() {
           existing.lastMessage = msg;
         }
       } else {
-        conversationMap.set(otherParty, {
-          messages: [msg],
-          lastMessage: msg,
-        });
+        conversationMap.set(otherParty, { messages: [msg], lastMessage: msg });
       }
     });
 
-    // Convert to CrossConversation array
     return Array.from(conversationMap.entries()).map(
       ([phoneNumber, { messages, lastMessage }]) => {
         const unreadCount = messages.filter(
@@ -101,7 +132,7 @@ export default function WhatsAppPage() {
 
         return {
           id: phoneNumber,
-          name: phoneNumber, // You could enhance this with a contact lookup
+          name: phoneNumber,
           phoneNumber,
           lastMessage: lastMessage.content,
           time: lastMessage.timestamp
@@ -111,11 +142,21 @@ export default function WhatsAppPage() {
               })
             : "",
           unreadCount,
-          channel: "whatsapp" as const,
         };
       }
     );
   }, [messagesData?.messages, currentUserPhone]);
+
+  // Filter conversations by search
+  const filteredConversations = useMemo(() => {
+    if (!searchQuery.trim()) return conversations;
+    const query = searchQuery.toLowerCase();
+    return conversations.filter(
+      (conv) =>
+        conv.name.toLowerCase().includes(query) ||
+        conv.lastMessage.toLowerCase().includes(query)
+    );
+  }, [conversations, searchQuery]);
 
   // Get selected conversation
   const selectedConversation = conversations.find(
@@ -123,7 +164,7 @@ export default function WhatsAppPage() {
   );
 
   // Get messages for selected conversation
-  const chatMessages = useMemo<CrossChatMessage[]>(() => {
+  const chatMessages = useMemo<ChatMessage[]>(() => {
     if (!messagesData?.messages || !selectedConversationId) return [];
 
     return messagesData.messages
@@ -147,75 +188,641 @@ export default function WhatsAppPage() {
           : "",
         status: msg.labels?.[0],
       }))
-      .sort((a, b) => new Date(a.time).getTime() - new Date(b.time).getTime());
+      .sort((a, b) => a.time.localeCompare(b.time));
   }, [messagesData?.messages, selectedConversationId, currentUserPhone]);
 
-  const handleSelectConversation = (conversation: CrossConversation) => {
-    setSelectedConversationId(conversation.id);
-    setShowChat(true);
+  // Scroll to bottom when messages change
+  useEffect(() => {
+    if (messagesContainerRef.current) {
+      messagesContainerRef.current.scrollTop =
+        messagesContainerRef.current.scrollHeight;
+    }
+  }, [chatMessages]);
+
+  // Auto-select first conversation
+  useEffect(() => {
+    if (!selectedConversationId && conversations.length > 0) {
+      setSelectedConversationId(conversations[0].id);
+    }
+  }, [conversations, selectedConversationId]);
+
+  const handleSelectConversation = (conv: Conversation) => {
+    setSelectedConversationId(conv.id);
+    setShowMobileChat(true);
   };
 
-  const handleSendMessage = async (content: string) => {
-    if (!selectedConversation?.phoneNumber || !currentUserPhone) {
-      toast.error("Unable to send message. Missing phone number.");
-      return;
-    }
+  const handleSendMessage = async () => {
+    if (!selectedConversation?.phoneNumber || !messageInput.trim()) return;
 
     try {
       await sendMessage({
         from: currentUserPhone,
         to: selectedConversation.phoneNumber,
-        content,
+        content: messageInput.trim(),
         labels: ["pending"],
       });
+      setMessageInput("");
       toast.success("Message sent!");
     } catch {
       // Error handled by mutation
     }
   };
 
-  const handleBack = () => {
-    setShowChat(false);
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+    if (e.key === "Enter" && !e.shiftKey) {
+      e.preventDefault();
+      handleSendMessage();
+    }
   };
 
   const handleNewChat = () => {
-    // You could implement a dialog to start a new conversation
-    toast.info("New chat feature coming soon!");
+    setNewChatPhone("");
+    setNewChatMessage("");
+    setShowNewChatDialog(true);
+  };
+
+  const handleSendNewChat = async () => {
+    if (!newChatPhone.trim() || !newChatMessage.trim()) {
+      toast.error("Please enter both phone number and message");
+      return;
+    }
+
+    const phoneRegex = /^\+?[1-9]\d{7,14}$/;
+    const cleanPhone = newChatPhone.replace(/[\s-()]/g, "");
+
+    if (!phoneRegex.test(cleanPhone)) {
+      toast.error(
+        "Please enter a valid phone number with country code (e.g., +2348098765432)"
+      );
+      return;
+    }
+
+    try {
+      await sendMessage({
+        from: currentUserPhone,
+        to: cleanPhone,
+        content: newChatMessage.trim(),
+        labels: ["pending"],
+      });
+
+      toast.success("Message sent!");
+      setShowNewChatDialog(false);
+      setSelectedConversationId(cleanPhone);
+      setShowMobileChat(true);
+    } catch {
+      // Error handled by mutation
+    }
+  };
+
+  const getInitials = (name: string) =>
+    name
+      .split(" ")
+      .map((n) => n[0])
+      .join("")
+      .toUpperCase()
+      .slice(0, 2) || "+";
+
+  const getStatusIcon = (status?: string) => {
+    switch (status) {
+      case "sent":
+        return (
+          <Icon icon="mage:check" className="h-3 w-3 text-muted-foreground" />
+        );
+      case "delivered":
+        return (
+          <div className="flex -space-x-1">
+            <Icon icon="mage:check" className="h-3 w-3 text-muted-foreground" />
+            <Icon icon="mage:check" className="h-3 w-3 text-muted-foreground" />
+          </div>
+        );
+      case "read":
+        return (
+          <div className="flex -space-x-1">
+            <Icon icon="mage:check" className="h-3 w-3 text-blue-500" />
+            <Icon icon="mage:check" className="h-3 w-3 text-blue-500" />
+          </div>
+        );
+      default:
+        return null;
+    }
   };
 
   return (
-    <div className="flex h-[calc(100vh-4rem)] bg-background overflow-hidden">
-      {/* Conversations List - Hidden on mobile when chat is open */}
-      <div
-        className={`${
-          showChat ? "hidden" : "flex"
-        } lg:flex w-full lg:w-80 flex-shrink-0`}
-      >
-        <ConversationList
-          conversations={conversations}
-          selectedConversationId={selectedConversationId}
-          onSelectConversation={handleSelectConversation}
-          isLoading={messagesLoading}
-          config={whatsappConfig}
-          onNewChat={handleNewChat}
-        />
+    <>
+      {/* Main container - fixed height, no scroll */}
+      <div className="fixed inset-0 top-16 flex bg-background">
+        {/* Connection status indicator (development only) */}
+        {process.env.NODE_ENV === "development" && (
+          <div
+            className={cn(
+              "fixed bottom-4 right-4 z-50 px-3 py-1.5 rounded-full text-xs font-medium",
+              isConnected
+                ? "bg-green-500/20 text-green-500"
+                : "bg-red-500/20 text-red-500"
+            )}
+          >
+            {isConnected ? "● WhatsApp Connected" : "○ Disconnected"}
+          </div>
+        )}
+
+        {/* ==================== LEFT SIDEBAR - Conversations ==================== */}
+        <aside
+          className={cn(
+            "w-full lg:w-80 flex-shrink-0 flex flex-col bg-card border-r border-border",
+            showMobileChat ? "hidden lg:flex" : "flex"
+          )}
+        >
+          {/* Sidebar Header - Fixed */}
+          <div className="p-4 border-b border-border">
+            <div className="flex items-center justify-between mb-4">
+              <div className="flex items-center gap-2">
+                <Icon icon="logos:whatsapp-icon" className="h-6 w-6" />
+                <h2 className="text-xl font-semibold text-foreground">
+                  Messages
+                </h2>
+                <Badge variant="secondary" className="rounded-full">
+                  {conversations.length}
+                </Badge>
+              </div>
+              <Button variant="ghost" size="icon" className="rounded-full">
+                <Icon icon="mage:filter" className="h-5 w-5" />
+              </Button>
+            </div>
+
+            {/* Search */}
+            <div className="relative">
+              <Icon
+                icon="mage:search"
+                className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground"
+              />
+              <Input
+                placeholder="Search conversations..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="pl-10 bg-muted/50"
+              />
+            </div>
+          </div>
+
+          {/* Conversations List - Scrollable */}
+          <div className="flex-1 overflow-y-auto">
+            {messagesLoading ? (
+              <div className="p-4 space-y-4">
+                {[...Array(6)].map((_, i) => (
+                  <div key={i} className="flex items-center gap-3">
+                    <Skeleton className="h-12 w-12 rounded-full" />
+                    <div className="flex-1 space-y-2">
+                      <Skeleton className="h-4 w-32" />
+                      <Skeleton className="h-3 w-48" />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ) : filteredConversations.length === 0 ? (
+              <div className="p-8 text-center text-muted-foreground">
+                <Icon
+                  icon="mage:message"
+                  className="h-12 w-12 mx-auto mb-2 opacity-50"
+                />
+                <p className="text-sm">No conversations found</p>
+              </div>
+            ) : (
+              <div className="p-2">
+                {filteredConversations.map((conv) => (
+                  <button
+                    key={conv.id}
+                    onClick={() => handleSelectConversation(conv)}
+                    className={cn(
+                      "w-full flex items-center gap-3 p-3 rounded-lg text-left transition-all",
+                      "hover:bg-muted/60",
+                      selectedConversationId === conv.id && "bg-green-500/10"
+                    )}
+                  >
+                    <Avatar className="h-12 w-12 flex-shrink-0">
+                      <AvatarFallback
+                        style={{ backgroundColor: WHATSAPP_DARK }}
+                        className="text-white"
+                      >
+                        {getInitials(conv.name)}
+                      </AvatarFallback>
+                    </Avatar>
+
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center justify-between gap-2 mb-0.5">
+                        <h3 className="font-semibold text-sm text-foreground truncate">
+                          {conv.name}
+                        </h3>
+                        <span className="text-xs text-muted-foreground flex-shrink-0">
+                          {conv.time}
+                        </span>
+                      </div>
+                      <div className="flex items-center justify-between gap-2">
+                        <p className="text-xs text-muted-foreground truncate">
+                          {conv.lastMessage}
+                        </p>
+                        {conv.unreadCount > 0 && (
+                          <Badge
+                            className="h-5 min-w-5 px-1.5 text-xs rounded-full text-white"
+                            style={{ backgroundColor: WHATSAPP_GREEN }}
+                          >
+                            {conv.unreadCount > 99 ? "99+" : conv.unreadCount}
+                          </Badge>
+                        )}
+                      </div>
+                    </div>
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* New Chat Button - Fixed */}
+          <div className="p-4 border-t border-border">
+            <Button
+              onClick={handleNewChat}
+              className="w-full gap-2 text-white"
+              style={{ backgroundColor: WHATSAPP_GREEN }}
+            >
+              <Icon icon="mage:plus" className="h-4 w-4" />
+              Add New Chat
+            </Button>
+          </div>
+        </aside>
+
+        {/* ==================== RIGHT SIDE - Chat Area ==================== */}
+        <main
+          className={cn(
+            "flex-1 flex flex-col min-w-0",
+            !showMobileChat && "hidden lg:flex"
+          )}
+          style={{ backgroundColor: `${WHATSAPP_DARK}15` }}
+        >
+          {!selectedConversation ? (
+            /* Empty state */
+            <div className="flex-1 flex items-center justify-center">
+              <div className="text-center space-y-4">
+                <Icon
+                  icon="logos:whatsapp-icon"
+                  className="h-20 w-20 mx-auto opacity-30"
+                />
+                <h3 className="text-lg font-medium text-foreground">
+                  Select a conversation
+                </h3>
+                <p className="text-sm text-muted-foreground">
+                  Choose a chat from the sidebar to start messaging
+                </p>
+              </div>
+            </div>
+          ) : (
+            <>
+              {/* Chat Header - Fixed */}
+              <header className="bg-card border-b border-border px-4 py-3 flex items-center justify-between flex-shrink-0">
+                <div className="flex items-center gap-3">
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="lg:hidden"
+                    onClick={() => setShowMobileChat(false)}
+                  >
+                    <Icon icon="mage:arrow-left" className="h-5 w-5" />
+                  </Button>
+
+                  <Avatar className="h-10 w-10">
+                    <AvatarFallback
+                      style={{ backgroundColor: WHATSAPP_DARK }}
+                      className="text-white"
+                    >
+                      {getInitials(selectedConversation.name)}
+                    </AvatarFallback>
+                  </Avatar>
+
+                  <div>
+                    <h3 className="font-semibold text-foreground">
+                      {selectedConversation.name}
+                    </h3>
+                    <p className="text-xs text-muted-foreground">Online</p>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-1">
+                  <Button variant="ghost" size="icon">
+                    <Icon icon="mage:phone" className="h-5 w-5" />
+                  </Button>
+                  <Button variant="ghost" size="icon">
+                    <Icon icon="mage:video" className="h-5 w-5" />
+                  </Button>
+                  <Button variant="ghost" size="icon">
+                    <Icon icon="mage:dots-vertical" className="h-5 w-5" />
+                  </Button>
+                </div>
+              </header>
+
+              {/* Messages Area - This is the ONLY scrollable part */}
+              <div
+                ref={messagesContainerRef}
+                className="flex-1 overflow-y-auto p-4"
+              >
+                <div className="space-y-4 max-w-3xl mx-auto">
+                  {/* Date separator */}
+                  <div className="flex justify-center sticky top-0 z-10">
+                    <Badge
+                      variant="secondary"
+                      className="rounded-full px-3 py-1 text-xs shadow-sm"
+                    >
+                      {new Date().toLocaleDateString("en-US", {
+                        day: "numeric",
+                        month: "long",
+                      })}
+                    </Badge>
+                  </div>
+
+                  {messagesLoading ? (
+                    <div className="space-y-4">
+                      {[...Array(5)].map((_, i) => (
+                        <div
+                          key={i}
+                          className={cn(
+                            "flex items-end gap-2",
+                            i % 2 === 0 ? "justify-start" : "justify-end"
+                          )}
+                        >
+                          {i % 2 === 0 && (
+                            <Skeleton className="h-8 w-8 rounded-full" />
+                          )}
+                          <Skeleton
+                            className={cn(
+                              "h-16 rounded-2xl",
+                              i % 2 === 0 ? "w-64" : "w-48"
+                            )}
+                          />
+                        </div>
+                      ))}
+                    </div>
+                  ) : chatMessages.length === 0 ? (
+                    <div className="text-center py-12 text-muted-foreground">
+                      <Icon
+                        icon="mage:message"
+                        className="h-12 w-12 mx-auto mb-2 opacity-50"
+                      />
+                      <p className="text-sm">
+                        No messages yet. Start the conversation!
+                      </p>
+                    </div>
+                  ) : (
+                    chatMessages.map((msg) => (
+                      <div
+                        key={msg.id}
+                        className={cn(
+                          "flex items-end gap-2",
+                          msg.type === "sent" ? "justify-end" : "justify-start"
+                        )}
+                      >
+                        {msg.type === "received" && (
+                          <Avatar className="h-8 w-8 flex-shrink-0">
+                            <AvatarFallback
+                              style={{ backgroundColor: WHATSAPP_DARK }}
+                              className="text-white text-xs"
+                            >
+                              {getInitials(selectedConversation.name)}
+                            </AvatarFallback>
+                          </Avatar>
+                        )}
+
+                        <div
+                          className={cn(
+                            "max-w-[70%] space-y-1",
+                            msg.type === "sent" && "items-end"
+                          )}
+                        >
+                          <div
+                            className={cn(
+                              "px-4 py-2.5 rounded-2xl",
+                              msg.type === "sent"
+                                ? "bg-[#25D366] text-white rounded-br-md"
+                                : "bg-card border text-foreground rounded-bl-md"
+                            )}
+                          >
+                            <p className="text-sm whitespace-pre-wrap">
+                              {msg.content}
+                            </p>
+                          </div>
+
+                          <div
+                            className={cn(
+                              "flex items-center gap-1 text-xs text-muted-foreground",
+                              msg.type === "sent"
+                                ? "justify-end"
+                                : "justify-start"
+                            )}
+                          >
+                            <span>{msg.time}</span>
+                            {msg.type === "sent" && getStatusIcon(msg.status)}
+                            {msg.type === "sent" && (
+                              <span className="ml-1">Sent</span>
+                            )}
+                          </div>
+                        </div>
+
+                        {msg.type === "sent" && (
+                          <Avatar className="h-8 w-8 flex-shrink-0">
+                            <AvatarFallback
+                              style={{ backgroundColor: WHATSAPP_GREEN }}
+                              className="text-white text-xs"
+                            >
+                              You
+                            </AvatarFallback>
+                          </Avatar>
+                        )}
+                      </div>
+                    ))
+                  )}
+
+                  {/* Sending indicator */}
+                  {isSending && (
+                    <div className="flex items-center gap-2 justify-end">
+                      <div className="bg-[#25D366] text-white rounded-2xl rounded-br-md px-4 py-3">
+                        <div className="flex gap-1">
+                          <span
+                            className="w-2 h-2 bg-white rounded-full animate-bounce"
+                            style={{ animationDelay: "0ms" }}
+                          />
+                          <span
+                            className="w-2 h-2 bg-white rounded-full animate-bounce"
+                            style={{ animationDelay: "150ms" }}
+                          />
+                          <span
+                            className="w-2 h-2 bg-white rounded-full animate-bounce"
+                            style={{ animationDelay: "300ms" }}
+                          />
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
+                  <div ref={messagesEndRef} />
+                </div>
+              </div>
+
+              {/* Input Area - Fixed at bottom */}
+              <div className="bg-card border-t border-border p-4 flex-shrink-0">
+                <div className="flex items-end gap-3 max-w-3xl mx-auto">
+                  <div className="flex-1 relative">
+                    <button className="absolute left-3 top-1/2 -translate-y-1/2 p-1.5 rounded-full hover:bg-muted transition-colors">
+                      <Icon
+                        icon="clarity:paperclip-line"
+                        className="h-5 w-5"
+                        style={{ color: WHATSAPP_GREEN }}
+                      />
+                    </button>
+                    <textarea
+                      value={messageInput}
+                      onChange={(e) => setMessageInput(e.target.value)}
+                      onKeyDown={handleKeyDown}
+                      placeholder="Send a message..."
+                      rows={1}
+                      className={cn(
+                        "w-full min-h-[52px] max-h-32 py-3.5 pl-12 pr-4 rounded-2xl resize-none",
+                        "bg-muted/50 border border-border",
+                        "text-foreground placeholder:text-muted-foreground",
+                        "focus:outline-none focus:ring-2 focus:ring-green-500/40 focus:border-transparent"
+                      )}
+                    />
+                  </div>
+
+                  <div className="flex items-center gap-1 pb-1">
+                    <button className="p-2 rounded-full hover:bg-muted transition-colors">
+                      <Icon
+                        icon="ph:smiley"
+                        className="h-5 w-5"
+                        style={{ color: WHATSAPP_GREEN }}
+                      />
+                    </button>
+                    <button className="p-2 rounded-full hover:bg-muted transition-colors">
+                      <Icon
+                        icon="mage:microphone"
+                        className="h-5 w-5"
+                        style={{ color: WHATSAPP_GREEN }}
+                      />
+                    </button>
+                    <Button
+                      size="sm"
+                      onClick={handleSendMessage}
+                      disabled={isSending || !messageInput.trim()}
+                      className="rounded-full px-4 gap-1.5 text-white"
+                      style={{ backgroundColor: WHATSAPP_GREEN }}
+                    >
+                      Send
+                      <Icon icon="mage:send" className="h-4 w-4" />
+                    </Button>
+                  </div>
+                </div>
+              </div>
+            </>
+          )}
+        </main>
       </div>
 
-      {/* Chat Area - Hidden on mobile when conversation list is shown */}
-      <div className={`${showChat ? "flex" : "hidden"} lg:flex flex-1 min-w-0`}>
-        <ChatArea
-          conversation={selectedConversation || null}
-          messages={chatMessages}
-          isLoading={messagesLoading}
-          isSending={isSending}
-          config={whatsappConfig}
-          onSendMessage={handleSendMessage}
-          onBack={handleBack}
-          showMobileBack={true}
-          onCall={() => toast.info("Call feature coming soon!")}
-          onViewProfile={() => toast.info("View profile feature coming soon!")}
-        />
-      </div>
-    </div>
+      {/* ==================== New Chat Dialog ==================== */}
+      <Dialog open={showNewChatDialog} onOpenChange={setShowNewChatDialog}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Icon icon="logos:whatsapp-icon" className="h-6 w-6" />
+              Start New WhatsApp Chat
+            </DialogTitle>
+            <DialogDescription>
+              Enter the recipient&apos;s phone number with country code and your
+              message.
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="space-y-4 py-4">
+            {/* Requirements Info */}
+            <div className="bg-green-50 dark:bg-green-950/30 border border-green-200 dark:border-green-800 rounded-lg p-3">
+              <h4 className="text-sm font-medium text-green-800 dark:text-green-300 mb-2">
+                WhatsApp Requirements:
+              </h4>
+              <ul className="text-xs text-green-700 dark:text-green-400 space-y-1">
+                <li className="flex items-start gap-2">
+                  <span className="text-green-500">•</span>
+                  <span>
+                    <code className="bg-green-100 dark:bg-green-900 px-1 rounded">
+                      from
+                    </code>
+                    : Your WhatsApp Business phone number
+                  </span>
+                </li>
+                <li className="flex items-start gap-2">
+                  <span className="text-green-500">•</span>
+                  <span>
+                    <code className="bg-green-100 dark:bg-green-900 px-1 rounded">
+                      to
+                    </code>
+                    : Recipient&apos;s phone number with country code
+                  </span>
+                </li>
+              </ul>
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="phone">Phone Number</Label>
+              <Input
+                id="phone"
+                placeholder="+2348098765432"
+                value={newChatPhone}
+                onChange={(e) => setNewChatPhone(e.target.value)}
+                className="font-mono"
+              />
+              <p className="text-xs text-muted-foreground">
+                Include country code (e.g., +234 for Nigeria)
+              </p>
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="message">Message</Label>
+              <Textarea
+                id="message"
+                placeholder="Type your message..."
+                value={newChatMessage}
+                onChange={(e) => setNewChatMessage(e.target.value)}
+                rows={4}
+              />
+            </div>
+          </div>
+
+          <DialogFooter>
+            <Button
+              variant="outline"
+              onClick={() => setShowNewChatDialog(false)}
+            >
+              Cancel
+            </Button>
+            <Button
+              onClick={handleSendNewChat}
+              disabled={
+                isSending || !newChatPhone.trim() || !newChatMessage.trim()
+              }
+              style={{ backgroundColor: WHATSAPP_GREEN }}
+              className="text-white"
+            >
+              {isSending ? (
+                <>
+                  <Icon
+                    icon="mage:loader"
+                    className="h-4 w-4 mr-2 animate-spin"
+                  />
+                  Sending...
+                </>
+              ) : (
+                <>
+                  <Icon icon="mage:send" className="h-4 w-4 mr-2" />
+                  Send Message
+                </>
+              )}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </>
   );
 }

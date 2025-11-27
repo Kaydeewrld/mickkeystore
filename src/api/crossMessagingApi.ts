@@ -114,7 +114,7 @@ export interface CrossMessagingErrorResponse {
 // 🧭 Client-side API calls
 // ---------------------------------------------------------------------------
 
-const baseUrl = "/api/messages";
+const baseUrl = "/messages";
 
 export const crossMessagingApi = {
   /**

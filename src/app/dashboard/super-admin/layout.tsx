@@ -22,15 +22,28 @@ import {
 import { SuperAdminHeader } from "@/app/dashboard/_components/super-admin-header";
 import { Button } from "@/components/ui/button";
 
+interface SubRoute {
+  label: string;
+  href: string;
+}
+
+interface NavItem {
+  icon: string;
+  label: string;
+  href: string;
+  subRoutes?: SubRoute[];
+}
+
 export default function DashboardLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
   const [isManuallyCollapsed, setIsManuallyCollapsed] = useState(false);
+  const [expandedMenus, setExpandedMenus] = useState<string[]>([]);
   const pathname = usePathname();
 
-  const navItems = [
+  const navItems: NavItem[] = [
     {
       icon: "mage:dashboard",
       label: "Dashboard",
@@ -60,6 +73,20 @@ export default function DashboardLayout({
       icon: "mage:users",
       label: "Team Space",
       href: "/dashboard/super-admin/team-space",
+      subRoutes: [
+        {
+          label: "All Employee",
+          href: "/dashboard/super-admin/team-space",
+        },
+        {
+          label: "Tasks",
+          href: "/dashboard/super-admin/team-space/task-management",
+        },
+        {
+          label: "Attendance & Payroll",
+          href: "/dashboard/super-admin/team-space/attendance-payroll",
+        },
+      ],
     },
     {
       icon: "icon-park-outline:audit",
@@ -89,6 +116,57 @@ export default function DashboardLayout({
     // For all other routes, check if current path starts with the href
     return pathname.startsWith(href);
   };
+
+  const isActiveSubRoute = (href: string) => {
+    // For exact match on team-space main page
+    if (href === "/dashboard/super-admin/team-space") {
+      return (
+        pathname === "/dashboard/super-admin/team-space" ||
+        pathname.startsWith("/dashboard/super-admin/team-space/add-employee") ||
+        pathname.startsWith("/dashboard/super-admin/team-space/profile-detail")
+      );
+    }
+    // For other sub-routes, check if current path starts with the href
+    return pathname.startsWith(href);
+  };
+
+  // Check if any sub-route is active
+  const hasActiveSubRoute = (item: NavItem) => {
+    if (!item.subRoutes) return false;
+    return item.subRoutes.some((sub) => isActiveSubRoute(sub.href));
+  };
+
+  // Check if menu is expanded (only based on user interaction, not auto-expand)
+  const isMenuExpanded = (href: string) => {
+    return expandedMenus.includes(href);
+  };
+
+  // Toggle menu expansion - this is purely user-controlled
+  const toggleMenu = (href: string) => {
+    setExpandedMenus((prev) =>
+      prev.includes(href) ? prev.filter((h) => h !== href) : [...prev, href]
+    );
+  };
+
+  // Auto-expand menu ONLY on initial load if a sub-route is active
+  // This runs once when the component mounts
+  const [hasInitialized, setHasInitialized] = React.useState(false);
+
+  React.useEffect(() => {
+    if (!hasInitialized) {
+      navItems.forEach((item) => {
+        if (
+          item.subRoutes &&
+          hasActiveSubRoute(item) &&
+          !expandedMenus.includes(item.href)
+        ) {
+          setExpandedMenus((prev) => [...prev, item.href]);
+        }
+      });
+      setHasInitialized(true);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hasInitialized]);
 
   // Check if notification route is active
   const isNotificationActive = pathname.startsWith(
@@ -164,9 +242,13 @@ export default function DashboardLayout({
               <SidebarGroupLabel>Home</SidebarGroupLabel>
             )}
             <SidebarGroupContent>
-              <SidebarMenu className="gap-4.5">
+              <SidebarMenu className="gap-[22px]">
                 {navItems.map((item, index) => {
                   const isActive = isActiveRoute(item.href);
+                  const hasSubRoutes =
+                    item.subRoutes && item.subRoutes.length > 0;
+                  // Only use the expandedMenus state - user controls expansion/collapse
+                  const isExpanded = isMenuExpanded(item.href);
 
                   return (
                     <React.Fragment key={item.href}>
@@ -176,23 +258,102 @@ export default function DashboardLayout({
                         </SidebarGroupLabel>
                       )}
                       <SidebarMenuItem>
-                        <SidebarMenuButton
-                          asChild
-                          isActive={isActive}
-                          tooltip={
-                            shouldCollapseToIcons ? item.label : undefined
-                          }
-                          className={
-                            isActive
-                              ? "gradient-primary text-white hover:bg-gradient-primary hover:text-white data-[active=true]:gradient-primary data-[active=true]:text-white"
-                              : "text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
-                          }
-                        >
-                          <Link href={item.href}>
-                            <Icon icon={item.icon} className="w-5 h-5" />
-                            <span>{item.label}</span>
-                          </Link>
-                        </SidebarMenuButton>
+                        {hasSubRoutes ? (
+                          // Parent menu with sub-routes
+                          <div className="w-full ">
+                            <SidebarMenuButton
+                              onClick={() => toggleMenu(item.href)}
+                              isActive={isActive && !isExpanded}
+                              tooltip={
+                                shouldCollapseToIcons ? item.label : undefined
+                              }
+                              className={
+                                isActive
+                                  ? "gradient-primary text-white hover:bg-gradient-primary hover:text-white data-[active=true]:gradient-primary data-[active=true]:text-white"
+                                  : "text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
+                              }
+                            >
+                              <Icon icon={item.icon} className="w-5 h-5" />
+                              <span className="flex-1">{item.label}</span>
+                              {!shouldCollapseToIcons && (
+                                <Icon
+                                  icon={
+                                    isExpanded
+                                      ? "mage:chevron-up"
+                                      : "mage:chevron-down"
+                                  }
+                                  className="w-4 h-4 ml-auto transition-transform"
+                                />
+                              )}
+                            </SidebarMenuButton>
+
+                            {/* Sub-routes with tree connector design */}
+                            {isExpanded && !shouldCollapseToIcons && (
+                              <div className="ml-3 mt-1 space-y-2">
+                                {item.subRoutes?.map((subRoute, subIndex) => {
+                                  const isSubActive = isActiveSubRoute(
+                                    subRoute.href
+                                  );
+                                  const isLast =
+                                    subIndex ===
+                                    (item.subRoutes?.length || 0) - 1;
+
+                                  return (
+                                    <div
+                                      key={subRoute.href}
+                                      className="relative flex items-stretch"
+                                    >
+                                      {/* Vertical line connector */}
+                                      <div className="relative flex flex-col items-center w-5">
+                                        {/* Vertical line - extends from top, stops at horizontal for last item */}
+                                        <div
+                                          className={`absolute left-1/2 -translate-x-1/2 w-[2px] bg-primary/40 ${
+                                            isLast
+                                              ? "top-0 h-[14px]"
+                                              : "top-0 bottom-0"
+                                          }`}
+                                        />
+                                        {/* Horizontal line connector */}
+                                        <div className="absolute left-1/2 top-[14px] w-[10px] h-[2px] bg-primary/40" />
+                                      </div>
+
+                                      {/* Sub-route link */}
+                                      <Link
+                                        href={subRoute.href}
+                                        className={`flex-1 py-2 px-3 text-sm rounded-md transition-colors ${
+                                          isSubActive
+                                            ? "bg-primary/10 text-primary font-medium"
+                                            : "text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
+                                        }`}
+                                      >
+                                        {subRoute.label}
+                                      </Link>
+                                    </div>
+                                  );
+                                })}
+                              </div>
+                            )}
+                          </div>
+                        ) : (
+                          // Regular menu item without sub-routes
+                          <SidebarMenuButton
+                            asChild
+                            isActive={isActive}
+                            tooltip={
+                              shouldCollapseToIcons ? item.label : undefined
+                            }
+                            className={
+                              isActive
+                                ? "gradient-primary text-white hover:bg-gradient-primary hover:text-white data-[active=true]:gradient-primary data-[active=true]:text-white"
+                                : "text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
+                            }
+                          >
+                            <Link href={item.href}>
+                              <Icon icon={item.icon} className="w-5 h-5" />
+                              <span>{item.label}</span>
+                            </Link>
+                          </SidebarMenuButton>
+                        )}
                       </SidebarMenuItem>
                     </React.Fragment>
                   );
