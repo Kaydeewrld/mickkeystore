@@ -32,6 +32,11 @@ const navItems = [
     href: "/dashboard/engineer/repairs",
   },
   {
+    icon: "mage:box",
+    label: "Parts",
+    href: "/dashboard/engineer/parts",
+  },
+  {
     icon: "mage:calendar",
     label: "Calendar",
     href: "/dashboard/engineer/calendar",
@@ -197,4 +202,3 @@ export function EngineerSidebar() {
     </Sidebar>
   );
 }
-

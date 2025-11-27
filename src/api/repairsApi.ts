@@ -185,10 +185,14 @@ export const repairsApi = {
   },
 
   // Get repairs assigned to current engineer
-  getEngineerRepairs: async (params?: { status?: string }) => {
+  getEngineerRepairs: async (params?: RepairSearchParams) => {
     const queryParams = new URLSearchParams();
     
     if (params?.status) queryParams.append('status', params.status);
+    if (params?.priorityLevel) queryParams.append('priorityLevel', params.priorityLevel);
+    if (params?.search) queryParams.append('search', params.search);
+    if (params?.page) queryParams.append('page', params.page.toString());
+    if (params?.limit) queryParams.append('limit', params.limit.toString());
 
     const url = `/repairs/engineer${queryParams.toString() ? `?${queryParams.toString()}` : ''}`;
     return api.get<RepairsResponse>(url);

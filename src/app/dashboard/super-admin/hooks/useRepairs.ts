@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { 
   repairsApi, 
   Repair, 
@@ -161,38 +162,20 @@ export const useRepairOperations = () => {
 
 // Hook for getting a single repair
 export const useRepair = (id: string) => {
-  const [repair, setRepair] = useState<Repair | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-
-  const fetchRepair = useCallback(async () => {
-    try {
-      setLoading(true);
-      setError(null);
+  const query = useQuery({
+    queryKey: ['repair', id],
+    queryFn: async () => {
       const response = await repairsApi.getRepairById(id);
-      if (response.data.repair) {
-        setRepair(response.data.repair);
-      } else {
-        setError('Repair not found');
-      }
-    } catch (err: unknown) {
-      setError((err as { message?: string }).message || 'Failed to fetch repair');
-    } finally {
-      setLoading(false);
-    }
-  }, [id]);
-
-  useEffect(() => {
-    if (id) {
-      fetchRepair();
-    }
-  }, [id, fetchRepair]);
+      return response.data;
+    },
+    enabled: !!id,
+  });
 
   return {
-    repair,
-    loading,
-    error,
-    refetch: fetchRepair
+    repair: query.data?.repair || null,
+    loading: query.isLoading,
+    error: query.error ? (query.error as { message?: string }).message || 'Failed to fetch repair' : null,
+    refetch: query.refetch
   };
 };
 
@@ -234,39 +217,21 @@ export const useRepairByTicketId = (ticketId: string) => {
 };
 
 // Hook for getting engineer repairs
-export const useEngineerRepairs = (params?: { status?: string }) => {
-  const [repairs, setRepairs] = useState<Repair[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-
-  const fetchEngineerRepairs = useCallback(async () => {
-    try {
-      setLoading(true);
-      setError(null);
+export const useEngineerRepairs = (params?: RepairSearchParams) => {
+  const query = useQuery({
+    queryKey: ['engineer-repairs', params],
+    queryFn: async () => {
       const response = await repairsApi.getEngineerRepairs(params);
-      if (response.data.repairs) {
-        setRepairs(response.data.repairs);
-      } else {
-        setError('No repairs found');
-        setRepairs([]);
-      }
-    } catch (err: unknown) {
-      setError((err as { message?: string }).message || 'Failed to fetch engineer repairs');
-      setRepairs([]);
-    } finally {
-      setLoading(false);
-    }
-  }, [params]);
-
-  useEffect(() => {
-    fetchEngineerRepairs();
-  }, [fetchEngineerRepairs]);
+      return response.data;
+    },
+    enabled: true, // Always enabled for engineer repairs
+  });
 
   return {
-    repairs,
-    loading,
-    error,
-    refetch: fetchEngineerRepairs
+    repairs: query.data?.repairs || [],
+    loading: query.isLoading,
+    error: query.error ? (query.error as { message?: string }).message || 'Failed to fetch engineer repairs' : null,
+    refetch: query.refetch
   };
 };
 

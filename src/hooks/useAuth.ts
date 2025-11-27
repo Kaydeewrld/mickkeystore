@@ -2,12 +2,40 @@ import { useState, useEffect } from 'react';
 import { authService } from '../api/apiService';
 
 export interface User {
-  _id: string;
-  id: string;
+  branchId: {
+    address: string;
+    country: string;
+    name: string;
+    state: string;
+    zipCode: string;
+    _id: string;
+  };
+  address: string;
+  country: string;
+  dateOfBirth: string;
+  department: string;
   email: string;
+  expectedWorkingDays: string[];
+  firstName: string;
+  gender: string;
+  isVerified: boolean;
+  jobTitle: string;
+  lastName: string;
+  maritalStatus: string;
   name: string;
+  city: string;
+  nationality: string;
+  needsPasswordChange: boolean;
+  phoneNumber: string;
+  resumptionDate: string;
   role: string;
-  branch: string;
+  staffId: string;
+  state: string;
+  status: string;
+  workMode: string;
+  zipCode: string;
+  __v: number;
+  _id: string;
 }
 
 export const useAuth = () => {

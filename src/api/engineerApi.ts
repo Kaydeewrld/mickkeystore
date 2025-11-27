@@ -1,7 +1,6 @@
-import { useMutation, useQuery, UseQueryOptions } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { api } from "./apiService";
 import { toast } from "sonner";
-import { AxiosError } from "axios";
 
 export interface SparePartRequestData {
     product: string;
@@ -15,7 +14,35 @@ export interface SparePartRequestData {
 
 export interface SparePartRequestResponse {
     message: string;
-    data: string;
+    data: {
+        "_id": string;
+        "product": {
+            "_id": string;
+            "itemName": string;
+        };
+        "part_name": string;
+        "part_number": string;
+        "quantity": number;
+        "priority": string;
+        "preferred_supplier": string;
+        "branch": {
+            "_id": string;	
+            "name": string;
+        };
+        "user": {
+            "_id": string;
+            "firstName": string;
+            "lastName": string;
+            
+            "staffId": string;
+        };
+        "notes": string;
+        "price": string;
+        "status": string;
+        "createdAt": string;
+        "updatedAt": string;
+        "__v": number;
+    }[];
 }
 
 export interface GetSparePart {
@@ -40,14 +67,33 @@ export const engineerApi = {
         return api.post<SparePartRequestResponse>(`/spare-part-requests`, sparePartRequestData);
       },
       getSparePartRequests: async (data: GetSparePart) => {
+        // Ensure branchId is a string (extract _id if it's an object)
+        let branchId: string;
+        if (typeof data.branchId === 'string') {
+          branchId = data.branchId;
+        } else if (data.branchId && typeof data.branchId === 'object' && '_id' in data.branchId) {
+          branchId = (data.branchId as { _id: string })._id;
+        } else {
+          throw new Error('Invalid branchId: must be a string or object with _id property');
+        }
+
+        // Build query params only for defined values
         const queryParams = new URLSearchParams();
-        if (data.status)
-          queryParams.append('status', data.status);
-        if (data.priority)
-          queryParams.append('priority', data.priority);
-        if (data.supplier)
-          queryParams.append('supplier', data.supplier);
-        return api.get<SparePartRequestResponse>(`/spare-part-requests/branch/${data.branchId}?${queryParams.toString()}`);
+        if (data.status && data.status.trim()) {
+          queryParams.append('status', data.status.trim());
+        }
+        if (data.priority && data.priority.trim()) {
+          queryParams.append('priority', data.priority.trim());
+        }
+        if (data.supplier && data.supplier.trim()) {
+          queryParams.append('supplier', data.supplier.trim());
+        }
+
+        // Construct URL with query params only if they exist
+        const queryString = queryParams.toString();
+        const url = `/spare-part-requests/branch/${branchId}${queryString ? `?${queryString}` : ''}`;
+        
+        return api.get<SparePartRequestResponse>(url);
       },
 };
 
@@ -65,10 +111,12 @@ export const useCreateSparePartRequest = ()=>{
 
 export const useGetSpareParts = (
     params: GetSparePart,
+    options?: { enabled?: boolean }
 )=> {
     return useQuery({   
         queryKey: ['spare-parts', params],
         queryFn: () => engineerApi.getSparePartRequests(params),
+        enabled: options?.enabled !== false && !!params.branchId && typeof params.branchId === 'string',
         onSuccess: () => {
             toast.success("Spare parts fetched successfully");
         },
