@@ -310,7 +310,7 @@ export default function WhatsAppPage() {
   return (
     <>
       {/* Main container - fixed height, no scroll */}
-      <div className="fixed inset-0 top-16 flex bg-background">
+      <div className="flex h-[calc(100vh-4rem)] bg-background">
         {/* Connection status indicator (development only) */}
         {process.env.NODE_ENV === "development" && (
           <div
@@ -328,7 +328,7 @@ export default function WhatsAppPage() {
         {/* ==================== LEFT SIDEBAR - Conversations ==================== */}
         <aside
           className={cn(
-            "w-full lg:w-80 flex-shrink-0 flex flex-col bg-card border-r border-border",
+            "sticky top-16 w-full lg:w-80 flex-shrink-0 flex flex-col bg-card border-r border-border",
             showMobileChat ? "hidden lg:flex" : "flex"
           )}
         >
