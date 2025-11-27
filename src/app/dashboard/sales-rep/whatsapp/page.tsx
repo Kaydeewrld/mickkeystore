@@ -96,7 +96,7 @@ export default function WhatsAppPage() {
     });
 
   // Your WhatsApp Business phone number
-  const currentUserPhone = "+2349133938572";
+  const currentUserPhone = process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || "";
 
   // Transform messages into conversations
   const conversations = useMemo<Conversation[]>(() => {

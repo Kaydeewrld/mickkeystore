@@ -138,7 +138,7 @@ function PayrollFormModal({
     baseSalary: payroll?.baseSalary?.toString() || "",
     deductions: payroll?.deductions?.toString() || "0",
     bonus: payroll?.bonus?.toString() || "0",
-    status: payroll?.status || "Pending",
+    status: (payroll?.status as "Sent" | "Pending" | "Failed") || "Pending",
   });
 
   // Calculate net salary
@@ -387,7 +387,10 @@ function PayrollFormModal({
               <Select
                 value={formData.status}
                 onValueChange={(value) =>
-                  setFormData((prev) => ({ ...prev, status: value }))
+                  setFormData((prev) => ({
+                    ...prev,
+                    status: value as "Sent" | "Pending" | "Failed",
+                  }))
                 }
               >
                 <SelectTrigger className="border-input bg-card">

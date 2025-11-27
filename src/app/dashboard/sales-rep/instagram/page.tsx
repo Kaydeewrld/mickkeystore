@@ -97,7 +97,7 @@ export default function InstagramPage() {
     });
 
   // Your Instagram Page ID
-  const currentUserId = "17841400124809870";
+  const currentUserId = process.env.NEXT_PUBLIC_IG_ID || "";
 
   // Transform messages into conversations
   const conversations = useMemo<Conversation[]>(() => {
