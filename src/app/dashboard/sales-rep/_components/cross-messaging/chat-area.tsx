@@ -19,6 +19,7 @@ import {
   CrossChatMessage,
   CrossMessagingConfig,
 } from "./types";
+import { Textarea } from "@/components/ui/textarea";
 
 interface ChatAreaProps {
   conversation: CrossConversation | null;
@@ -95,7 +96,9 @@ export function ChatArea({
   const getStatusIcon = (status?: string) => {
     switch (status) {
       case "sent":
-        return <Icon icon="mage:check" className="h-3 w-3 text-muted-foreground" />;
+        return (
+          <Icon icon="mage:check" className="h-3 w-3 text-muted-foreground" />
+        );
       case "delivered":
         return (
           <div className="flex -space-x-1">
@@ -254,7 +257,10 @@ export function ChatArea({
               variant="outline"
               size="sm"
               className="text-xs"
-              style={{ borderColor: config.primaryColor, color: config.primaryColor }}
+              style={{
+                borderColor: config.primaryColor,
+                color: config.primaryColor,
+              }}
             >
               Star Conversation
             </Button>
@@ -423,9 +429,11 @@ export function ChatArea({
                               : undefined,
                         }}
                       >
-                        <p className="text-sm whitespace-pre-wrap">{msg.content}</p>
+                        <p className="text-sm whitespace-pre-wrap">
+                          {msg.content}
+                        </p>
                       </div>
-                      
+
                       {/* Reactions */}
                       {msg.reactions && msg.reactions.length > 0 && (
                         <div
@@ -484,7 +492,9 @@ export function ChatArea({
           {isSending && (
             <div className="flex items-center gap-2">
               <Avatar className="h-8 w-8">
-                <AvatarFallback style={{ backgroundColor: config.secondaryColor }}>
+                <AvatarFallback
+                  style={{ backgroundColor: config.secondaryColor }}
+                >
                   {getInitials(conversation.name)}
                 </AvatarFallback>
               </Avatar>
@@ -576,7 +586,7 @@ export function ChatArea({
                 />
               </button>
             </div>
-            <textarea
+            <Textarea
               ref={textareaRef}
               value={messageInput}
               onChange={(e) => setMessageInput(e.target.value)}
@@ -589,10 +599,6 @@ export function ChatArea({
                 "text-foreground placeholder:text-muted-foreground",
                 "focus:outline-none focus:ring-2 focus:border-transparent"
               )}
-              style={{
-                // @ts-ignore
-                "--tw-ring-color": `${config.primaryColor}40`,
-              }}
             />
           </div>
 
@@ -614,7 +620,10 @@ export function ChatArea({
             <Button
               size="sm"
               onClick={handleSend}
-              disabled={isSending || (!messageInput.trim() && selectedFiles.length === 0)}
+              disabled={
+                isSending ||
+                (!messageInput.trim() && selectedFiles.length === 0)
+              }
               className="rounded-full px-4 gap-1.5 text-white"
               style={{ backgroundColor: config.primaryColor }}
             >
@@ -627,4 +636,3 @@ export function ChatArea({
     </div>
   );
 }
-
