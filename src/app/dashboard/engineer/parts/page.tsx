@@ -127,7 +127,8 @@ function PartsRequestModal({
     notes: "",
     price: 0,
   });
-
+  const [open, setOpen] = useState(false);
+  const [productName, setProductName] = useState("");
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     onSubmit(formData);
@@ -156,7 +157,7 @@ function PartsRequestModal({
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="space-y-2">
-            <Popover>
+            <Popover open={open} onOpenChange={setOpen}>
               <PopoverTrigger asChild>
                 <Input
                   type="text"
@@ -177,12 +178,14 @@ function PartsRequestModal({
                         <CommandItem
                           key={product._id}
                           value={product.itemName}
-                          onSelect={() =>
+                          onSelect={() => {
                             setFormData((prev) => ({
                               ...prev,
                               product: product._id,
-                            }))
-                          }
+                            }));
+                            setProductName(product.itemName);
+                            setOpen(false);
+                          }}
                         >
                           {product.itemName}
                         </CommandItem>
