@@ -1,270 +1,326 @@
 'use client'
 
-import React from 'react'
-import { 
-  ShoppingCart, 
-  Eye, 
-  Receipt, 
-  Wrench,
-  Mail,
-  User
-} from 'lucide-react'
+import Link from "next/link";
+import { Icon } from "@iconify/react";
+import { useSalesRepDashboard } from "@/api/onlinesalesApi";
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+  CardDescription,
+} from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { cn } from "@/lib/utils";
+
+const summaryCardConfig = [
+  {
+    key: "newMessages",
+    title: "New Messages",
+    icon: "mage:message",
+    accent: "bg-pink-500/10 text-pink-500",
+  },
+  {
+    key: "ordersInProgress",
+    title: "Orders in Progress",
+    icon: "mage:shopping-cart",
+    accent: "bg-amber-500/10 text-amber-500",
+  },
+  {
+    key: "dailySales",
+    title: "Daily Sales",
+    icon: "mage:dollar-sign",
+    accent: "bg-green-500/10 text-green-500",
+  },
+];
+
+const quickActions = [
+  {
+    label: "Place Order",
+    description: "Create a new customer order",
+    icon: "mage:cart",
+    href: "/dashboard/sales-rep/place-order",
+    tint: "bg-primary/10 text-primary",
+  },
+  {
+    label: "WhatsApp Chats",
+    description: "Respond to WhatsApp customers",
+    icon: "logos:whatsapp-icon",
+    href: "/dashboard/sales-rep/whatsapp",
+    tint: "bg-emerald-500/10 text-emerald-500",
+  },
+  {
+    label: "Instagram DMs",
+    description: "Follow up on Instagram",
+    icon: "skill-icons:instagram",
+    href: "/dashboard/sales-rep/instagram",
+    tint: "bg-pink-500/10 text-pink-500",
+  },
+  {
+    label: "Internal Messages",
+    description: "Chat with sales squad",
+    icon: "mage:message-text",
+    href: "/dashboard/sales-rep/messaging",
+    tint: "bg-indigo-500/10 text-indigo-500",
+  },
+];
+
+const getChangeTone = (changeType?: "increase" | "decrease" | "neutral") => {
+  if (changeType === "increase") return "text-emerald-500";
+  if (changeType === "decrease") return "text-red-500";
+  return "text-muted-foreground";
+};
+
+const getInitials = (name: string) => {
+  if (!name) return "??";
+  const parts = name.trim().split(" ");
+  if (parts.length === 1) return parts[0].charAt(0).toUpperCase();
+  return (parts[0]?.charAt(0) ?? "") + (parts[parts.length - 1]?.charAt(0) ?? "");
+};
+
+const LoadingSummaryGrid = () => (
+  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+    {Array.from({ length: 3 }).map((_, index) => (
+      <Card key={`summary-skeleton-${index}`} className="border border-border bg-card">
+        <CardContent className="p-4 space-y-3">
+          <Skeleton className="h-4 w-24" />
+          <Skeleton className="h-8 w-16" />
+          <Skeleton className="h-3 w-32" />
+        </CardContent>
+      </Card>
+    ))}
+  </div>
+);
 
 export default function SalesDashboard() {
+  const {
+    data,
+    isLoading,
+    isError,
+    refetch,
+  } = useSalesRepDashboard();
+
+  const summary = data?.summary;
+
   return (
     <div className="space-y-6">
-      {/* Header Section */}
-      <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
-        <div>
-          <div className="flex items-center gap-3 mb-2">
-            <h1 className="text-2xl lg:text-2xl font-bold text-gray-900">
-              Hello, Nifemi
-            </h1>
-          </div>
-          <div className="flex items-center gap-2 text-sm text-gray-600">
-            <span>Online Sales Representative</span>
-            <span>•</span>
-            <span>11:45 AM</span>
-            <div className="flex items-center gap-1">
-              <span className="bg-green-300 text-green-800 px-2 py-1 rounded-full text-xs font-medium">
+      <header className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+        <div className="space-y-2">
+          <div className="flex items-center gap-3">
+            <div>
+              <p className="text-sm text-muted-foreground">Sales Representative Dashboard</p>
+              <h1 className="text-3xl font-semibold text-foreground">
+                Hello, {data?.user?.name || "Sales rep"} 👋
+              </h1>
+            </div>
+            {data?.user?.isOnline && (
+              <Badge className="bg-emerald-500/15 text-emerald-500 border-emerald-500/20">
                 Online
-              </span>
-            </div>
+              </Badge>
+            )}
+          </div>
+          <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+            <span>{data?.user?.jobTitle || "Online Sales Representative"}</span>
+            <span>•</span>
+            <span>{data?.user?.department || "Sales"}</span>
+            {data?.user?.currentTime && (
+              <>
+                <span>•</span>
+                <span>{data.user.currentTime}</span>
+              </>
+            )}
           </div>
         </div>
-        
-        {/* Customers chatted today */}
-        <div className="bg-yellow-100 rounded-lg p-3 text-center min-w-[120px]">
-          <div className="text-2xl lg:text-2xl font-bold text-gray-900">47</div>
-          <div className="text-sm text-gray-600">Customers chatted today</div>
+        <Card className="w-full max-w-xs border border-border bg-card">
+          <CardContent className="p-4 text-center">
+            <p className="text-xs uppercase tracking-wider text-muted-foreground">
+              Customers chatted today
+            </p>
+            <p className="text-3xl font-semibold text-foreground">
+              {data?.customersChattedToday?.toLocaleString() ?? "--"}
+            </p>
+          </CardContent>
+        </Card>
+      </header>
+
+      {isError && (
+        <Alert variant="destructive">
+          <AlertDescription className="flex items-center justify-between">
+            <span>Failed to load dashboard data.</span>
+            <Button variant="outline" size="sm" onClick={() => refetch()}>
+              Retry
+            </Button>
+          </AlertDescription>
+        </Alert>
+      )}
+
+      {isLoading ? (
+        <LoadingSummaryGrid />
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          {summaryCardConfig.map((card) => {
+            const stat = summary?.[card.key as keyof typeof summary] ?? {};
+            const value =
+              card.key === "dailySales"
+                ? stat.formatted ?? "₦0"
+                : (stat.count ?? 0).toLocaleString();
+            return (
+              <Card key={card.key} className="border border-border bg-card shadow-sm">
+                <CardContent className="p-4 space-y-4">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <p className="text-sm text-muted-foreground">{card.title}</p>
+                      <p className="text-2xl font-semibold text-foreground">{value}</p>
+                    </div>
+                    <span className={cn("h-12 w-12 rounded-full flex items-center justify-center", card.accent)}>
+                      <Icon icon={card.icon} className="w-5 h-5" />
+                    </span>
+                  </div>
+                  {typeof stat.change === "number" && (
+                    <div className={cn("text-sm font-medium", getChangeTone(stat.changeType))}>
+                      {stat.changeType === "decrease" ? "▼" : "▲"} {stat.change} today
+                    </div>
+                  )}
+                  {typeof stat.pending === "number" && (
+                    <p className="text-sm text-muted-foreground">
+                      Pending: <span className="text-foreground font-medium">{stat.pending}</span>
+                    </p>
+                  )}
+                </CardContent>
+              </Card>
+            );
+          })}
         </div>
-      </div>
+      )}
 
-      {/* Stats Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        {/* New Message */}
-        <div className="bg-white rounded-lg p-4 shadow-sm border border-gray-200">
-          <div className="flex items-center justify-between mb-4">
-            <h3 className="text-gray-600 font-medium">New Message</h3>
-            <div className="w-8 h-8 bg-yellow-100 rounded-lg flex items-center justify-center">
-              <Mail className="w-5 h-5 text-yellow-600" />
-            </div>
+      <Card className="border border-border bg-card">
+        <CardHeader className="flex flex-col gap-2">
+          <CardTitle>Quick Actions</CardTitle>
+          <CardDescription>Stay on top of your daily workflows.</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+            {quickActions.map((action) => (
+              <Link href={action.href} key={action.label}>
+                <div className="rounded-xl border border-border bg-background/60 hover:bg-muted transition p-4 h-full">
+                  <div className="flex items-center justify-between mb-3">
+                    <span className={cn("h-10 w-10 rounded-xl flex items-center justify-center", action.tint)}>
+                      <Icon icon={action.icon} className="w-5 h-5" />
+                    </span>
+                    <Icon icon="mage:chevron-right" className="w-4 h-4 text-muted-foreground" />
+                  </div>
+                  <p className="font-semibold text-foreground">{action.label}</p>
+                  <p className="text-sm text-muted-foreground">{action.description}</p>
+                </div>
+              </Link>
+            ))}
           </div>
-          <div className="space-y-2">
-            <div className="text-2xl font-bold text-gray-900">8</div>
-            <div className="text-green-600 text-sm font-medium">+2 today</div>
-          </div>
-        </div>
+        </CardContent>
+      </Card>
 
-        {/* Order in Progress */}
-        <div className="bg-white rounded-lg p-4 shadow-sm border border-gray-200">
-          <div className="flex items-center justify-between mb-4">
-            <h3 className="text-gray-600 font-medium">Order in Progress</h3>
-            <div className="w-8 h-8 bg-yellow-100 rounded-lg flex items-center justify-center">
-              <ShoppingCart className="w-5 h-5 text-yellow-600" />
-            </div>
-          </div>
-          <div className="space-y-2">
-            <div className="text-2xl font-bold text-gray-900">12</div>
-            <div className="text-yellow-600 text-sm font-medium">3 Pending</div>
-          </div>
-        </div>
-
-        {/* Daily Sales */}
-        <div className="bg-white rounded-lg p-4 shadow-sm border border-gray-200">
-          <div className="flex items-center justify-between mb-4">
-            <h3 className="text-gray-600 font-medium">Daily Sales</h3>
-            <div className="w-8 h-8 bg-yellow-100 rounded-lg flex items-center justify-center">
-              <Receipt className="w-5 h-5 text-yellow-600" />
-            </div>
-          </div>
-          <div className="space-y-2">
-            <div className="text-2xl font-bold text-gray-900">₦2,000,000</div>
-            <div className="text-green-600 text-sm font-medium">+2 today</div>
-          </div>
-        </div>
-      </div>
-
-      {/* Quick Actions */}
-      <div className='bg-white rounded-lg p-4 shadow-sm border border-gray-200'>
-        <h2 className="text-xl font-bold text-gray-900 mb-4">Quick Actions</h2>
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-          {/* Place Order */}
-          <button className="bg-pink-500 hover:bg-pink-600 text-white rounded-lg p-4 text-center transition-colors">
-            <div className="w-8 h-8 mx-auto mb-3">
-              <ShoppingCart className="w-8 h-8" />
-            </div>
-            <div className="font-medium mb-1">Place Order</div>
-            <div className="text-sm opacity-90">Place a new Order</div>
-          </button>
-
-          {/* View Orders */}
-          <button className="bg-gray-700 hover:bg-gray-800 text-white rounded-lg p-4 text-center transition-colors">
-            <div className="w-8 h-8 mx-auto mb-3">
-              <Eye className="w-8 h-8" />
-            </div>
-            <div className="font-medium mb-1">View Orders</div>
-            <div className="text-sm opacity-90">Check order status</div>
-          </button>
-
-          {/* Send Invoice */}
-          <button className="bg-pink-500 hover:bg-pink-600 text-white rounded-lg p-4 text-center transition-colors">
-            <div className="w-8 h-8 mx-auto mb-3">
-              <Receipt className="w-8 h-8" />
-            </div>
-            <div className="font-medium mb-1">Send Invoice</div>
-            <div className="text-sm opacity-90">Generate and send invoices</div>
-          </button>
-
-          {/* Repair Status */}
-          <button className="bg-yellow-500 hover:bg-yellow-600 text-white rounded-lg p-4 text-center transition-colors">
-            <div className="w-8 h-8 mx-auto mb-3">
-              <Wrench className="w-8 h-8" />
-            </div>
-            <div className="font-medium mb-1">Repair Status</div>
-            <div className="text-sm opacity-90">Track repair progress</div>
-          </button>
-        </div>
-      </div>
-
-      {/* Bottom Section - Messages and Recent Activity */}
       <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
-        {/* Messages */}
-        <div className="xl:col-span-1 bg-white rounded-lg shadow-sm border border-gray-200">
-          <div className="p-6 border-b border-gray-200">
-            <div className="flex items-center justify-between">
-              <h3 className="text-lg font-semibold text-gray-900">Messages</h3>
-              <div className="bg-red-500 text-white text-xs px-2 py-1 rounded-full font-medium">
-                2 new
-              </div>
+        <Card className="border border-border bg-card">
+          <CardHeader className="flex flex-row items-center justify-between">
+            <div>
+              <CardTitle>Recent Messages</CardTitle>
+              <CardDescription>Conversations across WhatsApp & Instagram.</CardDescription>
             </div>
-          </div>
-          <div className="p-6 space-y-4">
-            {/* Message 1 */}
-            <div className="flex items-start gap-3 p-3 hover:bg-gray-50 rounded-lg">
-              <div className="w-10 h-10 bg-gray-300 rounded-lg flex items-center justify-center font-semibold text-gray-700">
-                SM
-              </div>
-              <div className="flex-1 min-w-0">
-                <div className="flex items-center gap-2 mb-1">
-                  <span className="font-semibold text-gray-900">Samuel Monday</span>
-                  <div className="w-2 h-2 bg-green-500 rounded-full"></div>
+            {summary?.newMessages?.count && summary.newMessages.count > 0 && (
+              <Badge className="bg-destructive/15 text-destructive border-destructive/30">
+                {summary.newMessages.count} new
+              </Badge>
+            )}
+          </CardHeader>
+          <CardContent className="space-y-4">
+            {isLoading ? (
+              Array.from({ length: 4 }).map((_, index) => (
+                <Skeleton key={`message-skel-${index}`} className="h-16 w-full" />
+              ))
+            ) : data?.recentMessages?.length ? (
+              data.recentMessages.map((message) => (
+                <div
+                  key={message.id}
+                  className="flex items-start gap-3 p-3 rounded-lg bg-background border border-border"
+                >
+                  <Avatar className="h-11 w-11 border border-border">
+                    <AvatarFallback>{getInitials(message.customerName)}</AvatarFallback>
+                  </Avatar>
+                  <div className="flex-1 min-w-0 space-y-1">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex items-center gap-2">
+                        <p className="font-medium text-foreground">{message.customerName}</p>
+                        {message.isOnline && (
+                          <span className="h-2.5 w-2.5 rounded-full bg-emerald-500" />
+                        )}
+                      </div>
+                      <span className="text-xs text-muted-foreground">{message.timeAgo}</span>
+                    </div>
+                    <p className="text-sm text-muted-foreground line-clamp-2">{message.message}</p>
+                    <div className="flex gap-2 text-xs">
+                      <Badge variant="outline" className="text-muted-foreground">
+                        {message.channel}
+                      </Badge>
+                      <Badge
+                        variant="outline"
+                        className={cn(
+                          "capitalize",
+                          message.status === "unread" && "border-primary text-primary"
+                        )}
+                      >
+                        {message.status}
+                      </Badge>
+                    </div>
+                  </div>
                 </div>
-                <p className="text-sm text-gray-600">Hi, I&apos;m interested in the iPhone 15 Pro. Is it available in blue?</p>
-              </div>
-            </div>
+              ))
+            ) : (
+              <p className="text-sm text-muted-foreground text-center py-8">
+                No recent messages found.
+              </p>
+            )}
+          </CardContent>
+        </Card>
 
-            {/* Message 2 */}
-            <div className="flex items-start gap-3 p-3 hover:bg-gray-50 rounded-lg">
-              <div className="w-10 h-10 rounded-lg overflow-hidden">
-                <div className="w-full h-full bg-pink-500 flex items-center justify-center">
-                  <User className="w-6 h-6 text-white" />
+        <Card className="border border-border bg-card">
+          <CardHeader>
+            <CardTitle>Recent Activity</CardTitle>
+            <CardDescription>Latest workflow updates across channels.</CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            {isLoading ? (
+              Array.from({ length: 4 }).map((_, index) => (
+                <Skeleton key={`activity-skel-${index}`} className="h-14 w-full" />
+              ))
+            ) : data?.recentActivity?.length ? (
+              data.recentActivity.map((activity, idx) => (
+                <div key={`${activity.type}-${idx}`} className="flex items-start gap-3">
+                  <div
+                    className="w-10 h-10 rounded-lg flex items-center justify-center border border-border"
+                    style={{
+                      backgroundColor: `${activity.color ?? ""}20`,
+                      color: activity.color ?? "inherit",
+                    }}
+                  >
+                    <Icon icon={activity.icon || "mage:activity"} className="w-5 h-5" />
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <p className="text-sm font-medium text-foreground">{activity.description}</p>
+                    <p className="text-xs text-muted-foreground">{activity.timeAgo}</p>
+                  </div>
                 </div>
-              </div>
-              <div className="flex-1 min-w-0">
-                <div className="flex items-center justify-between mb-1">
-                  <span className="font-semibold text-gray-900">Kayode Oyelola</span>
-                  <span className="text-xs text-gray-500">15 min ago</span>
-                </div>
-                <p className="text-sm text-gray-600">Can you help with my recent order? I need to change the shipping address.</p>
-              </div>
-            </div>
-
-            {/* Message 3 */}
-            <div className="flex items-start gap-3 p-3 hover:bg-gray-50 rounded-lg">
-              <div className="w-10 h-10 rounded-lg overflow-hidden">
-                <div className="w-full h-full bg-blue-500 flex items-center justify-center">
-                  <User className="w-6 h-6 text-white" />
-                </div>
-              </div>
-              <div className="flex-1 min-w-0">
-                <div className="flex items-center justify-between mb-1">
-                  <span className="font-semibold text-gray-900">Testify Olokor</span>
-                  <span className="text-xs text-gray-500">1 hour ago</span>
-                </div>
-                <p className="text-sm text-gray-600">Thank you for the quick delivery! The laptop works perfectly.</p>
-              </div>
-            </div>
-
-            {/* Message 4 */}
-            <div className="flex items-start gap-3 p-3 hover:bg-gray-50 rounded-lg">
-              <div className="w-10 h-10 bg-gray-300 rounded-lg flex items-center justify-center font-semibold text-gray-700">
-                CA
-              </div>
-              <div className="flex-1 min-w-0">
-                <div className="flex items-center justify-between mb-1">
-                  <span className="font-semibold text-gray-900">Chineye</span>
-                  <span className="text-xs text-gray-500">2 hours ago</span>
-                </div>
-                <p className="text-sm text-gray-600">Do you have any deal on Samsung Galaxy tablets this week?</p>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* Recent Activity */}
-        <div className="bg-white rounded-lg shadow-sm border border-gray-200">
-          <div className="p-6 border-b border-gray-200">
-            <h3 className="text-lg font-semibold text-gray-900">Recent Activity</h3>
-          </div>
-          <div className="p-6 space-y-4">
-            {/* Activity 1 */}
-            <div className="flex items-start gap-3">
-              <div className="w-8 h-8 bg-green-100 rounded-lg flex items-center justify-center">
-                <div className="w-4 h-4 bg-green-500 rounded-full"></div>
-              </div>
-              <div className="flex-1 min-w-0">
-                <p className="text-sm font-medium text-gray-900">Responded to message from Samuel Monday</p>
-                <p className="text-xs text-gray-500">5 min ago</p>
-              </div>
-            </div>
-
-            {/* Activity 2 */}
-            <div className="flex items-start gap-3">
-              <div className="w-8 h-8 bg-pink-100 rounded-lg flex items-center justify-center">
-                <div className="w-4 h-4 bg-pink-500 rounded-full"></div>
-              </div>
-              <div className="flex-1 min-w-0">
-                <p className="text-sm font-medium text-gray-900">Completed Chat with Kyode</p>
-                <p className="text-xs text-gray-500">15 min ago</p>
-              </div>
-            </div>
-
-            {/* Activity 3 */}
-            <div className="flex items-start gap-3">
-              <div className="w-8 h-8 bg-red-100 rounded-lg flex items-center justify-center">
-                <Receipt className="w-4 h-4 text-red-500" />
-              </div>
-              <div className="flex-1 min-w-0">
-                <p className="text-sm font-medium text-gray-900">Invoice #Inv-2024-001 sent to Voya tech</p>
-                <p className="text-xs text-gray-500">25 min ago</p>
-              </div>
-            </div>
-
-            {/* Activity 4 */}
-            <div className="flex items-start gap-3">
-              <div className="w-8 h-8 bg-blue-100 rounded-lg flex items-center justify-center">
-                <ShoppingCart className="w-4 h-4 text-blue-500" />
-              </div>
-              <div className="flex-1 min-w-0">
-                <p className="text-sm font-medium text-gray-900">Order #12345 processed and shipped</p>
-                <p className="text-xs text-gray-500">1 hour ago</p>
-              </div>
-            </div>
-
-            {/* Activity 5 */}
-            <div className="flex items-start gap-3">
-              <div className="w-8 h-8 bg-blue-100 rounded-lg flex items-center justify-center">
-                <ShoppingCart className="w-4 h-4 text-blue-500" />
-              </div>
-              <div className="flex-1 min-w-0">
-                <p className="text-sm font-medium text-gray-900">Order #12345 processed and shipped</p>
-                <p className="text-xs text-gray-500">1 hour ago</p>
-              </div>
-            </div>
-          </div>
-        </div>
+              ))
+            ) : (
+              <p className="text-sm text-muted-foreground text-center py-8">
+                No activities recorded today.
+              </p>
+            )}
+          </CardContent>
+        </Card>
       </div>
     </div>
-  )
+  );
 }
