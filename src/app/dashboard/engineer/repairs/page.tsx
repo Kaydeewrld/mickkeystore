@@ -431,7 +431,7 @@ export default function RepairDashboard() {
                         Pending
                       </p>
                       <p className="text-2xl text-foreground font-bold">
-                        {(stats as RepairStats)?.repairsByStatus?.Pending || 0}
+                        {stats?.breakdown?.byStatus?.[0]?.count || 0}
                       </p>
                     </div>
                     <Badge className="bg-red-100/20 text-red-400 border-red-200/20 text-xs">
@@ -449,9 +449,7 @@ export default function RepairDashboard() {
                         In Progress
                       </p>
                       <p className="text-2xl text-foreground font-bold">
-                        {(stats as RepairStats)?.repairsByStatus?.[
-                          "In progress"
-                        ] || 0}
+                        {stats?.breakdown?.byStatus?.[1]?.count || 0}
                       </p>
                     </div>
                     <Badge className="bg-yellow-100/20 text-yellow-400 border-yellow-200/20 text-xs">
@@ -469,8 +467,7 @@ export default function RepairDashboard() {
                         Completed
                       </p>
                       <p className="text-2xl text-foreground font-bold">
-                        {(stats as RepairStats)?.repairsByStatus?.Completed ||
-                          0}
+                        {stats?.breakdown?.byStatus?.[2]?.count || 0}
                       </p>
                     </div>
                     <Badge className="bg-green-100/20 text-green-400 border-green-200/20 text-xs">
@@ -488,7 +485,7 @@ export default function RepairDashboard() {
                         Total Repairs
                       </p>
                       <p className="text-2xl text-foreground font-bold">
-                        {(stats as RepairStats)?.totalRepairs || 0}
+                        {stats?.overview?.totalRepairs || 0}
                       </p>
                     </div>
                     <div className="w-6 h-6 bg-blue-500 text-white rounded-full flex items-center justify-center text-xs">

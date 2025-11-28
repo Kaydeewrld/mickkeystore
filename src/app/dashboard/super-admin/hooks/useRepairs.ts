@@ -7,7 +7,8 @@ import {
   UpdateRepairRequest, 
   UpdateRepairStatusRequest,
   RepairSearchParams,
-  ActivityLog
+  ActivityLog,
+  RepairStats
 } from '../../../../api/repairsApi';
 
 // Hook for fetching repairs with search and filtering
@@ -242,7 +243,7 @@ export const useRepairStats = (params?: {
   branch?: string;
   engineer?: string;
 }) => {
-  const [stats, setStats] = useState<unknown>(null);
+  const [stats, setStats] = useState<RepairStats | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -269,11 +270,11 @@ export const useRepairStats = (params?: {
     try {
       setLoading(true);
       setError(null);
-      const response = await repairsApi.getRepairStats(stableParams);
+      const response = await repairsApi.getRepairStats();
       if (response.data.success) {
-        setStats(response.data.data);
+        setStats(response.data.stats);
       } else {
-        setError(response.data.message || 'Failed to fetch repair stats');
+        setError('Failed to fetch repair stats');
       }
     } catch (err: unknown) {
       setError((err as { message?: string }).message || 'Failed to fetch repair stats');

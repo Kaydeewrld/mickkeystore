@@ -125,38 +125,46 @@ export interface RepairActivityLogsResponse {
 }
 
 export interface RepairStats {
-  totalRepairs: number;
-  pendingRepairs: number;
-  inProgressRepairs: number;
-  completedRepairs: number;
-  averageCompletionTime: string;
-  overdueRepairs: number;
-  repairsByStatus: {
-    Pending: number;
-    'In progress': number;
-    Repaired: number;
-    'Repaired and sent back': number;
-    Completed: number;
-    'Completed and ready for pick up': number;
-  };
-  repairsByPriority: {
-    Low: number;
-    Medium: number;
-    High: number;
-    Urgent: number;
-  };
-  engineerStats: Array<{
-    engineer: string;
-    engineerName: string;
-    repairsDone: number;
-    avgTime: string;
-    completionRate: number;
-  }>;
-  monthlyTrends: Array<{
-    month: string;
-    repairs: number;
-    completed: number;
-  }>;
+  "overview": {
+    "repairsToday": number,
+    "activeRepairsToday": number,
+    "totalRepairs": number,
+    "completedJobs": number,
+    "pendingJobs": number,
+    "inProgressJobs": number,
+    "awaitingParts": number,
+    "repairedJobs": number
+  },
+  "breakdown": {
+    "byStatus": [
+      {
+        "status": string,
+        "count": number
+      },
+      {
+        "status": string,
+        "count": number
+      },
+      {
+        "status": string,
+        "count": number
+      }
+    ],
+    "byPriority": [
+      {
+        "priority": string,
+        "count": number
+      },
+      {
+        "priority": string,
+        "count": number
+      },
+      {
+        "priority": string,
+        "count": number
+      }
+    ]
+  }
 }
 
 // API service functions
@@ -237,11 +245,10 @@ export const repairsApi = {
     if (params?.branch) queryParams.append('branch', params.branch);
     if (params?.engineer) queryParams.append('engineer', params.engineer);
 
-    const url = `/repairs/stats${queryParams.toString() ? `?${queryParams.toString()}` : ''}`;
+    const url = `/repairs/stats`;
     return api.get<{
       success: boolean;
-      message: string;
-      data: RepairStats;
+      stats: RepairStats;
     }>(url);
   },
 
