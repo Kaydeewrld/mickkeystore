@@ -20,6 +20,8 @@ import { useQuery } from "@tanstack/react-query";
 import { useBranches } from "@/hooks/useBranches";
 import { useCustomers } from "@/hooks/useCustomers";
 import { loyaltyApi, LoyaltyDiscount } from "@/api/loyaltyApi";
+import { useProductSales } from "@/hooks/useProductSales";
+import { CreateProductSalesRequest } from "@/api/productSalesApi";
 import { toast } from "sonner";
 import {
   Card,
@@ -75,6 +77,7 @@ const salesFormSchema = z.object({
   customerId: z.string().min(1, "Customer selection is required"),
   customerName: z.string().min(1, "Customer name is required"),
   customerNumber: z.string().min(1, "Customer number is required"),
+  customerAddress: z.string().min(1, "Customer address is required"),
   dateOfReceipt: z.date({
     error: "Date of receipt is required",
   }),
@@ -174,6 +177,9 @@ export default function NewSalesReceipt() {
     searchLoading: customersSearchLoading,
   } = useCustomers();
 
+  // Product sales hook
+  const { createSale, loading: isSubmitting } = useProductSales({ autoFetch: false });
+
   // Debounce customer search
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -209,6 +215,7 @@ export default function NewSalesReceipt() {
       customerId: "",
       customerName: "",
       customerNumber: "",
+      customerAddress: "",
       dateOfReceipt: new Date(),
       branchId: "",
       loyaltyId: "",
@@ -237,6 +244,10 @@ export default function NewSalesReceipt() {
     if (selectedCustomer) {
       form.setValue("customerName", selectedCustomer.name);
       form.setValue("customerNumber", selectedCustomer.phoneNumber);
+      // Set address if available, otherwise leave empty for user to fill
+      if (selectedCustomer.address) {
+        form.setValue("customerAddress", selectedCustomer.address);
+      }
     }
   }, [selectedCustomer, form]);
 
@@ -330,30 +341,128 @@ export default function NewSalesReceipt() {
 
   const onSubmit = async (data: SalesFormData) => {
     try {
-      // Prepare sales receipt data
-      const salesData = {
-        customerId: data.customerId,
-        customerName: data.customerName,
-        customerNumber: data.customerNumber,
-        dateOfReceipt: data.dateOfReceipt,
-        branchId: data.branchId,
-        loyaltyId: data.loyaltyId || undefined,
-        salesReceipt: data.salesReceipt,
-        salesperson: data.salesperson,
-        paymentMode: data.paymentMode,
-        bank: data.bank || undefined,
-        branchSold: data.branchSold || undefined,
-        customerNote: data.customerNote || undefined,
-        deliveryFee: deliveryFeeNum,
-        items: activeTab === "sales" ? lineItems : swapItems,
-        subTotal,
-        loyaltyDiscountAmount,
-        total,
+      // Validate items
+      const currentItems = activeTab === "sales" ? lineItems : swapItems;
+      const validItems = currentItems.filter(
+        (item) => item.productId && item.quantity > 0
+      );
+
+      if (validItems.length === 0) {
+        toast.error("Please add at least one valid product with quantity");
+        return;
+      }
+
+      // For swap deals, validate both seller and buyer items
+      if (activeTab === "swap") {
+        const sellerItems = lineItems.filter(
+          (item) => item.productId && item.quantity > 0
+        );
+        const buyerItems = swapItems.filter(
+          (item) => item.productId && item.quantity > 0
+        );
+
+        if (sellerItems.length === 0 || buyerItems.length === 0) {
+          toast.error(
+            "Swap deals require products for both seller and buyer"
+          );
+          return;
+        }
+      }
+
+      // Get customer address from form
+      const customerAddress = data.customerAddress || "Not provided";
+
+      // Map payment mode to API format
+      const paymentModeMap: Record<string, "Bank Transfer" | "POS" | "cash"> = {
+        "Bank Transfer": "Bank Transfer",
+        "bank_transfer": "Bank Transfer",
+        POS: "POS",
+        pos: "POS",
+        Cash: "cash",
+        cash: "cash",
       };
 
-      // TODO: Call API to save sales receipt
-      console.log("Sales data:", salesData);
-      toast.success("Sales receipt saved successfully!");
+      const apiPaymentMode =
+        paymentModeMap[data.paymentMode] || "cash";
+
+      // Prepare API payload
+      const salesPayload: CreateProductSalesRequest = {
+        customer_name: data.customerName,
+        customer_phone_number: data.customerNumber,
+        customer_address: customerAddress,
+        branch: data.branchId,
+        sales_type: activeTab === "sales" ? "sale" : "swap",
+        payment_mode: apiPaymentMode,
+        loyalty_id: data.loyaltyId || undefined,
+        bank: data.bank || undefined,
+        reference: data.salesReceipt || undefined,
+        customer_note: data.customerNote || undefined,
+        delivery_fee: deliveryFeeNum > 0 ? deliveryFeeNum : undefined,
+      };
+
+      // Map items to API format
+      if (activeTab === "sales") {
+        // For sales, use seller_item
+        salesPayload.seller_item = lineItems
+          .filter((item) => item.productId && item.quantity > 0)
+          .map((item) => ({
+            product_id: item.productId,
+            quantity: item.quantity,
+          }));
+      } else {
+        // For swap, use both seller_item and buyer_item
+        salesPayload.seller_item = lineItems
+          .filter((item) => item.productId && item.quantity > 0)
+          .map((item) => ({
+            product_id: item.productId,
+            quantity: item.quantity,
+          }));
+
+        salesPayload.buyer_item = swapItems
+          .filter((item) => item.productId && item.quantity > 0)
+          .map((item) => ({
+            product_id: item.productId,
+            quantity: item.quantity,
+          }));
+      }
+
+      // Call API to create sales receipt
+      const result = await createSale(salesPayload);
+
+      if (result) {
+        toast.success("Sales receipt saved successfully!");
+        // Reset form
+        form.reset();
+        setLineItems([
+          {
+            id: "1",
+            productId: "",
+            description: "Type or click to select an Item",
+            imei: "00000",
+            quantity: 0,
+            price: 0,
+            discount: 0,
+            tax: 0,
+            amount: 0,
+          },
+        ]);
+        setSwapItems([
+          {
+            id: "1",
+            productId: "",
+            description: "Seller's Item",
+            imei: "00000",
+            quantity: 0,
+            price: 0,
+            discount: 0,
+            tax: 0,
+            amount: 0,
+          },
+        ]);
+        setActiveTab("sales");
+      } else {
+        toast.error("Failed to save sales receipt");
+      }
     } catch (error) {
       console.error("Error saving sales receipt:", error);
       toast.error("Failed to save sales receipt");
@@ -383,10 +492,7 @@ export default function NewSalesReceipt() {
             Create a new sales receipt for customer transactions
           </p>
         </div>
-        <Button variant="outline" className="gap-2">
-          <Download className="h-4 w-4" />
-          Export
-        </Button>
+       
       </div>
 
       {/* Main Form */}

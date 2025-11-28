@@ -63,11 +63,10 @@ const EmployeeManagementMain = () => {
     page: currentPage,
     limit: 10,
     name: debouncedSearchTerm.trim() || undefined,
-    branchId: selectedBranchId || undefined,
+    branchId:
+      selectedBranchId === "All Branches" ? undefined : selectedBranchId,
     status: "Active", // Only show active employees by default
   });
-
-  useEmployeeStats();
 
   const getWorkModeColor = (mode: string): string => {
     switch (mode) {
@@ -187,7 +186,7 @@ const EmployeeManagementMain = () => {
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem
-                    value=""
+                    value="All Branches"
                     className="w-full px-4 py-3 text-left hover:bg-muted text-foreground text-sm"
                   >
                     All Branches

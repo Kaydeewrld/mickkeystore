@@ -4,18 +4,19 @@ import React, { useState } from "react";
 import {
   ChevronLeft,
   ChevronRight,
-  Edit,
+  Plus,
   Loader2,
+  Edit,
   Trash2,
   X,
 } from "lucide-react";
 import {
-  useEventOperations,
   useEvents,
   useUpcomingEvents,
+  useEventOperations,
 } from "../../super-admin/hooks/useEvents";
-import Link from "next/link";
-import { Button } from "@/components/ui/button";
+import ProtectedRoute from "../../../../components/ProtectedRoute";
+import { useRouter } from "next/navigation";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -29,7 +30,29 @@ import {
 
 const CalendarPage = () => {
   const [currentDate, setCurrentDate] = useState(new Date());
-  const [viewMode, setViewMode] = useState<"Day" | "Week" | "Month">("Month");
+  const [selectedEvent, setSelectedEvent] = useState<{
+    _id: string;
+    name: string;
+    time: string;
+    date: string;
+    location: string;
+    additionalInfo?: string;
+    attendees: {
+      _id: string;
+      email: string;
+      name: string;
+      firstName: string;
+      lastName: string;
+      staffId: string;
+    }[];
+  } | null>(null);
+  const [showEventModal, setShowEventModal] = useState(false);
+  const [showDeleteDialog, setShowDeleteDialog] = useState(false);
+  const [eventToDelete, setEventToDelete] = useState<string | null>(null);
+  const router = useRouter();
+  // Get current month and year for API calls
+  const currentMonth = currentDate.getMonth() + 1;
+  const currentYear = currentDate.getFullYear();
 
   // Fetch events for current month
   const {
@@ -37,8 +60,8 @@ const CalendarPage = () => {
     loading: eventsLoading,
     refetchEvents,
   } = useEvents({
-    month: currentDate.getMonth() + 1,
-    year: currentDate.getFullYear(),
+    month: currentMonth,
+    year: currentYear,
   });
 
   // Fetch upcoming events
@@ -48,17 +71,62 @@ const CalendarPage = () => {
     error: upcomingError,
   } = useUpcomingEvents();
 
-  // Event colors based on type or random
+  // Event operations
+  const { deleteEvent, loading: operationLoading } = useEventOperations();
+
+  // Handle delete event confirmation
+  const handleDeleteClick = (eventId: string) => {
+    setEventToDelete(eventId);
+    setShowDeleteDialog(true);
+  };
+
+  // Handle delete event
+  const handleDeleteEvent = async () => {
+    if (!eventToDelete) return;
+
+    try {
+      await deleteEvent(eventToDelete);
+      refetchEvents();
+      setShowEventModal(false);
+      setShowDeleteDialog(false);
+      setEventToDelete(null);
+    } catch (error) {
+      console.error("Failed to delete event:", error);
+    }
+  };
+
+  // Event colors based on type or random - dark mode compatible
   const getEventColor = (index: number) => {
     const colors = [
-      "bg-blue-100 text-blue-800 border-blue-200",
-      "bg-purple-100 text-purple-800 border-purple-200",
-      "bg-orange-100 text-orange-800 border-orange-200",
-      "bg-green-100 text-green-800 border-green-200",
-      "bg-red-100 text-red-800 border-red-200",
-      "bg-yellow-100 text-yellow-800 border-yellow-200",
+      "bg-blue-100/20 text-blue-400 border-blue-200/20 dark:bg-blue-100/20 dark:text-blue-400 dark:border-blue-200/20",
+      "bg-purple-100/20 text-purple-400 border-purple-200/20 dark:bg-purple-100/20 dark:text-purple-400 dark:border-purple-200/20",
+      "bg-orange-100/20 text-orange-400 border-orange-200/20 dark:bg-orange-100/20 dark:text-orange-400 dark:border-orange-200/20",
+      "bg-green-100/20 text-green-400 border-green-200/20 dark:bg-green-100/20 dark:text-green-400 dark:border-green-200/20",
+      "bg-red-100/20 text-red-400 border-red-200/20 dark:bg-red-100/20 dark:text-red-400 dark:border-red-200/20",
+      "bg-yellow-100/20 text-yellow-400 border-yellow-200/20 dark:bg-yellow-100/20 dark:text-yellow-400 dark:border-yellow-200/20",
     ];
     return colors[index % colors.length];
+  };
+
+  // Handle event click
+  const handleEventClick = (event: {
+    _id: string;
+    name: string;
+    time: string;
+    date: string;
+    location: string;
+    additionalInfo?: string;
+    attendees: {
+      _id: string;
+      email: string;
+      firstName: string;
+      lastName: string;
+      name: string;
+      staffId: string;
+    }[];
+  }) => {
+    setSelectedEvent(event);
+    setShowEventModal(true);
   };
 
   const monthNames = [
@@ -133,155 +201,96 @@ const CalendarPage = () => {
     });
   };
 
-  const [selectedEvent, setSelectedEvent] = useState<{
-    _id: string;
-    name: string;
-    time: string;
-    date: string;
-    location: string;
-    additionalInfo?: string;
-    attendees: {
-      _id: string;
-      email: string;
-      firstName: string;
-      lastName: string;
-      name: string;
-      staffId: string;
-    }[];
-  } | null>(null);
-  const [showEventModal, setShowEventModal] = useState(false);
-  const [showDeleteDialog, setShowDeleteDialog] = useState(false);
-  const [eventToDelete, setEventToDelete] = useState<string | null>(null);
-  // Handle event click
-  const handleEventClick = (event: {
-    _id: string;
-    name: string;
-    time: string;
-    date: string;
-    location: string;
-    additionalInfo?: string;
-    attendees: {
-      _id: string;
-      email: string;
-      firstName: string;
-      lastName: string;
-      name: string;
-      staffId: string;
-    }[];
-  }) => {
-    setSelectedEvent(event);
-    setShowEventModal(true);
-  };
-  // Event operations
-  const { deleteEvent, loading: operationLoading } = useEventOperations();
-
-  // Handle delete event confirmation
-  const handleDeleteClick = (eventId: string) => {
-    setEventToDelete(eventId);
-    setShowDeleteDialog(true);
-  };
-
-  // Handle delete event
-  const handleDeleteEvent = async () => {
-    if (!eventToDelete) return;
-
-    try {
-      await deleteEvent(eventToDelete);
-      refetchEvents();
-      setShowEventModal(false);
-      setShowDeleteDialog(false);
-      setEventToDelete(null);
-    } catch (error) {
-      console.error("Failed to delete event:", error);
-    }
-  };
-
   const days = getDaysInMonth(currentDate);
   const currentMonthName = monthNames[currentDate.getMonth()];
-  const currentYear = currentDate.getFullYear();
 
   return (
     <div className="space-y-6">
       <div className="flex flex-col xl:flex-row gap-6">
-        <div className="p-4">
-          <h3 className="text-lg font-semibold text-foreground mb-4">
-            Upcoming Events
-          </h3>
-          {upcomingLoading ? (
-            <div className="flex items-center justify-center py-8">
-              <Loader2 className="w-6 h-6 animate-spin text-[#FBB906]" />
-            </div>
-          ) : upcomingError ? (
-            <div className="text-red-500 text-sm text-center py-4">
-              Error loading upcoming events
-            </div>
-          ) : upcomingEvents.length === 0 ? (
-            <div className="text-muted-foreground text-sm text-center py-4">
-              No upcoming events
-            </div>
-          ) : (
-            <div className="space-y-4">
-              {upcomingEvents.slice(0, 4).map((event, index) => {
-                const attendeeNames = event.attendees.map((attendee) => ({
-                  id: attendee._id,
-                  name: attendee.name,
-                }));
-                return (
-                  <div key={event._id} className="space-y-2">
-                    <h4
-                      className="font-medium text-foreground cursor-pointer hover:text-blue-600"
-                      onClick={() => handleEventClick(event)}
-                    >
-                      {event.name}
-                    </h4>
-                    <div className="text-sm text-muted-foreground space-y-1">
-                      <p>{event.time}</p>
-                      <p>{event.location}</p>
-                      {event.additionalInfo && <p>{event.additionalInfo}</p>}
-                    </div>
-                    <div className="flex items-center space-x-1">
-                      {attendeeNames.slice(0, 3).map((attendee) => (
-                        <div
-                          key={attendee.id}
-                          className="w-8 h-8 rounded-full bg-muted flex items-center justify-center text-xs font-medium text-muted-foreground"
-                        >
-                          {attendee.name.charAt(0)}
-                        </div>
-                      ))}
-                      {attendeeNames.length > 3 && (
-                        <div className="w-8 h-8 rounded-full bg-blue-500 text-white text-xs flex items-center justify-center font-medium">
-                          +{attendeeNames.length - 3}
-                        </div>
+        {/* Left Sidebar */}
+        <div className="xl:w-70 space-y-6 bg-card rounded-lg p-4 shadow-sm border border-border">
+          {/* You are going to section */}
+          <div className="p-4">
+            <h3 className="text-lg font-semibold text-foreground mb-4">
+              Upcoming Events
+            </h3>
+            {upcomingLoading ? (
+              <div className="flex items-center justify-center py-8">
+                <Loader2 className="w-6 h-6 animate-spin text-[#FBB906]" />
+              </div>
+            ) : upcomingError ? (
+              <div className="text-destructive text-sm text-center py-4">
+                Error loading upcoming events
+              </div>
+            ) : upcomingEvents.length === 0 ? (
+              <div className="text-muted-foreground text-sm text-center py-4">
+                No upcoming events
+              </div>
+            ) : (
+              <div className="space-y-4">
+                {upcomingEvents.slice(0, 4).map((event, index) => {
+                  const attendeeNames = event.attendees.map((attendee) => ({
+                    id: attendee._id,
+                    name: attendee.name,
+                  }));
+                  return (
+                    <div key={event._id} className="space-y-2">
+                      <h4
+                        className="font-medium text-foreground cursor-pointer hover:text-primary transition-colors"
+                        onClick={() => handleEventClick(event)}
+                      >
+                        {event.name}
+                      </h4>
+                      <div className="text-sm text-muted-foreground space-y-1">
+                        <p>{event.time}</p>
+                        <p>{event.location}</p>
+                        {event.additionalInfo && <p>{event.additionalInfo}</p>}
+                      </div>
+                      <div className="flex items-center space-x-1">
+                        {attendeeNames.slice(0, 3).map((attendee) => (
+                          <div
+                            key={attendee.id}
+                            className="w-8 h-8 rounded-full bg-muted flex items-center justify-center text-xs font-medium text-muted-foreground"
+                          >
+                            {attendee.name.charAt(0)}
+                          </div>
+                        ))}
+                        {attendeeNames.length > 3 && (
+                          <div className="w-8 h-8 rounded-full bg-primary text-primary-foreground text-xs flex items-center justify-center font-medium">
+                            +{attendeeNames.length - 3}
+                          </div>
+                        )}
+                      </div>
+                      {index < Math.min(upcomingEvents.length, 4) - 1 && (
+                        <hr className="border-border" />
                       )}
                     </div>
-                    {index < Math.min(upcomingEvents.length, 4) - 1 && (
-                      <hr className="border-border" />
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-          )}
-          {upcomingEvents.length > 4 && (
-            <button className="w-full text-center text-blue-600 hover:text-blue-700 text-sm font-medium mt-4">
-              See More
-            </button>
-          )}
+                  );
+                })}
+              </div>
+            )}
+            {upcomingEvents.length > 4 && (
+              <button className="w-full text-center text-primary hover:text-primary/80 text-sm font-medium mt-4 transition-colors">
+                See More
+              </button>
+            )}
+          </div>
         </div>
+
         {/* Main Calendar */}
         <div className="flex-1">
-          <div className="bg-card rounded-lg shadow-sm border">
+          <div className="bg-card rounded-lg shadow-sm border border-border">
             {/* Calendar Header */}
             <div className="p-4 border-b border-border">
               <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
                 <div className="flex items-center gap-4">
-                  <button className=" text-sm text-muted-foreground hover:text-foreground">
+                  <button className="text-sm text-muted-foreground hover:text-foreground transition-colors">
                     Today
                   </button>
                   <div className="flex items-center gap-2">
                     <button
                       onClick={() => navigateMonth("prev")}
-                      className="p-1 hover:bg-muted rounded"
+                      className="p-1 hover:bg-muted rounded transition-colors"
                     >
                       <ChevronLeft className="w-5 h-5 text-muted-foreground" />
                     </button>
@@ -290,16 +299,11 @@ const CalendarPage = () => {
                     </h2>
                     <button
                       onClick={() => navigateMonth("next")}
-                      className="p-1 hover:bg-muted rounded"
+                      className="p-1 hover:bg-muted rounded transition-colors"
                     >
                       <ChevronRight className="w-5 h-5 text-muted-foreground" />
                     </button>
                   </div>
-                </div>
-                <div className="p-1">
-                  <Link href="/dashboard/front-desk/calendar/add-task">
-                    <Button variant="outline">Add event</Button>
-                  </Link>
                 </div>
               </div>
             </div>
@@ -307,7 +311,7 @@ const CalendarPage = () => {
             {/* Calendar Grid */}
             <div className="p-4">
               {/* Days of week header */}
-              <div className="grid grid-cols-7 gap-1 mb-2">
+              <div className="grid grid-cols-7 bg-muted rounded-t-[14px] gap-1">
                 {daysOfWeek.map((day) => (
                   <div
                     key={day}
@@ -321,6 +325,7 @@ const CalendarPage = () => {
               {/* Calendar days */}
               <div className="grid grid-cols-7 gap-1">
                 {days.map((dayInfo, index) => {
+                  // Filter events for this day
                   const dayEvents = events.filter((event) => {
                     const eventDate = new Date(event.date);
                     return (
@@ -332,9 +337,9 @@ const CalendarPage = () => {
                   return (
                     <div
                       key={index}
-                      className={`min-h-20 sm:min-h-24 p-1 sm:p-2 border border-border hover:bg-background cursor-pointer ${
+                      className={`min-h-20 sm:min-h-24 p-1 sm:p-2 border border-border hover:bg-muted cursor-pointer transition-colors ${
                         !dayInfo.isCurrentMonth
-                          ? "text-muted-foreground bg-background/50"
+                          ? "text-muted-foreground bg-muted/50"
                           : ""
                       }`}
                     >
@@ -348,17 +353,23 @@ const CalendarPage = () => {
                         {dayInfo.day}
                       </div>
                       <div className="space-y-1">
-                        {dayEvents.map((event) => (
-                          <div
-                            onClick={() => handleEventClick(event)}
-                            key={event._id}
-                            className={`text-xs px-1 py-0.5 rounded border ${getEventColor(
-                              index
-                            )} truncate`}
-                          >
-                            {event.name}
+                        {eventsLoading ? (
+                          <div className="flex justify-center">
+                            <Loader2 className="w-3 h-3 animate-spin text-muted-foreground" />
                           </div>
-                        ))}
+                        ) : dayEvents.length > 0 ? (
+                          dayEvents.map((event, eventIndex) => (
+                            <div
+                              key={event._id}
+                              onClick={() => handleEventClick(event)}
+                              className={`text-xs px-1 py-0.5 rounded border ${getEventColor(
+                                eventIndex
+                              )} truncate cursor-pointer hover:opacity-80 transition-opacity`}
+                            >
+                              {event.name}
+                            </div>
+                          ))
+                        ) : null}
                       </div>
                     </div>
                   );
@@ -368,17 +379,18 @@ const CalendarPage = () => {
           </div>
         </div>
       </div>
+
       {/* Event Details Modal */}
       {showEventModal && selectedEvent && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-          <div className="bg-card rounded-lg p-6 max-w-md w-full mx-4">
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+          <div className="bg-card rounded-lg p-6 max-w-md w-full mx-4 border border-border shadow-lg">
             <div className="flex justify-between items-start mb-4">
               <h3 className="text-lg font-semibold text-foreground">
                 {selectedEvent.name}
               </h3>
               <button
                 onClick={() => setShowEventModal(false)}
-                className="text-muted-foreground hover:text-muted-foreground"
+                className="text-muted-foreground hover:text-foreground transition-colors"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -386,13 +398,17 @@ const CalendarPage = () => {
 
             <div className="space-y-3 mb-6">
               <div>
-                <span className="text-sm font-medium text-muted-foreground">Date:</span>
+                <span className="text-sm font-medium text-muted-foreground">
+                  Date:
+                </span>
                 <p className="text-foreground">
                   {new Date(selectedEvent.date).toLocaleDateString()}
                 </p>
               </div>
               <div>
-                <span className="text-sm font-medium text-muted-foreground">Time:</span>
+                <span className="text-sm font-medium text-muted-foreground">
+                  Time:
+                </span>
                 <p className="text-foreground">{selectedEvent.time}</p>
               </div>
               <div>
@@ -419,7 +435,7 @@ const CalendarPage = () => {
                   {selectedEvent.attendees.map((attendee) => (
                     <span
                       key={attendee._id}
-                      className="text-xs bg-muted text-muted-foreground px-2 py-1 rounded"
+                      className="text-xs bg-muted text-foreground px-2 py-1 rounded"
                     >
                       {attendee.name}
                     </span>
@@ -432,9 +448,11 @@ const CalendarPage = () => {
               <button
                 onClick={() => {
                   // Navigate to edit page or open edit modal
-                  window.location.href = `/dashboard/super-admin/calendar/add-task?edit=${selectedEvent._id}`;
+                  router.push(
+                    `/dashboard/super-admin/calendar/add-task?edit=${selectedEvent._id}`
+                  );
                 }}
-                className="flex-1 bg-blue-500 text-white px-4 py-2 rounded-lg hover:bg-blue-600 flex items-center justify-center gap-2"
+                className="flex-1 bg-primary text-primary-foreground px-4 py-2 rounded-lg hover:bg-primary/90 flex items-center justify-center gap-2 transition-colors"
               >
                 <Edit className="w-4 h-4" />
                 Edit
@@ -442,7 +460,7 @@ const CalendarPage = () => {
               <button
                 onClick={() => handleDeleteClick(selectedEvent._id)}
                 disabled={operationLoading}
-                className="flex-1 bg-red-500 text-white px-4 py-2 rounded-lg hover:bg-red-600 flex items-center justify-center gap-2 disabled:opacity-50"
+                className="flex-1 bg-destructive text-destructive-foreground px-4 py-2 rounded-lg hover:bg-destructive/90 flex items-center justify-center gap-2 disabled:opacity-50 transition-colors"
               >
                 <Trash2 className="w-4 h-4" />
                 Delete
@@ -487,4 +505,12 @@ const CalendarPage = () => {
   );
 };
 
-export default CalendarPage;
+const CalendarPageWithAuth = () => {
+  return (
+    <ProtectedRoute requiredRoles={["Front Desk", "Super Admin", "Admin"]}>
+      <CalendarPage />
+    </ProtectedRoute>
+  );
+};
+
+export default CalendarPageWithAuth;
