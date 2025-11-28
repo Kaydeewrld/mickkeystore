@@ -9,8 +9,8 @@ import { repairsApi, Repair, RepairStats, UpdateRepairRequest } from '../api/rep
 import { authService } from '../api/apiService';
 
 export interface UseEngineerRepairsParams {
-  status?: string;
-  priorityLevel?: string;
+  status?: "Pending" | "In progress" | "Repaired" | "Repaired and sent back" | "Completed" | "Completed and ready for pick up";
+  priorityLevel?: "Low" | "Medium" | "High" | "Urgent" ;
   search?: string;
   page?: number;
   limit?: number;
@@ -136,7 +136,7 @@ export const useRepairStats = (params?: {
       });
 
       if (response.data && response.data.success) {
-        return response.data.data;
+        return response.data.stats;
       }
 
       throw new Error('Failed to fetch repair statistics');

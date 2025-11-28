@@ -26,7 +26,7 @@ function AttendanceTableContent() {
   // Get employee ID from URL params or use current user
   useEffect(() => {
     const empId = searchParams.get("employeeId");
-    setEmployeeId(empId || user?.id || null);
+    setEmployeeId(empId || user?._id || null);
   }, [searchParams, user]);
 
   // API hooks

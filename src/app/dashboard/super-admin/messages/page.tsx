@@ -196,7 +196,7 @@ const DeliveryChatApp = () => {
       const newChat = await createGroupChat({
         name: newChatName,
         description: newChatDescription,
-        participants: [user?.id || ""], // Add current user as participant
+        participants: [user?._id || ""], // Add current user as participant
       });
 
       setNewChatName("");
