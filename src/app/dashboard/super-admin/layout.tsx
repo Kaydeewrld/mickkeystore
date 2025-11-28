@@ -218,9 +218,13 @@ export default function DashboardLayout({
           <div className="flex items-center justify-between px-2 ">
             <div className="flex items-center overflow-hidden">
               {shouldCollapseToIcons ? (
-                <div className="w-8 h-8 bg-background/80 rounded-full flex items-center justify-center">
-                  <span className="text-white font-bold text-sm">M</span>
-                </div>
+                <Image
+                  src="/logo-short.png"
+                  alt="MickkyStore Logo"
+                  width={180}
+                  height={40}
+                  className="h-8 object-contain dark:invert dark:brightness-0 dark:contrast-100"
+                />
               ) : (
                 <Image
                   src="/logo.png"

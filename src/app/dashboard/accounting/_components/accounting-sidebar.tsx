@@ -111,21 +111,33 @@ export function AccountingSidebar() {
   };
 
   return (
-    <Sidebar collapsible="icon" className="border-r border-border bg-background">
+    <Sidebar
+      collapsible="icon"
+      className="border-r border-border bg-background"
+    >
       {/* Logo Header */}
-      {!isCollapsed && (
-        <SidebarHeader className="border-b border-border p-4">
-          <div className="flex items-center justify-between">
+
+      <SidebarHeader className="border-b border-border p-4">
+        <div className="flex items-center justify-between">
+          {isCollapsed ? (
+            <Image
+              src="/logo-short.png"
+              alt="MickkyStore Logo"
+              width={180}
+              height={40}
+              className="h-8 object-contain dark:invert dark:brightness-0 dark:contrast-100"
+            />
+          ) : (
             <Image
               src="/logo.png"
               alt="MickkyStore Logo"
               width={180}
               height={40}
-              className="h-8 object-contain dark:invert"
+              className="h-8 object-contain dark:invert dark:brightness-0 dark:contrast-100"
             />
-          </div>
-        </SidebarHeader>
-      )}
+          )}
+        </div>
+      </SidebarHeader>
 
       {/* Main Navigation Content */}
       <SidebarContent className="py-4">
@@ -210,7 +222,9 @@ export function AccountingSidebar() {
               <aside className="bg-amber-50 dark:bg-amber-950/30 rounded-[8px] px-[15px] py-[11px] border border-border">
                 <div className="flex items-center gap-2 mb-2">
                   <CircleHelpIcon className="text-blue-500" />
-                  <p className="font-inter font-bold text-foreground">Need Help</p>
+                  <p className="font-inter font-bold text-foreground">
+                    Need Help
+                  </p>
                 </div>
 
                 <p className="font-inter font-normal text-sm text-muted-foreground mb-5">

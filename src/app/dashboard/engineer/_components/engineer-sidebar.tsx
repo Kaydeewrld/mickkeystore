@@ -16,6 +16,7 @@ import {
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
+  useSidebar,
 } from "@/components/ui/sidebar";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -59,7 +60,7 @@ const preferenceItems = [
 
 export function EngineerSidebar() {
   const pathname = usePathname();
-
+  const { state } = useSidebar();
   const isActiveRoute = (href: string) => {
     if (href === "/dashboard/engineer") {
       return pathname === "/dashboard/engineer";
@@ -76,13 +77,23 @@ export function EngineerSidebar() {
       <SidebarHeader>
         <div className="flex items-center justify-between px-2">
           <div className="flex items-center overflow-hidden">
-            <Image
-              src="/logo.png"
-              alt="MickkyStore Logo"
-              width={180}
-              height={40}
-              className="h-8 object-contain dark:invert dark:brightness-0 dark:contrast-100"
-            />
+            {state === "collapsed" ? (
+              <Image
+                src="/logo-short.png"
+                alt="MickkyStore Logo"
+                width={180}
+                height={40}
+                className="h-8 object-contain dark:invert dark:brightness-0 dark:contrast-100"
+              />
+            ) : (
+              <Image
+                src="/logo.png"
+                alt="MickkyStore Logo"
+                width={180}
+                height={40}
+                className="h-8 object-contain dark:invert dark:brightness-0 dark:contrast-100"
+              />
+            )}
           </div>
         </div>
       </SidebarHeader>

@@ -19,6 +19,7 @@ import {
   SidebarMenuItem,
   SidebarProvider,
   SidebarTrigger,
+  useSidebar,
 } from "@/components/ui/sidebar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -30,6 +31,7 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import SalesSidebar from "./_components/sales-sidebar";
 
 interface NavigationItem {
   name: string;
@@ -46,72 +48,6 @@ export default function SalesLayout({ children }: SalesLayoutProps) {
   const pathname = usePathname();
   const { user } = useAuth();
 
-  const mainNavigationItems: NavigationItem[] = [
-    { name: "Dashboard", href: "/dashboard/sales-rep", icon: "mage:dashboard" },
-    {
-      name: "WhatsApp",
-      href: "/dashboard/sales-rep/whatsapp",
-      icon: "logos:whatsapp-icon",
-    },
-    {
-      name: "Instagram",
-      href: "/dashboard/sales-rep/instagram",
-      icon: "skill-icons:instagram",
-    },
-    {
-      name: "Facebook",
-      href: "/dashboard/sales-rep/facebook",
-      icon: "logos:facebook",
-    },
-  ];
-
-  const otherItems: NavigationItem[] = [
-    {
-      name: "Tiktok",
-      href: "/dashboard/sales-rep/tiktok",
-      icon: "logos:tiktok-icon",
-    },
-    {
-      name: "Twitter",
-      href: "/dashboard/sales-rep/twitter",
-      icon: "logos:twitter",
-    },
-    {
-      name: "Calendar",
-      href: "/dashboard/sales-rep/calendar",
-      icon: "mage:calendar",
-    },
-    {
-      name: "In-House Messages",
-      href: "/dashboard/sales-rep/messaging",
-      icon: "mage:message",
-    },
-    {
-      name: "Place Order",
-      href: "/dashboard/sales-rep/place-order",
-      icon: "mage:shopping-cart",
-    },
-  ];
-
-  const bottomItems: NavigationItem[] = [
-    { name: "Settings", href: "/sales/settings", icon: "mage:settings" },
-    { name: "Contact Admin", href: "/sales/contact-admin", icon: "mage:users" },
-    {
-      name: "Log Out",
-      href: "/logout",
-      icon: "mage:log-out",
-      isDestructive: true,
-    },
-  ];
-
-  const isActive = (href: string) => {
-    if (href === "/dashboard/sales-rep" && pathname === "/dashboard/sales-rep")
-      return true;
-    if (href !== "/dashboard/sales-rep" && pathname.startsWith(href))
-      return true;
-    return false;
-  };
-
   // Get user display name
   const userName = user?.name || user?.email?.split("@")[0] || "User";
   const userRole = user?.role
@@ -125,122 +61,7 @@ export default function SalesLayout({ children }: SalesLayoutProps) {
 
   return (
     <SidebarProvider className="bg-transparent font-nunito">
-      <Sidebar
-        side="left"
-        collapsible="icon"
-        className="border-r border-sidebar-border"
-      >
-        <SidebarHeader>
-          <div className="flex items-center justify-between px-2">
-            <div className="flex items-center overflow-hidden">
-              <Image
-                src="/logo.png"
-                alt="MickkyStore Logo"
-                width={180}
-                height={40}
-                className="h-8 object-contain dark:invert dark:brightness-0 dark:contrast-100"
-              />
-            </div>
-          </div>
-        </SidebarHeader>
-
-        <SidebarContent>
-          <SidebarGroup>
-            <SidebarGroupLabel>Home</SidebarGroupLabel>
-            <SidebarGroupContent>
-              <SidebarMenu className="gap-[22px]">
-                {mainNavigationItems.map((item) => {
-                  const active = isActive(item.href);
-                  return (
-                    <SidebarMenuItem key={item.href}>
-                      <SidebarMenuButton
-                        asChild
-                        isActive={active}
-                        tooltip={undefined}
-                        className={
-                          active
-                            ? "gradient-primary text-white hover:bg-gradient-primary hover:text-white data-[active=true]:gradient-primary data-[active=true]:text-white"
-                            : "text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
-                        }
-                      >
-                        <Link href={item.href}>
-                          <Icon icon={item.icon} className="w-5 h-5" />
-                          <span>{item.name}</span>
-                        </Link>
-                      </SidebarMenuButton>
-                    </SidebarMenuItem>
-                  );
-                })}
-              </SidebarMenu>
-            </SidebarGroupContent>
-          </SidebarGroup>
-
-          <SidebarGroup className="mt-4">
-            <SidebarGroupLabel>Others</SidebarGroupLabel>
-            <SidebarGroupContent>
-              <SidebarMenu className="gap-[22px]">
-                {otherItems.map((item) => {
-                  const active = isActive(item.href);
-                  return (
-                    <SidebarMenuItem key={item.href}>
-                      <SidebarMenuButton
-                        asChild
-                        isActive={active}
-                        tooltip={undefined}
-                        className={
-                          active
-                            ? "gradient-primary text-white hover:bg-gradient-primary hover:text-white data-[active=true]:gradient-primary data-[active=true]:text-white"
-                            : "text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
-                        }
-                      >
-                        <Link href={item.href}>
-                          <Icon icon={item.icon} className="w-5 h-5" />
-                          <span>{item.name}</span>
-                        </Link>
-                      </SidebarMenuButton>
-                    </SidebarMenuItem>
-                  );
-                })}
-              </SidebarMenu>
-            </SidebarGroupContent>
-          </SidebarGroup>
-        </SidebarContent>
-
-        <SidebarFooter className="py-4">
-          <SidebarGroup>
-            <SidebarGroupLabel>Preferences</SidebarGroupLabel>
-            <SidebarGroupContent>
-              <SidebarMenu className="gap-[22px]">
-                {bottomItems.map((item) => {
-                  const active = isActive(item.href);
-                  return (
-                    <SidebarMenuItem key={item.href}>
-                      <SidebarMenuButton
-                        asChild
-                        isActive={active}
-                        tooltip={undefined}
-                        className={
-                          item.isDestructive
-                            ? "text-destructive hover:bg-destructive/10 hover:text-destructive"
-                            : active
-                            ? "gradient-primary text-white hover:bg-gradient-primary hover:text-white data-[active=true]:gradient-primary data-[active=true]:text-white"
-                            : "text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
-                        }
-                      >
-                        <Link href={item.href}>
-                          <Icon icon={item.icon} className="w-5 h-5" />
-                          <span>{item.name}</span>
-                        </Link>
-                      </SidebarMenuButton>
-                    </SidebarMenuItem>
-                  );
-                })}
-              </SidebarMenu>
-            </SidebarGroupContent>
-          </SidebarGroup>
-        </SidebarFooter>
-      </Sidebar>
-
+      <SalesSidebar />
       <SidebarInset className="flex flex-col overflow-hidden">
         {/* Desktop Header */}
         <header className="hidden lg:flex items-center justify-between px-8 py-4 border-b border-border bg-card flex-shrink-0">
