@@ -33,7 +33,10 @@ export interface ProductSales {
   points?: number;
   delivery_status?: 'Pending' | 'In Transit' | 'Delivered' | 'Cancelled';
   createdAt?: string;
+  sales_receipt?: string; 
   updatedAt?: string;
+  total: number;
+  sub_total: number;
 }
 
 export interface CreateProductSalesRequest {

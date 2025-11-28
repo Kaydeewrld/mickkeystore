@@ -65,7 +65,7 @@ const profileActions = [
     description: "Contact Admin",
     icon: UserCircle,
     tint: "bg-[#D866C4]/15 text-[#C03BA4]",
-    link: "mailto:admin@example.com",
+    link: "mailto:mickkystoreventures@gmail.com",
   },
   {
     label: "Assign Task",

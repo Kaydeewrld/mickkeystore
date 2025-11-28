@@ -160,16 +160,12 @@ export default function AccountingDashboard() {
         {/* Right Controls */}
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 w-full sm:w-auto">
           <Link
-            href="/dashboard/accounting/transaction/new-invoice"
+            href="/dashboard/super-admin/sales/new-invoice"
             className="bg-[#E866B7] text-white px-4 py-2.5 rounded-lg font-medium text-sm flex items-center justify-center gap-2 hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200"
           >
             <Plus className="w-4 h-4" />
             New Invoice
           </Link>
-          <button className="px-4 py-2 border border-border text-foreground rounded-lg hover:bg-muted transition-colors flex items-center justify-center gap-2 text-sm">
-            <Download className="h-4 w-4" />
-            Download Report
-          </button>
         </div>
       </div>
 
@@ -307,9 +303,9 @@ export default function AccountingDashboard() {
                 <th className="text-left p-4 font-medium text-sm text-muted-foreground min-w-[120px]">
                   Amount
                 </th>
-                <th className="text-left p-4 font-medium text-sm text-muted-foreground min-w-[120px]">
+                {/* <th className="text-left p-4 font-medium text-sm text-muted-foreground min-w-[120px]">
                   Salesperson
-                </th>
+                </th> */}
               </tr>
             </thead>
             <tbody>
@@ -354,7 +350,7 @@ export default function AccountingDashboard() {
                         {sale.payment_mode}
                       </td>
                       <td className="p-4 text-xs text-foreground">
-                        {sale.reference || "N/A"}
+                        {sale.sales_receipt || "N/A"}
                       </td>
                       <td className="p-4">
                         <span
@@ -378,11 +374,11 @@ export default function AccountingDashboard() {
                         {branchName}
                       </td>
                       <td className="p-4 text-xs text-foreground">
-                        ₦{saleAmount.toLocaleString()}
+                        ₦{sale.total}
                       </td>
-                      <td className="p-4 text-xs text-foreground">
+                      {/* <td className="p-4 text-xs text-foreground">
                         {sale.sales_type}
-                      </td>
+                      </td> */}
                     </tr>
                   );
                 })
