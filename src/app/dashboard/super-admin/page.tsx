@@ -78,7 +78,7 @@ interface AppUsage {
 
 const DashboardPage = () => {
   const { user } = useAuth();
-  const selectedBranch = useBranchStore((state) => state.selectedBranch);
+  const selectedBranch = useBranchStore((state) => state.selectedBranchId);
   const [period, setPeriod] = useState<"daily" | "monthly">("daily");
   const [days, setDays] = useState<number>(7);
   const [debouncedDays, setDebouncedDays] = useState<number>(7);
@@ -154,7 +154,7 @@ const DashboardPage = () => {
           changeType: "positive",
           bgColor: "bg-analogous-2",
           iconColor: "text-white",
-          link: "/dashboard/super-admin/accounting",
+          link: "/dashboard/super-admin/sales",
         },
         {
           title: "Transferred Items",
@@ -248,22 +248,22 @@ const DashboardPage = () => {
       {
         name: "Accounting",
         icon: "/calculator.svg",
-        route: "/dashboard/super-admin/accounting",
+        route: "/dashboard/accounting",
       },
       {
-        name: "Inventory",
+        name: "Front Desk",
         icon: "/box.svg",
-        route: "/dashboard/super-admin/inventory",
+        route: "/dashboard/front-desk",
       },
       {
-        name: "Cross Messaging",
+        name: "Sales Rep",
         icon: "/message.svg",
-        route: "/dashboard/super-admin/messaging",
+        route: "/dashboard/sales-rep",
       },
       {
         name: "Repair tracking",
         icon: "/check.svg",
-        route: "/dashboard/super-admin/engineer",
+        route: "/dashboard/engineer",
       },
     ];
   }, []);
@@ -685,65 +685,71 @@ const DashboardPage = () => {
                 </h3>
                 <div className="space-y-4">
                   <div className="flex items-center justify-between p-3 rounded-lg bg-gradient-to-r from-blue-50 to-cyan-50 dark:from-blue-950/30 dark:to-cyan-950/30">
-                    <div className="flex items-center gap-3">
-                      <div className="p-2 bg-blue-100 dark:bg-blue-900/50 rounded-lg">
-                        <Icon
-                          icon="mage:message"
-                          className="w-4 h-4 text-blue-600 dark:text-blue-400"
-                        />
+                    <Link href="/dashboard/super-admin/messaging">
+                      <div className="flex items-center gap-3">
+                        <div className="p-2 bg-blue-100 dark:bg-blue-900/50 rounded-lg">
+                          <Icon
+                            icon="mage:message"
+                            className="w-4 h-4 text-blue-600 dark:text-blue-400"
+                          />
+                        </div>
+                        <div>
+                          <p className="text-xs text-muted-foreground">
+                            Messages
+                          </p>
+                          <p className="text-lg font-semibold text-card-foreground">
+                            {chartData.reduce(
+                              (sum, item) => sum + item.internalMessages,
+                              0
+                            )}
+                          </p>
+                        </div>
                       </div>
-                      <div>
-                        <p className="text-xs text-muted-foreground">
-                          Messages
-                        </p>
-                        <p className="text-lg font-semibold text-card-foreground">
-                          {chartData.reduce(
-                            (sum, item) => sum + item.internalMessages,
-                            0
-                          )}
-                        </p>
-                      </div>
-                    </div>
+                    </Link>
                   </div>
                   <div className="flex items-center justify-between p-3 rounded-lg bg-gradient-to-r from-emerald-50 to-green-50 dark:from-emerald-950/30 dark:to-green-950/30">
-                    <div className="flex items-center gap-3">
-                      <div className="p-2 bg-emerald-100 dark:bg-emerald-900/50 rounded-lg">
-                        <Icon
-                          icon="mage:check-circle"
-                          className="w-4 h-4 text-emerald-600 dark:text-emerald-400"
-                        />
+                    <Link href="/dashboard/super-admin/team-space/task-management">
+                      <div className="flex items-center gap-3">
+                        <div className="p-2 bg-emerald-100 dark:bg-emerald-900/50 rounded-lg">
+                          <Icon
+                            icon="mage:check-circle"
+                            className="w-4 h-4 text-emerald-600 dark:text-emerald-400"
+                          />
+                        </div>
+                        <div>
+                          <p className="text-xs text-muted-foreground">Tasks</p>
+                          <p className="text-lg font-semibold text-card-foreground">
+                            {chartData.reduce(
+                              (sum, item) => sum + item.tasksCompleted,
+                              0
+                            )}
+                          </p>
+                        </div>
                       </div>
-                      <div>
-                        <p className="text-xs text-muted-foreground">Tasks</p>
-                        <p className="text-lg font-semibold text-card-foreground">
-                          {chartData.reduce(
-                            (sum, item) => sum + item.tasksCompleted,
-                            0
-                          )}
-                        </p>
-                      </div>
-                    </div>
+                    </Link>
                   </div>
                   <div className="flex items-center justify-between p-3 rounded-lg bg-gradient-to-r from-amber-50 to-orange-50 dark:from-amber-950/30 dark:to-orange-950/30">
-                    <div className="flex items-center gap-3">
-                      <div className="p-2 bg-amber-100 dark:bg-amber-900/50 rounded-lg">
-                        <Icon
-                          icon="mage:users"
-                          className="w-4 h-4 text-amber-600 dark:text-amber-400"
-                        />
+                    <Link href="/dashboard/super-admin/team-space">
+                      <div className="flex items-center gap-3">
+                        <div className="p-2 bg-amber-100 dark:bg-amber-900/50 rounded-lg">
+                          <Icon
+                            icon="mage:users"
+                            className="w-4 h-4 text-amber-600 dark:text-amber-400"
+                          />
+                        </div>
+                        <div>
+                          <p className="text-xs text-muted-foreground">
+                            Active Users
+                          </p>
+                          <p className="text-lg font-semibold text-card-foreground">
+                            {Math.max(
+                              ...chartData.map((item) => item.activeUsers),
+                              0
+                            )}
+                          </p>
+                        </div>
                       </div>
-                      <div>
-                        <p className="text-xs text-muted-foreground">
-                          Active Users
-                        </p>
-                        <p className="text-lg font-semibold text-card-foreground">
-                          {Math.max(
-                            ...chartData.map((item) => item.activeUsers),
-                            0
-                          )}
-                        </p>
-                      </div>
-                    </div>
+                    </Link>
                   </div>
                 </div>
               </CardContent>

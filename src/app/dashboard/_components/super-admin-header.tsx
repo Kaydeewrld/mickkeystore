@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { setCookie } from "cookies-next/client";
@@ -45,53 +45,34 @@ import { useAuth } from "@/hooks/useAuth";
 import { ModeToggle } from "@/components/ui/mode-toggle";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
+import { systemFeaturesApi } from "@/api";
+import { Notification } from "@/api/systemFeaturesApi";
 
 type SuperAdminHeaderProps = {
   isNotificationActive: boolean;
 };
 
-const notifications = [
-  {
-    title: "User Super Admin (SUP0001)",
-    description: "logged in from IP: 1",
-    time: "10:32 AM",
-  },
-  {
-    title: "User Super Admin (SUP0001)",
-    description: "logged in from IP: 1",
-    time: "10:28 AM",
-  },
-  {
-    title: "User Super Admin (SUP0001)",
-    description: "logged in from IP: 1",
-    time: "9:58 AM",
-  },
-];
-
 const profileActions = [
-  {
-    label: "Settings",
-    description: "Update Dashboard",
-    icon: Settings,
-    tint: "bg-[#FEC53D]/15 text-[#FEC53D]",
-  },
   {
     label: "Event Update",
     description: "An event date update again",
     icon: CalendarDays,
     tint: "bg-[#FF9AD9]/15 text-[#FF5DC0]",
+    link: "/dashboard/super-admin/calendar",
   },
   {
     label: "Contact Admin",
     description: "Contact Admin",
     icon: UserCircle,
     tint: "bg-[#D866C4]/15 text-[#C03BA4]",
+    link: "mailto:admin@example.com",
   },
   {
     label: "Assign Task",
     description: "Assign Task",
     icon: ClipboardList,
     tint: "bg-[#FF8F8F]/15 text-[#F25555]",
+    link: "/dashboard/super-admin/team-space/task-management",
   },
 ];
 
@@ -132,6 +113,7 @@ const getPageTitle = (pathname: string): string => {
 export function SuperAdminHeader({
   isNotificationActive,
 }: SuperAdminHeaderProps) {
+  const [notifications, setNotifications] = useState<Notification[]>([]);
   const { user, logout } = useAuth();
   const { selectedBranch, setSelectedBranch, setSelectedBranchId } =
     useBranchStore();
@@ -147,6 +129,42 @@ export function SuperAdminHeader({
     } catch (error) {
       console.error("Error during logout:", error);
       toast.error("Failed to log out");
+    }
+  };
+  // Fetch notifications
+  const fetchNotifications = async () => {
+    try {
+      const response = await systemFeaturesApi.getNotifications();
+
+      if (response.data && response.data.notifications) {
+        setNotifications(response.data.notifications.slice(0, 5));
+      } else {
+        // setError('Failed to load notifications');
+      }
+    } catch (err) {
+      // setError('Error loading notifications');
+      console.error("Error fetching notifications:", err);
+    } finally {
+    }
+  };
+
+  useEffect(() => {
+    fetchNotifications();
+  }, []);
+  // Mark all as read (client-side only since API doesn't support it)
+  const handleMarkAllAsRead = async () => {
+    try {
+      // Mark all unread notifications as read individually
+      const unreadNotifications = notifications.filter(
+        (notification) => !notification.read
+      );
+      const promises = unreadNotifications.map((notification) =>
+        systemFeaturesApi.markNotificationAsRead(notification._id)
+      );
+
+      await Promise.all(promises);
+    } catch (err) {
+      console.error("Error marking all notifications as read:", err);
     }
   };
 
@@ -189,7 +207,7 @@ export function SuperAdminHeader({
     <header className="bg-background/80 dark:bg-background/95 backdrop-blur-2xl border-b border-border px-4 sm:px-6 py-3 flex items-center justify-between gap-3">
       <div className="flex items-center gap-2 text-muted-foreground">
         <SidebarTrigger className="mr-1" />
-        <Star className="h-5 w-5 text-foreground" />
+
         <span className="text-sm font-medium text-foreground">{pageTitle}</span>
       </div>
 
@@ -259,13 +277,13 @@ export function SuperAdminHeader({
                     className="rounded-xl border border-border/60 px-3 py-2.5"
                   >
                     <p className="text-sm font-medium text-foreground">
-                      {item.title}
+                      {item.message}
                     </p>
                     <p className="text-xs text-muted-foreground">
-                      {item.description}
+                      {item.category}
                     </p>
                     <span className="mt-1 block text-[11px] uppercase tracking-wide text-muted-foreground/70">
-                      {item.time}
+                      {item.createdAt}
                     </span>
                   </div>
                 ))}
@@ -276,12 +294,14 @@ export function SuperAdminHeader({
                 className="flex-1 rounded-full bg-primary/10 text-primary hover:bg-primary/20"
                 size="sm"
                 variant="ghost"
+                onClick={handleMarkAllAsRead}
               >
                 Mark as read
               </Button>
               <Button
                 className="flex-1 rounded-full bg-destructive text-destructive-foreground hover:bg-destructive/90"
                 size="sm"
+                onClick={handleLogout}
               >
                 Log Out
               </Button>
@@ -323,25 +343,27 @@ export function SuperAdminHeader({
             </div>
             <div className="space-y-1 px-3 pb-3">
               {profileActions.map(
-                ({ label, description, icon: Icon, tint }) => (
-                  <button
-                    key={label}
-                    className="flex w-full items-center gap-3 rounded-xl px-3 py-3 transition-colors hover:bg-muted/70"
-                  >
-                    <span
-                      className={`flex h-10 w-10 items-center justify-center rounded-full ${tint}`}
+                ({ label, description, icon: Icon, tint, link }) => (
+                  <Link href={link} key={label}>
+                    <button
+                      key={label}
+                      className="flex w-full items-center gap-3 rounded-xl px-3 py-3 transition-colors hover:bg-muted/70"
                     >
-                      <Icon className="h-5 w-5" />
-                    </span>
-                    <span className="text-left">
-                      <span className="block text-sm font-semibold text-foreground">
-                        {label}
+                      <span
+                        className={`flex h-10 w-10 items-center justify-center rounded-full ${tint}`}
+                      >
+                        <Icon className="h-5 w-5" />
                       </span>
-                      <span className="text-xs text-muted-foreground">
-                        {description}
+                      <span className="text-left">
+                        <span className="block text-sm font-semibold text-foreground">
+                          {label}
+                        </span>
+                        <span className="text-xs text-muted-foreground">
+                          {description}
+                        </span>
                       </span>
-                    </span>
-                  </button>
+                    </button>
+                  </Link>
                 )
               )}
             </div>
@@ -443,13 +465,13 @@ export function SuperAdminHeader({
                           className="rounded-xl border border-border/60 px-3 py-2.5"
                         >
                           <p className="text-sm font-medium text-foreground">
-                            {item.title}
+                            {item.message}
                           </p>
                           <p className="text-xs text-muted-foreground">
-                            {item.description}
+                            {item.category}
                           </p>
                           <span className="mt-1 block text-[11px] uppercase tracking-wide text-muted-foreground/70">
-                            {item.time}
+                            {item.createdAt}
                           </span>
                         </div>
                       ))}
