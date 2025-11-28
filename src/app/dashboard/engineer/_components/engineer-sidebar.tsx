@@ -2,7 +2,7 @@
 
 import React from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import Image from "next/image";
 import { Icon } from "@iconify/react";
 import {
@@ -20,6 +20,8 @@ import {
 } from "@/components/ui/sidebar";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { useAuth } from "@/hooks/useAuth";
+import { toast } from "sonner";
 
 const navItems = [
   {
@@ -51,21 +53,36 @@ const preferenceItems = [
     href: "/dashboard/engineer/contact-admin",
   },
   {
-    icon: "mage:log-out",
+    icon: "solar:logout-broken",
     label: "Log Out",
-    href: "/dashboard/engineer/logout",
+    href: "#",
     isDestructive: true,
+    isLogout: true,
   },
 ];
 
 export function EngineerSidebar() {
   const pathname = usePathname();
   const { state } = useSidebar();
+  const router = useRouter();
+  const { logout } = useAuth();
+
   const isActiveRoute = (href: string) => {
     if (href === "/dashboard/engineer") {
       return pathname === "/dashboard/engineer";
     }
     return pathname.startsWith(href);
+  };
+
+  const handleLogout = () => {
+    try {
+      logout();
+      toast.success("Logged out successfully");
+      router.push("/login");
+    } catch (error) {
+      console.error("Error during logout:", error);
+      toast.error("Failed to log out");
+    }
   };
 
   return (
@@ -187,15 +204,29 @@ export function EngineerSidebar() {
               {preferenceItems.map((item) => {
                 const isActive = isActiveRoute(item.href);
 
+                if (item.isLogout) {
+                  return (
+                    <SidebarMenuItem key={item.href}>
+                      <SidebarMenuButton
+                        onClick={handleLogout}
+                        className={cn(
+                          "text-destructive hover:bg-destructive/10 hover:text-destructive"
+                        )}
+                      >
+                        <Icon icon={item.icon} className="w-5 h-5" />
+                        <span>{item.label}</span>
+                      </SidebarMenuButton>
+                    </SidebarMenuItem>
+                  );
+                }
+
                 return (
                   <SidebarMenuItem key={item.href}>
                     <SidebarMenuButton
                       asChild
                       isActive={isActive}
                       className={cn(
-                        "text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground",
-                        item.isDestructive &&
-                          "text-destructive hover:bg-destructive/10 hover:text-destructive"
+                        "text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
                       )}
                     >
                       <Link href={item.href}>

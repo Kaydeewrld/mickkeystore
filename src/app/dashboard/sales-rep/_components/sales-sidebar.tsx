@@ -20,11 +20,26 @@ import {
 import Image from "next/image";
 import Link from "next/link";
 import { Icon } from "@iconify/react";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
+import { useAuth } from "@/hooks/useAuth";
+import { toast } from "sonner";
 
 const SalesSidebar = () => {
   const pathname = usePathname();
   const { state } = useSidebar();
+  const router = useRouter();
+  const { logout } = useAuth();
+
+  const handleLogout = () => {
+    try {
+      logout();
+      toast.success("Logged out successfully");
+      router.push("/login");
+    } catch (error) {
+      console.error("Error during logout:", error);
+      toast.error("Failed to log out");
+    }
+  };
 
   const mainNavigationItems = [
     { name: "Dashboard", href: "/dashboard/sales-rep", icon: "mage:dashboard" },
@@ -78,9 +93,10 @@ const SalesSidebar = () => {
     { name: "Contact Admin", href: "/sales/contact-admin", icon: "mage:users" },
     {
       name: "Log Out",
-      href: "/logout",
-      icon: "mage:log-out",
+      href: "#",
+      icon: "solar:logout-broken",
       isDestructive: true,
+      isLogout: true,
     },
   ];
 
@@ -190,6 +206,20 @@ const SalesSidebar = () => {
             <SidebarMenu className="gap-[22px]">
               {bottomItems.map((item) => {
                 const active = isActive(item.href);
+                if (item.isLogout) {
+                  return (
+                    <SidebarMenuItem key={item.href}>
+                      <SidebarMenuButton
+                        onClick={handleLogout}
+                        tooltip={undefined}
+                        className="text-destructive hover:bg-destructive/10 hover:text-destructive"
+                      >
+                        <Icon icon={item.icon} className="w-5 h-5" />
+                        <span>{item.name}</span>
+                      </SidebarMenuButton>
+                    </SidebarMenuItem>
+                  );
+                }
                 return (
                   <SidebarMenuItem key={item.href}>
                     <SidebarMenuButton

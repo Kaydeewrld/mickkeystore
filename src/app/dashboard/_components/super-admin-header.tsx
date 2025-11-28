@@ -43,6 +43,8 @@ import {
 } from "@/components/ui/sheet";
 import { useAuth } from "@/hooks/useAuth";
 import { ModeToggle } from "@/components/ui/mode-toggle";
+import { useRouter } from "next/navigation";
+import { toast } from "sonner";
 
 type SuperAdminHeaderProps = {
   isNotificationActive: boolean;
@@ -130,11 +132,23 @@ const getPageTitle = (pathname: string): string => {
 export function SuperAdminHeader({
   isNotificationActive,
 }: SuperAdminHeaderProps) {
-  const { user } = useAuth();
+  const { user, logout } = useAuth();
   const { selectedBranch, setSelectedBranch, setSelectedBranchId } =
     useBranchStore();
   const pathname = usePathname();
+  const router = useRouter();
   const pageTitle = React.useMemo(() => getPageTitle(pathname), [pathname]);
+
+  const handleLogout = () => {
+    try {
+      logout();
+      toast.success("Logged out successfully");
+      router.push("/login");
+    } catch (error) {
+      console.error("Error during logout:", error);
+      toast.error("Failed to log out");
+    }
+  };
 
   const {
     data: branches = [],
@@ -452,6 +466,7 @@ export function SuperAdminHeader({
                     <Button
                       className="flex-1 rounded-full bg-destructive text-destructive-foreground hover:bg-destructive/90"
                       size="sm"
+                      onClick={handleLogout}
                     >
                       Log Out
                     </Button>

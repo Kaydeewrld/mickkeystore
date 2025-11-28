@@ -2,7 +2,7 @@
 
 import React from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import Image from "next/image";
 import {
   LayoutDashboard,
@@ -30,6 +30,8 @@ import {
   SidebarMenuItem,
   useSidebar,
 } from "@/components/ui/sidebar";
+import { useAuth } from "@/hooks/useAuth";
+import { toast } from "sonner";
 
 interface NavigationItem {
   name: string;
@@ -42,6 +44,19 @@ export function FrontDeskSidebar() {
   const pathname = usePathname();
   const { state } = useSidebar();
   const isCollapsed = state === "collapsed";
+  const router = useRouter();
+  const { logout } = useAuth();
+
+  const handleLogout = () => {
+    try {
+      logout();
+      toast.success("Logged out successfully");
+      router.push("/login");
+    } catch (error) {
+      console.error("Error during logout:", error);
+      toast.error("Failed to log out");
+    }
+  };
 
   const mainNavigationItems: NavigationItem[] = [
     {
@@ -97,7 +112,7 @@ export function FrontDeskSidebar() {
     },
     {
       name: "Log Out",
-      href: "/dashboard/front-desk/logout",
+      href: "#",
       icon: LogOut,
       isLogout: true,
     },
@@ -222,6 +237,20 @@ export function FrontDeskSidebar() {
               {bottomItems.map((item) => {
                 const Icon = item.icon;
                 const active = isActive(item.href);
+                if (item.isLogout) {
+                  return (
+                    <SidebarMenuItem key={item.name}>
+                      <SidebarMenuButton
+                        onClick={handleLogout}
+                        tooltip={isCollapsed ? item.name : undefined}
+                        className="text-destructive hover:bg-destructive/10 hover:text-destructive"
+                      >
+                        <Icon className="w-5 h-5" />
+                        <span className="font-medium">{item.name}</span>
+                      </SidebarMenuButton>
+                    </SidebarMenuItem>
+                  );
+                }
                 return (
                   <SidebarMenuItem key={item.name}>
                     <SidebarMenuButton
@@ -229,9 +258,7 @@ export function FrontDeskSidebar() {
                       isActive={active}
                       tooltip={isCollapsed ? item.name : undefined}
                       className={
-                        item.isLogout
-                          ? "text-destructive hover:bg-destructive/10 hover:text-destructive"
-                          : active
+                        active
                           ? "gradient-primary text-primary-foreground hover:bg-gradient-primary hover:text-primary-foreground data-[active=true]:gradient-primary data-[active=true]:text-primary-foreground"
                           : "text-muted-foreground hover:bg-muted hover:text-foreground"
                       }

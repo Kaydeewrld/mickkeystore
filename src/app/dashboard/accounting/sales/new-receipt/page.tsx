@@ -1,18 +1,16 @@
 "use client";
 
-import Link from "next/link";
 import React, { useState, useMemo } from "react";
-import {
-  Search,
-  Download,
-  Calendar,
-  Plus,
-  Image as ImageIcon,
-  MoreHorizontal,
-} from "lucide-react";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { z } from "zod";
+import { Icon } from "@iconify/react";
 import { useQuery } from "@tanstack/react-query";
 import { useBranches } from "@/hooks/useBranches";
+import { useProductSales } from "@/hooks/useProductSales";
 import { loyaltyApi, LoyaltyDiscount } from "@/api/loyaltyApi";
+import { superAdminProductsApi } from "@/api/superAdminProductsApi";
+import { toast } from "sonner";
 import {
   Select,
   SelectContent,
@@ -20,139 +18,112 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import {
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from "@/components/ui/form";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
+import {
+  Command,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+  CommandList,
+} from "@/components/ui/command";
+import { Check, X, Plus, Loader2 } from "lucide-react";
+import { cn } from "@/lib/utils";
+import type { CreateProductSalesRequest } from "@/api/productSalesApi";
 
-interface Customer {
-  id: string;
-  name: string;
-  email: string;
-  initials: string;
-  color: string;
-}
+// Form schema
+const receiptFormSchema = z.object({
+  customer_name: z.string().min(1, "Customer name is required"),
+  customer_phone_number: z.string().min(1, "Phone number is required"),
+  customer_address: z.string().min(1, "Customer address is required"),
+  loyalty_id: z.string().optional(),
+  branch: z.string().min(1, "Branch is required"),
+  sales_type: z.enum(["sale", "swap"], {
+    message: "Sales type is required",
+  }),
+  payment_mode: z.enum(["Bank Transfer", "POS", "cash"], {
+    message: "Payment mode is required",
+  }),
+  bank: z.string().optional(),
+  reference: z.string().optional(),
+  customer_note: z.string().optional(),
+  delivery_fee: z
+    .string()
+    .optional()
+    .refine(
+      (val) =>
+        !val ||
+        val === "" ||
+        (!isNaN(Number(val.replace(/[N,]/g, ""))) &&
+          Number(val.replace(/[N,]/g, "")) >= 0),
+      {
+        message: "Delivery fee must be a valid number",
+      }
+    ),
+  points: z
+    .string()
+    .optional()
+    .refine(
+      (val) => !val || val === "" || (!isNaN(Number(val)) && Number(val) >= 0),
+      {
+        message: "Points must be a valid number",
+      }
+    ),
+  delivery_status: z
+    .enum(["Pending", "In Transit", "Delivered", "Cancelled"])
+    .optional(),
+});
 
-interface Product {
-  id: string;
-  name: string;
-  price: number;
-  stock: number;
-}
+type ReceiptFormValues = z.infer<typeof receiptFormSchema>;
 
-interface LineItem {
-  id: string;
-  description: string;
-  imei: string;
+interface SelectedProduct {
+  product_id: string;
+  product_name: string;
   quantity: number;
-  price: number;
-  discount: number;
-  tax: number;
-  amount: number;
+  price?: number;
 }
 
-const customers: Customer[] = [
-  {
-    id: "1",
-    name: "Samuel Monday",
-    email: "Samuelmonday857@gmail.com",
-    initials: "S",
-    color: "bg-orange-400",
-  },
-  {
-    id: "2",
-    name: "Amanda Samson",
-    email: "Amandasamson.23@gmail.com",
-    initials: "A",
-    color: "bg-orange-400",
-  },
-  {
-    id: "3",
-    name: "Michael",
-    email: "Michael12857@gmail.com",
-    initials: "M",
-    color: "bg-orange-400",
-  },
-  {
-    id: "4",
-    name: "Nifemi",
-    email: "Nifemem7@gmail.com",
-    initials: "N",
-    color: "bg-orange-400",
-  },
-];
+interface EmailReceipt {
+  id: string;
+  email: string;
+}
 
-const products: Product[] = [
-  { id: "1", name: "Product Name", price: 57769.0, stock: 5 },
-  { id: "2", name: "Product Name", price: 20000.0, stock: 1 },
-  { id: "3", name: "Product Name", price: 100000.0, stock: 2 },
-  { id: "4", name: "Product Name", price: 0, stock: 0 },
-];
-
-// Helper function to generate sales receipt code: S-R/[5 numbers, 1 uppercase char]
-const generateSalesReceipt = (): string => {
-  const numbers = Math.floor(10000 + Math.random() * 90000); // 5 digits
-  const uppercaseChar = String.fromCharCode(65 + Math.floor(Math.random() * 26)); // A-Z
-  return `S-R/${numbers}${uppercaseChar}`;
-};
-
-// Helper function to generate reference: REF-[6 numbers]
+// Helper function to generate reference
 const generateReference = (): string => {
-  const numbers = Math.floor(100000 + Math.random() * 900000); // 6 digits
+  const numbers = Math.floor(100000 + Math.random() * 900000);
   return `REF-${numbers}`;
 };
 
 export default function NewSalesReceipt() {
-  const [activeTab, setActiveTab] = useState<"sales" | "swap">("sales");
-  const [customerName, setCustomerName] = useState("");
-  const [customerNumber, setCustomerNumber] = useState("");
-  const [showCustomerDropdown, setShowCustomerDropdown] = useState(false);
-  const [showProductDropdown, setShowProductDropdown] = useState<string | null>(
+  const { createSale } = useProductSales({ autoFetch: false });
+  const [activeTab, setActiveTab] = useState<"sale" | "swap">("sale");
+  const [sellerItems, setSellerItems] = useState<SelectedProduct[]>([]);
+  const [buyerItems, setBuyerItems] = useState<SelectedProduct[]>([]);
+  const [emailReceipts, setEmailReceipts] = useState<EmailReceipt[]>([]);
+  const [newEmail, setNewEmail] = useState("");
+  const [productSearchOpen, setProductSearchOpen] = useState<string | null>(
     null
   );
-  const [date, setDate] = useState(
-    new Date().toLocaleDateString("en-GB", {
-      day: "2-digit",
-      month: "2-digit",
-      year: "numeric",
-    })
-  );
-  const [loyaltyId, setLoyaltyId] = useState("");
-  const [branchId, setBranchId] = useState("");
-  const [salesReceipt] = useState(generateSalesReceipt());
-  const [salesperson, setSalesperson] = useState("");
-  const [reference] = useState(generateReference());
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
-  // Initialize with only 1 item
-  const [lineItems, setLineItems] = useState<LineItem[]>([
-    {
-      id: "1",
-      description: "Type or click to select an Item",
-      imei: "00000",
-      quantity: 0,
-      price: 0,
-      discount: 0,
-      tax: 0,
-      amount: 0,
-    },
-  ]);
-
-  const [swapItems, setSwapItems] = useState<LineItem[]>([
-    {
-      id: "1",
-      description: "Seller's Item",
-      imei: "00000",
-      quantity: 0,
-      price: 0,
-      discount: 0,
-      tax: 0,
-      amount: 0,
-    },
-  ]);
-
-  const [deliveryFee, setDeliveryFee] = useState(5000.0);
-  const [customerNote, setCustomerNote] = useState("");
-  const [paymentMode, setPaymentMode] = useState("");
-  const [bank, setBank] = useState("");
-  const [branchSold, setBranchSold] = useState("");
-
-  // Fetch branches using useBranches hook
+  // Fetch branches
   const { branches, loading: branchesLoading } = useBranches({
     status: "Active",
     limit: 100,
@@ -161,646 +132,917 @@ export default function NewSalesReceipt() {
   // Fetch loyalty discounts
   const { data: loyaltyDiscountsData, isLoading: loyaltyDiscountsLoading } =
     useQuery({
-      queryKey: ["loyalty-discounts"] as const,
+      queryKey: ["loyalty-discounts"],
       queryFn: async () => {
         const response = await loyaltyApi.getLoyaltyDiscounts();
         return response.data;
       },
-      cacheTime: 5 * 60 * 1000, // 5 minutes
-      staleTime: 2 * 60 * 1000, // 2 minutes
     });
 
   const loyaltyDiscounts: LoyaltyDiscount[] =
     loyaltyDiscountsData?.loyaltyDiscounts || [];
 
-  // Calculate loyalty discount from selected loyalty ID
-  const selectedLoyaltyDiscount = useMemo(() => {
-    if (!loyaltyId) return null;
-    return loyaltyDiscounts.find((discount) => discount._id === loyaltyId);
-  }, [loyaltyId, loyaltyDiscounts]);
+  // Fetch products
+  const { data: productsData, isLoading: productsLoading } = useQuery({
+    queryKey: ["products", { limit: 100 }],
+    queryFn: () =>
+      superAdminProductsApi.getProducts({
+        limit: 100,
+      }),
+  });
 
-  // Calculate subtotal from line items
-  const subTotal = useMemo(() => {
-    const items = activeTab === "sales" ? lineItems : swapItems;
-    return items.reduce((sum, item) => sum + item.amount, 0);
-  }, [lineItems, swapItems, activeTab]);
+  const products = productsData?.data?.products || [];
 
-  // Calculate loyalty discount amount
-  const loyaltyDiscountAmount = useMemo(() => {
-    if (!selectedLoyaltyDiscount || subTotal === 0) return 0;
-    return (subTotal * selectedLoyaltyDiscount.percentage_deduction) / 100;
-  }, [selectedLoyaltyDiscount, subTotal]);
+  const form = useForm<ReceiptFormValues>({
+    resolver: zodResolver(receiptFormSchema),
+    defaultValues: {
+      customer_name: "",
+      customer_phone_number: "",
+      customer_address: "",
+      loyalty_id: "",
+      branch: "",
+      sales_type: "sale",
+      payment_mode: "cash",
+      bank: "",
+      reference: generateReference(),
+      customer_note: "",
+      delivery_fee: "",
+      points: "",
+      delivery_status: "Pending",
+    },
+  });
 
-  // Calculate total
-  const total = useMemo(() => {
-    return subTotal - loyaltyDiscountAmount + deliveryFee;
-  }, [subTotal, loyaltyDiscountAmount, deliveryFee]);
+  const watchedValues = form.watch();
 
-  const handleCustomerSelect = (customer: Customer) => {
-    setCustomerName(customer.name);
-    setShowCustomerDropdown(false);
-  };
-
-  const addNewItem = () => {
-    const newItem: LineItem = {
-      id: Date.now().toString(),
-      description:
-        activeTab === "sales"
-          ? "Type or click to select an Item"
-          : lineItems.length % 2 === 0
-          ? "Seller's Item"
-          : "Buyer's Item",
-      imei: "00000",
-      quantity: 0,
-      price: 0,
-      discount: 0,
-      tax: 0,
-      amount: 0,
+  const handleAddProduct = (
+    product: { _id: string; itemName: string; sellingPrice?: number },
+    itemId: string
+  ) => {
+    const newProduct: SelectedProduct = {
+      product_id: product._id,
+      product_name: product.itemName,
+      quantity: 1,
+      price: product.sellingPrice,
     };
 
-    if (activeTab === "sales") {
-      setLineItems([...lineItems, newItem]);
+    if (itemId.startsWith("seller-")) {
+      setSellerItems([...sellerItems, newProduct]);
     } else {
-      setSwapItems([...swapItems, newItem]);
+      setBuyerItems([...buyerItems, newProduct]);
+    }
+    setProductSearchOpen(null);
+  };
+
+  const handleRemoveProduct = (productId: string, type: "seller" | "buyer") => {
+    if (type === "seller") {
+      setSellerItems(sellerItems.filter((p) => p.product_id !== productId));
+    } else {
+      setBuyerItems(buyerItems.filter((p) => p.product_id !== productId));
     }
   };
 
-  const currentItems = activeTab === "sales" ? lineItems : swapItems;
+  const handleUpdateQuantity = (
+    productId: string,
+    quantity: number,
+    type: "seller" | "buyer"
+  ) => {
+    if (quantity <= 0) {
+      handleRemoveProduct(productId, type);
+      return;
+    }
+    if (type === "seller") {
+      setSellerItems(
+        sellerItems.map((p) =>
+          p.product_id === productId ? { ...p, quantity } : p
+        )
+      );
+    } else {
+      setBuyerItems(
+        buyerItems.map((p) =>
+          p.product_id === productId ? { ...p, quantity } : p
+        )
+      );
+    }
+  };
+
+  const handleAddEmail = () => {
+    if (newEmail && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(newEmail)) {
+      setEmailReceipts([
+        ...emailReceipts,
+        { id: Date.now().toString(), email: newEmail },
+      ]);
+      setNewEmail("");
+    } else {
+      toast.error("Please enter a valid email address");
+    }
+  };
+
+  const handleRemoveEmail = (id: string) => {
+    setEmailReceipts(emailReceipts.filter((e) => e.id !== id));
+  };
+
+  const handleSubmit = async (values: ReceiptFormValues) => {
+    try {
+      setIsSubmitting(true);
+
+      // Validate items
+      if (activeTab === "sale" && sellerItems.length === 0) {
+        toast.error("Please add at least one product for sale");
+        return;
+      }
+
+      if (
+        activeTab === "swap" &&
+        (sellerItems.length === 0 || buyerItems.length === 0)
+      ) {
+        toast.error(
+          "Please add products for both seller and buyer in swap deals"
+        );
+        return;
+      }
+
+      // Prepare payload
+      const payload: CreateProductSalesRequest = {
+        customer_name: values.customer_name,
+        customer_phone_number: values.customer_phone_number,
+        customer_address: values.customer_address,
+        branch: values.branch,
+        sales_type: values.sales_type,
+        payment_mode: values.payment_mode,
+        seller_item: sellerItems.map((item) => ({
+          product_id: item.product_id,
+          quantity: item.quantity,
+        })),
+        buyer_item:
+          activeTab === "swap"
+            ? buyerItems.map((item) => ({
+                product_id: item.product_id,
+                quantity: item.quantity,
+              }))
+            : undefined,
+        customer_note: values.customer_note || undefined,
+        delivery_fee: values.delivery_fee
+          ? Number(values.delivery_fee.replace(/[N,]/g, ""))
+          : undefined,
+        loyalty_id: values.loyalty_id || undefined,
+        bank: values.bank || undefined,
+        reference: values.reference || undefined,
+        email_receipt:
+          emailReceipts.length > 0
+            ? emailReceipts.map((e) => e.email)
+            : undefined,
+        points: values.points ? Number(values.points) : undefined,
+        delivery_status: values.delivery_status || undefined,
+      };
+
+      const result = await createSale(payload);
+
+      if (result) {
+        toast.success("Receipt created successfully!");
+        form.reset();
+        setSellerItems([]);
+        setBuyerItems([]);
+        setEmailReceipts([]);
+        setActiveTab("sale");
+      } else {
+        toast.error("Failed to create receipt");
+      }
+    } catch (error) {
+      console.error("Error creating receipt:", error);
+      toast.error("An error occurred while creating the receipt");
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const calculateSubtotal = (items: SelectedProduct[]) => {
+    return items.reduce(
+      (sum, item) => sum + (item.price || 0) * item.quantity,
+      0
+    );
+  };
+
+  const subTotal = useMemo(() => {
+    return calculateSubtotal(sellerItems);
+  }, [sellerItems]);
+
+  const deliveryFee = useMemo(() => {
+    return watchedValues.delivery_fee
+      ? Number(watchedValues.delivery_fee.replace(/[N,]/g, "")) || 0
+      : 0;
+  }, [watchedValues.delivery_fee]);
+
+  const total = subTotal + deliveryFee;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 p-4 lg:p-6 bg-background min-h-screen">
       {/* Header */}
-      <div className="mb-6 sm:mb-8">
-        <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between mb-4">
-          <div>
-            <h1 className="text-xl sm:text-2xl font-bold text-gray-900 mb-2">
-              Transaction
-            </h1>
-            <p className="text-gray-600 text-sm">
-              Monitor all financial activities, revenue, expenses, and invoices.
-            </p>
-          </div>
-          <div className="text-sm text-gray-500 mt-4 lg:mt-0">
-            Last Update: Current date and time
-          </div>
-        </div>
+      <div className="mb-6">
+        <h1 className="text-2xl font-bold text-foreground mb-2">
+          New Sales Receipt
+        </h1>
+        <p className="text-muted-foreground">
+          Create a new sales receipt or swap deal
+        </p>
       </div>
 
-      {/* Controls */}
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
-        {/* Search */}
-        <div className="relative w-full sm:flex-1 sm:max-w-md">
-          <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-900 w-4 h-4" />
-          <input
-            type="text"
-            placeholder="Search"
-            className="w-full pl-10 pr-16 py-2.5 text-black border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#E866B7] focus:border-transparent"
-          />
-          <span className="absolute right-3 top-1/2 transform -translate-y-1/2 bg-gray-100 text-gray-600 px-2 py-1 rounded text-xs font-medium">
-            ⌘ K
-          </span>
-        </div>
-
-        {/* Right Controls */}
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 w-full sm:w-auto">
-          <Link
-            href="/dashboard/accounting/transaction/new-invoice"
-            className="bg-[#E866B7] text-white px-4 py-2.5 rounded-lg font-medium text-sm flex items-center justify-center gap-2 hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200"
-          >
-            <Plus className="w-4 h-4" />
-            New Invoice
-          </Link>
-          <button className="px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-300 transition-colors flex items-center justify-center gap-2 text-sm">
-            <Download className="w-4 h-4" />
-            Download Report
-          </button>
-        </div>
-      </div>
-
-      {/* Form */}
-      <div className="bg-white rounded-lg shadow-sm p-6">
-        {/* Form Header */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
-          {/* Left Column */}
-          <div className="space-y-4">
-            {/* Customer Name */}
-            <div className="relative">
-              <label className="block text-sm font-medium text-red-600 mb-2">
-                Customer&apos;s Name
-              </label>
-              <div className="relative">
-                <input
-                  type="text"
-                  placeholder="Enter customer's name"
-                  value={customerName}
-                  onChange={(e) => {
-                    setCustomerName(e.target.value);
-                    setShowCustomerDropdown(true);
-                  }}
-                  onFocus={() => setShowCustomerDropdown(true)}
-                  onBlur={() =>
-                    setTimeout(() => setShowCustomerDropdown(false), 200)
-                  }
-                  className="w-full px-3 py-2 text-gray-800 text-sm pr-10 border border-gray-300 rounded-lg focus:ring-2 focus:ring-pink-500 focus:border-transparent"
+      <Form {...form}>
+        <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-6">
+          <Card>
+            <CardContent className="p-6 space-y-6">
+              {/* Customer Information */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <FormField
+                  control={form.control}
+                  name="customer_name"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel className="text-destructive">
+                        Customer&apos;s Name
+                      </FormLabel>
+                      <FormControl>
+                        <Input placeholder="Enter customer's name" {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
                 />
-                <Search className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
 
-                {showCustomerDropdown && (
-                  <div className="absolute top-full left-0 right-0 z-20 mt-1 bg-white border border-gray-300 rounded-lg shadow-lg">
-                    {customers.map((customer, index) => (
-                      <div
-                        key={customer.id}
-                        onClick={() => handleCustomerSelect(customer)}
-                        className={`flex items-center gap-3 p-3 text-black hover:bg-orange-400 hover:text-white cursor-pointer ${
-                          index === 0 ? "bg-orange-400 text-white" : ""
-                        }`}
+                <FormField
+                  control={form.control}
+                  name="customer_phone_number"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel className="text-destructive">
+                        Customer&apos;s Number
+                      </FormLabel>
+                      <FormControl>
+                        <Input
+                          type="tel"
+                          placeholder="+2348012345678"
+                          {...field}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={form.control}
+                  name="customer_address"
+                  render={({ field }) => (
+                    <FormItem className="md:col-span-2">
+                      <FormLabel className="text-destructive">
+                        Customer Address
+                      </FormLabel>
+                      <FormControl>
+                        <Textarea
+                          placeholder="Enter customer address"
+                          rows={3}
+                          {...field}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={form.control}
+                  name="branch"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel className="text-destructive">Branch</FormLabel>
+                      <Select
+                        onValueChange={field.onChange}
+                        value={field.value}
+                        disabled={branchesLoading}
                       >
-                        <div
-                          className={`w-8 h-8 ${customer.color} rounded-full flex items-center justify-center text-white font-semibold text-sm`}
-                        >
-                          {customer.initials}
-                        </div>
-                        <div>
-                          <div className="font-medium">{customer.name}</div>
-                          <div className="text-sm opacity-75">
-                            {customer.email}
+                        <FormControl>
+                          <SelectTrigger className="w-full">
+                            <SelectValue placeholder="Select branch" />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          {branches.map((branch) => (
+                            <SelectItem key={branch._id} value={branch._id}>
+                              {branch.name}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={form.control}
+                  name="loyalty_id"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Loyalty ID</FormLabel>
+                      <Select
+                        onValueChange={field.onChange}
+                        value={field.value}
+                        disabled={loyaltyDiscountsLoading}
+                      >
+                        <FormControl>
+                          <SelectTrigger className="w-full">
+                            <SelectValue placeholder="Select loyalty code" />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          {loyaltyDiscounts.map((discount) => (
+                            <SelectItem key={discount._id} value={discount._id}>
+                              {discount.loyalty_id}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
+
+              {/* Sales Type Tabs */}
+              <div className="flex border-b border-border">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setActiveTab("sale");
+                    form.setValue("sales_type", "sale");
+                  }}
+                  className={cn(
+                    "px-4 py-2 font-medium text-sm border-b-2 transition-colors",
+                    activeTab === "sale"
+                      ? "border-foreground text-foreground"
+                      : "border-transparent text-muted-foreground hover:text-foreground"
+                  )}
+                >
+                  Sales
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setActiveTab("swap");
+                    form.setValue("sales_type", "swap");
+                  }}
+                  className={cn(
+                    "px-4 py-2 font-medium text-sm border-b-2 transition-colors",
+                    activeTab === "swap"
+                      ? "border-foreground text-foreground"
+                      : "border-transparent text-muted-foreground hover:text-foreground"
+                  )}
+                >
+                  Swap Deal
+                </button>
+              </div>
+
+              {/* Products Section */}
+              <div className="space-y-4">
+                <div className="flex items-center justify-between">
+                  <h3 className="text-lg font-semibold text-foreground">
+                    {activeTab === "sale" ? "Products" : "Seller's Items"}
+                  </h3>
+                  <Popover
+                    open={productSearchOpen === "seller"}
+                    onOpenChange={(open) =>
+                      setProductSearchOpen(open ? "seller" : null)
+                    }
+                  >
+                    <PopoverTrigger asChild>
+                      <Button type="button" variant="outline" size="sm">
+                        <Plus className="w-4 h-4 mr-2" />
+                        Add Product
+                      </Button>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-[400px] p-0" align="start">
+                      <Command>
+                        <CommandInput
+                          placeholder="Search products..."
+                          className="h-9"
+                        />
+                        <CommandList>
+                          <CommandEmpty>No products found.</CommandEmpty>
+                          <CommandGroup>
+                            {products.map((product) => (
+                              <CommandItem
+                                key={product._id}
+                                value={product.itemName}
+                                onSelect={() =>
+                                  handleAddProduct(product, "seller-1")
+                                }
+                              >
+                                <Check
+                                  className={cn(
+                                    "mr-2 h-4 w-4",
+                                    sellerItems.some(
+                                      (p) => p.product_id === product._id
+                                    )
+                                      ? "opacity-100"
+                                      : "opacity-0"
+                                  )}
+                                />
+                                {product.itemName}
+                                {product.sellingPrice && (
+                                  <span className="ml-auto text-muted-foreground">
+                                    ₦{product.sellingPrice.toLocaleString()}
+                                  </span>
+                                )}
+                              </CommandItem>
+                            ))}
+                          </CommandGroup>
+                        </CommandList>
+                      </Command>
+                    </PopoverContent>
+                  </Popover>
+                </div>
+
+                {sellerItems.length === 0 ? (
+                  <div className="text-center py-8 text-muted-foreground border border-dashed border-border rounded-lg">
+                    No products added. Click &quot;Add Product&quot; to get
+                    started.
+                  </div>
+                ) : (
+                  <div className="space-y-2">
+                    {sellerItems.map((item) => (
+                      <Card key={item.product_id}>
+                        <CardContent className="p-4">
+                          <div className="flex items-center justify-between">
+                            <div className="flex-1">
+                              <p className="font-medium text-foreground">
+                                {item.product_name}
+                              </p>
+                              {item.price && (
+                                <p className="text-sm text-muted-foreground">
+                                  ₦{item.price.toLocaleString()} each
+                                </p>
+                              )}
+                            </div>
+                            <div className="flex items-center gap-2">
+                              <Button
+                                type="button"
+                                variant="outline"
+                                size="icon"
+                                className="h-8 w-8"
+                                onClick={() =>
+                                  handleUpdateQuantity(
+                                    item.product_id,
+                                    item.quantity - 1,
+                                    "seller"
+                                  )
+                                }
+                              >
+                                <Icon icon="mage:minus" className="w-4 h-4" />
+                              </Button>
+                              <span className="w-8 text-center font-medium">
+                                {item.quantity}
+                              </span>
+                              <Button
+                                type="button"
+                                variant="outline"
+                                size="icon"
+                                className="h-8 w-8"
+                                onClick={() =>
+                                  handleUpdateQuantity(
+                                    item.product_id,
+                                    item.quantity + 1,
+                                    "seller"
+                                  )
+                                }
+                              >
+                                <Plus className="w-4 h-4" />
+                              </Button>
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="icon"
+                                className="h-8 w-8 text-destructive hover:text-destructive"
+                                onClick={() =>
+                                  handleRemoveProduct(item.product_id, "seller")
+                                }
+                              >
+                                <X className="w-4 h-4" />
+                              </Button>
+                            </div>
                           </div>
-                        </div>
-                      </div>
+                        </CardContent>
+                      </Card>
                     ))}
-                    <div className="p-3 border-t border-gray-200">
-                      <button className="text-orange-500 text-sm font-medium flex items-center gap-2">
-                        <Plus className="h-4 w-4" />
-                        New Customer
-                      </button>
+                  </div>
+                )}
+
+                {/* Buyer Items for Swap */}
+                {activeTab === "swap" && (
+                  <div className="space-y-4 mt-6">
+                    <div className="flex items-center justify-between">
+                      <h3 className="text-lg font-semibold text-foreground">
+                        Buyer&apos;s Items
+                      </h3>
+                      <Popover
+                        open={productSearchOpen === "buyer"}
+                        onOpenChange={(open) =>
+                          setProductSearchOpen(open ? "buyer" : null)
+                        }
+                      >
+                        <PopoverTrigger asChild>
+                          <Button type="button" variant="outline" size="sm">
+                            <Plus className="w-4 h-4 mr-2" />
+                            Add Product
+                          </Button>
+                        </PopoverTrigger>
+                        <PopoverContent className="w-[400px] p-0" align="start">
+                          <Command>
+                            <CommandInput
+                              placeholder="Search products..."
+                              className="h-9"
+                            />
+                            <CommandList>
+                              <CommandEmpty>No products found.</CommandEmpty>
+                              <CommandGroup>
+                                {products.map((product) => (
+                                  <CommandItem
+                                    key={product._id}
+                                    value={product.itemName}
+                                    onSelect={() =>
+                                      handleAddProduct(product, "buyer-1")
+                                    }
+                                  >
+                                    <Check
+                                      className={cn(
+                                        "mr-2 h-4 w-4",
+                                        buyerItems.some(
+                                          (p) => p.product_id === product._id
+                                        )
+                                          ? "opacity-100"
+                                          : "opacity-0"
+                                      )}
+                                    />
+                                    {product.itemName}
+                                    {product.sellingPrice && (
+                                      <span className="ml-auto text-muted-foreground">
+                                        ₦{product.sellingPrice.toLocaleString()}
+                                      </span>
+                                    )}
+                                  </CommandItem>
+                                ))}
+                              </CommandGroup>
+                            </CommandList>
+                          </Command>
+                        </PopoverContent>
+                      </Popover>
                     </div>
+
+                    {buyerItems.length === 0 ? (
+                      <div className="text-center py-8 text-muted-foreground border border-dashed border-border rounded-lg">
+                        No products added. Click &quot;Add Product&quot; to get
+                        started.
+                      </div>
+                    ) : (
+                      <div className="space-y-2">
+                        {buyerItems.map((item) => (
+                          <Card key={item.product_id}>
+                            <CardContent className="p-4">
+                              <div className="flex items-center justify-between">
+                                <div className="flex-1">
+                                  <p className="font-medium text-foreground">
+                                    {item.product_name}
+                                  </p>
+                                  {item.price && (
+                                    <p className="text-sm text-muted-foreground">
+                                      ₦{item.price.toLocaleString()} each
+                                    </p>
+                                  )}
+                                </div>
+                                <div className="flex items-center gap-2">
+                                  <Button
+                                    type="button"
+                                    variant="outline"
+                                    size="icon"
+                                    className="h-8 w-8"
+                                    onClick={() =>
+                                      handleUpdateQuantity(
+                                        item.product_id,
+                                        item.quantity - 1,
+                                        "buyer"
+                                      )
+                                    }
+                                  >
+                                    <Icon
+                                      icon="mage:minus"
+                                      className="w-4 h-4"
+                                    />
+                                  </Button>
+                                  <span className="w-8 text-center font-medium">
+                                    {item.quantity}
+                                  </span>
+                                  <Button
+                                    type="button"
+                                    variant="outline"
+                                    size="icon"
+                                    className="h-8 w-8"
+                                    onClick={() =>
+                                      handleUpdateQuantity(
+                                        item.product_id,
+                                        item.quantity + 1,
+                                        "buyer"
+                                      )
+                                    }
+                                  >
+                                    <Plus className="w-4 h-4" />
+                                  </Button>
+                                  <Button
+                                    type="button"
+                                    variant="ghost"
+                                    size="icon"
+                                    className="h-8 w-8 text-destructive hover:text-destructive"
+                                    onClick={() =>
+                                      handleRemoveProduct(
+                                        item.product_id,
+                                        "buyer"
+                                      )
+                                    }
+                                  >
+                                    <X className="w-4 h-4" />
+                                  </Button>
+                                </div>
+                              </div>
+                            </CardContent>
+                          </Card>
+                        ))}
+                      </div>
+                    )}
                   </div>
                 )}
               </div>
-            </div>
 
-            {/* Date of Receipt */}
-            <div>
-              <label className="block text-sm font-medium text-red-600 mb-2">
-                Date of receipt
-              </label>
-              <div className="relative">
-                <input
-                  type="text"
-                  value={date}
-                  onChange={(e) => setDate(e.target.value)}
-                  className="w-full px-3 py-2 text-gray-800 text-sm pr-10 border border-gray-300 rounded-lg focus:ring-2 focus:ring-pink-500 focus:border-transparent"
+              {/* Customer Note */}
+              <FormField
+                control={form.control}
+                name="customer_note"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Customer Note</FormLabel>
+                    <FormControl>
+                      <Textarea
+                        placeholder="Add a note for your customer..."
+                        rows={4}
+                        {...field}
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              {/* Payment Details */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <FormField
+                  control={form.control}
+                  name="payment_mode"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel className="text-destructive">
+                        Payment Mode
+                      </FormLabel>
+                      <Select
+                        onValueChange={field.onChange}
+                        value={field.value}
+                      >
+                        <FormControl>
+                          <SelectTrigger className="w-full">
+                            <SelectValue placeholder="Choose payment mode" />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          <SelectItem value="cash">Cash</SelectItem>
+                          <SelectItem value="POS">POS</SelectItem>
+                          <SelectItem value="Bank Transfer">
+                            Bank Transfer
+                          </SelectItem>
+                        </SelectContent>
+                      </Select>
+                      <FormMessage />
+                    </FormItem>
+                  )}
                 />
-                <Calendar className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
-              </div>
-            </div>
 
-            {/* Branch */}
-            <div>
-              <label className="block text-sm font-medium text-red-600 mb-2">
-                Branch
-              </label>
-              <Select
-                value={branchId}
-                onValueChange={setBranchId}
-                disabled={branchesLoading}
-              >
-                <SelectTrigger className="w-full px-3 py-2 text-gray-800 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-pink-500 focus:border-transparent">
-                  <SelectValue placeholder="Select branch" />
-                </SelectTrigger>
-                <SelectContent>
-                  {branches.map((branch) => (
-                    <SelectItem key={branch._id} value={branch._id}>
-                      {branch.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-          </div>
-
-          {/* Right Column */}
-          <div className="space-y-4">
-            {/* Customer Number */}
-            <div>
-              <label className="block text-sm font-medium text-red-600 mb-2">
-                Customer&apos;s Number
-              </label>
-              <div className="relative">
-                <input
-                  type="text"
-                  placeholder="Search customer's number"
-                  value={customerNumber}
-                  onChange={(e) => setCustomerNumber(e.target.value)}
-                  className="w-full px-3 py-2 text-gray-800 text-sm pr-10 border border-gray-300 rounded-lg focus:ring-2 focus:ring-pink-500 focus:border-transparent"
+                <FormField
+                  control={form.control}
+                  name="reference"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Reference</FormLabel>
+                      <FormControl>
+                        <Input readOnly {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
                 />
-                <Search className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
-              </div>
-            </div>
 
-            {/* Loyalty ID - Dropdown */}
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
-                Loyalty ID
-              </label>
-              <Select
-                value={loyaltyId}
-                onValueChange={setLoyaltyId}
-                disabled={loyaltyDiscountsLoading}
-              >
-                <SelectTrigger className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg bg-gray-50 text-orange-500 font-medium">
-                  <SelectValue placeholder="Select loyalty code" />
-                </SelectTrigger>
-                <SelectContent>
-                  {loyaltyDiscounts.map((discount) => (
-                    <SelectItem key={discount._id} value={discount._id}>
-                      {discount.loyalty_id}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-          </div>
-        </div>
-
-        {/* Sales Receipt and Salesperson */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">
-              Sales Receipt
-            </label>
-            <input
-              type="text"
-              value={salesReceipt}
-              readOnly
-              className="w-full px-3 py-2 text-gray-800 text-sm border border-gray-300 rounded-lg bg-gray-50"
-            />
-          </div>
-
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">
-              Salesperson
-            </label>
-            <Select value={salesperson} onValueChange={setSalesperson}>
-              <SelectTrigger className="w-full px-3 py-2 text-gray-800 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-pink-500 focus:border-transparent">
-                <SelectValue placeholder="Select salesperson" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="Chineye">Chineye</SelectItem>
-                <SelectItem value="Dennis">Dennis</SelectItem>
-                <SelectItem value="Michael">Michael</SelectItem>
-                <SelectItem value="Margret">Margret</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-        </div>
-
-        {/* Tabs */}
-        <div className="flex border-b border-gray-200 mb-6">
-          <button
-            onClick={() => setActiveTab("sales")}
-            className={`px-4 py-2 font-medium text-sm border-b-2 ${
-              activeTab === "sales"
-                ? "border-gray-900 text-gray-900"
-                : "border-transparent text-gray-500 hover:text-gray-700"
-            }`}
-          >
-            Sales
-          </button>
-          <button
-            onClick={() => setActiveTab("swap")}
-            className={`px-4 py-2 font-medium text-sm border-b-2 ${
-              activeTab === "swap"
-                ? "border-gray-900 text-gray-900"
-                : "border-transparent text-gray-500 hover:text-gray-700"
-            }`}
-          >
-            Swap deal
-          </button>
-        </div>
-
-        {/* Item Table */}
-        <div className="mb-8">
-          <div className="overflow-x-auto">
-            <table className="w-full border-collapse">
-              <thead className="bg-gray-100">
-                <tr>
-                  <th className="text-left p-3 text-sm font-medium border-r border-gray-200 text-gray-700 min-w-[200px]">
-                    Item Details
-                  </th>
-                  <th className="text-left p-3 text-sm font-medium border-r border-gray-200 text-gray-700 min-w-[100px]">
-                    Imei/Sku
-                  </th>
-                  <th className="text-left p-3 text-sm font-medium border-r border-gray-200 text-gray-700 min-w-[80px]">
-                    Quantity
-                  </th>
-                  <th className="text-left p-3 text-sm font-medium border-r border-gray-200 text-gray-700 min-w-[100px]">
-                    Price
-                  </th>
-                  <th className="text-left p-3 text-sm font-medium border-r border-gray-200 text-gray-700 min-w-[100px]">
-                    Discount
-                  </th>
-                  <th className="text-left p-3 text-sm font-medium border-r border-gray-200 text-gray-700 min-w-[80px]">
-                    Tax
-                  </th>
-                  <th className="text-left p-3 text-sm font-medium text-gray-700 min-w-[120px]">
-                    {activeTab === "sales" ? "Total Amount" : "Amount"}
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {currentItems.map((item) => (
-                  <React.Fragment key={item.id}>
-                    <tr className="border-b">
-                      <td className="p-3 border-r border-gray-200">
-                        <div className="flex items-center gap-3">
-                          <div className="w-12 h-12 bg-gray-100 rounded border-2 border-dashed border-gray-300 flex items-center justify-center">
-                            <ImageIcon className="h-6 w-6 text-gray-400" />
-                          </div>
-                          {item.description ===
-                          "Type or click to select an Item" ? (
-                            <button
-                              onClick={() => setShowProductDropdown(item.id)}
-                              className="flex-1 text-left px-3 py-2 border border-gray-300 rounded hover:bg-gray-50 text-gray-500"
-                            >
-                              {item.description}
-                            </button>
-                          ) : (
-                            <div className="flex-1">
-                              <div className="font-medium text-sm text-gray-900">
-                                {item.description}
-                              </div>
-                              <textarea
-                                placeholder="Add a description"
-                                className="w-full mt-2 px-3 py-2 text-gray-600 border border-gray-300 rounded resize-none"
-                                rows={2}
-                              />
-                              <button className="mt-2 p-1">
-                                <MoreHorizontal className="h-4 w-4 text-gray-400" />
-                              </button>
-                            </div>
-                          )}
-                        </div>
-                      </td>
-                      <td className="p-3 text-gray-700 border-r border-gray-200">
-                        <input
-                          type="text"
-                          value={item.imei}
-                          className="w-full px-2 py-1 border border-gray-300 rounded text-center"
-                        />
-                      </td>
-                      <td className="p-3 text-gray-700 border-r border-gray-200">
-                        <input
-                          type="number"
-                          value={item.quantity}
-                          className="w-full px-2 py-1 border border-gray-300 rounded text-center"
-                        />
-                      </td>
-                      <td className="p-3 text-gray-700 border-r border-gray-200">
-                        <input
-                          type="text"
-                          value={item.price.toLocaleString()}
-                          className="w-full px-2 py-1 border border-gray-300 rounded text-center"
-                        />
-                      </td>
-                      <td className="p-3 text-gray-700 border-r border-gray-200">
-                        <input
-                          type="text"
-                          value={item.discount.toLocaleString()}
-                          className="w-full px-2 py-1 border border-gray-300 rounded text-center"
-                        />
-                      </td>
-                      <td className="p-3 text-gray-700 border-r border-gray-200">
-                        <input
-                          type="text"
-                          value={item.tax.toLocaleString()}
-                          className="w-full px-2 py-1 border border-gray-300 rounded text-center"
-                        />
-                      </td>
-                      <td className="p-3 text-gray-700">
-                        <input
-                          type="text"
-                          value={item.amount.toLocaleString()}
-                          className="w-full px-2 py-1 border border-gray-300 rounded text-center"
-                        />
-                      </td>
-                    </tr>
-
-                    {/* Product Selection Dropdown */}
-                    {showProductDropdown === item.id && (
-                      <tr>
-                        <td colSpan={7} className="p-0">
-                          <div className="bg-white border border-gray-300 rounded-lg shadow-lg mx-3 mb-3">
-                            {products.map((product, productIndex) => (
-                              <div
-                                key={product.id}
-                                onClick={() => {
-                                  setShowProductDropdown(null);
-                                  // Handle product selection here
-                                }}
-                                className={`flex justify-between items-center p-3 hover:bg-gray-50 cursor-pointer ${
-                                  productIndex === 0
-                                    ? "bg-yellow-400 text-white"
-                                    : ""
-                                } ${
-                                  productIndex < products.length - 1
-                                    ? "border-b border-gray-200"
-                                    : ""
-                                }`}
-                              >
-                                <div>
-                                  <div className="font-medium text-sm text-gray-600">
-                                    Product Name
-                                  </div>
-                                  <div className="text-sm text-gray-600">
-                                    Price: {product.price.toLocaleString()}
-                                  </div>
-                                </div>
-                                <div className="text-right">
-                                  <div className="text-sm text-gray-600">
-                                    Available Stock
-                                  </div>
-                                  <div
-                                    className={`text-sm font-medium ${
-                                      product.stock > 3
-                                        ? "text-green-600"
-                                        : "text-red-600"
-                                    }`}
-                                  >
-                                    {product.stock} pcs
-                                  </div>
-                                </div>
-                              </div>
-                            ))}
-                          </div>
-                        </td>
-                      </tr>
+                {watchedValues.payment_mode === "Bank Transfer" && (
+                  <FormField
+                    control={form.control}
+                    name="bank"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Bank</FormLabel>
+                        <FormControl>
+                          <Input
+                            placeholder="Type the receiving bank"
+                            {...field}
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
                     )}
-                  </React.Fragment>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                  />
+                )}
 
-          <button
-            onClick={addNewItem}
-            className="flex items-center gap-2 bg-[#E866B7] hover:bg-pink-400 text-white px-4 py-2 rounded-lg mt-4 transition-colors"
-          >
-            <Plus className="h-4 w-4" />
-            Add New Row
-          </button>
-        </div>
+                <FormField
+                  control={form.control}
+                  name="delivery_fee"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Delivery Fee</FormLabel>
+                      <FormControl>
+                        <Input placeholder="N5,000.00" {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
 
-        {/* Customer Notes */}
-        <div className="mb-8">
-          <label className="block text-sm font-medium text-gray-700 mb-2">
-            Add a note for your customer
-          </label>
-          <div className="relative">
-            <textarea
-              value={customerNote}
-              onChange={(e) => setCustomerNote(e.target.value)}
-              className="w-full px-3 py-2 text-gray-700 border border-gray-300 rounded-lg resize-none focus:ring-2 focus:ring-pink-500 focus:border-transparent"
-              rows={4}
-              placeholder="Enter customer notes..."
-            />
-            <button className="absolute bottom-3 right-3 p-1">
-              <MoreHorizontal className="h-4 w-4 text-gray-400" />
-            </button>
-          </div>
-        </div>
+                <FormField
+                  control={form.control}
+                  name="points"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Points</FormLabel>
+                      <FormControl>
+                        <Input
+                          type="number"
+                          placeholder="Enter points"
+                          {...field}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
 
-        {/* Summary and Payment */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
-          {/* Payment Details */}
-          <div className="space-y-4">
-            <div>
-              <label className="block text-sm font-medium text-red-600 mb-2">
-                Payment Mode
-              </label>
-              <Select value={paymentMode} onValueChange={setPaymentMode}>
-                <SelectTrigger className="w-full px-3 py-2 text-gray-700 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-pink-500 focus:border-transparent">
-                  <SelectValue placeholder="Choose the Payment Mode" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="bank_transfer">Bank Transfer</SelectItem>
-                  <SelectItem value="cash">Cash</SelectItem>
-                  <SelectItem value="card">Card</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
-                Reference
-              </label>
-              <input
-                type="text"
-                value={reference}
-                readOnly
-                className="w-full px-3 py-2 text-gray-700 text-sm border border-gray-300 rounded-lg bg-gray-50"
-              />
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
-                Bank
-              </label>
-              <input
-                type="text"
-                placeholder="Type the receiving Bank"
-                value={bank}
-                onChange={(e) => setBank(e.target.value)}
-                className="w-full px-3 py-2 text-gray-700 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-pink-500 focus:border-transparent"
-              />
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
-                Branch
-              </label>
-              <input
-                type="text"
-                placeholder="Type the Branch Sold from"
-                value={branchSold}
-                onChange={(e) => setBranchSold(e.target.value)}
-                className="w-full px-3 py-2 text-gray-700 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-pink-500 focus:border-transparent"
-              />
-            </div>
-          </div>
-
-          {/* Order Summary */}
-          <div className="space-y-4">
-            <div className="flex justify-between items-center">
-              <span className="text-gray-700">Loyalty Discount</span>
-              <span className="text-red-600">
-                - {loyaltyDiscountAmount.toLocaleString()}
-              </span>
-            </div>
-
-            <div className="flex justify-between items-center">
-              <span className="text-gray-700">Sub Total</span>
-              <span className="text-gray-900">{subTotal.toLocaleString()}</span>
-            </div>
-
-            <div className="text-sm text-gray-500">(Including Tax)</div>
-
-            <div className="flex justify-between items-center">
-              <span className="text-gray-700">Delivery Fee</span>
-              <input
-                type="text"
-                value={deliveryFee.toLocaleString()}
-                onChange={(e) =>
-                  setDeliveryFee(
-                    parseFloat(e.target.value.replace(/,/g, "")) || 0
-                  )
-                }
-                className="text-right text-gray-700 border-b border-gray-300 bg-transparent focus:border-pink-500 focus:outline-none w-24"
-              />
-            </div>
-
-            <hr className="my-4" />
-
-            <div className="flex justify-between items-center font-semibold text-lg">
-              <span className="text-gray-900">Total (NGN)</span>
-              <span className="text-gray-900">{total.toLocaleString()}</span>
-            </div>
-          </div>
-        </div>
-
-        {/* Action Buttons */}
-        <div className="flex flex-col sm:flex-row gap-4 mb-8">
-          <button className="bg-[#E866B7] hover:bg-pink-400 text-white px-6 py-3 rounded-lg font-medium transition-colors">
-            Save
-          </button>
-          <button className="bg-[#E866B7] hover:bg-pink-400 text-white px-6 py-3 rounded-lg font-medium transition-colors">
-            Save and Print
-          </button>
-        </div>
-
-        {/* Email Receipt Section */}
-        <div className="border border-gray-300 rounded-lg p-6">
-          <h3 className="text-lg font-semibold text-gray-900 mb-4">
-            Email receipt
-          </h3>
-
-          <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4">
-            <button className="flex items-center gap-2 text-orange-500 hover:text-orange-600 font-medium">
-              <Plus className="h-4 w-4" />
-              Add New
-            </button>
-
-            <div className="flex items-center gap-3 bg-gray-100 px-3 py-1.5 rounded-lg">
-              <div className="w-8 h-8 bg-orange-400 rounded-full flex items-center justify-center text-white font-semibold text-sm">
-                S
+                <FormField
+                  control={form.control}
+                  name="delivery_status"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Delivery Status</FormLabel>
+                      <Select
+                        onValueChange={field.onChange}
+                        value={field.value}
+                      >
+                        <FormControl>
+                          <SelectTrigger className="w-full">
+                            <SelectValue placeholder="Select status" />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          <SelectItem value="Pending">Pending</SelectItem>
+                          <SelectItem value="In Transit">In Transit</SelectItem>
+                          <SelectItem value="Delivered">Delivered</SelectItem>
+                          <SelectItem value="Cancelled">Cancelled</SelectItem>
+                        </SelectContent>
+                      </Select>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
               </div>
-              <span className="text-gray-900">
-                Samuelmonday857@gmail.com
-              </span>
-            </div>
-          </div>
-        </div>
-      </div>
+
+              {/* Email Receipt Section */}
+              <Card>
+                <CardContent className="p-6">
+                  <div className="flex items-center justify-between mb-4">
+                    <h3 className="text-lg font-semibold text-foreground">
+                      Email Receipt
+                    </h3>
+                    <div className="flex items-center gap-2">
+                      <Input
+                        type="email"
+                        placeholder="Enter email address"
+                        value={newEmail}
+                        onChange={(e) => setNewEmail(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter") {
+                            e.preventDefault();
+                            handleAddEmail();
+                          }
+                        }}
+                        className="w-64"
+                      />
+                      <Button
+                        type="button"
+                        onClick={handleAddEmail}
+                        size="sm"
+                        variant="outline"
+                      >
+                        <Plus className="w-4 h-4 mr-2" />
+                        Add
+                      </Button>
+                    </div>
+                  </div>
+
+                  {emailReceipts.length > 0 && (
+                    <div className="flex flex-wrap gap-2">
+                      {emailReceipts.map((email) => (
+                        <Badge
+                          key={email.id}
+                          variant="secondary"
+                          className="flex items-center gap-2 px-3 py-1"
+                        >
+                          <span>{email.email}</span>
+                          <button
+                            type="button"
+                            onClick={() => handleRemoveEmail(email.id)}
+                            className="ml-2 hover:bg-destructive/20 rounded-full p-0.5"
+                          >
+                            <X className="w-3 h-3" />
+                          </button>
+                        </Badge>
+                      ))}
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+
+              {/* Order Summary */}
+              <Card>
+                <CardContent className="p-6">
+                  <h3 className="text-lg font-semibold text-foreground mb-4">
+                    Order Summary
+                  </h3>
+                  <div className="space-y-3">
+                    <div className="flex justify-between text-sm">
+                      <span className="text-muted-foreground">Subtotal</span>
+                      <span className="text-foreground font-medium">
+                        ₦{subTotal.toLocaleString()}
+                      </span>
+                    </div>
+                    <div className="flex justify-between text-sm">
+                      <span className="text-muted-foreground">
+                        Delivery Fee
+                      </span>
+                      <span className="text-foreground font-medium">
+                        ₦{deliveryFee.toLocaleString()}
+                      </span>
+                    </div>
+                    <div className="border-t border-border pt-3">
+                      <div className="flex justify-between text-lg font-semibold">
+                        <span className="text-foreground">Total (NGN)</span>
+                        <span className="text-foreground">
+                          ₦{total.toLocaleString()}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+
+              {/* Action Buttons */}
+              <div className="flex flex-col sm:flex-row gap-4">
+                <Button
+                  type="submit"
+                  disabled={isSubmitting}
+                  className="bg-[#E866B7] hover:bg-[#D840A3] text-white"
+                >
+                  {isSubmitting ? (
+                    <>
+                      <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                      Saving...
+                    </>
+                  ) : (
+                    "Save"
+                  )}
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => {
+                    // Handle print logic here
+                    form.handleSubmit(handleSubmit)();
+                  }}
+                >
+                  Save and Print
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+        </form>
+      </Form>
     </div>
   );
 }

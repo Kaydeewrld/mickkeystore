@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import Image from "next/image";
 import { Icon } from "@iconify/react";
 import {
@@ -21,6 +21,8 @@ import {
 } from "@/components/ui/sidebar";
 import { SuperAdminHeader } from "@/app/dashboard/_components/super-admin-header";
 import { Button } from "@/components/ui/button";
+import { useAuth } from "@/hooks/useAuth";
+import { toast } from "sonner";
 
 interface SubRoute {
   label: string;
@@ -43,6 +45,19 @@ export default function DashboardLayout({
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [expandedMenus, setExpandedMenus] = useState<string[]>([]);
   const pathname = usePathname();
+  const router = useRouter();
+  const { logout } = useAuth();
+
+  const handleLogout = () => {
+    try {
+      logout();
+      toast.success("Logged out successfully");
+      router.push("/login");
+    } catch (error) {
+      console.error("Error during logout:", error);
+      toast.error("Failed to log out");
+    }
+  };
 
   const navItems: NavItem[] = [
     {
@@ -410,10 +425,13 @@ export default function DashboardLayout({
                   </Button>
                 </aside>
 
-                <aside className="flex items-center gap-2.5 text-sm mt-14 text-destructive bg-muted/50 dark:bg-muted py-3 px-4 rounded-[8px] border border-border cursor-pointer hover:bg-muted transition-colors">
-                  <Icon icon="mage:log-out" className="w-5 h-5" />
+                <button
+                  onClick={handleLogout}
+                  className="flex items-center gap-2.5 text-sm mt-14 text-destructive bg-muted/50 dark:bg-muted py-3 px-4 rounded-[8px] border border-border cursor-pointer hover:bg-muted transition-colors w-full"
+                >
+                  <Icon icon="solar:logout-broken" className="w-5 h-5" />
                   <p className="font-inter font-medium">Log Out</p>
-                </aside>
+                </button>
               </SidebarGroupContent>
             )}
           </SidebarGroup>
