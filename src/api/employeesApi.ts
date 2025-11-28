@@ -92,6 +92,7 @@ export interface EmployeeSearchParams {
   page?: number;
   limit?: number;
   search?: string;
+  name?: string; // Search users by name (searches firstName, lastName, and name fields)
   department?: string;
   role?: string;
   status?: string;
@@ -187,6 +188,7 @@ export const employeesApi = {
     if (params?.page) queryParams.append('page', params.page.toString());
     if (params?.limit) queryParams.append('limit', params.limit.toString());
     if (params?.search) queryParams.append('search', params.search);
+    if (params?.name) queryParams.append('name', params.name);
     if (params?.department) queryParams.append('department', params.department);
     if (params?.role) queryParams.append('role', params.role);
     if (params?.status) queryParams.append('status', params.status);

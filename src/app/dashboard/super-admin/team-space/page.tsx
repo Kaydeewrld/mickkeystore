@@ -9,6 +9,7 @@ import {
 } from "../hooks/useEmployees";
 import ProtectedRoute from "../../../../components/ProtectedRoute";
 import Link from "next/link";
+import { useBranches } from "@/hooks/useBranches";
 import {
   Popover,
   PopoverContent,
@@ -31,9 +32,14 @@ import {
 const EmployeeManagementMain = () => {
   const [searchTerm, setSearchTerm] = useState("");
   const [debouncedSearchTerm, setDebouncedSearchTerm] = useState("");
-  const [filterStatus, setFilterStatus] = useState("All staff");
+  const [selectedBranchId, setSelectedBranchId] = useState<string>("");
   const [currentPage, setCurrentPage] = useState(1);
-  const [isDropdownOpen, setIsDropdownOpen] = useState(false);
+
+  // Fetch branches for the dropdown
+  const { branches, loading: branchesLoading } = useBranches({
+    status: "Active",
+    limit: 100,
+  });
 
   // Debounce search term to prevent too many API calls
   useEffect(() => {
@@ -46,17 +52,7 @@ const EmployeeManagementMain = () => {
 
   const { deleteEmployee } = useEmployeeOperations();
 
-  const filterOptions = [
-    "All staff",
-    "Accounting",
-    "I.T",
-    "Online sales",
-    "Front desk officer",
-    "Engineer",
-    "Office Assistant",
-  ];
-
-  // Single API hook with all parameters - no more dual hook usage
+  // Single API hook with all parameters - using branch and name
   const {
     employees,
     loading,
@@ -66,8 +62,8 @@ const EmployeeManagementMain = () => {
   } = useEmployees({
     page: currentPage,
     limit: 10,
-    search: debouncedSearchTerm.trim() || undefined,
-    department: filterStatus !== "All staff" ? filterStatus : undefined,
+    name: debouncedSearchTerm.trim() || undefined,
+    branchId: selectedBranchId || undefined,
     status: "Active", // Only show active employees by default
   });
 
@@ -97,9 +93,8 @@ const EmployeeManagementMain = () => {
     }
   };
 
-  const handleFilterSelect = (option: string) => {
-    setFilterStatus(option);
-    setIsDropdownOpen(false);
+  const handleBranchSelect = (branchId: string) => {
+    setSelectedBranchId(branchId);
     setCurrentPage(1); // Reset to first page when filtering
   };
 
@@ -157,15 +152,15 @@ const EmployeeManagementMain = () => {
               </PopoverContent>
             </Popover>
           </div>
-          {/* Search Section */}
+          {/* Search Section - Search by name */}
           <div className="w-full">
             <label className="block text-sm font-medium text-muted-foreground mb-2">
-              Quick search for a staff
+              Search users by name
             </label>
             <div className="relative">
               <InputGroup>
                 <InputGroupInput
-                  placeholder="Enter search word"
+                  placeholder="Enter name to search"
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
                 />
@@ -176,28 +171,34 @@ const EmployeeManagementMain = () => {
             </div>
           </div>
 
-          {/* Filter Section */}
+          {/* Filter Section - Filter by branch */}
           <div className="w-full">
             <label className="block text-sm font-medium text-muted-foreground mb-2">
-              Filter staff
+              Filter users by branch
             </label>
             <div>
               <Select
-                value={filterStatus}
-                onValueChange={handleFilterSelect}
-                defaultValue={filterOptions[0]}
+                value={selectedBranchId}
+                onValueChange={handleBranchSelect}
+                disabled={branchesLoading}
               >
                 <SelectTrigger className="w-full py-3 px-4 border border-input rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent bg-card text-foreground flex items-center justify-between">
-                  <SelectValue placeholder={filterStatus} />
+                  <SelectValue placeholder="All Branches" />
                 </SelectTrigger>
                 <SelectContent>
-                  {filterOptions.map((option, index) => (
+                  <SelectItem
+                    value=""
+                    className="w-full px-4 py-3 text-left hover:bg-muted text-foreground text-sm"
+                  >
+                    All Branches
+                  </SelectItem>
+                  {branches.map((branch) => (
                     <SelectItem
-                      key={index}
-                      value={option}
+                      key={branch._id}
+                      value={branch._id}
                       className="w-full px-4 py-3 text-left hover:bg-muted text-foreground text-sm"
                     >
-                      {option}
+                      {branch.name}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -223,7 +224,9 @@ const EmployeeManagementMain = () => {
       <div className="bg-card rounded-xl shadow-sm overflow-hidden border border-border">
         {/* Table Header */}
         <div className="px-6 py-5 border-b border-border flex items-center justify-between">
-          <h2 className="text-lg font-semibold text-foreground">All Employee</h2>
+          <h2 className="text-lg font-semibold text-foreground">
+            All Employee
+          </h2>
           <div className="text-sm text-muted-foreground">
             {pagination ? (
               <>

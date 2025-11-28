@@ -420,9 +420,11 @@ export default function DashboardLayout({
                     You can message the IT head for issues, or create a ticket.
                   </p>
 
-                  <Button className="w-full gradient-primary text-white">
-                    Contact Support
-                  </Button>
+                  <Link href="mailto:mickkystoreventures@gmail.com">
+                    <Button className="w-full gradient-primary text-white">
+                      Contact Support
+                    </Button>
+                  </Link>
                 </aside>
 
                 <button

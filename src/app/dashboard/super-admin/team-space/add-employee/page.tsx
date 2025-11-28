@@ -3,7 +3,7 @@
 import React, { useState, useEffect } from "react";
 import { Icon } from "@iconify/react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useForm } from "react-hook-form";
+import { useForm, Controller, useWatch } from "react-hook-form";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useQuery, useMutation } from "@tanstack/react-query";
@@ -128,8 +128,42 @@ const AddNewEmployee = () => {
     watch,
     setValue,
     reset,
+    control,
   } = form;
-  const formValues = watch();
+
+  // Use useWatch for specific fields to avoid unnecessary re-renders
+  const maritalStatus = useWatch({ control, name: "maritalStatus" });
+  const gender = useWatch({ control, name: "gender" });
+  const nationality = useWatch({ control, name: "nationality" });
+  const city = useWatch({ control, name: "city" });
+  const state = useWatch({ control, name: "state" });
+  const resumptionDate = useWatch({ control, name: "resumptionDate" });
+  const workType = useWatch({ control, name: "workType" });
+  const emailAddress = useWatch({ control, name: "emailAddress" });
+  const department = useWatch({ control, name: "department" });
+  const expectedWorkingDays = useWatch({
+    control,
+    name: "expectedWorkingDays",
+  });
+  const branchLocation = useWatch({ control, name: "branchLocation" });
+  const staffId = useWatch({ control, name: "staffId" });
+  const systemRole = useWatch({ control, name: "systemRole" });
+
+  const formValues = {
+    maritalStatus,
+    gender,
+    nationality,
+    city,
+    state,
+    resumptionDate,
+    workType,
+    emailAddress,
+    department,
+    expectedWorkingDays: expectedWorkingDays || [],
+    branchLocation,
+    staffId,
+    systemRole,
+  };
   const firstNameWatch = watch("firstName");
 
   useEffect(() => {
@@ -327,7 +361,9 @@ const AddNewEmployee = () => {
             {...register("firstName", { required: "First name is required" })}
           />
           {errors.firstName && (
-            <p className="text-xs text-destructive">{errors.firstName.message}</p>
+            <p className="text-xs text-destructive">
+              {errors.firstName.message}
+            </p>
           )}
         </div>
         <div className="space-y-2">
@@ -343,7 +379,9 @@ const AddNewEmployee = () => {
             {...register("lastName", { required: "Last name is required" })}
           />
           {errors.lastName && (
-            <p className="text-xs text-destructive">{errors.lastName.message}</p>
+            <p className="text-xs text-destructive">
+              {errors.lastName.message}
+            </p>
           )}
         </div>
       </div>
@@ -366,7 +404,9 @@ const AddNewEmployee = () => {
             })}
           />
           {errors.phoneNumber && (
-            <p className="text-xs text-destructive">{errors.phoneNumber.message}</p>
+            <p className="text-xs text-destructive">
+              {errors.phoneNumber.message}
+            </p>
           )}
         </div>
         <div className="space-y-2">
@@ -376,11 +416,18 @@ const AddNewEmployee = () => {
           >
             Email Address
           </label>
-          <Input
-            id="emailAddress"
-            type="email"
-            placeholder="Email Address"
-            {...register("emailAddress", { required: "Email is required" })}
+          <Controller
+            name="emailAddress"
+            control={control}
+            rules={{ required: "Email is required" }}
+            render={({ field }) => (
+              <Input
+                id="emailAddress"
+                type="email"
+                placeholder="Email Address"
+                {...field}
+              />
+            )}
           />
           {errors.emailAddress && (
             <p className="text-xs text-destructive">
@@ -406,7 +453,9 @@ const AddNewEmployee = () => {
             {...register("dateOfBirth")}
           />
           {errors.dateOfBirth && (
-            <p className="text-xs text-destructive">{errors.dateOfBirth.message}</p>
+            <p className="text-xs text-destructive">
+              {errors.dateOfBirth.message}
+            </p>
           )}
         </div>
         <div className="space-y-2">
@@ -477,7 +526,9 @@ const AddNewEmployee = () => {
             </SelectContent>
           </Select>
           {errors.nationality && (
-            <p className="text-xs text-destructive">{errors.nationality.message}</p>
+            <p className="text-xs text-destructive">
+              {errors.nationality.message}
+            </p>
           )}
         </div>
       </div>
@@ -584,7 +635,9 @@ const AddNewEmployee = () => {
               readOnly
             />
             {errors.staffId && (
-              <p className="text-xs text-destructive">{errors.staffId.message}</p>
+              <p className="text-xs text-destructive">
+                {errors.staffId.message}
+              </p>
             )}
           </div>
           <div className="space-y-2">
@@ -601,7 +654,9 @@ const AddNewEmployee = () => {
               readOnly
             />
             {errors.username && (
-              <p className="text-xs text-destructive">{errors.username.message}</p>
+              <p className="text-xs text-destructive">
+                {errors.username.message}
+              </p>
             )}
           </div>
         </div>
@@ -627,7 +682,9 @@ const AddNewEmployee = () => {
               </SelectContent>
             </Select>
             {errors.workType && (
-              <p className="text-xs text-destructive">{errors.workType.message}</p>
+              <p className="text-xs text-destructive">
+                {errors.workType.message}
+              </p>
             )}
           </div>
           <div className="space-y-2">
@@ -695,7 +752,9 @@ const AddNewEmployee = () => {
               {...register("jobTitle")}
             />
             {errors.jobTitle && (
-              <p className="text-xs text-destructive">{errors.jobTitle.message}</p>
+              <p className="text-xs text-destructive">
+                {errors.jobTitle.message}
+              </p>
             )}
           </div>
         </div>
@@ -755,7 +814,10 @@ const AddNewEmployee = () => {
                   {resumptionDateValue
                     ? format(resumptionDateValue, "PPP")
                     : "Select start date"}
-                  <Icon icon="mage:calendar" className="h-4 w-4 text-yellow-500" />
+                  <Icon
+                    icon="mage:calendar"
+                    className="h-4 w-4 text-yellow-500"
+                  />
                 </Button>
               </PopoverTrigger>
               <PopoverContent className="w-auto p-0" align="start">
@@ -882,7 +944,9 @@ const AddNewEmployee = () => {
           </SelectContent>
         </Select>
         {errors.systemRole && (
-          <p className="text-xs text-destructive">{errors.systemRole.message}</p>
+          <p className="text-xs text-destructive">
+            {errors.systemRole.message}
+          </p>
         )}
       </div>
     </div>
@@ -893,7 +957,10 @@ const AddNewEmployee = () => {
     return (
       <div className="flex items-center justify-center min-h-screen">
         <div className="text-center">
-          <Icon icon="mage:loader" className="w-8 h-8 animate-spin text-primary mx-auto mb-4" />
+          <Icon
+            icon="mage:loader"
+            className="w-8 h-8 animate-spin text-primary mx-auto mb-4"
+          />
           <p className="text-muted-foreground">Loading employee data...</p>
         </div>
       </div>
@@ -1015,7 +1082,10 @@ const AddNewEmployee = () => {
               >
                 {isSubmitting ? (
                   <>
-                    <Icon icon="mage:loader" className="w-4 h-4 animate-spin mr-2" />
+                    <Icon
+                      icon="mage:loader"
+                      className="w-4 h-4 animate-spin mr-2"
+                    />
                     {isEditMode ? "Updating..." : "Creating..."}
                   </>
                 ) : isEditMode ? (

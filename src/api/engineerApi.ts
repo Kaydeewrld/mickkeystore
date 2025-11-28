@@ -10,6 +10,7 @@ export interface SparePartRequestData {
     priority: string;
     preferred_supplier: string;
     notes: string;
+    price: number;
 }
 
 export interface SparePartRequestResponse {

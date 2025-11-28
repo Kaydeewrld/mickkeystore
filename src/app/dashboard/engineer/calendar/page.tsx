@@ -95,15 +95,15 @@ const CalendarPage = () => {
     }
   };
 
-  // Event colors based on type or random
+  // Event colors based on type or random - dark mode compatible
   const getEventColor = (index: number) => {
     const colors = [
-      "bg-blue-100 text-blue-800 border-blue-200",
-      "bg-purple-100 text-purple-800 border-purple-200",
-      "bg-orange-100 text-orange-800 border-orange-200",
-      "bg-green-100 text-green-800 border-green-200",
-      "bg-red-100 text-red-800 border-red-200",
-      "bg-yellow-100 text-yellow-800 border-yellow-200",
+      "bg-blue-100/20 text-blue-400 border-blue-200/20 dark:bg-blue-100/20 dark:text-blue-400 dark:border-blue-200/20",
+      "bg-purple-100/20 text-purple-400 border-purple-200/20 dark:bg-purple-100/20 dark:text-purple-400 dark:border-purple-200/20",
+      "bg-orange-100/20 text-orange-400 border-orange-200/20 dark:bg-orange-100/20 dark:text-orange-400 dark:border-orange-200/20",
+      "bg-green-100/20 text-green-400 border-green-200/20 dark:bg-green-100/20 dark:text-green-400 dark:border-green-200/20",
+      "bg-red-100/20 text-red-400 border-red-200/20 dark:bg-red-100/20 dark:text-red-400 dark:border-red-200/20",
+      "bg-yellow-100/20 text-yellow-400 border-yellow-200/20 dark:bg-yellow-100/20 dark:text-yellow-400 dark:border-yellow-200/20",
     ];
     return colors[index % colors.length];
   };
@@ -208,10 +208,10 @@ const CalendarPage = () => {
     <div className="space-y-6">
       <div className="flex flex-col xl:flex-row gap-6">
         {/* Left Sidebar */}
-        <div className="xl:w-70 space-y-6 bg-white rounded-lg p-4 shadow-sm border">
+        <div className="xl:w-70 space-y-6 bg-card rounded-lg p-4 shadow-sm border border-border">
           {/* You are going to section */}
           <div className="p-4">
-            <h3 className="text-lg font-semibold text-gray-900 mb-4">
+            <h3 className="text-lg font-semibold text-foreground mb-4">
               Upcoming Events
             </h3>
             {upcomingLoading ? (
@@ -219,11 +219,11 @@ const CalendarPage = () => {
                 <Loader2 className="w-6 h-6 animate-spin text-[#FBB906]" />
               </div>
             ) : upcomingError ? (
-              <div className="text-red-500 text-sm text-center py-4">
+              <div className="text-destructive text-sm text-center py-4">
                 Error loading upcoming events
               </div>
             ) : upcomingEvents.length === 0 ? (
-              <div className="text-gray-500 text-sm text-center py-4">
+              <div className="text-muted-foreground text-sm text-center py-4">
                 No upcoming events
               </div>
             ) : (
@@ -236,12 +236,12 @@ const CalendarPage = () => {
                   return (
                     <div key={event._id} className="space-y-2">
                       <h4
-                        className="font-medium text-gray-900 cursor-pointer hover:text-blue-600"
+                        className="font-medium text-foreground cursor-pointer hover:text-primary transition-colors"
                         onClick={() => handleEventClick(event)}
                       >
                         {event.name}
                       </h4>
-                      <div className="text-sm text-gray-600 space-y-1">
+                      <div className="text-sm text-muted-foreground space-y-1">
                         <p>{event.time}</p>
                         <p>{event.location}</p>
                         {event.additionalInfo && <p>{event.additionalInfo}</p>}
@@ -250,19 +250,19 @@ const CalendarPage = () => {
                         {attendeeNames.slice(0, 3).map((attendee) => (
                           <div
                             key={attendee.id}
-                            className="w-8 h-8 rounded-full bg-gray-300 flex items-center justify-center text-xs font-medium text-gray-600"
+                            className="w-8 h-8 rounded-full bg-muted flex items-center justify-center text-xs font-medium text-muted-foreground"
                           >
                             {attendee.name.charAt(0)}
                           </div>
                         ))}
                         {attendeeNames.length > 3 && (
-                          <div className="w-8 h-8 rounded-full bg-blue-500 text-white text-xs flex items-center justify-center font-medium">
+                          <div className="w-8 h-8 rounded-full bg-primary text-primary-foreground text-xs flex items-center justify-center font-medium">
                             +{attendeeNames.length - 3}
                           </div>
                         )}
                       </div>
                       {index < Math.min(upcomingEvents.length, 4) - 1 && (
-                        <hr className="border-gray-200" />
+                        <hr className="border-border" />
                       )}
                     </div>
                   );
@@ -270,7 +270,7 @@ const CalendarPage = () => {
               </div>
             )}
             {upcomingEvents.length > 4 && (
-              <button className="w-full text-center text-blue-600 hover:text-blue-700 text-sm font-medium mt-4">
+              <button className="w-full text-center text-primary hover:text-primary/80 text-sm font-medium mt-4 transition-colors">
                 See More
               </button>
             )}
@@ -279,29 +279,29 @@ const CalendarPage = () => {
 
         {/* Main Calendar */}
         <div className="flex-1">
-          <div className="bg-white rounded-lg shadow-sm border">
+          <div className="bg-card rounded-lg shadow-sm border border-border">
             {/* Calendar Header */}
-            <div className="p-4 border-b border-gray-200">
+            <div className="p-4 border-b border-border">
               <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
                 <div className="flex items-center gap-4">
-                  <button className=" text-sm text-gray-600 hover:text-gray-900">
+                  <button className="text-sm text-muted-foreground hover:text-foreground transition-colors">
                     Today
                   </button>
                   <div className="flex items-center gap-2">
                     <button
                       onClick={() => navigateMonth("prev")}
-                      className="p-1 hover:bg-gray-100 rounded"
+                      className="p-1 hover:bg-muted rounded transition-colors"
                     >
-                      <ChevronLeft className="w-5 h-5 text-gray-600" />
+                      <ChevronLeft className="w-5 h-5 text-muted-foreground" />
                     </button>
-                    <h2 className="text-xl font-semibold text-gray-900 min-w-0">
+                    <h2 className="text-xl font-semibold text-foreground min-w-0">
                       {currentMonthName} {currentYear}
                     </h2>
                     <button
                       onClick={() => navigateMonth("next")}
-                      className="p-1 hover:bg-gray-100 rounded"
+                      className="p-1 hover:bg-muted rounded transition-colors"
                     >
-                      <ChevronRight className="w-5 h-5 text-gray-600" />
+                      <ChevronRight className="w-5 h-5 text-muted-foreground" />
                     </button>
                   </div>
                 </div>
@@ -311,11 +311,11 @@ const CalendarPage = () => {
             {/* Calendar Grid */}
             <div className="p-4">
               {/* Days of week header */}
-              <div className="grid grid-cols-7 bg-[#F1F4F9] rounded-t-[14px] gap-1">
+              <div className="grid grid-cols-7 bg-muted rounded-t-[14px] gap-1">
                 {daysOfWeek.map((day) => (
                   <div
                     key={day}
-                    className="text-center text-sm font-medium text-gray-500 py-2"
+                    className="text-center text-sm font-medium text-muted-foreground py-2"
                   >
                     {day}
                   </div>
@@ -337,17 +337,17 @@ const CalendarPage = () => {
                   return (
                     <div
                       key={index}
-                      className={`min-h-20 sm:min-h-24 p-1 sm:p-2 border border-gray-100 hover:bg-gray-50 cursor-pointer ${
+                      className={`min-h-20 sm:min-h-24 p-1 sm:p-2 border border-border hover:bg-muted cursor-pointer transition-colors ${
                         !dayInfo.isCurrentMonth
-                          ? "text-gray-400 bg-gray-50/50"
+                          ? "text-muted-foreground bg-muted/50"
                           : ""
                       }`}
                     >
                       <div
                         className={`text-sm font-medium mb-1 ${
                           !dayInfo.isCurrentMonth
-                            ? "text-gray-400"
-                            : "text-gray-900"
+                            ? "text-muted-foreground"
+                            : "text-foreground"
                         }`}
                       >
                         {dayInfo.day}
@@ -355,7 +355,7 @@ const CalendarPage = () => {
                       <div className="space-y-1">
                         {eventsLoading ? (
                           <div className="flex justify-center">
-                            <Loader2 className="w-3 h-3 animate-spin text-gray-400" />
+                            <Loader2 className="w-3 h-3 animate-spin text-muted-foreground" />
                           </div>
                         ) : dayEvents.length > 0 ? (
                           dayEvents.map((event, eventIndex) => (
@@ -364,7 +364,7 @@ const CalendarPage = () => {
                               onClick={() => handleEventClick(event)}
                               className={`text-xs px-1 py-0.5 rounded border ${getEventColor(
                                 eventIndex
-                              )} truncate cursor-pointer hover:opacity-80`}
+                              )} truncate cursor-pointer hover:opacity-80 transition-opacity`}
                             >
                               {event.name}
                             </div>
@@ -382,15 +382,15 @@ const CalendarPage = () => {
 
       {/* Event Details Modal */}
       {showEventModal && selectedEvent && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-          <div className="bg-white rounded-lg p-6 max-w-md w-full mx-4">
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+          <div className="bg-card rounded-lg p-6 max-w-md w-full mx-4 border border-border shadow-lg">
             <div className="flex justify-between items-start mb-4">
-              <h3 className="text-lg font-semibold text-gray-900">
+              <h3 className="text-lg font-semibold text-foreground">
                 {selectedEvent.name}
               </h3>
               <button
                 onClick={() => setShowEventModal(false)}
-                className="text-gray-400 hover:text-gray-600"
+                className="text-muted-foreground hover:text-foreground transition-colors"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -398,40 +398,40 @@ const CalendarPage = () => {
 
             <div className="space-y-3 mb-6">
               <div>
-                <span className="text-sm font-medium text-gray-600">Date:</span>
-                <p className="text-gray-900">
+                <span className="text-sm font-medium text-muted-foreground">Date:</span>
+                <p className="text-foreground">
                   {new Date(selectedEvent.date).toLocaleDateString()}
                 </p>
               </div>
               <div>
-                <span className="text-sm font-medium text-gray-600">Time:</span>
-                <p className="text-gray-900">{selectedEvent.time}</p>
+                <span className="text-sm font-medium text-muted-foreground">Time:</span>
+                <p className="text-foreground">{selectedEvent.time}</p>
               </div>
               <div>
-                <span className="text-sm font-medium text-gray-600">
+                <span className="text-sm font-medium text-muted-foreground">
                   Location:
                 </span>
-                <p className="text-gray-900">{selectedEvent.location}</p>
+                <p className="text-foreground">{selectedEvent.location}</p>
               </div>
               {selectedEvent.additionalInfo && (
                 <div>
-                  <span className="text-sm font-medium text-gray-600">
+                  <span className="text-sm font-medium text-muted-foreground">
                     Additional Info:
                   </span>
-                  <p className="text-gray-900">
+                  <p className="text-foreground">
                     {selectedEvent.additionalInfo}
                   </p>
                 </div>
               )}
               <div>
-                <span className="text-sm font-medium text-gray-600">
+                <span className="text-sm font-medium text-muted-foreground">
                   Attendees:
                 </span>
                 <div className="flex flex-wrap gap-1 mt-1">
                   {selectedEvent.attendees.map((attendee) => (
                     <span
                       key={attendee._id}
-                      className="text-xs bg-gray-100 text-gray-700 px-2 py-1 rounded"
+                      className="text-xs bg-muted text-foreground px-2 py-1 rounded"
                     >
                       {attendee.name}
                     </span>
@@ -448,7 +448,7 @@ const CalendarPage = () => {
                     `/dashboard/super-admin/calendar/add-task?edit=${selectedEvent._id}`
                   );
                 }}
-                className="flex-1 bg-blue-500 text-white px-4 py-2 rounded-lg hover:bg-blue-600 flex items-center justify-center gap-2"
+                className="flex-1 bg-primary text-primary-foreground px-4 py-2 rounded-lg hover:bg-primary/90 flex items-center justify-center gap-2 transition-colors"
               >
                 <Edit className="w-4 h-4" />
                 Edit
@@ -456,7 +456,7 @@ const CalendarPage = () => {
               <button
                 onClick={() => handleDeleteClick(selectedEvent._id)}
                 disabled={operationLoading}
-                className="flex-1 bg-red-500 text-white px-4 py-2 rounded-lg hover:bg-red-600 flex items-center justify-center gap-2 disabled:opacity-50"
+                className="flex-1 bg-destructive text-destructive-foreground px-4 py-2 rounded-lg hover:bg-destructive/90 flex items-center justify-center gap-2 disabled:opacity-50 transition-colors"
               >
                 <Trash2 className="w-4 h-4" />
                 Delete

@@ -60,9 +60,7 @@ function TaskManagement() {
     user: debouncedSearchTerm.trim() || undefined,
     status:
       selectedStatus !== "All Status"
-        ? (selectedStatus.toLowerCase().replace(" ", "_") as
-            | "in process"
-            | "completed")
+        ? (selectedStatus.toLowerCase() as "in process" | "completed")
         : undefined,
     task_type: "others",
     page: 1,
@@ -302,13 +300,13 @@ function TaskManagement() {
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="All Status">All Status</SelectItem>
-              <SelectItem value="Pending">Pending</SelectItem>
-              <SelectItem value="In Progress">In Progress</SelectItem>
-              <SelectItem value="Completed">Completed</SelectItem>
+
+              <SelectItem value="in process">In Progress</SelectItem>
+              <SelectItem value="completed">Completed</SelectItem>
             </SelectContent>
           </Select>
 
-          <Select
+          {/* <Select
             value={selectedRole}
             onValueChange={(value) => setSelectedRole(value)}
           >
@@ -321,9 +319,9 @@ function TaskManagement() {
               <SelectItem value="Engineer">Engineer</SelectItem>
               <SelectItem value="Sales">Sales</SelectItem>
             </SelectContent>
-          </Select>
+          </Select> */}
 
-          <Select
+          {/* <Select
             value={selectedDate}
             onValueChange={(value) => setSelectedDate(value)}
           >
@@ -336,7 +334,7 @@ function TaskManagement() {
               <SelectItem value="This Week">This Week</SelectItem>
               <SelectItem value="This Month">This Month</SelectItem>
             </SelectContent>
-          </Select>
+          </Select> */}
         </div>
       </div>
 

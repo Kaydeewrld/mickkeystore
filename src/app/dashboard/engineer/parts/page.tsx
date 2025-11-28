@@ -18,7 +18,7 @@ import {
   SparePartRequestData,
   SparePartRequestResponse,
 } from "@/api/engineerApi";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Dialog,
   DialogContent,
@@ -42,6 +42,20 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
+import {
+  Command,
+  CommandInput,
+  CommandList,
+  CommandGroup,
+  CommandItem,
+  CommandEmpty,
+} from "@/components/ui/command";
+import { superAdminProductsApi } from "@/api/superAdminProductsApi";
 
 // Types for parts/inventory
 interface PartsStats {
@@ -93,14 +107,25 @@ function PartsRequestModal({
   onSubmit,
   isSubmitting,
 }: PartsRequestModalProps) {
+  // Fetch products
+  const { data: productsData, isLoading: productsLoading } = useQuery({
+    queryKey: ["products", { limit: 100 }],
+    queryFn: () =>
+      superAdminProductsApi.getProducts({
+        limit: 100,
+      }),
+  });
+
+  const products = productsData?.data?.products || [];
   const [formData, setFormData] = useState<SparePartRequestData>({
     product: "",
     part_name: "",
     part_number: "",
     quantity: 1,
-    priority: "medium",
+    priority: "urgent",
     preferred_supplier: "",
     notes: "",
+    price: 0,
   });
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -111,9 +136,10 @@ function PartsRequestModal({
       part_name: "",
       part_number: "",
       quantity: 1,
-      priority: "medium",
+      priority: "urgent",
       preferred_supplier: "",
       notes: "",
+      price: 0,
     });
   };
 
@@ -130,16 +156,42 @@ function PartsRequestModal({
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="space-y-2">
-            <Label htmlFor="product">Product</Label>
-            <Input
-              id="product"
-              placeholder="Enter product name"
-              value={formData.product}
-              onChange={(e) =>
-                setFormData((prev) => ({ ...prev, product: e.target.value }))
-              }
-              required
-            />
+            <Popover>
+              <PopoverTrigger asChild>
+                <Input
+                  type="text"
+                  placeholder="Search products..."
+                  value={formData.product}
+                />
+              </PopoverTrigger>
+              <PopoverContent className="w-[400px] p-0" align="start">
+                <Command>
+                  <CommandInput
+                    placeholder="Search products..."
+                    className="h-9"
+                  />
+                  <CommandList>
+                    <CommandEmpty>No products found.</CommandEmpty>
+                    <CommandGroup>
+                      {products.map((product) => (
+                        <CommandItem
+                          key={product._id}
+                          value={product.itemName}
+                          onSelect={() =>
+                            setFormData((prev) => ({
+                              ...prev,
+                              product: product._id,
+                            }))
+                          }
+                        >
+                          {product.itemName}
+                        </CommandItem>
+                      ))}
+                    </CommandGroup>
+                  </CommandList>
+                </Command>
+              </PopoverContent>
+            </Popover>
           </div>
 
           <div className="space-y-2">
@@ -167,6 +219,22 @@ function PartsRequestModal({
                   part_number: e.target.value,
                 }))
               }
+            />
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="price">Price *</Label>
+            <Input
+              id="price"
+              type="number"
+              placeholder="Enter price"
+              value={formData.price}
+              onChange={(e) =>
+                setFormData((prev) => ({
+                  ...prev,
+                  price: parseFloat(e.target.value),
+                }))
+              }
+              required
             />
           </div>
 
@@ -199,10 +267,8 @@ function PartsRequestModal({
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="low">Low</SelectItem>
-                  <SelectItem value="medium">Medium</SelectItem>
-                  <SelectItem value="high">High</SelectItem>
                   <SelectItem value="urgent">Urgent</SelectItem>
+                  <SelectItem value="non_urgent">Not Urgent</SelectItem>
                 </SelectContent>
               </Select>
             </div>

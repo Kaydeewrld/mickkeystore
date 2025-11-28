@@ -9,7 +9,7 @@ import {
 } from "@/app/dashboard/super-admin/hooks/useRepairs";
 import { useAuth } from "@/hooks/useAuth";
 import ProtectedRoute from "@/components/ProtectedRoute";
-import { Repair as ApiRepair, RepairStats } from "@/api/repairsApi";
+import { Repair as ApiRepair } from "@/api/repairsApi";
 import {
   Dialog,
   DialogContent,
@@ -115,12 +115,29 @@ const PRIORITY_BADGE_VARIANTS: Record<PriorityType, string> = {
   Urgent: "bg-red-100/20 text-red-400 border-red-200/20",
 };
 
-const chartTooltipStyle = {
-  backgroundColor: "hsl(var(--card))",
-  border: "1px solid hsl(var(--border))",
-  borderRadius: "0.5rem",
-  color: "hsl(var(--foreground))",
-  padding: "0.5rem 0.75rem",
+// Custom Tooltip Component for Recharts with dark mode support
+interface CustomTooltipProps {
+  active?: boolean;
+  payload?: Array<{
+    name?: string;
+    value?: number;
+    color?: string;
+  }>;
+}
+
+const CustomTooltip = ({ active, payload }: CustomTooltipProps) => {
+  if (active && payload && payload.length) {
+    const data = payload[0];
+    return (
+      <div className="bg-card border border-border rounded-lg p-3 shadow-lg">
+        <p className="text-sm font-medium text-foreground">{data.name}</p>
+        <p className="text-sm text-muted-foreground">
+          {`${data.value?.toLocaleString() ?? 0} repairs`}
+        </p>
+      </div>
+    );
+  }
+  return null;
 };
 
 interface RepairDetailModalProps {
@@ -499,13 +516,7 @@ const BreakdownChartCard = ({
                     />
                   ))}
                 </Pie>
-                <RechartsTooltip
-                  contentStyle={chartTooltipStyle}
-                  formatter={(value: number, name: string) => [
-                    `${value?.toLocaleString() ?? 0} repairs`,
-                    name,
-                  ]}
-                />
+                <RechartsTooltip content={<CustomTooltip />} />
               </PieChart>
             </ResponsiveContainer>
           </div>

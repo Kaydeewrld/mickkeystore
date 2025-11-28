@@ -18,6 +18,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
+import { useEmployees } from "../../hooks";
 
 // Type definitions
 interface Task {
@@ -89,7 +90,9 @@ export const TaskDetailsModal: React.FC<TaskDetailsModalProps> = ({
               </div>
               <span className="font-medium text-foreground">Description</span>
             </div>
-            <p className="text-sm text-muted-foreground ml-7">{task.description}</p>
+            <p className="text-sm text-muted-foreground ml-7">
+              {task.description}
+            </p>
           </div>
 
           {/* Assignment and Due Date */}
@@ -111,13 +114,18 @@ export const TaskDetailsModal: React.FC<TaskDetailsModalProps> = ({
                   <p className="text-sm font-medium text-foreground">
                     {task.assignedTo}
                   </p>
-                  <p className="text-xs text-muted-foreground">{task.department}</p>
+                  <p className="text-xs text-muted-foreground">
+                    {task.department}
+                  </p>
                 </div>
               </div>
             </div>
             <div className="text-right">
               <div className="flex items-center gap-1 mb-1">
-                <Icon icon="mage:calendar" className="h-4 w-4 text-muted-foreground" />
+                <Icon
+                  icon="mage:calendar"
+                  className="h-4 w-4 text-muted-foreground"
+                />
                 <span className="text-sm font-medium text-muted-foreground">
                   Due Date
                 </span>
@@ -129,7 +137,9 @@ export const TaskDetailsModal: React.FC<TaskDetailsModalProps> = ({
               >
                 {task.dueDate}
               </p>
-              {task.overdue && <p className="text-xs text-destructive">Overdue</p>}
+              {task.overdue && (
+                <p className="text-xs text-destructive">Overdue</p>
+              )}
             </div>
           </div>
 
@@ -207,13 +217,17 @@ export const StartTaskModal: React.FC<StartTaskModalProps> = ({
                 {task.priority}
               </span>
             </div>
-            <p className="text-sm text-muted-foreground mb-3">{task.description}</p>
+            <p className="text-sm text-muted-foreground mb-3">
+              {task.description}
+            </p>
             <div className="flex justify-between items-center">
               <div>
                 <p className="text-sm font-medium text-foreground">
                   {task.assignedTo}
                 </p>
-                <p className="text-xs text-muted-foreground">{task.department}</p>
+                <p className="text-xs text-muted-foreground">
+                  {task.department}
+                </p>
               </div>
               <p
                 className={`text-sm font-medium ${
@@ -242,7 +256,10 @@ export const StartTaskModal: React.FC<StartTaskModalProps> = ({
           {/* Warning */}
           {task.overdue && (
             <div className="bg-destructive/10 border border-destructive/20 rounded-lg p-3 flex items-start gap-2">
-              <Icon icon="mage:alert-triangle" className="h-4 w-4 text-destructive mt-0.5 flex-shrink-0" />
+              <Icon
+                icon="mage:alert-triangle"
+                className="h-4 w-4 text-destructive mt-0.5 flex-shrink-0"
+              />
               <p className="text-sm text-destructive">
                 This task is overdue. Consider updating the due date after
                 starting.
@@ -301,6 +318,7 @@ export const UpdateTaskModal: React.FC<UpdateTaskModalProps> = ({
     };
     onConfirm(updatedTask);
   };
+  const { employees } = useEmployees();
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -361,17 +379,11 @@ export const UpdateTaskModal: React.FC<UpdateTaskModalProps> = ({
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="Chineye (Front desk officer)">
-                    Chineye (Front desk officer)
-                  </SelectItem>
-                  <SelectItem value="Margaret A">
-                    Margaret A (Accounting)
-                  </SelectItem>
-                  <SelectItem value="Osas A">Osas A (Engineer)</SelectItem>
-                  <SelectItem value="Chineye Deomature">
-                    Chineye Deomature (Sales)
-                  </SelectItem>
-                  <SelectItem value="Samuel">Samuel (UX Designer)</SelectItem>
+                  {employees.map((employee) => (
+                    <SelectItem key={employee._id} value={employee.name}>
+                      {employee.name} ({employee.department})
+                    </SelectItem>
+                  ))}
                 </SelectContent>
               </Select>
             </div>
@@ -413,7 +425,10 @@ export const UpdateTaskModal: React.FC<UpdateTaskModalProps> = ({
                   }
                   className="text-foreground border-input"
                 />
-                <Icon icon="mage:calendar" className="absolute right-3 top-3 h-4 w-4 text-muted-foreground pointer-events-none" />
+                <Icon
+                  icon="mage:calendar"
+                  className="absolute right-3 top-3 h-4 w-4 text-muted-foreground pointer-events-none"
+                />
               </div>
             </div>
             <div>
@@ -647,7 +662,10 @@ export const AddTaskModal: React.FC<AddTaskModalProps> = ({
                 }
                 className="text-foreground border-input"
               />
-              <Icon icon="mage:calendar" className="absolute right-3 top-3 h-4 w-4 text-muted-foreground pointer-events-none" />
+              <Icon
+                icon="mage:calendar"
+                className="absolute right-3 top-3 h-4 w-4 text-muted-foreground pointer-events-none"
+              />
             </div>
           </div>
 
