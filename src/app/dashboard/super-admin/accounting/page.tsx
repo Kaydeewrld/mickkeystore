@@ -94,7 +94,7 @@ const StatusBadge = ({ status }: StatusBadgeProps) => {
 };
 
 const Dashboard = () => {
-  const selectedBranch = useBranchStore((state) => state.selectedBranch);
+  const selectedBranch = useBranchStore((state) => state.selectedBranchId);
 
   // User authentication
   const { user, isLoading: userLoading } = useAuth();

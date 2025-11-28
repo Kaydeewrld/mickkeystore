@@ -376,6 +376,8 @@ export default function NewSalesReceipt() {
       const paymentModeMap: Record<string, "Bank Transfer" | "POS" | "cash"> = {
         "Bank Transfer": "Bank Transfer",
         "bank_transfer": "Bank Transfer",
+        Card: "POS",
+        card: "POS",
         POS: "POS",
         pos: "POS",
         Cash: "cash",
