@@ -220,7 +220,7 @@ const NewItemForm = () => {
           description: "",
         },
         quantity: parseInt(formData.quantity) || 0,
-        imeiSku: formData.imeiSku.join(", "),
+        imeiSku: formData.imeiSku,
         costPrice: costPrice,
         sellingPrice: sellingPrice,
         purchaseDescription: formData.purchaseDescription,
@@ -366,7 +366,9 @@ const NewItemForm = () => {
       <div className="space-y-6">
         {/* Container 1: New Item */}
         <div className="bg-card rounded-lg shadow-sm border border-border p-6">
-          <h2 className="text-xl font-semibold text-foreground mb-6">New Item</h2>
+          <h2 className="text-xl font-semibold text-foreground mb-6">
+            New Item
+          </h2>
 
           {/* Two Column Layout - Left: Item Details, Right: Quantity & IMEI */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">

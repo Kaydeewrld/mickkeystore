@@ -45,6 +45,7 @@ interface ChatMessage {
   type: "sent" | "received";
   content: string;
   time: string;
+  timestamp?: number; // For sorting purposes
   status?: string;
 }
 
@@ -186,9 +187,13 @@ export default function WhatsAppPage() {
               minute: "2-digit",
             })
           : "",
+        timestamp: msg.timestamp || 0, // Store original timestamp for sorting
         status: msg.labels?.[0],
       }))
-      .sort((a, b) => a.time.localeCompare(b.time));
+      .sort((a, b) => {
+        // Sort by timestamp (ascending: oldest first, newest last)
+        return (a.timestamp || 0) - (b.timestamp || 0);
+      });
   }, [messagesData?.messages, selectedConversationId, currentUserPhone]);
 
   // Scroll to bottom when messages change

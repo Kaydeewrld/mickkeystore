@@ -261,7 +261,7 @@ const NewItemForm = () => {
           description: "",
         },
         quantity: parseInt(data.quantity) || 0,
-        imeiSku: (data.imeiSku || [""]).filter(Boolean).join(", ") || "",
+        imeiSku: (data.imeiSku || [""]).filter(Boolean) || [],
         costPrice: costPrice,
         sellingPrice: calculatedSellingPrice,
         purchaseDescription: data.purchaseDescription,
