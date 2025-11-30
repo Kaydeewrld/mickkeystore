@@ -243,7 +243,7 @@ const ProductDetailsContent = () => {
   };
 
   return (
-    <div className="flex-1 bg-background min-h-screen p-4 sm:p-6">
+    <div className="flex-1 bg-background min-h-screen p-4 lg:p-8">
       {/* Main Content */}
       <div className="space-y-6">
         <div className="bg-card rounded-lg shadow-sm border border-border">

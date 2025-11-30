@@ -34,6 +34,21 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { useBranches } from "@/hooks/useBranches";
+import { exportData } from "@/utils/exportData";
+import { toast } from "sonner";
 
 // Type definitions for API responses
 interface AnalyticsData {
@@ -266,17 +281,27 @@ const AccountingDashboard = () => {
 
   // Fetch paginated products for the table
   const [currentPage, setCurrentPage] = useState(1);
+  const [selectedBranchId, setSelectedBranchId] = useState<string | undefined>(
+    undefined
+  );
+
+  // Fetch branches for filter
+  const { branches, loading: branchesLoading } = useBranches({
+    status: "Active",
+    limit: 100,
+  });
 
   const {
     data: productsData,
     isLoading: productsLoading,
     error: productsError,
   } = useQuery({
-    queryKey: ["frontdesk-products", currentPage] as const,
+    queryKey: ["frontdesk-products", currentPage, selectedBranchId] as const,
     queryFn: async (): Promise<ProductsResponse> => {
       const response = await frontdeskApi.getProducts({
         page: currentPage,
         limit: 10,
+        branch: selectedBranchId,
       });
       return response.data as ProductsResponse;
     },
@@ -314,11 +339,56 @@ const AccountingDashboard = () => {
     }).format(amount);
   };
 
+  const handleDownloadProducts = () => {
+    if (!allProductsData?.products || allProductsData.products.length === 0) {
+      toast.info("No product data to export.");
+      return;
+    }
+
+    try {
+      const dataToExport = allProductsData.products.map((product) => {
+        const totalQuantity = getTotalQuantity(product);
+        const primaryBranch = getPrimaryBranch(product);
+        const availability = getAvailabilityStatus(totalQuantity);
+
+        return {
+          "Product Name": product.itemName,
+          "Cost Price": formatCurrency(product.costPrice),
+          "Selling Price": formatCurrency(product.sellingPrice),
+          Quantity: totalQuantity,
+          Branch: primaryBranch,
+          Availability: availability.status,
+          Category: product.category?.name || "N/A",
+          Vendor: product.vendor?.name || "N/A",
+          "IMEI/SKU": product.imeiSku?.join(", ") || "N/A",
+          "Created At": new Date(product.createdAt).toLocaleDateString(),
+        };
+      });
+
+      exportData(dataToExport, {
+        filename: `products-inventory-${
+          new Date().toISOString().split("T")[0]
+        }`,
+        format: "csv",
+      });
+
+      toast.success("Products data exported successfully!");
+    } catch (error) {
+      console.error("Error exporting products:", error);
+      toast.error("Failed to export products data.");
+    }
+  };
+
+  const handleBranchFilterChange = (branchId: string) => {
+    setSelectedBranchId(branchId === "all" ? undefined : branchId);
+    setCurrentPage(1); // Reset to first page when filter changes
+  };
+
   const loading = allProductsLoading || productsLoading;
 
   if (productsError) {
     return (
-      <div className="space-y-6 pb-8">
+      <div className="space-y-6 pb-8 p-4 lg:p-8">
         <Alert variant="destructive">
           <AlertTriangle className="h-4 w-4" />
           <AlertTitle>Error</AlertTitle>
@@ -333,7 +403,7 @@ const AccountingDashboard = () => {
   }
 
   return (
-    <div className="space-y-6 pb-8">
+    <div className="space-y-6 pb-8 p-4 lg:p-8">
       {/* Page Header */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
@@ -486,11 +556,47 @@ const AccountingDashboard = () => {
                 </Link>
               </Button>
               <div className="flex gap-3">
-                <Button variant="outline" size="sm" className="gap-2">
-                  <Filter className="w-4 h-4" />
-                  Filters
-                </Button>
-                <Button variant="outline" size="sm">
+                <Popover>
+                  <PopoverTrigger asChild>
+                    <Button variant="outline" size="sm" className="gap-2">
+                      <Filter className="w-4 h-4" />
+                      Filters
+                    </Button>
+                  </PopoverTrigger>
+                  <PopoverContent className="w-64" align="end">
+                    <div className="space-y-4">
+                      <div>
+                        <label className="text-sm font-medium text-foreground mb-2 block">
+                          Filter by Branch
+                        </label>
+                        <Select
+                          value={selectedBranchId || "all"}
+                          onValueChange={handleBranchFilterChange}
+                          disabled={branchesLoading}
+                        >
+                          <SelectTrigger className="w-full">
+                            <SelectValue placeholder="All Branches" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="all">All Branches</SelectItem>
+                            {branches.map((branch) => (
+                              <SelectItem key={branch._id} value={branch._id}>
+                                {branch.name}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </div>
+                    </div>
+                  </PopoverContent>
+                </Popover>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={handleDownloadProducts}
+                  disabled={loading || !allProductsData?.products?.length}
+                >
+                  <Download className="w-4 h-4 mr-2" />
                   Download all
                 </Button>
               </div>

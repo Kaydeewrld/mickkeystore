@@ -56,6 +56,7 @@ import {
   FormDescription,
 } from "@/components/ui/form";
 import { cn } from "@/lib/utils";
+import { AxiosError } from "axios";
 
 // Zod schema for stock transfer form
 const stockTransferSchema = z.object({
@@ -113,7 +114,7 @@ export default function StockTransferForm() {
       });
       return response.data as ProductsResponse;
     },
-    enabled: debouncedProductQuery.length >= 2,
+    enabled: !!debouncedProductQuery && debouncedProductQuery.length >= 2,
   } as UseQueryOptions<ProductsResponse, Error>);
 
   const products = useMemo(
@@ -179,7 +180,11 @@ export default function StockTransferForm() {
       form.reset();
     } catch (err: unknown) {
       console.error("Failed to create transfer", err);
-      toast.error("Failed to create transfer request");
+      toast.error("Failed to create transfer request", {
+        description:
+          (err as AxiosError<{ error: string }>)?.response?.data?.error ||
+          "Failed to create transfer request",
+      });
     }
   };
 
@@ -198,7 +203,7 @@ export default function StockTransferForm() {
   }, []);
 
   return (
-    <div className="space-y-6 pb-8">
+    <div className="space-y-6 pb-8 p-4 lg:p-8">
       {/* Page Header */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
@@ -219,26 +224,8 @@ export default function StockTransferForm() {
               New Receipt
             </Link>
           </Button>
-          <Button variant="outline" className="gap-2">
-            <Download className="h-4 w-4" />
-            Download Report
-          </Button>
         </div>
       </div>
-
-      {/* Breadcrumb */}
-      <nav className="flex items-center space-x-2 text-sm text-muted-foreground">
-        <Link
-          href="/dashboard/front-desk/inventory"
-          className="hover:text-foreground"
-        >
-          Inventory
-        </Link>
-        <span>›</span>
-        <span className="text-foreground">Stock Transfer</span>
-        <span>›</span>
-        <span className="text-foreground font-medium">New Transfer</span>
-      </nav>
 
       {/* Main Form */}
       <Form {...form}>
@@ -550,92 +537,43 @@ export default function StockTransferForm() {
                   )}
                 />
 
-                {/* Date of Transfer Request */}
-                <FormItem>
-                  <FormLabel className="text-sm font-medium text-foreground">
-                    Date of Transfer Request
-                  </FormLabel>
-                  <Input
-                    type="text"
-                    value={currentDate}
-                    readOnly
-                    className="bg-background text-muted-foreground"
-                  />
-                  <FormDescription>
-                    Automatically set to current date
-                  </FormDescription>
-                </FormItem>
+                {/* <div className="flex lg:flex-row justify-between flex-col gap-6 w-full">
+                  <div>
+                    <FormItem>
+                      <FormLabel className="text-sm font-medium text-foreground">
+                        Date of Transfer Request
+                      </FormLabel>
+                      <Input
+                        type="text"
+                        value={currentDate}
+                        readOnly
+                        className="bg-background text-muted-foreground"
+                      />
+                      <FormDescription>
+                        Automatically set to current date
+                      </FormDescription>
+                    </FormItem>
+                  </div>
+                  <div>
+                    <FormItem>
+                      <FormLabel className="text-sm font-medium text-foreground">
+                        Transfer Initiated By
+                      </FormLabel>
+                      <Input
+                        type="text"
+                        value="Auto-filled with current staff"
+                        readOnly
+                        className="bg-background text-muted-foreground"
+                      />
+                      <FormDescription>
+                        Automatically filled with your account information
+                      </FormDescription>
+                    </FormItem>
+                  </div>
+                </div> */}
               </div>
             </CardContent>
           </Card>
-
-          {/* Assignment and Approval Section */}
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            {/* Assignment */}
-            <Card>
-              <CardContent className="p-6">
-                <div className="mb-6">
-                  <CardTitle className="text-lg font-semibold text-foreground mb-1">
-                    Assignment
-                  </CardTitle>
-                  <CardDescription>Transfer initiation details</CardDescription>
-                </div>
-                <FormItem>
-                  <FormLabel className="text-sm font-medium text-foreground">
-                    Transfer Initiated By
-                  </FormLabel>
-                  <Input
-                    type="text"
-                    value="Auto-filled with current staff"
-                    readOnly
-                    className="bg-background text-muted-foreground"
-                  />
-                  <FormDescription>
-                    Automatically filled with your account information
-                  </FormDescription>
-                </FormItem>
-              </CardContent>
-            </Card>
-
-            {/* Approval */}
-            <Card>
-              <CardContent className="p-6">
-                <div className="mb-6">
-                  <CardTitle className="text-lg font-semibold text-foreground mb-1">
-                    Approval
-                  </CardTitle>
-                  <CardDescription>Accountant approval status</CardDescription>
-                </div>
-                <FormField
-                  control={form.control}
-                  name="approval"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel className="text-sm font-medium text-foreground">
-                        Accountant Approval
-                      </FormLabel>
-                      <Select
-                        onValueChange={field.onChange}
-                        value={field.value}
-                      >
-                        <FormControl>
-                          <SelectTrigger className="text-foreground">
-                            <SelectValue placeholder="Select approval status" />
-                          </SelectTrigger>
-                        </FormControl>
-                        <SelectContent>
-                          <SelectItem value="pending">Pending</SelectItem>
-                          <SelectItem value="approved">Approved</SelectItem>
-                          <SelectItem value="rejected">Rejected</SelectItem>
-                        </SelectContent>
-                      </Select>
-                      <FormMessage className="text-red-500" />
-                    </FormItem>
-                  )}
-                />
-              </CardContent>
-            </Card>
-          </div>
 
           {/* Form Actions */}
           <div className="flex flex-col sm:flex-row gap-4">

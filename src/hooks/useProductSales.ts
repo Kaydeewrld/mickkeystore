@@ -92,7 +92,7 @@ export const useProductSales = (params?: UseProductSalesParams): UseProductSales
       setError(null);
       const response = await productSalesApi.createProductSales(saleData);
       
-      if (response.data.success && response.data.data) {
+      if (response.data.success ) {
         // Add the new sale to the beginning of the list
         setSales(prev => [response.data.data, ...prev]);
         return response.data.data;

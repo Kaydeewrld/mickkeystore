@@ -117,7 +117,7 @@ export const customersApi = {
     const queryParams = new URLSearchParams();
     queryParams.append('query', query);
     
-    const url = `/api/customers/search?${queryParams.toString()}`;
+    const url = `/customers/search?${queryParams.toString()}`;
     return api.get<CustomersResponse>(url);
   },
 

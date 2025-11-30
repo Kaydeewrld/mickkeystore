@@ -35,6 +35,8 @@ import { accountingApi } from "../../../../api/accountingApi";
 import { branchesApi, Branch } from "../../../../api/branchesApi";
 import { useEffect } from "react";
 import { Button } from "@/components/ui/button";
+import { exportData } from "@/utils/exportData";
+import { toast } from "sonner";
 
 interface DropdownProps {
   isOpen: boolean;
@@ -416,6 +418,68 @@ const TransactionsPage = () => {
     );
   };
 
+  const handleExport = () => {
+    try {
+      const dataToExport: Array<Record<string, string | number>> = [];
+
+      // Export Transactions
+      if (transactions && transactions.length > 0) {
+        transactions.forEach((transaction) => {
+          dataToExport.push({
+            Type: "Transaction",
+            "Transaction ID": transaction.transaction_id,
+            Date: new Date(transaction.date).toLocaleDateString(),
+            Description: transaction.description || "N/A",
+            Category: transaction.category,
+            Branch: transaction.branch?.name || "N/A",
+            Amount: `₦${transaction.amount.toLocaleString()}`,
+            Status: transaction.status,
+          });
+        });
+      }
+
+      // Export Invoices
+      if (invoices && invoices.length > 0) {
+        invoices.forEach((invoice) => {
+          dataToExport.push({
+            Type: "Invoice",
+            "Invoice #": invoice.invoice_receipt,
+            "Invoice Date": new Date(
+              invoice.date_of_invoice
+            ).toLocaleDateString(),
+            "Due Date": new Date(invoice.due_date).toLocaleDateString(),
+            Customer: invoice.customer_name || "N/A",
+            "Order ID": "System generated",
+            Status: invoice.status,
+            "Sub Total": `₦${invoice.sub_total.toLocaleString()}`,
+            "Delivery Fee": `₦${(invoice.delivery_fee || 0).toLocaleString()}`,
+            Balance: `₦${(
+              invoice.sub_total + (invoice.delivery_fee || 0)
+            ).toLocaleString()}`,
+            Branch: invoice.branch?.name || "N/A",
+          });
+        });
+      }
+
+      if (dataToExport.length === 0) {
+        toast.info("No data available to export.");
+        return;
+      }
+
+      exportData(dataToExport, {
+        filename: `transactions-invoices-${
+          new Date().toISOString().split("T")[0]
+        }`,
+        format: "csv",
+      });
+
+      toast.success("Transactions and invoices exported successfully!");
+    } catch (error) {
+      console.error("Error exporting data:", error);
+      toast.error("Failed to export data.");
+    }
+  };
+
   return (
     <div className="space-y-6 pb-8">
       {/* Page Header */}
@@ -454,10 +518,10 @@ const TransactionsPage = () => {
             <div className="p-3 bg-white/20 rounded-lg backdrop-blur-sm">
               <Receipt className="w-6 h-6 text-white" />
             </div>
-            <div className="flex items-center gap-1 bg-white/20 px-2 py-1 rounded-full">
+            {/* <div className="flex items-center gap-1 bg-white/20 px-2 py-1 rounded-full">
               <TrendingUp className="w-3 h-3 text-white" />
               <span className="text-xs font-semibold text-white">+22%</span>
-            </div>
+            </div> */}
           </div>
           <div className="space-y-2">
             <p className="text-3xl font-bold text-white">
@@ -578,7 +642,12 @@ const TransactionsPage = () => {
               }}
               placeholder="Status"
             />
-            <Button variant="outline" size="sm">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={handleExport}
+              disabled={transactionsLoading || invoicesLoading}
+            >
               <Download className="w-4 h-4 mr-2" />
               Export
             </Button>

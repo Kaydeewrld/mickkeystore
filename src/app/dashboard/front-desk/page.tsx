@@ -50,6 +50,8 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { useRouter } from "next/navigation";
+import { exportData } from "@/utils/exportData";
 
 type Activity = {
   id: number | string;
@@ -129,6 +131,7 @@ export default function DashboardMain(): React.ReactElement {
   const [unreadCount, setUnreadCount] = useState<number>(0);
   const [repairs, setRepairs] = useState<RepairTicket[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
+  const router = useRouter();
 
   useEffect(() => {
     let isMounted = true;
@@ -347,8 +350,83 @@ export default function DashboardMain(): React.ReactElement {
     }
   };
 
+  const handleExport = () => {
+    try {
+      const dataToExport: Array<Record<string, string | number>> = [];
+
+      // Export Recent Orders
+      if (orders && orders.length > 0) {
+        orders.forEach((order) => {
+          dataToExport.push({
+            Type: "Order",
+            "Order ID": order.orderId,
+            Product: order.product,
+            Customer: order.customer,
+            Source: order.source,
+            Amount: order.amount,
+            Status: order.status,
+            Stock: order.stock || "N/A",
+          });
+        });
+      }
+
+      // Export Messages
+      if (messages && messages.length > 0) {
+        messages.forEach((message) => {
+          dataToExport.push({
+            Type: "Message",
+            Sender: message.sender,
+            Message: message.message,
+            Time: message.time,
+            "Is New": message.isNew ? "Yes" : "No",
+          });
+        });
+      }
+
+      // Export Recent Activities
+      if (recentActivities && recentActivities.length > 0) {
+        recentActivities.forEach((activity) => {
+          dataToExport.push({
+            Type: "Activity",
+            "Activity Type": activity.type,
+            Title: activity.title,
+            Time: activity.time,
+          });
+        });
+      }
+
+      // Export Repairs
+      if (repairs && repairs.length > 0) {
+        repairs.forEach((repair) => {
+          dataToExport.push({
+            Type: "Repair",
+            "Repair ID": repair.id || "N/A",
+            Status: repair.status || "N/A",
+          });
+        });
+      }
+
+      if (dataToExport.length === 0) {
+        toast.info("No data available to export.");
+        return;
+      }
+
+      exportData(dataToExport, {
+        filename: `front-desk-dashboard-${
+          new Date().toISOString().split("T")[0]
+        }`,
+        format: "csv",
+      });
+
+      toast.success("Dashboard data exported successfully!");
+    } catch (error) {
+      console.error("Error exporting dashboard data:", error);
+      toast.error("Failed to export dashboard data.");
+    }
+  };
+
   return (
-    <div className="space-y-6 pb-8">
+    <div className="space-y-6 pb-8 p-4 lg:p-8">
       {/* Page Header */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
@@ -364,12 +442,17 @@ export default function DashboardMain(): React.ReactElement {
             asChild
             className="bg-[#E866B7] hover:bg-[#D840A3] text-white"
           >
-            <Link href="/dashboard/front-desk/new-reciept">
+            <Link href="/dashboard/front-desk/sales">
               <Plus className="w-4 h-4 mr-2" />
               New Receipt
             </Link>
           </Button>
-          <Button variant="outline" className="gap-2">
+          <Button
+            variant="outline"
+            className="gap-2"
+            onClick={handleExport}
+            disabled={loading && transfersLoading}
+          >
             <Download className="h-4 w-4" />
             Export
           </Button>
@@ -777,7 +860,14 @@ export default function DashboardMain(): React.ReactElement {
                         </Select>
                       </TableCell>
                       <TableCell className="px-6">
-                        <Button variant="outline" size="sm" className="gap-2">
+                        <Button
+                          onClick={() =>
+                            router.push(`/dashboard/front-desk/sales`)
+                          }
+                          variant="outline"
+                          size="sm"
+                          className="gap-2"
+                        >
                           <Receipt className="w-4 h-4" />
                           Create Receipt
                         </Button>

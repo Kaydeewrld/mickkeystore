@@ -169,7 +169,7 @@ export default function ChatArea({
     setChatName(selectedChat?.name || "");
     setChatDescription(selectedChat?.description || "");
     setReplyingTo(null);
-    
+
     // Clean up typing when switching chats
     if (isTypingRef.current && selectedChat?._id) {
       socketService.stopTyping(selectedChat._id);
@@ -341,7 +341,7 @@ export default function ChatArea({
       setSelectedFiles([]);
       setReplyingTo(null);
       invalidateChatQueries();
-      
+
       // Stop typing indicator after sending
       socketService.stopTyping(selectedChat._id);
     } catch (error) {
@@ -661,7 +661,7 @@ export default function ChatArea({
           </div>
         </header>
 
-        <ScrollArea className="flex-1 p-4">
+        <ScrollArea className="flex-1 p-4 h-[calc(100vh-270px)]">
           <div className="space-y-4">
             <div className="text-center text-xs text-muted-foreground py-4">
               {selectedChat.lastMessageAt
@@ -1013,15 +1013,30 @@ export default function ChatArea({
           {typingUsers.length > 0 && (
             <div className="flex items-center gap-2 mb-2 text-sm text-muted-foreground animate-pulse">
               <div className="flex gap-1">
-                <span className="w-2 h-2 bg-primary rounded-full animate-bounce" style={{ animationDelay: "0ms" }} />
-                <span className="w-2 h-2 bg-primary rounded-full animate-bounce" style={{ animationDelay: "150ms" }} />
-                <span className="w-2 h-2 bg-primary rounded-full animate-bounce" style={{ animationDelay: "300ms" }} />
+                <span
+                  className="w-2 h-2 bg-primary rounded-full animate-bounce"
+                  style={{ animationDelay: "0ms" }}
+                />
+                <span
+                  className="w-2 h-2 bg-primary rounded-full animate-bounce"
+                  style={{ animationDelay: "150ms" }}
+                />
+                <span
+                  className="w-2 h-2 bg-primary rounded-full animate-bounce"
+                  style={{ animationDelay: "300ms" }}
+                />
               </div>
               <span>
                 {typingUsers.length === 1
-                  ? `${typingUsers[0].user.name || typingUsers[0].user.email} is typing...`
+                  ? `${
+                      typingUsers[0].user.name || typingUsers[0].user.email
+                    } is typing...`
                   : typingUsers.length === 2
-                  ? `${typingUsers[0].user.name || typingUsers[0].user.email} and ${typingUsers[1].user.name || typingUsers[1].user.email} are typing...`
+                  ? `${
+                      typingUsers[0].user.name || typingUsers[0].user.email
+                    } and ${
+                      typingUsers[1].user.name || typingUsers[1].user.email
+                    } are typing...`
                   : `${typingUsers.length} people are typing...`}
               </span>
             </div>

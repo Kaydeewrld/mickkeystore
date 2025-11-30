@@ -14,6 +14,8 @@ import {
 } from "lucide-react";
 import { useCustomers } from "../../../../hooks/useCustomers";
 import { CreateCustomerRequest } from "../../../../api/customersApi";
+import { exportData } from "@/utils/exportData";
+import { toast } from "sonner";
 
 const AccountingDashboard = () => {
   const [showNewCustomerModal, setShowNewCustomerModal] = useState(false);
@@ -115,6 +117,53 @@ const AccountingDashboard = () => {
     clearError();
   };
 
+  const handleExport = () => {
+    try {
+      const dataToExport: Array<Record<string, string | number>> = [];
+
+      // Export Customers
+      if (customers && customers.length > 0) {
+        customers.forEach((customer) => {
+          // Split name into first and last name
+          const nameParts = customer.name.split(" ");
+          const firstName = nameParts[0] || "";
+          const lastName = nameParts.slice(1).join(" ") || "";
+
+          dataToExport.push({
+            "First Name": firstName,
+            "Last Name": lastName,
+            "Full Name": customer.name,
+            Address: customer.address || "N/A",
+            Email: customer.email || "N/A",
+            "Contact Number": customer.phoneNumber || "N/A",
+            Type: customer.type
+              ? customer.type.charAt(0).toUpperCase() + customer.type.slice(1)
+              : "N/A",
+            "Customer ID": customer._id || "N/A",
+            "Created At": customer.createdAt
+              ? new Date(customer.createdAt).toLocaleDateString()
+              : "N/A",
+          });
+        });
+      }
+
+      if (dataToExport.length === 0) {
+        toast.info("No customer data available to export.");
+        return;
+      }
+
+      exportData(dataToExport, {
+        filename: `customers-report-${new Date().toISOString().split("T")[0]}`,
+        format: "csv",
+      });
+
+      toast.success("Customers data exported successfully!");
+    } catch (error) {
+      console.error("Error exporting customers data:", error);
+      toast.error("Failed to export customers data.");
+    }
+  };
+
   // Loading state
   if (loading) {
     return (
@@ -189,10 +238,6 @@ const AccountingDashboard = () => {
             <Plus className="w-4 h-4" />
             New Invoice
           </Link>
-          <button className="px-4 py-2 border border-border text-muted-foreground rounded-lg hover:bg-muted transition-colors flex items-center justify-center gap-2 text-sm">
-            <Download className="h-4 w-4" />
-            Download Report
-          </button>
         </div>
       </div>
 
@@ -215,7 +260,12 @@ const AccountingDashboard = () => {
               <Filter className="h-4 w-4" />
               Filters
             </button>
-            <button className="border border-border hover:bg-muted px-4 py-2 text-muted-foreground rounded-lg flex items-center gap-2 transition-colors">
+            <button
+              onClick={handleExport}
+              disabled={loading || searchLoading}
+              className="border border-border hover:bg-muted px-4 py-2 text-muted-foreground rounded-lg flex items-center gap-2 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              <Download className="h-4 w-4" />
               Download all
             </button>
           </div>

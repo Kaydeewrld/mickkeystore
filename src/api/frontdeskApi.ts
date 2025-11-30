@@ -55,7 +55,7 @@ export const frontdeskApi = {
     api.get(`/loyalty-discounts/${id}`),
 
   // GET /products - Get all products with search and filtering
-  getProducts: (params?: { itemName?: string; costPrice?: number; page?: number; limit?: number }) =>
+  getProducts: (params?: { itemName?: string; costPrice?: number; page?: number; limit?: number; branch?: string }) =>
     api.get('/products', { params }),
 
   // GET /branches - Get all branches
@@ -72,7 +72,7 @@ export const frontdeskApi = {
     quantity?: number;
     productImages?: string[];
     category?: string;
-    imeiSku?: string;
+    imeiSku?: string[];
     costPrice?: number;
     purchaseDescription?: string;
     tax?: number;
@@ -92,7 +92,7 @@ export const frontdeskApi = {
   createRepair: (data: {
     device: string;
     issueReported: string;
-    diagnosis?: string;
+    diagnosis: string;
     imei?: string;
     assignedEngineer?: string;
     priorityLevel?: string;
@@ -102,7 +102,7 @@ export const frontdeskApi = {
     customerAddress?: string;
     expectedCompletionDate?: string;
     price?: string;
-    branch?: string;
+    branch: string;
   }) => api.post('/repairs', data),
 
   // GET /analytics/inventory-sales - Get comprehensive inventory and sales overview

@@ -205,7 +205,7 @@ const CalendarPage = () => {
   const currentMonthName = monthNames[currentDate.getMonth()];
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 p-4 lg:p-8">
       <div className="flex flex-col xl:flex-row gap-6">
         {/* Left Sidebar */}
         <div className="xl:w-70 space-y-6 bg-card rounded-lg p-4 shadow-sm border border-border">

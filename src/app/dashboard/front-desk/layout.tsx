@@ -44,7 +44,7 @@ function FrontDeskLayout({ children }: FrontDeskLayoutProps) {
           <FrontDeskHeader />
 
           {/* Main Content */}
-          <main className="flex-1 overflow-y-auto bg-background p-4 lg:p-8">
+          <main className="flex-1 overflow-y-auto bg-background ">
             {children}
           </main>
         </SidebarInset>

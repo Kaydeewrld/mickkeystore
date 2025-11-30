@@ -51,6 +51,7 @@ import {
   CartesianGrid,
 } from "recharts";
 import { toast } from "sonner";
+import { exportData } from "@/utils/exportData";
 import {
   Dialog,
   DialogContent,
@@ -191,6 +192,102 @@ const VendorsDashboard = () => {
     "Not Taking Return": { label: "Not Taking Return", color: "#ef4444" },
   };
 
+  const handleExport = () => {
+    try {
+      const dataToExport: Array<Record<string, string | number>> = [];
+
+      // Export Vendors
+      if (vendors && vendors.length > 0) {
+        vendors.forEach((vendor) => {
+          dataToExport.push({
+            "Vendor Name": vendor.name,
+            Products: Array.isArray(vendor.products)
+              ? vendor.products.join(", ")
+              : vendor.products || "N/A",
+            "Contact Number": vendor.phone_number || "N/A",
+            Email: vendor.email || "N/A",
+            Type:
+              vendor.type === "taking return"
+                ? "Taking Return"
+                : "Not Taking Return",
+            Quantity: vendor.quantity || 0,
+            "Buying Price": vendor.buying_price
+              ? formatCurrency(vendor.buying_price)
+              : "N/A",
+            "Vendor ID": vendor._id || "N/A",
+          });
+        });
+      }
+
+      // Export Statistics Summary (if available)
+      if (stats) {
+        dataToExport.push({
+          "Vendor Name": "=== STATISTICS SUMMARY ===",
+          Products: "",
+          "Contact Number": "",
+          Email: "",
+          Type: "",
+          Quantity: "",
+          "Buying Price": "",
+          "Vendor ID": "",
+        });
+        dataToExport.push({
+          "Vendor Name": "Total Vendors",
+          Products: stats.total_vendors.toString(),
+          "Contact Number": "",
+          Email: "",
+          Type: "",
+          Quantity: "",
+          "Buying Price": "",
+          "Vendor ID": "",
+        });
+        dataToExport.push({
+          "Vendor Name": "Total Buying Value",
+          Products: formatCurrency(stats.total_buying_value),
+          "Contact Number": "",
+          Email: "",
+          Type: "",
+          Quantity: "",
+          "Buying Price": "",
+          "Vendor ID": "",
+        });
+        if (stats.vendors_by_type && stats.vendors_by_type.length > 0) {
+          stats.vendors_by_type.forEach((typeStat) => {
+            dataToExport.push({
+              "Vendor Name": `Vendors - ${
+                typeStat._id === "taking return"
+                  ? "Taking Return"
+                  : "Not Taking Return"
+              }`,
+              Products: typeStat.count.toString(),
+              "Contact Number": "",
+              Email: "",
+              Type: "",
+              Quantity: "",
+              "Buying Price": "",
+              "Vendor ID": "",
+            });
+          });
+        }
+      }
+
+      if (dataToExport.length === 0) {
+        toast.info("No vendor data available to export.");
+        return;
+      }
+
+      exportData(dataToExport, {
+        filename: `vendors-report-${new Date().toISOString().split("T")[0]}`,
+        format: "csv",
+      });
+
+      toast.success("Vendors data exported successfully!");
+    } catch (error) {
+      console.error("Error exporting vendors data:", error);
+      toast.error("Failed to export vendors data.");
+    }
+  };
+
   return (
     <div className="space-y-6 pb-8">
       {/* Page Header */}
@@ -211,7 +308,12 @@ const VendorsDashboard = () => {
             <Plus className="w-4 h-4 mr-2" />
             Add Vendor
           </Button>
-          <Button variant="outline" className="gap-2">
+          <Button
+            variant="outline"
+            className="gap-2"
+            onClick={handleExport}
+            disabled={vendorsLoading || statsLoading}
+          >
             <Download className="h-4 w-4" />
             Export
           </Button>

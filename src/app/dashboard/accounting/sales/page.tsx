@@ -14,6 +14,8 @@ import {
 } from "lucide-react";
 import { useProductSales } from "../../../../hooks/useProductSales";
 import { useBranches } from "../../../../hooks/useBranches";
+import { exportData } from "@/utils/exportData";
+import { toast } from "sonner";
 import {
   Select,
   SelectTrigger,
@@ -138,6 +140,85 @@ export default function AccountingDashboard() {
     );
   };
 
+  const handleExport = () => {
+    try {
+      const dataToExport: Array<Record<string, string | number>> = [];
+
+      // Export Sales Data
+      if (sales && sales.length > 0) {
+        sales.forEach((sale) => {
+          const saleAmount = calculateSaleAmount(sale);
+          const branchName = sale.branch?.name || "Unknown Branch";
+          const saleDate = sale.createdAt
+            ? new Date(sale.createdAt).toLocaleDateString()
+            : "N/A";
+
+          // Calculate seller items summary
+          const sellerItemsSummary =
+            sale.seller_item && sale.seller_item.length > 0
+              ? sale.seller_item
+                  .map(
+                    (item) => `${item.quantity}x ${item.product_id || "Item"}`
+                  )
+                  .join("; ")
+              : "N/A";
+
+          // Calculate buyer items summary
+          const buyerItemsSummary =
+            sale.buyer_item && sale.buyer_item.length > 0
+              ? sale.buyer_item
+                  .map(
+                    (item) => `${item.quantity}x ${item.product_id || "Item"}`
+                  )
+                  .join("; ")
+              : "N/A";
+
+          dataToExport.push({
+            "Receipt Date": saleDate,
+            "Receipt Number": sale.reference || "N/A",
+            "Payment Mode": sale.payment_mode || "N/A",
+            Status: sale.delivery_status || "Pending",
+            "Customer Name": sale.customer_name || "N/A",
+            "Customer Phone": sale.customer_phone_number || "N/A",
+            "Customer Address": sale.customer_address || "N/A",
+            Branch: branchName,
+            "Sales Type": sale.sales_type || "N/A",
+            "Seller Items": sellerItemsSummary,
+            "Buyer Items": buyerItemsSummary,
+            "Delivery Fee": `₦${(sale.delivery_fee || 0).toLocaleString()}`,
+            Amount: `₦${saleAmount.toLocaleString()}`,
+            "Loyalty ID": sale.loyalty_id || "N/A",
+            Bank: sale.bank || "N/A",
+            Reference: sale.reference || "N/A",
+            "Email Receipt": Array.isArray(sale.email_receipt)
+              ? sale.email_receipt.join(", ")
+              : sale.email_receipt || "N/A",
+            Points: sale.points || 0,
+          });
+        });
+      }
+
+      if (dataToExport.length === 0) {
+        toast.info("No sales data available to export.");
+        return;
+      }
+
+      exportData(dataToExport, {
+        filename: `sales-report-${
+          selectedBranch
+            ? getBranchName(selectedBranch, branches)
+            : "all-branches"
+        }-${new Date().toISOString().split("T")[0]}`,
+        format: "csv",
+      });
+
+      toast.success("Sales data exported successfully!");
+    } catch (error) {
+      console.error("Error exporting sales data:", error);
+      toast.error("Failed to export sales data.");
+    }
+  };
+
   return (
     <div className="space-y-6 font-inter">
       {/* Controls */}
@@ -166,7 +247,11 @@ export default function AccountingDashboard() {
             <Plus className="w-4 h-4" />
             New Invoice
           </Link>
-          <button className="px-4 py-2 border border-border text-foreground rounded-lg hover:bg-muted transition-colors flex items-center justify-center gap-2 text-sm">
+          <button
+            onClick={handleExport}
+            disabled={salesLoading}
+            className="px-4 py-2 border border-border text-foreground rounded-lg hover:bg-muted transition-colors flex items-center justify-center gap-2 text-sm disabled:opacity-50 disabled:cursor-not-allowed"
+          >
             <Download className="h-4 w-4" />
             Download Report
           </button>
@@ -263,10 +348,6 @@ export default function AccountingDashboard() {
                 <SelectItem value="Bank Transfer">Bank Transfer</SelectItem>
               </SelectContent>
             </Select>
-
-            <button className="flex items-center gap-2 border border-border hover:bg-muted text-foreground px-4 py-2 rounded-lg transition-colors">
-              Download all
-            </button>
           </div>
         </div>
 

@@ -2,13 +2,18 @@
 
 import Link from "next/link";
 import React, { useState, useEffect } from "react";
-import { Search, Plus, Download, AlertTriangle, Loader2 } from "lucide-react";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { z } from "zod";
+import { Plus, Loader2 } from "lucide-react";
+import { useQuery, useMutation } from "@tanstack/react-query";
 import { useBranches } from "../../../../../hooks/useBranches";
 import {
   superAdminProductsApi,
   Category,
 } from "../../../../../api/superAdminProductsApi";
 import { vendorsApi, Vendor } from "../../../../../api/vendorsApi";
+import { frontdeskApi } from "../../../../../api/frontdeskApi";
 import {
   Select,
   SelectContent,
@@ -16,134 +21,201 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import {
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+  FormDescription,
+} from "@/components/ui/form";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { useRouter } from "next/navigation";
+import { toast } from "sonner";
+import { AxiosError } from "axios";
+import { Icon } from "@iconify/react";
+
+// Zod schema for product form
+const productFormSchema = z.object({
+  itemName: z.string().min(1, "Item name is required"),
+  category: z.string().min(1, "Category is required"),
+  quantity: z.string().optional(),
+  imeiSku: z.array(z.string()).optional(),
+  costPrice: z.string().min(1, "Cost price is required"),
+  profit: z.string().optional(),
+  purchaseDescription: z.string().min(1, "Purchase description is required"),
+  salesDescription: z.string().min(1, "Sales description is required"),
+  supplier: z.string().min(1, "Supplier is required"),
+  selectedBranch: z.string().min(1, "Branch is required"),
+  openingStock: z.string().min(1, "Opening stock is required"),
+  closingStock: z.string().min(1, "Closing stock is required"),
+});
+
+type ProductFormData = z.infer<typeof productFormSchema>;
 
 const NewItemForm = () => {
-  const [showCancelModal, setShowCancelModal] = useState(false);
-  const {
-    branches,
-    loading: branchesLoading,
-    error: branchesError,
-  } = useBranches();
-
   const router = useRouter();
+  const [showCancelModal, setShowCancelModal] = useState(false);
+  const [imeiFields, setImeiFields] = useState<string[]>([""]);
 
-  // Categories state
-  const [categories, setCategories] = useState<Category[]>([]);
-  const [categoriesLoading, setCategoriesLoading] = useState(true);
-  const [categoriesError, setCategoriesError] = useState<string | null>(null);
-
-  // Vendors state
-  const [vendors, setVendors] = useState<Vendor[]>([]);
-  const [vendorsLoading, setVendorsLoading] = useState(true);
-  const [vendorsError, setVendorsError] = useState<string | null>(null);
-
-  // Form submission state
-  const [saveLoading, setSaveLoading] = useState(false);
-  const [saveError, setSaveError] = useState<string | null>(null);
-  const [saveSuccess, setSaveSuccess] = useState(false);
-
-  const [formData, setFormData] = useState({
-    itemName: "",
-    category: "",
-    quantity: "",
-    imeiSku: [""],
-    costPrice: "",
-    sellingPrice: "",
-    purchaseDescription: "",
-    salesDescription: "",
-    tax: "7.5% (Automated)",
-    profit: "",
-    supplier: "",
-    selectedBranch: "",
-    openingStock: "",
-    closingStock: "",
+  const { branches, loading: branchesLoading } = useBranches({
+    status: "Active",
+    limit: 100,
   });
 
-  // Fetch categories on component mount
+  const form = useForm<ProductFormData>({
+    resolver: zodResolver(productFormSchema),
+    defaultValues: {
+      itemName: "",
+      category: "",
+      quantity: "",
+      imeiSku: [""],
+      costPrice: "",
+      profit: "",
+      purchaseDescription: "",
+      salesDescription: "",
+      supplier: "",
+      selectedBranch: "",
+      openingStock: "",
+      closingStock: "",
+    },
+  });
+
+  const quantity = form.watch("quantity");
+
+  // Update IMEI fields when quantity changes
   useEffect(() => {
-    const fetchCategories = async () => {
-      try {
-        setCategoriesLoading(true);
-        setCategoriesError(null);
-        const response = await superAdminProductsApi.getCategories();
-        if (response.data.categories) {
-          setCategories(response.data.categories);
-        }
-      } catch (err: unknown) {
-        console.error("Error fetching categories:", err);
-        setCategoriesError(
-          (err as { response?: { data?: { message?: string } } }).response?.data
-            ?.message || "Failed to load categories"
-        );
-      } finally {
-        setCategoriesLoading(false);
+    const quantityNum = parseInt(quantity || "0") || 0;
+    if (quantityNum > 0) {
+      const newImeiFields = Array(quantityNum)
+        .fill("")
+        .map((_, index) => {
+          return imeiFields[index] || "";
+        });
+      // Fill remaining slots with empty strings
+      while (newImeiFields.length < quantityNum) {
+        newImeiFields.push("");
       }
-    };
-
-    fetchCategories();
-  }, []);
-
-  // Fetch vendors on component mount
-  useEffect(() => {
-    const fetchVendors = async () => {
-      try {
-        setVendorsLoading(true);
-        setVendorsError(null);
-        const response = await vendorsApi.getVendors();
-        if (response.data.success && response.data.data) {
-          setVendors(response.data.data);
-        }
-      } catch (err: unknown) {
-        console.error("Error fetching vendors:", err);
-        setVendorsError(
-          (err as { response?: { data?: { message?: string } } }).response?.data
-            ?.message || "Failed to load vendors"
-        );
-      } finally {
-        setVendorsLoading(false);
-      }
-    };
-
-    fetchVendors();
-  }, []);
-
-  const handleInputChange = (field: string, value: string) => {
-    if (field === "quantity") {
-      const quantity = parseInt(value) || 0;
-      const currentImeiCount = formData.imeiSku.length;
-
-      if (quantity > currentImeiCount) {
-        // Add new empty IMEI fields
-        const newImeiFields = [...formData.imeiSku];
-        for (let i = currentImeiCount; i < quantity; i++) {
-          newImeiFields.push("");
-        }
-        setFormData((prev) => ({
-          ...prev,
-          [field]: value,
-          imeiSku: newImeiFields,
-        }));
-      } else if (quantity < currentImeiCount) {
-        // Remove excess IMEI fields
-        const newImeiFields = formData.imeiSku.slice(0, quantity);
-        setFormData((prev) => ({
-          ...prev,
-          [field]: value,
-          imeiSku: newImeiFields,
-        }));
-      } else {
-        setFormData((prev) => ({ ...prev, [field]: value }));
-      }
+      setImeiFields(newImeiFields.slice(0, quantityNum));
+      form.setValue("imeiSku", newImeiFields.slice(0, quantityNum));
     } else {
-      setFormData((prev) => ({ ...prev, [field]: value }));
+      setImeiFields([""]);
+      form.setValue("imeiSku", [""]);
     }
-  };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [quantity]);
 
-  const handleImeiChange = (index: number, value: string) => {
-    const newImeiFields = [...formData.imeiSku];
-    newImeiFields[index] = value;
-    setFormData((prev) => ({ ...prev, imeiSku: newImeiFields }));
+  // Fetch categories
+  const { data: categoriesData, isLoading: categoriesLoading } = useQuery({
+    queryKey: ["categories"],
+    queryFn: async (): Promise<Category[]> => {
+      const response = await superAdminProductsApi.getCategories();
+      return response.data.categories || [];
+    },
+  });
+
+  const categories = categoriesData || [];
+
+  // Fetch vendors
+  const { data: vendorsData, isLoading: vendorsLoading } = useQuery({
+    queryKey: ["vendors"],
+    queryFn: async (): Promise<Vendor[]> => {
+      const response = await vendorsApi.getVendors();
+      if (response.data.success && response.data.data) {
+        return response.data.data;
+      }
+      return [];
+    },
+  });
+
+  const vendors = vendorsData || [];
+
+  // Create product mutation
+  const createProductMutation = useMutation({
+    mutationFn: async (data: ProductFormData) => {
+      const costPrice = parseFloat(data.costPrice);
+      const profit = parseFloat(data.profit || "0") || 0;
+      const sellingPrice = costPrice + profit;
+
+      const selectedCategory = categories.find(
+        (cat) => cat._id === data.category
+      );
+      const selectedVendor = vendors.find(
+        (vendor) => vendor.name === data.supplier
+      );
+
+      // Build product data - branch should be just the _id string
+      // frontdeskApi expects imeiSku as string, so join the array
+      const imeiSkuString =
+        data.imeiSku?.filter((imei) => imei.trim() !== "").join(", ") || "";
+
+      const productData = {
+        itemName: data.itemName,
+        category: selectedCategory?._id || data.category,
+        quantity: parseInt(data.quantity || "0") || 0,
+        imeiSku: data.imeiSku, // Convert array to string for frontdeskApi
+        costPrice: costPrice,
+        sellingPrice: sellingPrice,
+        purchaseDescription: data.purchaseDescription,
+        sellingDescription: data.salesDescription,
+        tax: 7.5,
+        profit: data.profit || "0",
+        vendor: selectedVendor?._id || data.supplier,
+        stockLocation: [
+          {
+            branch: data.selectedBranch, // Just the _id string
+            openingQuantity: parseInt(data.openingStock) || 0,
+            closingQuantity: parseInt(data.closingStock) || 0,
+          },
+        ],
+      };
+
+      return await frontdeskApi.createProduct(productData);
+    },
+    onSuccess: () => {
+      toast.success("Product created successfully!");
+      form.reset();
+      setTimeout(() => {
+        router.push("/dashboard/front-desk/inventory");
+      }, 1500);
+    },
+    onError: (error: AxiosError) => {
+      const errorMessage =
+        error.response?.data &&
+        typeof error.response.data === "object" &&
+        "error" in error.response.data
+          ? (error.response.data as { error: string }).error
+          : error.response?.data &&
+            typeof error.response.data === "object" &&
+            "message" in error.response.data
+          ? (error.response.data as { message: string }).message
+          : "Failed to create product. Please try again.";
+      toast.error(errorMessage);
+    },
+  });
+
+  const onSubmit = (data: ProductFormData) => {
+    createProductMutation.mutate(data);
   };
 
   const handleCancel = () => {
@@ -151,594 +223,515 @@ const NewItemForm = () => {
   };
 
   const handleLeaveAndDiscard = () => {
-    setFormData({
-      itemName: "",
-      category: "",
-      quantity: "",
-      imeiSku: [""],
-      costPrice: "",
-      sellingPrice: "",
-      purchaseDescription: "",
-      salesDescription: "",
-      tax: "7.5% (Automated)",
-      profit: "",
-      supplier: "",
-      selectedBranch: "",
-      openingStock: "",
-      closingStock: "",
-    });
+    form.reset();
+    setImeiFields([""]);
     setShowCancelModal(false);
+    router.back();
   };
 
-  const handleSave = async () => {
-    try {
-      setSaveLoading(true);
-      setSaveError(null);
-      setSaveSuccess(false);
+  const isLoading = createProductMutation.isPending;
 
-      // Validate required fields
-      if (!formData.itemName.trim()) {
-        setSaveError("Item name is required");
-        return;
-      }
-      if (!formData.category) {
-        setSaveError("Category is required");
-        return;
-      }
-      if (!formData.selectedBranch) {
-        setSaveError("Branch selection is required");
-        return;
-      }
-      if (!formData.costPrice) {
-        setSaveError("Cost price is required");
-        return;
-      }
-      if (!formData.supplier) {
-        setSaveError("Supplier is required");
-        return;
-      }
-
-      // Find selected category and vendor
-      const selectedCategory = categories.find(
-        (cat) => cat._id === formData.category
-      );
-      const selectedVendor = vendors.find(
-        (vendor) => vendor.name === formData.supplier
-      );
-
-      // Calculate selling price
-      const costPrice = parseFloat(formData.costPrice);
-      const profit = parseFloat(formData.profit) || 0;
-      const sellingPrice = costPrice + profit;
-
-      // Build product data
-      const productData = {
-        itemName: formData.itemName,
-        category: selectedCategory || {
-          _id: formData.category,
-          name: formData.category,
-          description: "",
-        },
-        quantity: parseInt(formData.quantity) || 0,
-        imeiSku: formData.imeiSku,
-        costPrice: costPrice,
-        sellingPrice: sellingPrice,
-        purchaseDescription: formData.purchaseDescription,
-        sellingDescription: formData.salesDescription,
-        tax: 7.5,
-        profit: formData.profit,
-        vendor: selectedVendor
-          ? {
-              _id: selectedVendor._id,
-              name: selectedVendor.name,
-              product: selectedVendor.products.join(", ") || "",
-              phone_number: selectedVendor.phone_number || "",
-              email: selectedVendor.email || "",
-              type: selectedVendor.type || "",
-            }
-          : {
-              _id: "",
-              name: formData.supplier,
-              product: "",
-              phone_number: "",
-              email: "",
-              type: "",
-            },
-        stockLocation: [
-          {
-            branch: {
-              _id: formData.selectedBranch,
-              name:
-                branches.find((b) => b._id === formData.selectedBranch)?.name ||
-                "",
-              address: "",
-              state: "",
-            },
-            openingQuantity: parseInt(formData.openingStock) || 0,
-            closingQuantity: parseInt(formData.closingStock) || 0,
-          },
-        ],
-      };
-
-      const response = await superAdminProductsApi.createProduct(productData);
-
-      if (response.data.product) {
-        setSaveSuccess(true);
-
-        // Reset form after successful creation
-        setFormData({
-          itemName: "",
-          category: "",
-          quantity: "",
-          imeiSku: [""],
-          costPrice: "",
-          sellingPrice: "",
-          purchaseDescription: "",
-          salesDescription: "",
-          tax: "7.5% (Automated)",
-          profit: "",
-          supplier: "",
-          selectedBranch: "",
-          openingStock: "",
-          closingStock: "",
-        });
-
-        // Redirect to inventory page after 2 seconds
-        setTimeout(() => {
-          router.push("/dashboard/front-desk/inventory");
-        }, 2000);
-      }
-    } catch (err: unknown) {
-      console.error("Error creating product:", err);
-      setSaveError(
-        (err as { response?: { data?: { message?: string } } }).response?.data
-          ?.message || "Failed to create product"
-      );
-    } finally {
-      setSaveLoading(false);
-    }
-  };
+  // Calculate selling price for display
+  const costPrice = parseFloat(form.watch("costPrice") || "0") || 0;
+  const profit = parseFloat(form.watch("profit") || "0") || 0;
+  const calculatedSellingPrice = costPrice + profit;
 
   return (
-    <div className="space-y-6">
-      {/* Controls */}
+    <div className="space-y-6 p-4 lg:p-8 bg-background min-h-screen">
+      {/* Header */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
-        {/* Search */}
-        <div className="relative w-full sm:flex-1 sm:max-w-md">
-          <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-foreground w-4 h-4" />
-          <input
-            type="text"
-            placeholder="Search"
-            className="w-full pl-10 pr-16 py-2.5 text-black border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-[#E866B7] focus:border-transparent"
-          />
-          <span className="absolute right-3 top-1/2 transform -translate-y-1/2 bg-muted text-muted-foreground px-2 py-1 rounded text-xs font-medium">
-            ⌘ K
-          </span>
+        <div>
+          <h1 className="text-2xl sm:text-3xl font-bold text-foreground">
+            Add New Product
+          </h1>
+          <p className="text-sm text-muted-foreground mt-1">
+            Create a new product entry in the inventory
+          </p>
         </div>
-
-        {/* Right Controls */}
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 w-full sm:w-auto">
-          <Link
-            href="/dashboard/accounting/transaction/new-invoice"
-            className="bg-[#E866B7] text-white px-4 py-2.5 rounded-lg font-medium text-sm flex items-center justify-center gap-2 hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200"
+          <Button
+            asChild
+            className="bg-primary hover:bg-primary/90 text-primary-foreground"
           >
-            <Plus className="w-4 h-4" />
-            New Invoice
-          </Link>
-          <button className="px-4 py-2 border border-border text-muted-foreground rounded-lg hover:bg-muted transition-colors flex items-center justify-center gap-2 text-sm">
-            <Download className="h-4 w-4" />
-            Download Report
-          </button>
+            <Link href="/dashboard/front-desk/inventory">
+              <Plus className="w-4 h-4 mr-2" />
+              Back to Inventory
+            </Link>
+          </Button>
         </div>
       </div>
-      {/* Error Messages */}
-      {saveError && (
-        <div className="bg-red-50 border border-red-200 rounded-lg p-4">
-          <div className="flex items-center">
-            <AlertTriangle className="w-5 h-5 text-red-500 mr-2" />
-            <div className="flex-1">
-              <p className="text-red-800 font-medium">Error</p>
-              <p className="text-red-600 text-sm">{saveError}</p>
-            </div>
-            <button
-              onClick={() => setSaveError(null)}
-              className="text-red-500 hover:text-red-700"
-            >
-              ×
-            </button>
-          </div>
-        </div>
-      )}
 
-      {/* Success Message */}
-      {saveSuccess && (
-        <div className="bg-green-50 border border-green-200 rounded-lg p-4">
-          <div className="flex items-center">
-            <div className="w-5 h-5 text-green-500 mr-2">✓</div>
-            <p className="text-green-800 font-medium">
-              Product created successfully! Redirecting to inventory...
-            </p>
-          </div>
-        </div>
-      )}
+      <Form {...form}>
+        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+          {/* New Item Section */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-xl">New Item</CardTitle>
+              <CardDescription>Enter basic product information</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                {/* Left Column: Item Details */}
+                <div className="space-y-6">
+                  <FormField
+                    control={form.control}
+                    name="itemName"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel className="text-destructive">
+                          Item Name *
+                        </FormLabel>
+                        <FormControl>
+                          <Input
+                            placeholder="Enter item name"
+                            {...field}
+                            className="bg-card"
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
 
-      {/* Main Content */}
-      <div className="space-y-6">
-        {/* Container 1: New Item */}
-        <div className="bg-card rounded-lg shadow-sm border border-border p-6">
-          <h2 className="text-xl font-semibold text-foreground mb-6">
-            New Item
-          </h2>
-
-          {/* Two Column Layout - Left: Item Details, Right: Quantity & IMEI */}
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-            {/* Left Column: Item Details */}
-            <div className="space-y-6">
-              <div>
-                <label className="block text-sm font-medium text-red-600 mb-2">
-                  Item Name*
-                </label>
-                <input
-                  type="text"
-                  placeholder="Enter item name"
-                  value={formData.itemName}
-                  onChange={(e) =>
-                    handleInputChange("itemName", e.target.value)
-                  }
-                  className="w-full px-3 text-foreground py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-pink-500 focus:border-transparent"
-                />
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium text-red-600 mb-2">
-                  Category*
-                </label>
-                <Select
-                  value={formData.category}
-                  onValueChange={(value) =>
-                    handleInputChange("category", value)
-                  }
-                  disabled={categoriesLoading}
-                >
-                  <SelectTrigger className="w-full px-3 py-2 border text-black border-border rounded-md focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-transparent appearance-none bg-card">
-                    <SelectValue placeholder="Select category" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {categories.map((category) => (
-                      <SelectItem key={category._id} value={category._id}>
-                        {category.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-            </div>
-
-            {/* Right Column: Quantity & IMEI Fields */}
-            <div className="space-y-6">
-              <div>
-                <label className="block text-sm font-medium text-muted-foreground mb-2">
-                  Quantity
-                </label>
-                <input
-                  type="number"
-                  placeholder="Enter Quantity"
-                  value={formData.quantity}
-                  onChange={(e) =>
-                    handleInputChange("quantity", e.target.value)
-                  }
-                  className="w-full px-3 py-2 text-foreground border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-pink-500 focus:border-transparent"
-                />
-              </div>
-
-              {/* Dynamic IMEI/SKU Fields */}
-              {formData.quantity && parseInt(formData.quantity) > 0 && (
-                <div>
-                  <label className="block text-sm font-medium text-red-600 mb-2">
-                    Imei/SKU*
-                  </label>
-                  <div className="space-y-3 max-h-64 overflow-y-auto">
-                    {formData.imeiSku.map((imei, index) => (
-                      <div key={index}>
-                        <input
-                          type="text"
-                          placeholder="Enter IMEI/SKU"
-                          value={imei}
-                          onChange={(e) =>
-                            handleImeiChange(index, e.target.value)
-                          }
-                          className="w-full px-3 py-2 text-foreground border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-pink-500 focus:border-transparent"
-                        />
-                      </div>
-                    ))}
-                  </div>
+                  <FormField
+                    control={form.control}
+                    name="category"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel className="text-destructive">
+                          Category *
+                        </FormLabel>
+                        <Select
+                          onValueChange={field.onChange}
+                          value={field.value}
+                          disabled={categoriesLoading}
+                        >
+                          <FormControl>
+                            <SelectTrigger className="bg-card">
+                              <SelectValue placeholder="Select category" />
+                            </SelectTrigger>
+                          </FormControl>
+                          <SelectContent>
+                            {categories.map((category) => (
+                              <SelectItem
+                                key={category._id}
+                                value={category._id}
+                              >
+                                {category.name}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
                 </div>
-              )}
-            </div>
-          </div>
-        </div>
 
-        {/* Container 2: Purchase Information */}
-        <div className="bg-card rounded-lg shadow-sm border border-border p-6">
-          <h2 className="text-xl font-semibold text-foreground mb-6">
-            Purchase Information
-          </h2>
+                {/* Right Column: Quantity & IMEI */}
+                <div className="space-y-6">
+                  <FormField
+                    control={form.control}
+                    name="quantity"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Quantity</FormLabel>
+                        <FormControl>
+                          <Input
+                            type="number"
+                            placeholder="Enter quantity"
+                            {...field}
+                            className="bg-card"
+                          />
+                        </FormControl>
+                        <FormMessage />
+                        <FormDescription>
+                          Optional: Product quantity
+                        </FormDescription>
+                      </FormItem>
+                    )}
+                  />
 
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-            {/* Purchase Details */}
-            <div>
-              <h3 className="text-lg font-semibold text-foreground mb-4">
-                Purchase Details
-              </h3>
-
-              <div className="space-y-4">
-                <div>
-                  <label className="block text-sm font-medium text-red-600 mb-2">
-                    Cost price*
-                  </label>
-                  <div className="relative">
-                    <span className="absolute left-[1px] top-1/2 transform -translate-y-1/2 text-muted-foreground bg-muted px-2 py-2.5 rounded-lg text-sm">
-                      NGN
-                    </span>
-                    <input
-                      type="text"
-                      value={formData.costPrice}
-                      onChange={(e) =>
-                        handleInputChange("costPrice", e.target.value)
-                      }
-                      className="w-full pl-16 pr-3 py-2 text-foreground border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-pink-500 focus:border-transparent"
+                  {/* Dynamic IMEI/SKU Fields */}
+                  {quantity && parseInt(quantity) > 0 && (
+                    <FormField
+                      control={form.control}
+                      name="imeiSku"
+                      render={() => (
+                        <FormItem>
+                          <FormLabel>IMEI/SKU</FormLabel>
+                          <div className="space-y-3 max-h-64 overflow-y-auto">
+                            {imeiFields.map((_, index) => (
+                              <FormField
+                                key={index}
+                                control={form.control}
+                                name={`imeiSku.${index}`}
+                                render={({ field }) => (
+                                  <FormItem>
+                                    <FormControl>
+                                      <Input
+                                        placeholder={`Enter IMEI/SKU ${
+                                          index + 1
+                                        }`}
+                                        {...field}
+                                        className="bg-card"
+                                        onChange={(e) => {
+                                          field.onChange(e);
+                                          const newImeiFields = [...imeiFields];
+                                          newImeiFields[index] = e.target.value;
+                                          setImeiFields(newImeiFields);
+                                          form.setValue(
+                                            "imeiSku",
+                                            newImeiFields
+                                          );
+                                        }}
+                                      />
+                                    </FormControl>
+                                  </FormItem>
+                                )}
+                              />
+                            ))}
+                          </div>
+                          <FormDescription>
+                            Optional: Enter IMEI/SKU for each item
+                          </FormDescription>
+                        </FormItem>
+                      )}
                     />
-                  </div>
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium text-muted-foreground mb-2">
-                    Profit NGN
-                  </label>
-                  <input
-                    type="text"
-                    placeholder="Type in the intended profit"
-                    value={formData.profit}
-                    onChange={(e) =>
-                      handleInputChange("profit", e.target.value)
-                    }
-                    className="w-full px-3 py-2 text-foreground border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-pink-500 focus:border-transparent"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium text-muted-foreground mb-2">
-                    Tax
-                  </label>
-                  <input
-                    type="text"
-                    value="Tax 7.5% (Automated)"
-                    readOnly
-                    className="w-full px-3 py-2 text-foreground border border-border rounded-lg bg-background"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium text-red-600 mb-2">
-                    Description*
-                  </label>
-                  <textarea
-                    value={formData.purchaseDescription}
-                    onChange={(e) =>
-                      handleInputChange("purchaseDescription", e.target.value)
-                    }
-                    rows={4}
-                    className="w-full px-3 py-2 text-foreground border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-pink-500 focus:border-transparent resize-none"
-                  />
-                </div>
-              </div>
-            </div>
-
-            {/* Sales Details */}
-            <div>
-              <h3 className="text-lg font-semibold text-foreground mb-4">
-                Sales Details
-              </h3>
-
-              <div className="space-y-4">
-                <div>
-                  <label className="block text-sm font-medium text-red-600 mb-2">
-                    Selling Price*
-                  </label>
-                  <input
-                    type="text"
-                    placeholder="Selling Price (Automated)"
-                    readOnly
-                    className="w-full px-3 py-2 text-foreground bg-muted border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-pink-500 focus:border-transparent"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium text-red-600 mb-2">
-                    Supplier*
-                  </label>
-                  <Select
-                    value={formData.supplier}
-                    onValueChange={(value) =>
-                      handleInputChange("supplier", value)
-                    }
-                    disabled={vendorsLoading}
-                  >
-                    <SelectTrigger className="w-full px-3 py-2 border text-black border-border rounded-md focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-transparent appearance-none bg-card">
-                      <SelectValue placeholder="Select supplier" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {vendors.map((vendor) => (
-                        <SelectItem key={vendor._id} value={vendor.name}>
-                          {vendor.name}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                  {vendorsError && (
-                    <p className="text-xs text-red-500 mt-1">
-                      Error loading suppliers: {vendorsError}
-                    </p>
                   )}
                 </div>
+              </div>
+            </CardContent>
+          </Card>
 
-                <div>
-                  <label className="block text-sm font-medium text-red-600 mb-2">
-                    Sales Description*
-                  </label>
-                  <textarea
-                    value={formData.salesDescription}
-                    onChange={(e) =>
-                      handleInputChange("salesDescription", e.target.value)
-                    }
-                    rows={4}
-                    className="w-full px-3 py-2 text-foreground border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-pink-500 focus:border-transparent resize-none"
+          {/* Purchase Information Section */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-xl">Purchase Information</CardTitle>
+              <CardDescription>
+                Enter purchase and sales details
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                {/* Purchase Details */}
+                <div className="space-y-4">
+                  <h3 className="text-lg font-semibold text-foreground">
+                    Purchase Details
+                  </h3>
+
+                  <FormField
+                    control={form.control}
+                    name="costPrice"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel className="text-destructive">
+                          Cost Price *
+                        </FormLabel>
+                        <FormControl>
+                          <div className="relative">
+                            <span className="absolute left-2 top-1/2 transform -translate-y-1/2 text-muted-foreground bg-muted px-2 py-2 rounded-lg text-sm">
+                              NGN
+                            </span>
+                            <Input
+                              type="number"
+                              step="0.01"
+                              placeholder="0.00"
+                              {...field}
+                              className="bg-card pl-16"
+                            />
+                          </div>
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+
+                  <FormField
+                    control={form.control}
+                    name="profit"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Profit (NGN)</FormLabel>
+                        <FormControl>
+                          <Input
+                            type="number"
+                            step="0.01"
+                            placeholder="Enter intended profit"
+                            {...field}
+                            className="bg-card"
+                          />
+                        </FormControl>
+                        <FormMessage />
+                        <FormDescription>
+                          Optional: Profit amount to add to cost price
+                        </FormDescription>
+                      </FormItem>
+                    )}
+                  />
+
+                  <div>
+                    <label className="block text-sm font-medium text-muted-foreground mb-2">
+                      Tax
+                    </label>
+                    <Input
+                      value="Tax 7.5% (Automated)"
+                      readOnly
+                      className="bg-muted text-muted-foreground cursor-not-allowed"
+                    />
+                  </div>
+
+                  <FormField
+                    control={form.control}
+                    name="purchaseDescription"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel className="text-destructive">
+                          Purchase Description *
+                        </FormLabel>
+                        <FormControl>
+                          <Textarea
+                            placeholder="Enter purchase description"
+                            rows={4}
+                            {...field}
+                            className="bg-card resize-none"
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </div>
+
+                {/* Sales Details */}
+                <div className="space-y-4">
+                  <h3 className="text-lg font-semibold text-foreground">
+                    Sales Details
+                  </h3>
+
+                  <div>
+                    <label className="block text-sm font-medium text-muted-foreground mb-2">
+                      Selling Price (Automated)
+                    </label>
+                    <Input
+                      value={
+                        calculatedSellingPrice > 0
+                          ? `NGN ${calculatedSellingPrice.toFixed(2)}`
+                          : "Selling Price (Automated)"
+                      }
+                      readOnly
+                      className="bg-muted text-muted-foreground cursor-not-allowed"
+                    />
+                    <p className="text-xs text-muted-foreground mt-1">
+                      Calculated from cost price + profit
+                    </p>
+                  </div>
+
+                  <FormField
+                    control={form.control}
+                    name="supplier"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel className="text-destructive">
+                          Supplier *
+                        </FormLabel>
+                        <Select
+                          onValueChange={field.onChange}
+                          value={field.value}
+                          disabled={vendorsLoading}
+                        >
+                          <FormControl>
+                            <SelectTrigger className="bg-card">
+                              <SelectValue placeholder="Select supplier" />
+                            </SelectTrigger>
+                          </FormControl>
+                          <SelectContent>
+                            {vendors.map((vendor) => (
+                              <SelectItem key={vendor._id} value={vendor.name}>
+                                {vendor.name}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+
+                  <FormField
+                    control={form.control}
+                    name="salesDescription"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel className="text-destructive">
+                          Sales Description *
+                        </FormLabel>
+                        <FormControl>
+                          <Textarea
+                            placeholder="Enter sales description"
+                            rows={4}
+                            {...field}
+                            className="bg-card resize-none"
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
                   />
                 </div>
               </div>
-            </div>
-          </div>
-        </div>
+            </CardContent>
+          </Card>
 
-        {/* Container 3: Branch Information with Action Buttons */}
-        <div className="bg-card rounded-lg shadow-sm border border-border p-6">
-          <h2 className="text-xl font-semibold text-foreground mb-6">
-            Branch Information
-          </h2>
+          {/* Branch Information Section */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-xl">Branch Information</CardTitle>
+              <CardDescription>
+                Select branch location and stock quantities
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-6">
+              <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <FormField
+                  control={form.control}
+                  name="selectedBranch"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel className="text-destructive">
+                        Branch Location *
+                      </FormLabel>
+                      <Select
+                        onValueChange={field.onChange}
+                        value={field.value}
+                        disabled={branchesLoading}
+                      >
+                        <FormControl>
+                          <SelectTrigger className="bg-card">
+                            <SelectValue placeholder="Select branch" />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          {branches.map((branch) => (
+                            <SelectItem key={branch._id} value={branch._id}>
+                              {branch.name}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
 
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
-            <div>
-              <label className="block text-sm font-medium text-red-600 mb-2">
-                Branch Location*
-              </label>
-              <Select
-                value={formData.selectedBranch}
-                onValueChange={(value) =>
-                  handleInputChange("selectedBranch", value)
-                }
-                disabled={branchesLoading}
-              >
-                <SelectTrigger className="w-full px-3 py-2 border text-black border-border rounded-md focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-transparent appearance-none bg-card">
-                  <SelectValue placeholder="Select branch" />
-                </SelectTrigger>
-                <SelectContent>
-                  {branches.map((branch) => (
-                    <SelectItem key={branch._id} value={branch._id}>
-                      {branch.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              {branchesError && (
-                <p className="text-xs text-red-500 mt-1">
-                  Error loading branches: {branchesError}
-                </p>
-              )}
-            </div>
+                <FormField
+                  control={form.control}
+                  name="openingStock"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel className="text-destructive">
+                        Opening Stock *
+                      </FormLabel>
+                      <FormControl>
+                        <Input
+                          type="number"
+                          placeholder="Enter opening stock quantity"
+                          {...field}
+                          className="bg-card"
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
 
-            <div>
-              <label className="block text-sm font-medium text-red-600 mb-2">
-                Opening Stock*
-              </label>
-              <input
-                type="number"
-                placeholder="Enter opening stock quantity"
-                value={formData.openingStock}
-                onChange={(e) =>
-                  handleInputChange("openingStock", e.target.value)
-                }
-                className="w-full px-3 py-2 text-foreground border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-pink-500 focus:border-transparent"
-              />
-            </div>
+                <FormField
+                  control={form.control}
+                  name="closingStock"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel className="text-destructive">
+                        Closing Stock *
+                      </FormLabel>
+                      <FormControl>
+                        <Input
+                          type="number"
+                          placeholder="Enter closing stock quantity"
+                          {...field}
+                          className="bg-card"
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
 
-            <div>
-              <label className="block text-sm font-medium text-red-600 mb-2">
-                Closing Stock Value*
-              </label>
-              <input
-                type="number"
-                placeholder="Enter closing stock quantity"
-                value={formData.closingStock}
-                onChange={(e) =>
-                  handleInputChange("closingStock", e.target.value)
-                }
-                className="w-full px-3 py-2 text-foreground border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-pink-500 focus:border-transparent"
-              />
-            </div>
-          </div>
-
-          {/* Action Buttons */}
-          <div className="flex items-center gap-4">
-            <button
-              onClick={handleSave}
-              disabled={
-                branchesLoading ||
-                categoriesLoading ||
-                vendorsLoading ||
-                saveLoading
-              }
-              className="bg-pink-500 hover:bg-pink-400 text-white px-6 py-2 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
-            >
-              {saveLoading ? (
-                <>
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                  Saving...
-                </>
-              ) : branchesLoading || categoriesLoading || vendorsLoading ? (
-                <>
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                  Loading...
-                </>
-              ) : (
-                "Save Item"
-              )}
-            </button>
-            <button
-              onClick={handleCancel}
-              disabled={saveLoading}
-              className="bg-card hover:bg-background text-muted-foreground px-6 py-2 rounded-lg border border-border transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              Cancel
-            </button>
-          </div>
-        </div>
-      </div>
+              {/* Action Buttons */}
+              <div className="flex items-center gap-4 pt-4">
+                <Button
+                  type="submit"
+                  disabled={
+                    branchesLoading ||
+                    categoriesLoading ||
+                    vendorsLoading ||
+                    isLoading
+                  }
+                  className="bg-primary hover:bg-primary/90 text-primary-foreground"
+                >
+                  {isLoading ? (
+                    <>
+                      <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                      Saving...
+                    </>
+                  ) : (
+                    <>
+                      <Icon icon="mage:check" className="w-4 h-4 mr-2" />
+                      Save Item
+                    </>
+                  )}
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={handleCancel}
+                  disabled={isLoading}
+                  className="bg-card"
+                >
+                  Cancel
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+        </form>
+      </Form>
 
       {/* Cancel Modal */}
-      {showCancelModal && (
-        <div className="fixed inset-0 bg-opacity-10 flex items-center justify-center z-50 p-4">
-          <div className="bg-card border border-border rounded-lg max-w-md w-full p-6">
-            <div className="flex flex-col items-center text-center">
-              <div className="w-12 h-12 bg-orange-100 rounded-full flex items-center justify-center mb-4">
-                <AlertTriangle className="w-6 h-6 text-orange-500" />
-              </div>
-
-              <h3 className="text-lg font-semibold text-foreground mb-2">
-                Leave without <span className="text-orange-500">saving</span>?
-              </h3>
-
-              <p className="text-muted-foreground mb-6">
-                If you leave, your unsaved changes will be discarded.
-              </p>
-
-              <div className="flex items-center gap-3 w-full">
-                <button
-                  onClick={() => setShowCancelModal(false)}
-                  className="flex-1 bg-pink-500 hover:bg-pink-600 text-white py-2 px-4 rounded-lg transition-colors"
-                >
-                  Stay Here
-                </button>
-                <button
-                  onClick={handleLeaveAndDiscard}
-                  className="flex-1 bg-muted hover:bg-muted/70 text-muted-foreground py-2 px-4 rounded-lg transition-colors"
-                >
-                  Leave & Discard Changes
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
+      <AlertDialog open={showCancelModal} onOpenChange={setShowCancelModal}>
+        <AlertDialogContent className="bg-card border-border">
+          <AlertDialogHeader>
+            <AlertDialogTitle className="flex items-center gap-2">
+              <Icon
+                icon="mage:alert-triangle"
+                className="w-5 h-5 text-orange-500"
+              />
+              Leave without saving?
+            </AlertDialogTitle>
+            <AlertDialogDescription className="text-muted-foreground">
+              If you leave, your unsaved changes will be discarded.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel className="bg-card">Stay Here</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={handleLeaveAndDiscard}
+              className="bg-destructive hover:bg-destructive/90 text-destructive-foreground"
+            >
+              Leave & Discard Changes
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 };

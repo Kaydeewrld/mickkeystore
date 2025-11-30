@@ -59,6 +59,7 @@ import {
 } from "@/components/ui/table";
 import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "sonner";
+import { exportData } from "@/utils/exportData";
 
 const AccountingInventoryPage = () => {
   const [selectedLocation, setSelectedLocation] = useState("All Branches");
@@ -209,7 +210,96 @@ const AccountingInventoryPage = () => {
 
   // Handle export
   const handleExport = () => {
-    toast.info("Export functionality coming soon");
+    try {
+      const dataToExport: Array<Record<string, string | number>> = [];
+
+      // Export Products
+      if (products && products.length > 0) {
+        products.forEach((product) => {
+          const totalQuantity = getTotalQuantity(product);
+          const stockStatus = getStockStatus(product);
+
+          dataToExport.push({
+            "Product Name": product.itemName,
+            "IMEI/SKU": Array.isArray(product.imeiSku)
+              ? product.imeiSku.join(", ")
+              : product.imeiSku || "N/A",
+            "Cost Price": formatPrice(product.costPrice),
+            "Selling Price": formatPrice(product.sellingPrice),
+            Stock: totalQuantity,
+            "Stock Status": stockStatus.status,
+            Category: product.category?.name || "N/A",
+            Branch:
+              selectedLocation !== "All Branches"
+                ? selectedLocation
+                : "All Branches",
+          });
+        });
+      }
+
+      // Export Analytics Summary (if available)
+      if (analytics) {
+        dataToExport.push({
+          "Product Name": "=== ANALYTICS SUMMARY ===",
+          "IMEI/SKU": "",
+          "Cost Price": "",
+          "Selling Price": "",
+          Stock: "",
+          "Stock Status": "",
+          Category: "",
+          Branch: "",
+        });
+        dataToExport.push({
+          "Product Name": "Total Stock",
+          "IMEI/SKU": analytics.inventory.totalStock.toString(),
+          "Cost Price": "",
+          "Selling Price": "",
+          Stock: "",
+          "Stock Status": "",
+          Category: "",
+          Branch: "",
+        });
+        dataToExport.push({
+          "Product Name": "Total Stock Value",
+          "IMEI/SKU": formatPrice(analytics.inventory.totalStockValue),
+          "Cost Price": "",
+          "Selling Price": "",
+          Stock: "",
+          "Stock Status": "",
+          Category: "",
+          Branch: "",
+        });
+        dataToExport.push({
+          "Product Name": "Low Stock Alert",
+          "IMEI/SKU": analytics.inventory.lowStockAlert.count.toString(),
+          "Cost Price": "",
+          "Selling Price": "",
+          Stock: "",
+          "Stock Status": "",
+          Category: "",
+          Branch: "",
+        });
+      }
+
+      if (dataToExport.length === 0) {
+        toast.info("No inventory data available to export.");
+        return;
+      }
+
+      exportData(dataToExport, {
+        filename: `inventory-report-${
+          selectedLocation !== "All Branches"
+            ? selectedLocation.replace(/\s+/g, "-")
+            : "all-branches"
+        }-${new Date().toISOString().split("T")[0]}`,
+        format: "csv",
+      });
+
+      toast.success("Inventory data exported successfully!");
+    } catch (error) {
+      console.error("Error exporting inventory data:", error);
+      toast.error("Failed to export inventory data.");
+    }
   };
 
   return (
@@ -563,10 +653,10 @@ const AccountingInventoryPage = () => {
                 </p>
               </div>
               <div className="flex items-center gap-3">
-                <Button variant="outline" size="sm">
+                {/* <Button variant="outline" size="sm">
                   <Filter className="w-4 h-4 mr-2" />
                   Filters
-                </Button>
+                </Button> */}
                 <Button variant="outline" size="sm" onClick={handleExport}>
                   Download all
                 </Button>
