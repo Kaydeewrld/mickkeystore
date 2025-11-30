@@ -117,7 +117,7 @@ export function AccountingSidebar() {
     >
       {/* Logo Header */}
 
-      <SidebarHeader className="border-b border-border p-4">
+      <SidebarHeader className=" p-4">
         <div className="flex items-center justify-between">
           {isCollapsed ? (
             <Image
@@ -125,7 +125,7 @@ export function AccountingSidebar() {
               alt="MickkyStore Logo"
               width={180}
               height={40}
-              className="h-8 object-contain dark:invert dark:brightness-0 dark:contrast-100"
+              className="h-8 object-contain"
             />
           ) : (
             <Image
@@ -133,7 +133,7 @@ export function AccountingSidebar() {
               alt="MickkyStore Logo"
               width={180}
               height={40}
-              className="h-8 object-contain dark:invert dark:brightness-0 dark:contrast-100"
+              className="h-8 object-contain"
             />
           )}
         </div>
@@ -231,9 +231,11 @@ export function AccountingSidebar() {
                   You can message the IT head for issues, or create a ticket.
                 </p>
 
-                <Button className="w-full gradient-primary text-white">
-                  Contact Support
-                </Button>
+                <Link href="mailto:mickkystoreventures@gmail.com">
+                  <Button className="w-full gradient-primary text-white">
+                    Contact Support
+                  </Button>
+                </Link>
               </aside>
 
               <aside className="flex items-center gap-2.5 text-sm mt-14 text-destructive bg-muted py-3 px-4 rounded-[8px] cursor-pointer hover:bg-muted/80 transition-colors">

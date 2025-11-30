@@ -12,7 +12,7 @@ export interface Product {
     name: string;
     description: string;
   };
-  imeiSku: string;
+  imeiSku: string[];
   costPrice: number;
   purchaseDescription: string;
   tax: number;

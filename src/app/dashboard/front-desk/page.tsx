@@ -20,6 +20,13 @@ import {
 } from "lucide-react";
 import { frontdeskApi } from "../../../api/frontdeskApi";
 import {
+  productTransfersApi,
+  ProductTransfer,
+  UpdateTransferRequest,
+} from "../../../api/productTransfersApi";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
+import {
   Card,
   CardContent,
   CardDescription,
@@ -63,7 +70,7 @@ type MessageItem = {
 };
 
 type Order = {
-  id: number;
+  id: number | string;
   product: string;
   orderId: string;
   customer: string;
@@ -73,6 +80,7 @@ type Order = {
   status: "pending" | "approved" | "delivered" | "ready" | "cancelled";
   action?: string;
   badges: string[];
+  transferId?: string;
 };
 
 // API payload shapes
@@ -211,42 +219,116 @@ export default function DashboardMain(): React.ReactElement {
     return pending.length || 0;
   }, [repairs]);
 
-  const orders: Order[] = [
-    {
-      id: 1,
-      product: "iPhone 15 Pro Repair",
-      orderId: "ORD-1001",
-      customer: "John Doe",
-      source: "Walk-in",
-      amount: "₦120,000",
-      stock: 2,
-      status: "pending",
-      action: "create-receipt",
-      badges: ["Pending"],
+  const queryClient = useQueryClient();
+
+  // Fetch product transfers for Recent Orders
+  const { data: transfersData, isLoading: transfersLoading } = useQuery({
+    queryKey: ["product-transfers", { limit: 10 }],
+    queryFn: async () => {
+      const response = await productTransfersApi.getTransferRequests({
+        limit: 10,
+        page: 1,
+      });
+      return response.data.transferRequests || [];
     },
-    {
-      id: 2,
-      product: "Samsung S24 Screen",
-      orderId: "ORD-1002",
-      customer: "Jane Smith",
-      source: "Online",
-      amount: "₦40,000",
-      status: "approved",
-      action: "create-receipt",
-      badges: ["Approved"],
-    },
-    {
-      id: 3,
-      product: "Itel S24 Screen",
-      orderId: "ORD-1003",
-      customer: "Jane Doe",
-      source: "Online",
-      amount: "₦40,000",
-      status: "cancelled",
-      action: "create-receipt",
-      badges: ["Cancelled"],
-    },
-  ];
+  });
+
+  // Handle status update
+  const handleStatusUpdate = async (transferId: string, newStatus: string) => {
+    try {
+      // Map UI status to API status
+      const statusMap: Record<
+        string,
+        "Pending" | "Approved" | "Rejected" | "Completed"
+      > = {
+        pending: "Pending",
+        approved: "Approved",
+        ready: "Approved", // Ready maps to Approved
+        delivered: "Completed",
+        cancelled: "Rejected",
+      };
+
+      const apiStatus = statusMap[newStatus] || "Pending";
+
+      const updateData: UpdateTransferRequest = {
+        request_status: apiStatus,
+      };
+
+      await productTransfersApi.updateTransferRequest(transferId, updateData);
+
+      // Invalidate and refetch the query
+      await queryClient.invalidateQueries({
+        queryKey: ["product-transfers"],
+      });
+
+      toast.success(`Transfer status updated to ${apiStatus}`);
+    } catch (error: unknown) {
+      console.error("Error updating transfer status:", error);
+      const errorMessage =
+        (error as { response?: { data?: { message?: string } } })?.response
+          ?.data?.message || "Failed to update transfer status";
+      toast.error(errorMessage);
+    }
+  };
+
+  // Map product transfers to Order format
+  const orders: Order[] = useMemo(() => {
+    const transfers: ProductTransfer[] = transfersData || [];
+    if (!transfers || transfers.length === 0) return [];
+
+    return transfers.map((transfer) => {
+      // Map transfer status to order status
+      const statusMap: Record<
+        string,
+        "pending" | "approved" | "delivered" | "ready" | "cancelled"
+      > = {
+        Pending: "pending",
+        Approved: "approved",
+        Completed: "delivered",
+        Rejected: "cancelled",
+      };
+
+      const orderStatus = statusMap[transfer.request_status] || "pending";
+
+      // Get product name
+      const productName = transfer.product?.itemName || "Unknown Product";
+
+      // Get customer name (from createdBy or use transfer reason as source)
+      const customerName =
+        transfer.createdBy?.name ||
+        `${transfer.createdBy?.firstName || ""} ${
+          transfer.createdBy?.lastName || ""
+        }`.trim() ||
+        "N/A";
+
+      // Generate order ID from transfer ID
+      const orderId = `TRF-${transfer._id.slice(-6).toUpperCase()}`;
+
+      // Calculate amount from product price and quantity
+      const amount = transfer.product?.sellingPrice
+        ? `₦${(
+            transfer.product.sellingPrice * transfer.quantity
+          ).toLocaleString()}`
+        : "₦0";
+
+      // Get stock from product quantity
+      const stock = transfer.product?.quantity || 0;
+
+      return {
+        id: transfer._id,
+        product: productName,
+        orderId,
+        customer: customerName,
+        source: transfer.transfer_reason || "Transfer",
+        amount,
+        stock,
+        status: orderStatus,
+        action: "create-receipt",
+        badges: [transfer.request_status],
+        transferId: transfer._id, // Store transfer ID for status updates
+      };
+    });
+  }, [transfersData]);
 
   const getStatusBadgeColor = (badge: string): string => {
     switch (badge.toLowerCase()) {
@@ -589,82 +671,120 @@ export default function DashboardMain(): React.ReactElement {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {orders.map((order) => (
-                  <TableRow
-                    key={order.id}
-                    className="hover:bg-background transition-colors"
-                  >
-                    <TableCell className="px-6">
-                      <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 bg-gradient-to-br from-blue-500 to-cyan-500 rounded-lg flex items-center justify-center">
-                          <ShoppingCart className="w-5 h-5 text-white" />
-                        </div>
-                        <div>
-                          <p className="font-medium text-sm text-foreground">
-                            {order.product}
-                          </p>
-                          <p className="text-xs text-muted-foreground">
-                            {order.orderId}
-                          </p>
-                          <div className="flex gap-2 mt-1">
-                            {order.badges.map((badge, index) => (
-                              <Badge
-                                key={index}
-                                className={`${getStatusBadgeColor(
-                                  badge
-                                )} text-white border-0`}
-                              >
-                                {badge}
-                              </Badge>
-                            ))}
-                          </div>
-                        </div>
-                      </div>
-                    </TableCell>
-                    <TableCell className="px-6">
-                      <div>
-                        <p className="text-sm font-medium text-foreground">
-                          {order.customer}
-                        </p>
-                        <p className="text-xs text-muted-foreground">
-                          Source: {order.source}
-                        </p>
-                      </div>
-                    </TableCell>
-                    <TableCell className="px-6">
-                      <div>
-                        <p className="text-sm font-medium text-foreground">
-                          {order.amount}
-                        </p>
-                        {order.stock && (
-                          <p className="text-xs text-green-600">
-                            Stock: {order.stock}
-                          </p>
-                        )}
-                      </div>
-                    </TableCell>
-                    <TableCell className="px-6">
-                      <Select defaultValue={order.status}>
-                        <SelectTrigger className="w-[140px]">
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="pending">Pending</SelectItem>
-                          <SelectItem value="approved">Approved</SelectItem>
-                          <SelectItem value="ready">Ready</SelectItem>
-                          <SelectItem value="delivered">Delivered</SelectItem>
-                          <SelectItem value="cancelled">Cancelled</SelectItem>
-                        </SelectContent>
-                      </Select>
-                    </TableCell>
-                    <TableCell className="px-6">
-                      <Button variant="outline" size="sm" className="gap-2">
-                        <Receipt className="w-4 h-4" />
-                        Create Receipt
-                      </Button>
+                {transfersLoading ? (
+                  Array.from({ length: 3 }).map((_, index) => (
+                    <TableRow key={`skeleton-${index}`}>
+                      <TableCell className="px-6">
+                        <Skeleton className="h-16 w-full" />
+                      </TableCell>
+                      <TableCell className="px-6">
+                        <Skeleton className="h-16 w-full" />
+                      </TableCell>
+                      <TableCell className="px-6">
+                        <Skeleton className="h-16 w-full" />
+                      </TableCell>
+                      <TableCell className="px-6">
+                        <Skeleton className="h-16 w-full" />
+                      </TableCell>
+                      <TableCell className="px-6">
+                        <Skeleton className="h-16 w-full" />
+                      </TableCell>
+                    </TableRow>
+                  ))
+                ) : orders.length === 0 ? (
+                  <TableRow>
+                    <TableCell
+                      colSpan={5}
+                      className="px-6 py-12 text-center text-muted-foreground"
+                    >
+                      No recent orders found
                     </TableCell>
                   </TableRow>
-                ))}
+                ) : (
+                  orders.map((order) => (
+                    <TableRow
+                      key={order.id}
+                      className="hover:bg-background transition-colors"
+                    >
+                      <TableCell className="px-6">
+                        <div className="flex items-center gap-3">
+                          <div className="w-10 h-10 bg-gradient-to-br from-blue-500 to-cyan-500 rounded-lg flex items-center justify-center">
+                            <ShoppingCart className="w-5 h-5 text-white" />
+                          </div>
+                          <div>
+                            <p className="font-medium text-sm text-foreground">
+                              {order.product}
+                            </p>
+                            <p className="text-xs text-muted-foreground">
+                              {order.orderId}
+                            </p>
+                            <div className="flex gap-2 mt-1">
+                              {order.badges.map((badge, index) => (
+                                <Badge
+                                  key={index}
+                                  className={`${getStatusBadgeColor(
+                                    badge
+                                  )} text-white border-0`}
+                                >
+                                  {badge}
+                                </Badge>
+                              ))}
+                            </div>
+                          </div>
+                        </div>
+                      </TableCell>
+                      <TableCell className="px-6">
+                        <div>
+                          <p className="text-sm font-medium text-foreground">
+                            {order.customer}
+                          </p>
+                          <p className="text-xs text-muted-foreground">
+                            Source: {order.source}
+                          </p>
+                        </div>
+                      </TableCell>
+                      <TableCell className="px-6">
+                        <div>
+                          <p className="text-sm font-medium text-foreground">
+                            {order.amount}
+                          </p>
+                          {order.stock && (
+                            <p className="text-xs text-green-600">
+                              Stock: {order.stock}
+                            </p>
+                          )}
+                        </div>
+                      </TableCell>
+                      <TableCell className="px-6">
+                        <Select
+                          defaultValue={order.status}
+                          onValueChange={(value) => {
+                            if (order.transferId) {
+                              handleStatusUpdate(order.transferId, value);
+                            }
+                          }}
+                        >
+                          <SelectTrigger className="w-[140px]">
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="pending">Pending</SelectItem>
+                            <SelectItem value="approved">Approved</SelectItem>
+                            <SelectItem value="ready">Ready</SelectItem>
+                            <SelectItem value="delivered">Delivered</SelectItem>
+                            <SelectItem value="cancelled">Cancelled</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </TableCell>
+                      <TableCell className="px-6">
+                        <Button variant="outline" size="sm" className="gap-2">
+                          <Receipt className="w-4 h-4" />
+                          Create Receipt
+                        </Button>
+                      </TableCell>
+                    </TableRow>
+                  ))
+                )}
               </TableBody>
             </Table>
           </div>

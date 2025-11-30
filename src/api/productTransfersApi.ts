@@ -81,6 +81,7 @@ export interface UpdateTransferRequest {
   transfer_reason?: string;
   quantity?: number;
   date_of_product_transfer?: string;
+  request_status?: 'Pending' | 'Approved' | 'Rejected' | 'Completed';
 }
 
 export interface ApproveTransferRequest {

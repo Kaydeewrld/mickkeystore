@@ -89,8 +89,11 @@ const SalesSidebar = () => {
   ];
 
   const bottomItems = [
-    { name: "Settings", href: "/sales/settings", icon: "mage:settings" },
-    { name: "Contact Admin", href: "/sales/contact-admin", icon: "mage:users" },
+    {
+      name: "Contact Admin",
+      href: "mailto:mickkystoreventures@gmail.com",
+      icon: "mage:users",
+    },
     {
       name: "Log Out",
       href: "#",

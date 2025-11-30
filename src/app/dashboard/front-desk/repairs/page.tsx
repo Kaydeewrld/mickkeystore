@@ -8,6 +8,8 @@ import { frontdeskApi } from "../../../../api/frontdeskApi";
 import { useRepairs } from "@/app/dashboard/super-admin/hooks/useRepairs";
 import { useBranches } from "@/hooks/useBranches";
 import { Repair } from "../../../../api/repairsApi";
+import { exportData } from "@/utils/exportData";
+import { toast } from "sonner";
 import {
   Card,
   CardContent,
@@ -194,7 +196,52 @@ const RepairTrackingPage = () => {
               New Repair
             </Link>
           </Button>
-          <Button variant="outline" className="gap-2">
+          <Button
+            variant="outline"
+            className="gap-2"
+            onClick={() => {
+              try {
+                if (!repairs || repairs.length === 0) {
+                  toast.error("No repair data to export");
+                  return;
+                }
+
+                // Prepare data for export
+                const exportDataArray = repairs.map((repair) => ({
+                  "Ticket ID": repair.ticketId || "N/A",
+                  "Device": repair.device || "N/A",
+                  "IMEI": repair.imei || "N/A",
+                  "Customer Name": repair.customerName || "N/A",
+                  "Customer Phone": repair.customerPhoneNumber || "N/A",
+                  "Customer Email": repair.customerEmail || "N/A",
+                  "Status": repair.status || "N/A",
+                  "Priority": repair.priorityLevel || "N/A",
+                  "Issue Reported": repair.issueReported || "N/A",
+                  "Diagnosis": repair.diagnosis || "N/A",
+                  "Assigned Engineer": repair.assignedEngineer
+                    ? `${repair.assignedEngineer.firstName || ""} ${repair.assignedEngineer.lastName || ""}`.trim() || "N/A"
+                    : "N/A",
+                  "Price": repair.price || "N/A",
+                  "Created Date": repair.createdAt
+                    ? new Date(repair.createdAt).toLocaleDateString()
+                    : "N/A",
+                  "Expected Completion": repair.expectedCompletionDate
+                    ? new Date(repair.expectedCompletionDate).toLocaleDateString()
+                    : "N/A",
+                }));
+
+                exportData(exportDataArray, {
+                  filename: `repairs-report-${new Date().toISOString().split("T")[0]}`,
+                  format: "csv",
+                });
+
+                toast.success("Repair report exported successfully!");
+              } catch (error) {
+                console.error("Error exporting repairs:", error);
+                toast.error("Failed to export repair report");
+              }
+            }}
+          >
             <Download className="h-4 w-4" />
             Download Report
           </Button>

@@ -78,9 +78,7 @@ const ProductDetailsContent = () => {
 
   // Split IMEI/SKU by comma for display
   const imeiSkuList =
-    product.imeiSku.length > 0
-      ? product.imeiSku?.split(",")?.map((sku) => sku.trim())
-      : [];
+    product.imeiSku.length > 0 ? product.imeiSku?.map((sku) => sku.trim()) : [];
 
   const renderTabContent = () => {
     switch (activeTab) {
@@ -145,7 +143,9 @@ const ProductDetailsContent = () => {
                   </div>
                 </div>
                 <div className="grid grid-cols-2 gap-3 lg:gap-4">
-                  <span className="text-muted-foreground text-sm block">Quantity</span>
+                  <span className="text-muted-foreground text-sm block">
+                    Quantity
+                  </span>
                   <div className="text-foreground font-medium">
                     {totalClosingStock}
                   </div>
@@ -306,7 +306,9 @@ const ProductDetailsContent = () => {
                     />
                   ) : (
                     <div className="w-20 h-20 lg:w-[120px] lg:h-[120px] bg-muted rounded flex items-center justify-center">
-                      <span className="text-muted-foreground text-xs">No Image</span>
+                      <span className="text-muted-foreground text-xs">
+                        No Image
+                      </span>
                     </div>
                   )}
                 </div>

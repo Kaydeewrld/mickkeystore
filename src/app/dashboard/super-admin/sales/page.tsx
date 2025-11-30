@@ -323,7 +323,7 @@ export default function AccountingDashboard() {
               ) : sales.length > 0 ? (
                 sales.map((sale, index) => {
                   const saleAmount = calculateSaleAmount(sale);
-                  const branchName = getBranchName(sale.branch, branches);
+                  const branchName = sale.branch.name;
                   const saleDate = sale.createdAt
                     ? new Date(sale.createdAt).toLocaleDateString()
                     : "N/A";

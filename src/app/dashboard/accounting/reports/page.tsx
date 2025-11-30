@@ -52,6 +52,8 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { exportData } from "@/utils/exportData";
+import { toast } from "sonner";
 
 const Dashboard = () => {
   const [selectedLocation, setSelectedLocation] = useState("");
@@ -177,6 +179,195 @@ const Dashboard = () => {
     }).format(amount);
   };
 
+  // Handle export
+  const handleExport = async () => {
+    try {
+      // Prepare export data from all analytics
+      type ExportRow = {
+        "Report Type": string;
+        Metric: string;
+        Value: number | string;
+        Period: string;
+        Branch: string;
+      };
+
+      const exportDataArray: ExportRow[] = [];
+
+      // Dashboard analytics
+      if (dashboardData) {
+        exportDataArray.push(
+          {
+            "Report Type": "Dashboard",
+            Metric: "Total Staff",
+            Value: dashboardData.totalStaff || 0,
+            Period: selectedPeriod,
+            Branch: selectedLocation || "All Branches",
+          },
+          {
+            "Report Type": "Dashboard",
+            Metric: "Daily Sales Count",
+            Value: dashboardData.dailySales?.count || 0,
+            Period: selectedPeriod,
+            Branch: selectedLocation || "All Branches",
+          },
+          {
+            "Report Type": "Dashboard",
+            Metric: "Daily Sales Revenue",
+            Value: dashboardData.dailySales?.revenue || 0,
+            Period: selectedPeriod,
+            Branch: selectedLocation || "All Branches",
+          }
+        );
+      }
+
+      // Financial analytics
+      if (financialData) {
+        if (
+          financialData.monthlyTrend &&
+          Array.isArray(financialData.monthlyTrend)
+        ) {
+          financialData.monthlyTrend.forEach((trend) => {
+            exportDataArray.push({
+              "Report Type": "Financial",
+              Metric: "Revenue",
+              Value: trend.revenue || 0,
+              Period: trend.month || "N/A",
+              Branch: selectedLocation || "All Branches",
+            });
+            exportDataArray.push({
+              "Report Type": "Financial",
+              Metric: "Expenses",
+              Value: trend.expenses || 0,
+              Period: trend.month || "N/A",
+              Branch: selectedLocation || "All Branches",
+            });
+          });
+        }
+        if (financialData.revenue?.total) {
+          exportDataArray.push({
+            "Report Type": "Financial",
+            Metric: "Total Revenue",
+            Value: financialData.revenue.total,
+            Period: selectedPeriod,
+            Branch: selectedLocation || "All Branches",
+          });
+        }
+        if (financialData.expenses?.total) {
+          exportDataArray.push({
+            "Report Type": "Financial",
+            Metric: "Total Expenses",
+            Value: financialData.expenses.total,
+            Period: selectedPeriod,
+            Branch: selectedLocation || "All Branches",
+          });
+        }
+      }
+
+      // Inventory Sales Analytics
+      if (inventorySalesData) {
+        // Use available properties from InventorySalesAnalytics
+        const totalStock = inventorySalesData.inventory?.totalStock || 0;
+        const totalStockValue =
+          inventorySalesData.inventory?.totalStockValue || 0;
+        exportDataArray.push({
+          "Report Type": "Inventory Sales",
+          Metric: "Total Stock",
+          Value: totalStock,
+          Period: selectedPeriod,
+          Branch: selectedLocation || "All Branches",
+        });
+        exportDataArray.push({
+          "Report Type": "Inventory Sales",
+          Metric: "Total Stock Value",
+          Value: totalStockValue,
+          Period: selectedPeriod,
+          Branch: selectedLocation || "All Branches",
+        });
+      }
+
+      // Product Sales Stats
+      if (productSalesStats) {
+        exportDataArray.push({
+          "Report Type": "Product Sales",
+          Metric: "Total Sales",
+          Value: productSalesStats.totalSales || 0,
+          Period: selectedPeriod,
+          Branch: selectedLocation || "All Branches",
+        });
+        exportDataArray.push({
+          "Report Type": "Product Sales",
+          Metric: "Total Revenue",
+          Value: productSalesStats.totalRevenue || 0,
+          Period: selectedPeriod,
+          Branch: selectedLocation || "All Branches",
+        });
+        exportDataArray.push({
+          "Report Type": "Product Sales",
+          Metric: "Average Order Value",
+          Value: productSalesStats.averageOrderValue || 0,
+          Period: selectedPeriod,
+          Branch: selectedLocation || "All Branches",
+        });
+        exportDataArray.push({
+          "Report Type": "Product Sales",
+          Metric: "Total Customers",
+          Value: productSalesStats.totalCustomers || 0,
+          Period: selectedPeriod,
+          Branch: selectedLocation || "All Branches",
+        });
+      }
+
+      // Invoice Stats
+      if (invoiceStats) {
+        exportDataArray.push({
+          "Report Type": "Invoice",
+          Metric: "Total Invoices",
+          Value: invoiceStats.total_invoices || 0,
+          Period: selectedPeriod,
+          Branch: selectedLocation || "All Branches",
+        });
+        exportDataArray.push({
+          "Report Type": "Invoice",
+          Metric: "Total Revenue",
+          Value: invoiceStats.total_revenue || 0,
+          Period: selectedPeriod,
+          Branch: selectedLocation || "All Branches",
+        });
+        exportDataArray.push({
+          "Report Type": "Invoice",
+          Metric: "Unpaid Amount",
+          Value: invoiceStats.unpaid_amount || 0,
+          Period: selectedPeriod,
+          Branch: selectedLocation || "All Branches",
+        });
+        exportDataArray.push({
+          "Report Type": "Invoice",
+          Metric: "Overdue Count",
+          Value: invoiceStats.overdue_count || 0,
+          Period: selectedPeriod,
+          Branch: selectedLocation || "All Branches",
+        });
+      }
+
+      if (exportDataArray.length === 0) {
+        toast.error("No data available to export");
+        return;
+      }
+
+      exportData(exportDataArray, {
+        filename: `reports-${selectedPeriod}-${
+          selectedLocation || "all-branches"
+        }-${new Date().toISOString().split("T")[0]}`,
+        format: "csv",
+      });
+
+      toast.success("Reports data exported successfully!");
+    } catch (error) {
+      console.error("Error exporting reports:", error);
+      toast.error("Failed to export reports data");
+    }
+  };
+
   return (
     <div className="space-y-6 pb-8">
       {/* Page Header */}
@@ -222,7 +413,7 @@ const Dashboard = () => {
                 ))}
               </SelectContent>
             </Select>
-            <Button variant="outline" className="gap-2">
+            <Button variant="outline" className="gap-2" onClick={handleExport}>
               <Download className="h-4 w-4" />
               Export
             </Button>

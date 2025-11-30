@@ -61,6 +61,7 @@ import {
 } from "@/components/ui/table";
 import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "sonner";
+import { exportData } from "@/utils/exportData";
 
 // Transaction interface
 interface Transaction {
@@ -286,8 +287,81 @@ const FinancialOverview = () => {
   };
 
   // Handle export
-  const handleExport = () => {
-    toast.info("Export functionality coming soon");
+  const handleExport = async () => {
+    try {
+      if (!financialData) {
+        toast.error("No financial data available to export");
+        return;
+      }
+
+      // Prepare export data from financial analytics
+      const exportDataArray: Array<{
+        Month: string;
+        Revenue: number;
+        Expenses: number;
+        Profit: number;
+        "Profit Margin (%)": number;
+      }> = [];
+
+      // Add monthly trend data
+      if (financialData.monthlyTrend && financialData.monthlyTrend.length > 0) {
+        financialData.monthlyTrend.forEach((trend) => {
+          const profit = trend.revenue - trend.expenses;
+          const profitMargin =
+            trend.revenue > 0
+              ? ((profit / trend.revenue) * 100).toFixed(2)
+              : "0.00";
+
+          exportDataArray.push({
+            Month: formatMonth(trend.month),
+            Revenue: trend.revenue,
+            Expenses: trend.expenses,
+            Profit: profit,
+            "Profit Margin (%)": parseFloat(profitMargin),
+          });
+        });
+      }
+
+      // Add summary row if we have totals
+      if (financialData.revenue?.total || financialData.expenses?.total) {
+        const totalProfit =
+          (financialData.revenue?.total || 0) -
+          (financialData.expenses?.total || 0);
+        const totalProfitMargin =
+          (financialData.revenue?.total || 0) > 0
+            ? (
+                (totalProfit / (financialData.revenue?.total || 1)) *
+                100
+              ).toFixed(2)
+            : "0.00";
+
+        exportDataArray.push({
+          Month: "TOTAL",
+          Revenue: financialData.revenue?.total || 0,
+          Expenses: financialData.expenses?.total || 0,
+          Profit: totalProfit,
+          "Profit Margin (%)": parseFloat(totalProfitMargin),
+        });
+      }
+
+      if (exportDataArray.length === 0) {
+        toast.error("No data available to export");
+        return;
+      }
+
+      // Export the data
+      exportData(exportDataArray, {
+        filename: `financial-overview-${selectedPeriod}-${
+          selectedLocation || "all-branches"
+        }-${new Date().toISOString().split("T")[0]}`,
+        format: "csv",
+      });
+
+      toast.success("Financial data exported successfully!");
+    } catch (error) {
+      console.error("Error exporting financial data:", error);
+      toast.error("Failed to export financial data");
+    }
   };
 
   // Handle search result click
@@ -992,44 +1066,6 @@ const FinancialOverview = () => {
               </TableBody>
             </Table>
           </div>
-
-          {/* Summary Footer */}
-          {transactions.length > 0 && (
-            <div className="border-t border-border bg-muted px-6 py-4">
-              <div className="flex flex-col sm:flex-row sm:space-x-8 space-y-2 sm:space-y-0">
-                <div>
-                  <span className="text-sm text-muted-foreground">
-                    Total Income:{" "}
-                  </span>
-                  <span className="font-semibold text-emerald-600 dark:text-emerald-400">
-                    ₦{totalIncome?.toLocaleString() || "0"}
-                  </span>
-                </div>
-                <div>
-                  <span className="text-sm text-muted-foreground">
-                    Total Expenses:{" "}
-                  </span>
-                  <span className="font-semibold text-red-600 dark:text-red-400">
-                    ₦{totalExpenses?.toLocaleString() || "0"}
-                  </span>
-                </div>
-                <div>
-                  <span className="text-sm text-muted-foreground">
-                    Net Profit:{" "}
-                  </span>
-                  <span
-                    className={`font-semibold ${
-                      netProfit >= 0
-                        ? "text-emerald-600 dark:text-emerald-400"
-                        : "text-red-600 dark:text-red-400"
-                    }`}
-                  >
-                    ₦{netProfit?.toLocaleString() || "0"}
-                  </span>
-                </div>
-              </div>
-            </div>
-          )}
         </CardContent>
       </Card>
     </div>

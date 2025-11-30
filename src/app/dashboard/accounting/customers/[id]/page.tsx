@@ -145,18 +145,18 @@ const CustomerProfileContent = () => {
     return (
       <div className="flex items-center justify-center min-h-[400px]">
         <div className="text-center">
-          <AlertCircle className="w-12 h-12 text-red-500 mx-auto mb-4" />
-          <h3 className="text-lg font-semibold text-gray-900 mb-2">
+          <AlertCircle className="w-12 h-12 text-destructive mx-auto mb-4" />
+          <h3 className="text-lg font-semibold text-foreground mb-2">
             {customerError || analyticsError || "Customer not found"}
           </h3>
-          <p className="text-gray-600 mb-4">
+          <p className="text-muted-foreground mb-4">
             {customerError ||
               analyticsError ||
               "The customer you are looking for does not exist."}
           </p>
           <Link
             href="/dashboard/accounting/customers"
-            className="text-[#E866B7] hover:text-pink-600 font-medium"
+            className="text-primary hover:text-primary/80 font-medium"
           >
             ← Back to Customers
           </Link>
@@ -174,36 +174,21 @@ const CustomerProfileContent = () => {
       <div className="mb-6">
         <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between mb-4">
           <div>
-            <h1 className="text-2xl font-semibold text-gray-900 mb-2">
+            <h1 className="text-2xl font-semibold text-foreground mb-2">
               Customer Profile
             </h1>
-            <p className="text-gray-600">
+            <p className="text-muted-foreground">
               View customer details, purchase history, and loyalty information.
             </p>
           </div>
-          <div className="text-sm text-gray-500 mt-4 lg:mt-0">
+          <div className="text-sm text-muted-foreground mt-4 lg:mt-0">
             Last Update: {formatDate(new Date().toISOString())}
           </div>
         </div>
 
         {/* Search and Actions */}
-        <div className="flex flex-col sm:flex-row gap-4 items-center justify-between">
-          <div className="relative flex-1 max-w-md">
-            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
-            <input
-              type="text"
-              placeholder="Search"
-              className="w-full pl-10 pr-4 py-2 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-pink-500"
-            />
-            <div className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 text-sm">
-              ⌘ K
-            </div>
-          </div>
-
+        <div className="flex flex-col sm:flex-row gap-4 items-center justify-end">
           <div className="flex gap-2">
-            <button className="border border-gray-300 bg-white hover:bg-gray-50 text-gray-700 px-4 py-2 rounded-lg text-sm transition-colors">
-              Append, take off bonus
-            </button>
             <Link
               href={`/dashboard/accounting/sales/new-receipt?customerId=${customer._id}`}
               className="bg-[#E866B7] hover:bg-pink-400 text-white px-4 py-2 rounded-lg flex items-center gap-2 text-sm transition-colors"
@@ -222,29 +207,31 @@ const CustomerProfileContent = () => {
           {/* Stats Cards Row */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             {/* Points Balance Card */}
-            <div className="bg-white p-6 rounded-lg shadow-sm">
+            <div className="bg-card p-6 rounded-lg shadow-sm border border-border">
               <div className="flex items-center justify-between mb-2">
-                <div className="text-2xl font-bold text-gray-900 mb-1">
+                <div className="text-2xl font-bold text-foreground mb-1">
                   {pointsBalance.toLocaleString()}
                 </div>
-                <div className="w-10 h-10 bg-red-100 rounded-full flex items-center justify-center">
-                  <Gift className="h-5 w-5 text-red-500" />
+                <div className="w-10 h-10 bg-red-100/20 dark:bg-red-900/20 rounded-full flex items-center justify-center">
+                  <Gift className="h-5 w-5 text-red-500 dark:text-red-400" />
                 </div>
               </div>
-              <div className="text-sm text-gray-600">Points Balance</div>
+              <div className="text-sm text-muted-foreground">
+                Points Balance
+              </div>
             </div>
 
             {/* Eligible for Discount Card */}
-            <div className="bg-yellow-100 p-6 rounded-lg shadow-sm relative">
+            <div className="bg-yellow-100/20 dark:bg-yellow-900/20 p-6 rounded-lg shadow-sm relative border border-border">
               <div className="flex items-center justify-between mb-2">
-                <div className="text-2xl font-bold text-gray-900">
+                <div className="text-2xl font-bold text-foreground">
                   {eligibleDiscountsCount}
                 </div>
                 <div className="w-8 h-8 bg-green-500 rounded-full flex items-center justify-center">
                   <Check className="w-4 h-4 text-white border-2 border-white rounded-full" />
                 </div>
               </div>
-              <div className="text-sm text-gray-700">
+              <div className="text-sm text-foreground">
                 {analytics.nextDiscount
                   ? `Eligible for ${analytics.nextDiscount.percentage_deduction}% discount`
                   : "No discount available"}
@@ -252,85 +239,92 @@ const CustomerProfileContent = () => {
             </div>
 
             {/* Expired Card */}
-            <div className="bg-white p-6 rounded-lg shadow-sm">
+            <div className="bg-card p-6 rounded-lg shadow-sm border border-border">
               <div className="flex items-center justify-between mb-2">
-                <div className="text-2xl font-bold text-gray-900">
+                <div className="text-2xl font-bold text-foreground">
                   {expiredDiscountsCount}
                 </div>
-                <div className="w-10 h-10 bg-blue-100 rounded-full flex items-center justify-center">
-                  <Clock className="h-5 w-5 text-blue-500" />
+                <div className="w-10 h-10 bg-blue-100/20 dark:bg-blue-900/20 rounded-full flex items-center justify-center">
+                  <Clock className="h-5 w-5 text-blue-500 dark:text-blue-400" />
                 </div>
               </div>
-              <div className="text-sm text-gray-600">Expired</div>
+              <div className="text-sm text-muted-foreground">Expired</div>
             </div>
           </div>
 
           {/* Customer Details and Chart */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             {/* Customer Profile */}
-            <div className="bg-white p-6 rounded-lg shadow-sm">
+            <div className="bg-card p-6 rounded-lg shadow-sm border border-border">
               <div className="flex items-center justify-between mb-4">
-                <h3 className="text-lg font-semibold text-gray-900">
+                <h3 className="text-lg font-semibold text-foreground">
                   {customer.name}
                 </h3>
               </div>
 
               <div className="mb-4">
-                <span className="inline-block bg-orange-100 text-orange-800 text-xs px-2 py-1 rounded-full">
+                <span className="inline-block bg-orange-100/20 dark:bg-orange-900/20 text-orange-800 dark:text-orange-400 text-xs px-2 py-1 rounded-full border border-orange-200/20 dark:border-orange-800/20">
                   Loyalty Tier {analytics.loyaltyTier}
                 </span>
               </div>
 
               <div className="grid grid-cols-2 gap-4 mb-6">
                 <div className="text-center">
-                  <div className="w-10 h-10 bg-yellow-100 rounded-full flex items-center justify-center mx-auto mb-2">
-                    <ShoppingBag className="h-5 w-5 text-yellow-600" />
+                  <div className="w-10 h-10 bg-yellow-100/20 dark:bg-yellow-900/20 rounded-full flex items-center justify-center mx-auto mb-2">
+                    <ShoppingBag className="h-5 w-5 text-yellow-600 dark:text-yellow-400" />
                   </div>
-                  <div className="text-xl font-bold text-gray-900">
+                  <div className="text-xl font-bold text-foreground">
                     {analytics.totalPurchases}
                   </div>
-                  <div className="text-xs text-gray-600">Total Purchases</div>
+                  <div className="text-xs text-muted-foreground">
+                    Total Purchases
+                  </div>
                 </div>
                 <div className="text-center">
-                  <div className="w-10 h-10 bg-pink-100 rounded-full flex items-center justify-center mx-auto mb-2">
-                    <RotateCcw className="h-5 w-5 text-pink-600" />
+                  <div className="w-10 h-10 bg-pink-100/20 dark:bg-pink-900/20 rounded-full flex items-center justify-center mx-auto mb-2">
+                    <RotateCcw className="h-5 w-5 text-pink-600 dark:text-pink-400" />
                   </div>
-                  <div className="text-xl font-bold text-gray-900">0</div>
-                  <div className="text-xs text-gray-600">Total Returns</div>
+                  <div className="text-xl font-bold text-foreground">0</div>
+                  <div className="text-xs text-muted-foreground">
+                    Total Returns
+                  </div>
                 </div>
               </div>
 
-              <div className="border-t pt-4">
-                <h4 className="font-medium text-gray-900 mb-3">Details</h4>
+              <div className="border-t border-border pt-4">
+                <h4 className="font-medium text-foreground mb-3">Details</h4>
                 <div className="space-y-2 text-sm">
-                  <div className="text-gray-600">
-                    <span className="text-gray-600">Contact:</span>{" "}
+                  <div className="text-muted-foreground">
+                    <span className="text-muted-foreground">Contact:</span>{" "}
                     {customer.phoneNumber}
                   </div>
-                  <div className="text-gray-600">
-                    <span className="text-gray-600">Email:</span>{" "}
+                  <div className="text-muted-foreground">
+                    <span className="text-muted-foreground">Email:</span>{" "}
                     {customer.email}
                   </div>
-                  <div className="text-gray-600">
-                    <span className="text-gray-600">Loyalty ID:</span>{" "}
-                    <span className="text-yellow-600">{loyaltyId}</span> 🔒
+                  <div className="text-muted-foreground">
+                    <span className="text-muted-foreground">Loyalty ID:</span>{" "}
+                    <span className="text-yellow-600 dark:text-yellow-400">
+                      {loyaltyId}
+                    </span>{" "}
+                    🔒
                   </div>
-                  <div className="text-gray-600">
-                    <span className="text-gray-600">Address:</span>{" "}
+                  <div className="text-muted-foreground">
+                    <span className="text-muted-foreground">Address:</span>{" "}
                     {customer.address || "N/A"}
                   </div>
                 </div>
               </div>
 
               <div className="mt-6">
-                <h4 className="font-medium text-gray-900 mb-3">Segments</h4>
+                <h4 className="font-medium text-foreground mb-3">Segments</h4>
                 <div className="flex flex-wrap gap-2">
                   {pointsBalance > 1000 && (
-                    <span className="bg-yellow-100 text-yellow-800 text-xs px-2 py-1 rounded border border-yellow-300">
+                    <span className="bg-yellow-100/20 dark:bg-yellow-900/20 text-yellow-800 dark:text-yellow-400 text-xs px-2 py-1 rounded border border-yellow-200/20 dark:border-yellow-800/20">
                       Loyalty Points Above 1000
                     </span>
                   )}
-                  <span className="bg-pink-100 text-pink-800 text-xs px-2 py-1 rounded border border-pink-300">
+                  <span className="bg-pink-100/20 dark:bg-pink-900/20 text-pink-800 dark:text-pink-400 text-xs px-2 py-1 rounded border border-pink-200/20 dark:border-pink-800/20">
                     {Math.floor(
                       (new Date().getTime() -
                         new Date(customer.createdAt).getTime()) /
@@ -339,11 +333,11 @@ const CustomerProfileContent = () => {
                     years
                   </span>
                   {analytics.totalPurchases > 0 && (
-                    <span className="bg-blue-100 text-blue-800 text-xs px-2 py-1 rounded border border-blue-300">
+                    <span className="bg-blue-100/20 dark:bg-blue-900/20 text-blue-800 dark:text-blue-400 text-xs px-2 py-1 rounded border border-blue-200/20 dark:border-blue-800/20">
                       Recent Buyer
                     </span>
                   )}
-                  <span className="text-xs text-gray-700 px-2 py-1 rounded">
+                  <span className="text-xs text-muted-foreground px-2 py-1 rounded">
                     {analytics.totalPurchases} purchases
                   </span>
                 </div>
@@ -352,7 +346,7 @@ const CustomerProfileContent = () => {
               <div className="mt-6 flex gap-3">
                 <button
                   onClick={() => setIsEditModalOpen(true)}
-                  className="flex-1 bg-[#E866B7] hover:bg-pink-400 text-white px-4 py-2 rounded-lg text-sm transition-colors"
+                  className="flex-1 bg-primary hover:bg-primary/90 text-primary-foreground px-4 py-2 rounded-lg text-sm transition-colors"
                 >
                   Edit
                 </button>
@@ -364,13 +358,13 @@ const CustomerProfileContent = () => {
 
             {/* Purchase Chart */}
             <div>
-              <div className="bg-white p-6 rounded-lg shadow-sm">
+              <div className="bg-card p-6 rounded-lg shadow-sm border border-border">
                 <div className="flex items-center justify-between mb-4">
                   <div>
-                    <div className="text-2xl font-bold text-gray-900">
+                    <div className="text-2xl font-bold text-foreground">
                       {formatCurrency(totalPurchaseValue)}
                     </div>
-                    <div className="text-sm text-gray-600">
+                    <div className="text-sm text-muted-foreground">
                       Total Purchase Value
                     </div>
                   </div>
@@ -379,7 +373,7 @@ const CustomerProfileContent = () => {
                     onChange={(e) =>
                       setSelectedPeriod(e.target.value as "week" | "month")
                     }
-                    className="border border-gray-200 text-gray-700 rounded-lg px-3 py-1 text-sm"
+                    className="border border-input bg-background text-foreground rounded-lg px-3 py-1 text-sm"
                   >
                     <option value="week">Week</option>
                     <option value="month">Month</option>
@@ -435,14 +429,14 @@ const CustomerProfileContent = () => {
                     )}
                   </div>
                 ) : (
-                  <div className="h-48 flex items-center justify-center text-gray-500">
+                  <div className="h-48 flex items-center justify-center text-muted-foreground">
                     No purchase data available
                   </div>
                 )}
 
                 {/* Month labels */}
                 {chartData.length > 0 && (
-                  <div className="flex justify-between text-xs text-gray-500 mb-4">
+                  <div className="flex justify-between text-xs text-muted-foreground mb-4">
                     {chartData.map((item, index) => (
                       <span key={index}>{item.month}</span>
                     ))}
@@ -450,38 +444,38 @@ const CustomerProfileContent = () => {
                 )}
 
                 {chartData.length > 0 && (
-                  <div className="text-sm text-gray-600 text-center">
+                  <div className="text-sm text-muted-foreground text-center">
                     Customer purchase history over time
                   </div>
                 )}
               </div>
               {/* Discount Eligibility */}
               {analytics.nextDiscount && (
-                <div className="bg-yellow-100 p-6 rounded-lg shadow-sm mt-2">
-                  <h3 className="text-lg font-semibold text-gray-900 mb-4">
+                <div className="bg-yellow-100/20 dark:bg-yellow-900/20 p-6 rounded-lg shadow-sm mt-2 border border-border">
+                  <h3 className="text-lg font-semibold text-foreground mb-4">
                     Discount Eligibility
                   </h3>
-                  <p className="text-sm text-gray-700 mb-4">
+                  <p className="text-sm text-foreground mb-4">
                     Based on customer&apos;s{" "}
                     {formatCurrency(totalPurchaseValue)} total purchases and{" "}
                     {pointsBalance.toLocaleString()} points in the last 60 days.
                   </p>
                   {analytics.pointsToNextDiscount > 0 ? (
-                    <p className="text-sm text-gray-900 italic mb-4">
+                    <p className="text-sm text-foreground italic mb-4">
                       Customer to Spend{" "}
                       {formatCurrency(analytics.pointsToNextDiscount)} more to
                       unlock {analytics.nextDiscount.percentage_deduction}%
                       Discount
                     </p>
                   ) : (
-                    <p className="text-sm text-gray-900 italic mb-4">
+                    <p className="text-sm text-foreground italic mb-4">
                       Customer is eligible for{" "}
                       {analytics.nextDiscount.percentage_deduction}% Discount
                     </p>
                   )}
-                  <div className="w-full bg-gray-200 rounded-full h-2 mb-2">
+                  <div className="w-full bg-muted rounded-full h-2 mb-2">
                     <div
-                      className="bg-yellow-400 h-2 rounded-full transition-all"
+                      className="bg-yellow-500 dark:bg-yellow-400 h-2 rounded-full transition-all"
                       style={{ width: `${discountProgress}%` }}
                     ></div>
                   </div>
@@ -492,14 +486,14 @@ const CustomerProfileContent = () => {
         </div>
 
         {/* Right Column - Activity Timeline */}
-        <div className="bg-white p-6 rounded-lg shadow-sm h-fit">
-          <h3 className="text-lg font-semibold text-gray-900 mb-4">
+        <div className="bg-card p-6 rounded-lg shadow-sm h-fit border border-border">
+          <h3 className="text-lg font-semibold text-foreground mb-4">
             User Activity Timeline
           </h3>
 
           {discountsLoading ? (
             <div className="flex items-center justify-center py-8">
-              <Loader2 className="w-6 h-6 animate-spin text-gray-400" />
+              <Loader2 className="w-6 h-6 animate-spin text-muted-foreground" />
             </div>
           ) : discountsUsed.length > 0 ? (
             <div className="space-y-4">
@@ -508,20 +502,20 @@ const CustomerProfileContent = () => {
                   <div className="w-2 h-2 bg-red-500 rounded-full mt-2 flex-shrink-0"></div>
                   <div className="flex-1">
                     <div className="flex items-center justify-between mb-1">
-                      <span className="font-medium text-gray-900">
+                      <span className="font-medium text-foreground">
                         Used {discountUsed.discount.percentage_deduction}%
                         discount
                       </span>
-                      <span className="text-xs text-gray-500">
+                      <span className="text-xs text-muted-foreground">
                         {formatDate(discountUsed.usedAt)}
                       </span>
                     </div>
-                    <p className="text-sm text-gray-600 mb-2">
+                    <p className="text-sm text-muted-foreground mb-2">
                       Loyalty ID: {discountUsed.discount.loyalty_id}
                     </p>
                     <div className="flex items-center gap-2">
-                      <Receipt className="h-4 w-4 text-orange-500" />
-                      <span className="text-sm text-gray-600">
+                      <Receipt className="h-4 w-4 text-orange-500 dark:text-orange-400" />
+                      <span className="text-sm text-muted-foreground">
                         Discount Applied
                       </span>
                     </div>
@@ -530,7 +524,7 @@ const CustomerProfileContent = () => {
               ))}
             </div>
           ) : (
-            <div className="text-center py-8 text-gray-500">
+            <div className="text-center py-8 text-muted-foreground">
               <p className="text-sm">No activity to display</p>
             </div>
           )}

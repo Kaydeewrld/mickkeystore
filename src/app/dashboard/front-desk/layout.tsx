@@ -27,7 +27,7 @@ function FrontDeskLayout({ children }: FrontDeskLayoutProps) {
         {/* Main Content Area */}
         <SidebarInset className="flex flex-col bg-background">
           {/* Mobile Header */}
-          <header className="sticky top-0 z-50 flex items-center gap-3 border-b border-border bg-background/95 px-4 py-3 backdrop-blur md:hidden">
+          <header className="sticky top-0 z-50 flex items-center gap-3 bg-background/95 px-4 py-3 backdrop-blur md:hidden">
             <SidebarTrigger className="p-2 rounded-md border border-border text-muted-foreground hover:bg-muted">
               <Menu className="h-5 w-5" />
             </SidebarTrigger>
@@ -36,7 +36,7 @@ function FrontDeskLayout({ children }: FrontDeskLayoutProps) {
               alt="MickkyStore Logo"
               width={140}
               height={32}
-              className="h-8 w-auto object-contain dark:invert dark:brightness-0 dark:contrast-100"
+              className="h-8 w-auto object-contain dark:brightness-0 dark:contrast-100"
             />
           </header>
 

@@ -20,7 +20,16 @@ export interface ProductSales {
   customer_address: string;
   address?: Address;
   loyalty_id?: string;
-  branch: string;
+  branch: {
+    balance: number;
+    _id: string;
+    name: string;
+    address: string;
+    state: string;
+    country: string;
+    zipCode: string;
+    __v: number;
+  };
   sales_type: 'sale' | 'swap';
   seller_item?: ProductItem[];
   buyer_item?: ProductItem[];

@@ -22,6 +22,7 @@ import { useCustomers } from "@/hooks/useCustomers";
 import { loyaltyApi, LoyaltyDiscount } from "@/api/loyaltyApi";
 import { useProductSales } from "@/hooks/useProductSales";
 import { CreateProductSalesRequest } from "@/api/productSalesApi";
+import { useEmployees } from "@/app/dashboard/super-admin/hooks/useEmployees";
 import { toast } from "sonner";
 import {
   Card,
@@ -169,6 +170,13 @@ export default function NewSalesReceipt() {
     limit: 100,
   });
 
+  // Fetch employees for salesperson dropdown
+  const { employees: salesPersons, loading: salesPersonsLoading } =
+    useEmployees({
+      limit: 100,
+      status: "Active",
+    });
+
   // Fetch customers with search
   const {
     customers,
@@ -178,7 +186,13 @@ export default function NewSalesReceipt() {
   } = useCustomers();
 
   // Product sales hook
-  const { createSale, loading: isSubmitting } = useProductSales({ autoFetch: false });
+  const {
+    createSale,
+    loading: isSubmitting,
+    error: salesError,
+  } = useProductSales({
+    autoFetch: false,
+  });
 
   // Debounce customer search
   useEffect(() => {
@@ -362,9 +376,7 @@ export default function NewSalesReceipt() {
         );
 
         if (sellerItems.length === 0 || buyerItems.length === 0) {
-          toast.error(
-            "Swap deals require products for both seller and buyer"
-          );
+          toast.error("Swap deals require products for both seller and buyer");
           return;
         }
       }
@@ -375,7 +387,7 @@ export default function NewSalesReceipt() {
       // Map payment mode to API format
       const paymentModeMap: Record<string, "Bank Transfer" | "POS" | "cash"> = {
         "Bank Transfer": "Bank Transfer",
-        "bank_transfer": "Bank Transfer",
+        bank_transfer: "Bank Transfer",
         Card: "POS",
         card: "POS",
         POS: "POS",
@@ -384,8 +396,7 @@ export default function NewSalesReceipt() {
         cash: "cash",
       };
 
-      const apiPaymentMode =
-        paymentModeMap[data.paymentMode] || "cash";
+      const apiPaymentMode = paymentModeMap[data.paymentMode] || "cash";
 
       // Prepare API payload
       const salesPayload: CreateProductSalesRequest = {
@@ -432,9 +443,18 @@ export default function NewSalesReceipt() {
       const result = await createSale(salesPayload);
 
       if (result) {
-        toast.success("Sales receipt saved successfully!");
+        toast.success(
+          activeTab === "sales"
+            ? "Sales receipt created successfully!"
+            : "Swap deal created successfully!"
+        );
         // Reset form
-        form.reset();
+        form.reset({
+          ...form.getValues(),
+          dateOfReceipt: new Date(),
+          salesReceipt: generateSalesReceipt(),
+          deliveryFee: "5000",
+        });
         setLineItems([
           {
             id: "1",
@@ -463,11 +483,29 @@ export default function NewSalesReceipt() {
         ]);
         setActiveTab("sales");
       } else {
-        toast.error("Failed to save sales receipt");
+        // Error message from hook or default message
+        const errorMessage =
+          salesError ||
+          (activeTab === "sales"
+            ? "Failed to create sales receipt. Please try again."
+            : "Failed to create swap deal. Please try again.");
+        toast.error(errorMessage);
       }
-    } catch (error) {
+    } catch (error: unknown) {
       console.error("Error saving sales receipt:", error);
-      toast.error("Failed to save sales receipt");
+      // Extract error message from Axios error response
+      const axiosError = error as {
+        response?: { data?: { message?: string; error?: string } };
+        message?: string;
+      };
+      const errorMessage =
+        axiosError?.response?.data?.message ||
+        axiosError?.response?.data?.error ||
+        axiosError?.message ||
+        (activeTab === "sales"
+          ? "Failed to create sales receipt. Please try again."
+          : "Failed to create swap deal. Please try again.");
+      toast.error(errorMessage);
     }
   };
 
@@ -494,7 +532,6 @@ export default function NewSalesReceipt() {
             Create a new sales receipt for customer transactions
           </p>
         </div>
-       
       </div>
 
       {/* Main Form */}
@@ -581,17 +618,6 @@ export default function NewSalesReceipt() {
                                     <p className="text-sm text-muted-foreground mb-2">
                                       No customers found
                                     </p>
-                                    <Button
-                                      type="button"
-                                      variant="outline"
-                                      size="sm"
-                                      onClick={() => {
-                                        // TODO: Open add customer modal
-                                      }}
-                                    >
-                                      <Plus className="h-4 w-4 mr-2" />
-                                      Add New Customer
-                                    </Button>
                                   </div>
                                 </CommandEmpty>
                               ) : (
@@ -652,6 +678,28 @@ export default function NewSalesReceipt() {
                       <FormControl>
                         <Input
                           placeholder="Customer phone number"
+                          {...field}
+                          className="text-foreground"
+                        />
+                      </FormControl>
+                      <FormMessage className="text-red-500" />
+                    </FormItem>
+                  )}
+                />
+
+                {/* Customer Address */}
+                <FormField
+                  control={form.control}
+                  name="customerAddress"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel className="text-sm font-medium text-foreground">
+                        Customer Address <span className="text-red-500">*</span>
+                      </FormLabel>
+                      <FormControl>
+                        <Textarea
+                          placeholder="Enter customer address"
+                          rows={3}
                           {...field}
                           className="text-foreground"
                         />
@@ -798,15 +846,42 @@ export default function NewSalesReceipt() {
                         value={field.value}
                       >
                         <FormControl>
-                          <SelectTrigger className="text-foreground">
-                            <SelectValue placeholder="Select salesperson" />
+                          <SelectTrigger
+                            className="text-foreground"
+                            disabled={salesPersonsLoading}
+                          >
+                            <SelectValue
+                              placeholder={
+                                salesPersonsLoading
+                                  ? "Loading..."
+                                  : "Select salesperson"
+                              }
+                            />
                           </SelectTrigger>
                         </FormControl>
                         <SelectContent>
-                          <SelectItem value="Chineye">Chineye</SelectItem>
-                          <SelectItem value="Dennis">Dennis</SelectItem>
-                          <SelectItem value="Michael">Michael</SelectItem>
-                          <SelectItem value="Margret">Margret</SelectItem>
+                          {salesPersonsLoading ? (
+                            <SelectItem value="loading" disabled>
+                              Loading salespersons...
+                            </SelectItem>
+                          ) : salesPersons.length === 0 ? (
+                            <SelectItem value="no-data" disabled>
+                              No salespersons available
+                            </SelectItem>
+                          ) : (
+                            salesPersons.map((employee) => (
+                              <SelectItem
+                                key={employee._id}
+                                value={employee._id}
+                              >
+                                {employee.name ||
+                                  `${employee.firstName || ""} ${
+                                    employee.lastName || ""
+                                  }`.trim() ||
+                                  employee.staffId}
+                              </SelectItem>
+                            ))
+                          )}
                         </SelectContent>
                       </Select>
                       <FormMessage className="text-red-500" />
@@ -1092,7 +1167,9 @@ export default function NewSalesReceipt() {
 
                 <div className="space-y-4">
                   <div className="flex justify-between items-center">
-                    <span className="text-sm text-muted-foreground">Sub Total</span>
+                    <span className="text-sm text-muted-foreground">
+                      Sub Total
+                    </span>
                     <span className="text-sm font-medium text-foreground">
                       {formatCurrency(subTotal)}
                     </span>

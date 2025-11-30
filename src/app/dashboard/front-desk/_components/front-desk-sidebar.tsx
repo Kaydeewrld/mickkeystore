@@ -101,13 +101,8 @@ export function FrontDeskSidebar() {
 
   const bottomItems: NavigationItem[] = [
     {
-      name: "Settings",
-      href: "/dashboard/front-desk/settings",
-      icon: Settings,
-    },
-    {
       name: "Contact Admin",
-      href: "/dashboard/front-desk/contact-admin",
+      href: "mailto:mickkystoreventures@gmail.com",
       icon: Users,
     },
     {
@@ -135,8 +130,8 @@ export function FrontDeskSidebar() {
       className="border-r border-border bg-card text-foreground"
     >
       {/* Logo Header */}
-      {!isCollapsed && (
-        <SidebarHeader className="border-b border-border p-4">
+      {!isCollapsed ? (
+        <SidebarHeader className=" p-4">
           <div className="flex items-center justify-between">
             <Image
               src="/logo.png"
@@ -147,8 +142,19 @@ export function FrontDeskSidebar() {
             />
           </div>
         </SidebarHeader>
+      ) : (
+        <SidebarHeader className=" p-4">
+          <div className="flex items-center justify-between">
+            <Image
+              src="/logo-short.png"
+              alt="MickkyStore Logo"
+              width={180}
+              height={40}
+              className="h-8 object-contain"
+            />
+          </div>
+        </SidebarHeader>
       )}
-
       {/* Main Navigation Content */}
       <SidebarContent className="py-4">
         {/* Home Section */}
