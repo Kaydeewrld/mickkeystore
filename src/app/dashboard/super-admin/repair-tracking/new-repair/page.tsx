@@ -34,7 +34,7 @@ import {
 } from "@/components/ui/popover";
 import { Calendar } from "@/components/ui/calendar";
 import { cn } from "@/lib/utils";
-
+import { useBranches } from "@/hooks/useBranches";
 // Zod schema with all fields required
 const repairFormSchema = z.object({
   fullName: z.string().min(1, "Full name is required"),
@@ -56,6 +56,7 @@ const repairFormSchema = z.object({
       }
     ),
   price: z.string().min(1, "Price is required"),
+  branch: z.string().min(1, "Branch is required"),
 });
 
 type RepairFormData = z.infer<typeof repairFormSchema>;
@@ -70,6 +71,7 @@ export default function RepairRequestForm() {
       phoneNumber: "",
       email: "",
       fault: "",
+      branch: "",
       deviceName: "",
       serialNumber: "",
       tagEngineer: "",
@@ -78,6 +80,12 @@ export default function RepairRequestForm() {
       estimatedDate: undefined,
       price: "",
     },
+  });
+
+  // Fetch branches
+  const { branches, loading: branchesLoading } = useBranches({
+    status: "Active",
+    limit: 100,
   });
 
   const { handleSubmit } = form;
@@ -125,6 +133,7 @@ export default function RepairRequestForm() {
         customerPhoneNumber: data.phoneNumber,
         customerEmail: data.email,
         customerAddress: "",
+        branch: data.branch,
         expectedCompletionDate: data.estimatedDate
           ? format(data.estimatedDate, "yyyy-MM-dd")
           : undefined,
@@ -300,7 +309,9 @@ export default function RepairRequestForm() {
 
               {/* IMEI */}
               <div>
-                <h2 className="text-lg font-semibold text-foreground mb-4">Imei</h2>
+                <h2 className="text-lg font-semibold text-foreground mb-4">
+                  Imei
+                </h2>
                 <FormField
                   control={form.control}
                   name="serialNumber"
@@ -463,7 +474,10 @@ export default function RepairRequestForm() {
                                 ) : (
                                   <span>Pick a date</span>
                                 )}
-                                <Icon icon="mage:calendar" className="ml-auto h-4 w-4 opacity-50" />
+                                <Icon
+                                  icon="mage:calendar"
+                                  className="ml-auto h-4 w-4 opacity-50"
+                                />
                               </Button>
                             </FormControl>
                           </PopoverTrigger>
@@ -479,6 +493,39 @@ export default function RepairRequestForm() {
                             />
                           </PopoverContent>
                         </Popover>
+                        <FormMessage className="text-destructive" />
+                      </FormItem>
+                    )}
+                  />
+                </div>
+
+                <div>
+                  <h2 className="text-lg font-semibold text-foreground mb-4">
+                    Price
+                  </h2>
+                  <FormField
+                    control={form.control}
+                    name="price"
+                    render={({ field }) => (
+                      <FormItem>
+                        <Select
+                          onValueChange={field.onChange}
+                          value={field.value}
+                          disabled={branchesLoading}
+                        >
+                          <FormControl>
+                            <SelectTrigger className="w-full">
+                              <SelectValue placeholder="Select branch" />
+                            </SelectTrigger>
+                          </FormControl>
+                          <SelectContent>
+                            {branches.map((branch) => (
+                              <SelectItem key={branch._id} value={branch._id}>
+                                {branch.name}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
                         <FormMessage className="text-destructive" />
                       </FormItem>
                     )}
@@ -524,7 +571,10 @@ export default function RepairRequestForm() {
               >
                 {createRepairMutation.isPending ? (
                   <>
-                    <Icon icon="mage:loader" className="mr-2 h-4 w-4 animate-spin" />
+                    <Icon
+                      icon="mage:loader"
+                      className="mr-2 h-4 w-4 animate-spin"
+                    />
                     Creating...
                   </>
                 ) : (

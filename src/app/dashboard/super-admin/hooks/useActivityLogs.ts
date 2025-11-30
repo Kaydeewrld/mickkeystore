@@ -250,8 +250,8 @@ export const useActivityLogsStats = () => {
 export const formatActivityLogForAudit = (log: ActivityLog) => {
   return {
     id: log.id,
-    staff: `${log.user.firstName} ${log.user.lastName}`,
-    role: log.user.staffId, // Could be enhanced with actual role data
+    staff: `${log.user?.firstName} ${log.user?.lastName}`,
+    role: log.user?.staffId, // Could be enhanced with actual role data
     actionType: log.action,
     description: log.description,
     branch: log.metadata?.branch || 'N/A',

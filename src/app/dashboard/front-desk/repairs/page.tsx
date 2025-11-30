@@ -105,8 +105,11 @@ const RepairTrackingPage = () => {
         | "Completed and ready for pick up";
       assignedEngineer?: string;
       search?: string;
+      branch?: string;
     } = {};
-
+    if (branchFilter) {
+      params.branch = branchFilter;
+    }
     if (statusFilter) {
       params.status = statusFilter as
         | "Pending"
@@ -131,9 +134,6 @@ const RepairTrackingPage = () => {
   // Fetch repairs using the hook
   const { repairs, loading, error, refetch } = useRepairs(repairParams);
 
-  // Get branch name for a repair
-  // For now, we'll use the branch filter or show "N/A"
-  // In the future, repairs might have branch information attached
   const getBranchName = (): string => {
     return branchFilter
       ? branches.find((b) => b._id === branchFilter)?.name || "N/A"

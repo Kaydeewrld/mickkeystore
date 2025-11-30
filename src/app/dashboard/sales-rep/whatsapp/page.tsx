@@ -174,22 +174,32 @@ export default function WhatsAppPage() {
           msg.from === selectedConversationId ||
           msg.to === selectedConversationId
       )
-      .map((msg) => ({
-        id: msg._id,
-        type:
-          msg.from === currentUserPhone
-            ? ("sent" as const)
-            : ("received" as const),
-        content: msg.content,
-        time: msg.timestamp
-          ? new Date(msg.timestamp).toLocaleTimeString([], {
-              hour: "2-digit",
-              minute: "2-digit",
-            })
-          : "",
-        timestamp: msg.timestamp || 0, // Store original timestamp for sorting
-        status: msg.labels?.[0],
-      }))
+      .map((msg) => {
+        // Convert timestamp to number if it's a string
+        const timestampNum =
+          typeof msg.timestamp === "string"
+            ? new Date(msg.timestamp).getTime()
+            : typeof msg.timestamp === "number"
+            ? msg.timestamp
+            : 0;
+
+        return {
+          id: msg._id,
+          type:
+            msg.from === currentUserPhone
+              ? ("sent" as const)
+              : ("received" as const),
+          content: msg.content,
+          time: timestampNum
+            ? new Date(timestampNum).toLocaleTimeString([], {
+                hour: "2-digit",
+                minute: "2-digit",
+              })
+            : "",
+          timestamp: timestampNum, // Store original timestamp for sorting
+          status: msg.labels?.[0],
+        };
+      })
       .sort((a, b) => {
         // Sort by timestamp (ascending: oldest first, newest last)
         return (a.timestamp || 0) - (b.timestamp || 0);

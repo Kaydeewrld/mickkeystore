@@ -102,6 +102,7 @@ export const frontdeskApi = {
     customerAddress?: string;
     expectedCompletionDate?: string;
     price?: string;
+    branch?: string;
   }) => api.post('/repairs', data),
 
   // GET /analytics/inventory-sales - Get comprehensive inventory and sales overview
