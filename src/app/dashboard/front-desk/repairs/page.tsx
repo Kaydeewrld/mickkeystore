@@ -209,29 +209,35 @@ const RepairTrackingPage = () => {
                 // Prepare data for export
                 const exportDataArray = repairs.map((repair) => ({
                   "Ticket ID": repair.ticketId || "N/A",
-                  "Device": repair.device || "N/A",
-                  "IMEI": repair.imei || "N/A",
+                  Device: repair.device || "N/A",
+                  IMEI: repair.imei || "N/A",
                   "Customer Name": repair.customerName || "N/A",
                   "Customer Phone": repair.customerPhoneNumber || "N/A",
                   "Customer Email": repair.customerEmail || "N/A",
-                  "Status": repair.status || "N/A",
-                  "Priority": repair.priorityLevel || "N/A",
+                  Status: repair.status || "N/A",
+                  Priority: repair.priorityLevel || "N/A",
                   "Issue Reported": repair.issueReported || "N/A",
-                  "Diagnosis": repair.diagnosis || "N/A",
+                  Diagnosis: repair.diagnosis || "N/A",
                   "Assigned Engineer": repair.assignedEngineer
-                    ? `${repair.assignedEngineer.firstName || ""} ${repair.assignedEngineer.lastName || ""}`.trim() || "N/A"
+                    ? `${repair.assignedEngineer.firstName || ""} ${
+                        repair.assignedEngineer.lastName || ""
+                      }`.trim() || "N/A"
                     : "N/A",
-                  "Price": repair.price || "N/A",
+                  Price: repair.price || "N/A",
                   "Created Date": repair.createdAt
                     ? new Date(repair.createdAt).toLocaleDateString()
                     : "N/A",
                   "Expected Completion": repair.expectedCompletionDate
-                    ? new Date(repair.expectedCompletionDate).toLocaleDateString()
+                    ? new Date(
+                        repair.expectedCompletionDate
+                      ).toLocaleDateString()
                     : "N/A",
                 }));
 
                 exportData(exportDataArray, {
-                  filename: `repairs-report-${new Date().toISOString().split("T")[0]}`,
+                  filename: `repairs-report-${
+                    new Date().toISOString().split("T")[0]
+                  }`,
                   format: "csv",
                 });
 
