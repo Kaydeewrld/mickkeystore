@@ -131,7 +131,7 @@ export default function NewInvoice() {
       product_id: "",
       name: "",
       description: "",
-      itemSku: "00000",
+      itemSku: [""],
       quantity: 0,
       price: 0,
       discount: 0,
@@ -156,7 +156,7 @@ export default function NewInvoice() {
       product_id: "",
       name: "",
       description: "",
-      itemSku: "00000",
+      itemSku: [""],
       quantity: 0,
       price: 0,
       discount: 0,
@@ -294,7 +294,7 @@ export default function NewInvoice() {
       _id: string;
       itemName: string;
       sellingPrice: number;
-      imeiSku: string;
+      imeiSku: string[];
       sellingDescription?: string;
     }
   ) => {

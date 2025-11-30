@@ -7,7 +7,7 @@ export interface ProductTransfer {
     _id: string;
     itemName: string;
     quantity: number;
-    imeiSku: string;
+    imeiSku: string[];
     costPrice: number;
     purchaseDescription: string;
     sellingPrice: number;
