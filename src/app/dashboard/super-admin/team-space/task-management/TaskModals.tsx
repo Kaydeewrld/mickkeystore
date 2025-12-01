@@ -500,6 +500,7 @@ export const AddTaskModal: React.FC<AddTaskModalProps> = ({
   onOpenChange,
   onConfirm,
 }) => {
+  const { employees } = useEmployees();
   const [formData, setFormData] = useState({
     title: "",
     description: "",
@@ -533,21 +534,14 @@ export const AddTaskModal: React.FC<AddTaskModalProps> = ({
     });
   };
 
-  const getDepartmentForAssignee = (assignee: string): string => {
-    const mapping: Record<string, string> = {
-      "Margaret A": "Accounting",
-      "Osas A": "Engineer",
-      "Chineye Deomature": "Sales",
-      Samuel: "UX Design",
-    };
-    return mapping[assignee] || "";
-  };
-
   const handleAssigneeChange = (assignee: string): void => {
+    const selectedEmployee = employees.find(
+      (emp) => emp.name === assignee || emp._id === assignee
+    );
     setFormData({
       ...formData,
       assignedTo: assignee,
-      department: getDepartmentForAssignee(assignee),
+      department: selectedEmployee?.department || "",
     });
   };
 
@@ -611,14 +605,11 @@ export const AddTaskModal: React.FC<AddTaskModalProps> = ({
                   <SelectValue placeholder="Select Staff member" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="Margaret A">
-                    Margaret A (Accounting)
-                  </SelectItem>
-                  <SelectItem value="Osas A">Osas A (Engineer)</SelectItem>
-                  <SelectItem value="Chineye Deomature">
-                    Chineye Deomature (Sales)
-                  </SelectItem>
-                  <SelectItem value="Samuel">Samuel (UX Designer)</SelectItem>
+                  {employees.map((employee) => (
+                    <SelectItem key={employee._id} value={employee.name}>
+                      {employee.name} ({employee.department})
+                    </SelectItem>
+                  ))}
                 </SelectContent>
               </Select>
             </div>

@@ -200,7 +200,7 @@ export default function AccountingDashboard() {
 
           <div className="flex flex-wrap gap-3">
             <Link
-              href="/dashboard/accounting/sales/new-receipt"
+              href="/dashboard/super-admin/sales/new-receipt"
               className="bg-[#FBB906] hover:bg-yellow-500 text-white px-4 py-2 rounded-lg font-medium transition-colors"
             >
               New Receipt
