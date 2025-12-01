@@ -243,7 +243,7 @@ export default function DashboardLayout({
                   alt="MickkyStore Logo"
                   width={180}
                   height={40}
-                  className="h-8 object-contain dark:invert dark:brightness-0 dark:contrast-100"
+                  className="h-8 object-contain"
                 />
               ) : (
                 <Image
@@ -251,7 +251,7 @@ export default function DashboardLayout({
                   alt="MickkyStore Logo"
                   width={180}
                   height={40}
-                  className="h-8 object-contain dark:invert dark:brightness-0 dark:contrast-100"
+                  className="h-8 object-contain"
                 />
               )}
             </div>
