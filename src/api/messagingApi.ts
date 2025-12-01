@@ -16,11 +16,19 @@ export type UserId = string;
 // ---------------------------------------------------------------------------
 
 export interface ChatParticipant {
-  user: UserId;
-  role: 'admin' | 'member';
-  joinedAt: string;
-  unreadCount: number;
-  lastSeenAt?: string;
+  "user": {
+    "_id": string,
+    "firstName": string,
+    "lastName": string,
+    "name": string,
+    "id": string
+},
+"role": string,
+"joinedAt": string,
+"isActive": boolean,
+"unreadCount": number,
+"_id": string
+
 }
 
 export interface ChatSettings {
@@ -40,7 +48,12 @@ export interface ChatResponse {
     chatType: 'group' | 'direct';
     participants: ChatParticipant[];
     admins: UserId[];
-    createdBy: UserId;
+    createdBy: {
+      "_id": string,
+        "firstName": string,
+        "lastName": string,
+        "name": string
+    };
     lastMessage?: Message;
     lastMessageAt?: string;
     totalMessages: number;
@@ -124,12 +137,20 @@ export interface UpdateChatSettingsPayload {
   onlyAdminsCanMessage?: boolean;
 }
 
+export interface AttachmentPayload {
+  fileName: string;
+  fileUrl: string;
+  fileType: string;
+  fileSize: number;
+}
+
 export interface SendMessagePayload {
   chatId: ChatId;
   content: string;
   messageType: 'text' | 'image' | 'file' | 'video' | 'audio';
   replyTo?: MessageId;
   files?: (File | Blob)[];
+  attachments?: AttachmentPayload[];
 }
 
 export interface MarkReadPayload {
@@ -388,6 +409,20 @@ export const messagingApi = {
 
   // ---- Messages ----
   sendMessage: (payload: SendMessagePayload) => {
+    // If attachments are provided (from UploadThing), send as JSON
+    if (payload.attachments && payload.attachments.length > 0) {
+      return api
+        .post(`${messagingBase}/send`, {
+          chatId: payload.chatId,
+          content: payload.content,
+          messageType: payload.messageType,
+          replyTo: payload.replyTo,
+          attachments: payload.attachments,
+        })
+        .then((res) => res.data as SendMessageResponse);
+    }
+    
+    // Otherwise, use FormData for file uploads (backward compatibility)
     const formData = new FormData();
     formData.append('chatId', payload.chatId);
     formData.append('content', payload.content);

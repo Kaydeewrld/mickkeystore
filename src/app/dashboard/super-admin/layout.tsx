@@ -124,6 +124,11 @@ export default function DashboardLayout({
       label: "Calendar",
       href: "/dashboard/super-admin/calendar",
     },
+    {
+      icon: "mage:gift",
+      label: "Loyalty Program",
+      href: "/dashboard/super-admin/loyalty",
+    },
   ];
 
   // Check if we're on the messages route

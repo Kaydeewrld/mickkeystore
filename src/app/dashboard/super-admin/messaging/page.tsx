@@ -89,19 +89,6 @@ export default function MessagingPage() {
 
   return (
     <div className="flex h-[calc(100vh-4rem)] bg-background">
-      {/* Connection status indicator (optional, for debugging) */}
-      {process.env.NODE_ENV === "development" && (
-        <div
-          className={`fixed bottom-4 right-4 z-50 px-3 py-1.5 rounded-full text-xs font-medium ${
-            isConnected
-              ? "bg-green-500/20 text-green-500"
-              : "bg-red-500/20 text-red-500"
-          }`}
-        >
-          {isConnected ? "● Connected" : "○ Disconnected"}
-        </div>
-      )}
-
       {(showSidebar || showRightPanel) && (
         <div
           className="fixed inset-0 bg-black/50 z-40 lg:hidden"

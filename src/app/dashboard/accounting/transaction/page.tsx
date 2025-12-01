@@ -912,10 +912,9 @@ const TransactionsPage = () => {
                   </tr>
                 ) : invoices && invoices.length > 0 ? (
                   invoices.map((invoice) => (
-                    <Link
+                    <div
                       key={invoice._id}
-                      href={`/dashboard/accounting/transaction/invoice/${invoice._id}`}
-                      className="table-row hover:bg-muted/50 transition-colors duration-150 cursor-pointer group"
+                      className="table-row hover:bg-muted/50 transition-colors duration-150  group"
                     >
                       <td
                         className="px-6 py-4"
@@ -975,7 +974,7 @@ const TransactionsPage = () => {
                       <td className="px-6 py-4 text-sm text-foreground hidden lg:table-cell">
                         {invoice.branch?.name || "—"}
                       </td>
-                    </Link>
+                    </div>
                   ))
                 ) : (
                   <tr>

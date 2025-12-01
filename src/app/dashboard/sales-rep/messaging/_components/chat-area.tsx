@@ -75,6 +75,9 @@ import {
 } from "./chat-helpers";
 import { useEmployees } from "@/app/dashboard/super-admin/hooks/useEmployees";
 import socketService from "@/services/socket.service";
+import { EmojiPickerComponent } from "@/components/ui/emoji-picker";
+import { useVoiceRecording } from "@/hooks/useVoiceRecording";
+import { uploadFile, uploadFiles, type UploadedFile } from "@/utils/uploadFile";
 
 interface TypingUser {
   chatId: string;
@@ -144,6 +147,10 @@ export default function ChatArea({
 
   // Attachment state
   const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
+  const [uploadedAttachments, setUploadedAttachments] = useState<
+    UploadedFile[]
+  >([]);
+  const [isUploading, setIsUploading] = useState(false);
   const [previewMedia, setPreviewMedia] = useState<{
     url: string;
     type: "image" | "video";
@@ -151,6 +158,48 @@ export default function ChatArea({
   } | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const imageInputRef = useRef<HTMLInputElement>(null);
+
+  // Voice recording - get from Zustand store
+  const {
+    audioBlob: storeAudioBlob,
+    audioUrl: storeAudioUrl,
+    setAudioBlob: setStoreAudioBlob,
+    setAudioUrl: setStoreAudioUrl,
+    clearAudioRecording,
+  } = useMessagingStore();
+
+  // Voice recording hook (for recording state and controls)
+  const {
+    isRecording,
+    audioBlob: hookAudioBlob,
+    audioUrl: hookAudioUrl,
+    startRecording,
+    stopRecording,
+    cancelRecording,
+    discardRecording,
+    duration,
+  } = useVoiceRecording();
+
+  // Sync hook state to Zustand store
+  useEffect(() => {
+    if (hookAudioBlob !== storeAudioBlob) {
+      setStoreAudioBlob(hookAudioBlob);
+    }
+  }, [hookAudioBlob, storeAudioBlob, setStoreAudioBlob]);
+
+  useEffect(() => {
+    if (hookAudioUrl !== storeAudioUrl) {
+      setStoreAudioUrl(hookAudioUrl);
+    }
+  }, [hookAudioUrl, storeAudioUrl, setStoreAudioUrl]);
+
+  // Use store values for UI
+  const audioBlob = storeAudioBlob;
+  const audioUrl = storeAudioUrl;
+
+  // Voice recording state
+  const [isProcessingVoice, setIsProcessingVoice] = useState(false);
+  const prevChatIdRef = useRef<string | undefined>(selectedChat?._id);
 
   // Long press state for mobile
   const longPressTimerRef = useRef<NodeJS.Timeout | null>(null);
@@ -170,12 +219,21 @@ export default function ChatArea({
     setChatDescription(selectedChat?.description || "");
     setReplyingTo(null);
 
+    // Clean up voice recording when switching chats
+    // Only clear if we're actually switching to a different chat
+    const currentChatId = selectedChat?._id;
+    if (prevChatIdRef.current && prevChatIdRef.current !== currentChatId) {
+      clearAudioRecording();
+      cancelRecording();
+    }
+    prevChatIdRef.current = currentChatId;
+
     // Clean up typing when switching chats
     if (isTypingRef.current && selectedChat?._id) {
       socketService.stopTyping(selectedChat._id);
       isTypingRef.current = false;
     }
-  }, [selectedChat]);
+  }, [selectedChat, clearAudioRecording, cancelRecording]);
 
   // Cleanup typing indicator on unmount
   useEffect(() => {
@@ -235,7 +293,7 @@ export default function ChatArea({
   const currentUserUnreadCount = useMemo(() => {
     if (!selectedChat || !user?._id) return 0;
     const participant = selectedChat.participants.find(
-      (p) => p.user === user._id
+      (p) => p.user._id === user._id
     );
     return participant?.unreadCount || 0;
   }, [selectedChat, user?._id]);
@@ -310,19 +368,91 @@ export default function ChatArea({
   };
 
   const handleSendMessage = async () => {
-    if (!selectedChat || (!messageInput.trim() && selectedFiles.length === 0))
+    if (
+      !selectedChat ||
+      (!messageInput.trim() &&
+        selectedFiles.length === 0 &&
+        uploadedAttachments.length === 0 &&
+        !audioBlob)
+    )
       return;
 
     try {
-      // Determine message type based on files
-      let messageType: "text" | "image" | "file" | "video" | "audio" = "text";
+      setIsUploading(true);
+      let attachments: UploadedFile[] = [...uploadedAttachments];
+
+      // Upload files via UploadThing if there are selected files
       if (selectedFiles.length > 0) {
-        const firstFile = selectedFiles[0];
-        if (isImageFile(firstFile.type)) {
+        try {
+          const uploaded = await uploadFiles(selectedFiles);
+          attachments = [...attachments, ...uploaded];
+        } catch (uploadError) {
+          console.error("Error uploading files:", uploadError);
+          toast.error(
+            uploadError instanceof Error
+              ? uploadError.message
+              : "Failed to upload files. Please try again."
+          );
+          setIsUploading(false);
+          return;
+        }
+      }
+
+      // Upload voice recording if present
+      if (audioBlob) {
+        try {
+          // Ensure blob is valid
+          if (audioBlob.size === 0) {
+            throw new Error("Audio recording is empty");
+          }
+
+          // Read blob as arrayBuffer to ensure data is fully loaded
+          const arrayBuffer = await audioBlob.arrayBuffer();
+
+          if (arrayBuffer.byteLength === 0) {
+            throw new Error("Audio recording data is empty");
+          }
+
+          // Convert blob to File with proper extension
+          const extension = audioBlob.type.includes("webm")
+            ? "webm"
+            : audioBlob.type.includes("mp4") || audioBlob.type.includes("m4a")
+            ? "m4a"
+            : "ogg";
+
+          const audioFile = new File(
+            [arrayBuffer],
+            `voice-message-${Date.now()}.${extension}`,
+            {
+              type: audioBlob.type || "audio/webm",
+              lastModified: Date.now(),
+            }
+          );
+
+          // Verify the file was created correctly
+          if (audioFile.size === 0) {
+            throw new Error("Failed to create audio file - file size is 0");
+          }
+
+          const uploadedAudio = await uploadFile(audioFile);
+          attachments.push(uploadedAudio);
+        } catch (uploadError) {
+          console.error("Error uploading voice message:", uploadError);
+          toast.error("Failed to upload voice message. Please try again.");
+          setIsUploading(false);
+          return;
+        }
+      }
+
+      // Determine message type based on attachments
+      let messageType: "text" | "image" | "file" | "video" | "audio" = "text";
+      if (attachments.length > 0) {
+        const firstAttachment = attachments[0];
+        if (isImageFile(firstAttachment.fileType)) {
           messageType = "image";
-        } else if (isVideoFile(firstFile.type)) {
+        } else if (isVideoFile(firstAttachment.fileType)) {
           messageType = "video";
-        } else if (isAudioFile(firstFile.type)) {
+        } else if (isAudioFile(firstAttachment.fileType) || audioBlob) {
           messageType = "audio";
         } else {
           messageType = "file";
@@ -332,24 +462,39 @@ export default function ChatArea({
       await sendMessage({
         chatId: selectedChat._id,
         content:
-          messageInput.trim() || (selectedFiles.length > 0 ? "Attachment" : ""),
+          messageInput.trim() || (attachments.length > 0 ? "Attachment" : ""),
         messageType,
         replyTo: replyingTo?._id,
-        files: selectedFiles.length > 0 ? selectedFiles : undefined,
+        attachments: attachments.length > 0 ? attachments : undefined,
       });
+
+      // Clean up
       setMessageInput("");
       setSelectedFiles([]);
+      setUploadedAttachments([]);
       setReplyingTo(null);
+      if (audioUrl) {
+        URL.revokeObjectURL(audioUrl);
+      }
+      if (audioBlob) {
+        cancelRecording();
+      }
       invalidateChatQueries();
 
       // Stop typing indicator after sending
       socketService.stopTyping(selectedChat._id);
     } catch (error) {
-      if (error instanceof AxiosError && error.response?.data?.message) {
-        toast.error(error.response.data.message);
+      if (error instanceof AxiosError) {
+        const errorMessage =
+          error.response?.data?.error ||
+          error.response?.data?.message ||
+          "Unable to send message. Please try again.";
+        toast.error(errorMessage);
       } else {
         toast.error("Unable to send message. Please try again.");
       }
+    } finally {
+      setIsUploading(false);
     }
   };
 
@@ -375,8 +520,105 @@ export default function ChatArea({
   ) => {
     if (isImageFile(fileType)) {
       setPreviewMedia({ url, type: "image", fileName });
-    } else if (isVideoFile(fileType)) {
-      setPreviewMedia({ url, type: "video", fileName });
+    }
+  };
+
+  // Handle emoji selection
+  const handleEmojiSelect = (emoji: string) => {
+    setMessageInput((prev) => prev + emoji);
+  };
+
+  // Handle voice recording
+  const handleStartRecording = async () => {
+    try {
+      await startRecording();
+    } catch (error) {
+      if (error instanceof Error) {
+        toast.error(error.message);
+      } else {
+        toast.error("Failed to start recording. Please try again.");
+      }
+    }
+  };
+
+  const handleStopRecording = () => {
+    stopRecording();
+  };
+
+  const handleCancelRecording = () => {
+    cancelRecording();
+    if (audioUrl) {
+      URL.revokeObjectURL(audioUrl);
+    }
+  };
+
+  const handleSendVoiceMessage = async () => {
+    if (!audioBlob || !selectedChat) {
+      return;
+    }
+
+    try {
+      setIsProcessingVoice(true);
+
+      // Ensure blob is valid
+      if (audioBlob.size === 0) {
+        throw new Error("Audio recording is empty");
+      }
+
+      // Read blob as arrayBuffer to ensure data is fully loaded
+      const arrayBuffer = await audioBlob.arrayBuffer();
+
+      if (arrayBuffer.byteLength === 0) {
+        throw new Error("Audio recording data is empty");
+      }
+
+      // Convert blob to File with proper extension
+      const extension = audioBlob.type.includes("webm")
+        ? "webm"
+        : audioBlob.type.includes("mp4") || audioBlob.type.includes("m4a")
+        ? "m4a"
+        : "ogg";
+
+      const audioFile = new File(
+        [arrayBuffer],
+        `voice-message-${Date.now()}.${extension}`,
+        {
+          type: audioBlob.type || "audio/webm",
+          lastModified: Date.now(),
+        }
+      );
+
+      // Verify the file was created correctly
+      if (audioFile.size === 0) {
+        throw new Error("Failed to create audio file - file size is 0");
+      }
+
+      const uploadedAudio = await uploadFile(audioFile);
+
+      await sendMessage({
+        chatId: selectedChat._id,
+        content: "Voice message",
+        messageType: "audio",
+        replyTo: replyingTo?._id,
+        attachments: [uploadedAudio],
+      });
+
+      if (audioUrl) {
+        URL.revokeObjectURL(audioUrl);
+      }
+      cancelRecording();
+      setReplyingTo(null);
+      invalidateChatQueries();
+      setIsProcessingVoice(false);
+
+      toast.success("Voice message sent");
+    } catch (error) {
+      setIsProcessingVoice(false);
+      if (error instanceof AxiosError && error.response?.data?.message) {
+        toast.error(error.response.data.message);
+      } else {
+        toast.error("Failed to send voice message. Please try again.");
+      }
     }
   };
 
@@ -963,52 +1205,51 @@ export default function ChatArea({
           </div>
         )}
 
-        {/* Selected files preview */}
-        {selectedFiles.length > 0 && (
-          <div className="bg-muted/50 border-t border-border px-4 py-2">
-            <div className="flex items-center gap-2 overflow-x-auto pb-1">
-              {selectedFiles.map((file, index) => (
-                <div key={index} className="relative flex-shrink-0 group">
-                  {isImageFile(file.type) ? (
-                    <div className="relative w-16 h-16 rounded-md overflow-hidden border border-border">
-                      <img
-                        src={URL.createObjectURL(file)}
-                        alt={file.name}
-                        className="w-full h-full object-cover"
-                      />
-                    </div>
-                  ) : isVideoFile(file.type) ? (
-                    <div className="relative w-16 h-16 rounded-md overflow-hidden border border-border bg-muted flex items-center justify-center">
-                      <Icon
-                        icon="mage:video"
-                        className="h-6 w-6 text-muted-foreground"
-                      />
-                    </div>
-                  ) : (
-                    <div className="relative w-16 h-16 rounded-md overflow-hidden border border-border bg-muted flex flex-col items-center justify-center p-1">
-                      <Icon
-                        icon="mage:file"
-                        className="h-5 w-5 text-muted-foreground"
-                      />
-                      <span className="text-[8px] text-muted-foreground truncate w-full text-center mt-0.5">
-                        {file.name.split(".").pop()?.toUpperCase()}
-                      </span>
-                    </div>
-                  )}
-                  <button
-                    type="button"
-                    onClick={() => removeSelectedFile(index)}
-                    className="absolute -top-1 -right-1 h-5 w-5 rounded-full bg-destructive text-destructive-foreground flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
-                  >
-                    <Icon icon="jam:close" className="h-3 w-3" />
-                  </button>
-                </div>
-              ))}
+        <div className="bg-card border-t border-border p-4 flex-shrink-0 relative">
+          {/* Selected files preview - absolutely positioned */}
+          {selectedFiles.length > 0 && (
+            <div className="absolute bottom-full left-0 right-0 bg-muted/50 border-t border-border px-4 py-2 z-10">
+              <div className="flex items-center gap-2 overflow-x-auto pb-1">
+                {selectedFiles.map((file, index) => (
+                  <div key={index} className="relative flex-shrink-0 group">
+                    {isImageFile(file.type) ? (
+                      <div className="relative w-16 h-16 rounded-md overflow-hidden border border-border">
+                        <img
+                          src={URL.createObjectURL(file)}
+                          alt={file.name}
+                          className="w-full h-full object-cover"
+                        />
+                      </div>
+                    ) : isVideoFile(file.type) ? (
+                      <div className="relative w-16 h-16 rounded-md overflow-hidden border border-border bg-muted flex items-center justify-center">
+                        <Icon
+                          icon="mage:video"
+                          className="h-6 w-6 text-muted-foreground"
+                        />
+                      </div>
+                    ) : (
+                      <div className="relative w-16 h-16 rounded-md overflow-hidden border border-border bg-muted flex flex-col items-center justify-center p-1">
+                        <Icon
+                          icon="mage:file"
+                          className="h-5 w-5 text-muted-foreground"
+                        />
+                        <span className="text-[8px] text-muted-foreground truncate w-full text-center mt-0.5">
+                          {file.name.split(".").pop()?.toUpperCase()}
+                        </span>
+                      </div>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => removeSelectedFile(index)}
+                      className="absolute -top-1 -right-1 h-5 w-5 rounded-full bg-destructive text-destructive-foreground flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
+                    >
+                      <Icon icon="jam:close" className="h-3 w-3" />
+                    </button>
+                  </div>
+                ))}
+              </div>
             </div>
-          </div>
-        )}
-
-        <div className="bg-card border-t border-border p-4 flex-shrink-0">
+          )}
           {/* Typing indicator */}
           {typingUsers.length > 0 && (
             <div className="flex items-center gap-2 mb-2 text-sm text-muted-foreground animate-pulse">
@@ -1059,7 +1300,65 @@ export default function ChatArea({
             onChange={handleFileSelect}
           />
 
-          <div className="flex items-end gap-3">
+          <div className="flex items-end gap-3 relative">
+            {/* Audio preview - absolutely positioned above input */}
+            {audioBlob && !isRecording && (
+              <div className="absolute bottom-full left-0 right-0 bg-background border-2 border-primary/20 px-4 py-3 z-50 flex items-center gap-3 justify-center mb-2 rounded-lg shadow-xl">
+                <div className="flex items-center gap-2 text-xs text-muted-foreground font-medium">
+                  <Icon
+                    icon="mage:microphone"
+                    className="h-4 w-4 text-primary"
+                  />
+                  <span>
+                    Voice Message (
+                    {Math.round((audioBlob.size / 1024) * 100) / 100} KB)
+                  </span>
+                </div>
+                <audio
+                  key={audioUrl || "audio-preview"}
+                  src={audioUrl || undefined}
+                  controls
+                  className="h-8 max-w-[250px]"
+                  preload="metadata"
+                  onError={(e) => {
+                    // Silently handle blob URL errors - they don't affect upload
+                  }}
+                  onLoadedMetadata={(e) => {
+                    // Audio metadata loaded
+                  }}
+                />
+                <button
+                  type="button"
+                  onClick={() => {
+                    discardRecording();
+                    if (audioUrl) {
+                      URL.revokeObjectURL(audioUrl);
+                    }
+                  }}
+                  className="p-1 rounded-full hover:bg-destructive/20 transition-colors"
+                  title="Discard recording"
+                >
+                  <Icon
+                    icon="mage:trash"
+                    className="h-4 w-4 text-destructive"
+                  />
+                </button>
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    handleSendVoiceMessage();
+                  }}
+                  disabled={isProcessingVoice}
+                  className="p-1 rounded-full hover:bg-primary/20 transition-colors disabled:opacity-50"
+                  title="Send voice message"
+                >
+                  <Icon icon="mage:send" className="h-4 w-4 text-primary" />
+                </button>
+              </div>
+            )}
+
             {/* Text input area */}
             <div className="flex-1 relative">
               <div className="flex items-center gap-1 absolute left-3 top-1/2 -translate-y-1/2">
@@ -1098,7 +1397,7 @@ export default function ChatArea({
             </div>
 
             {/* Action buttons */}
-            <div className="flex items-center gap-1 pb-1">
+            <div className="flex items-center gap-1 pb-1 flex-shrink-0">
               <button
                 type="button"
                 className="p-2 rounded-full hover:bg-muted transition-colors"
@@ -1114,34 +1413,96 @@ export default function ChatArea({
               >
                 <Icon icon="mage:image" className="h-5 w-5 text-amber-500" />
               </button>
-              <button
-                type="button"
-                className="p-2 rounded-full hover:bg-muted transition-colors"
-                title="Emoji"
-              >
-                <Icon icon="ph:smiley" className="h-5 w-5 text-amber-500" />
-              </button>
-              <button
-                type="button"
-                className="p-2 rounded-full hover:bg-muted transition-colors"
-                title="Voice message"
-              >
-                <Icon
-                  icon="mage:microphone"
-                  className="h-5 w-5 text-amber-500"
-                />
-              </button>
+              <EmojiPickerComponent onEmojiSelect={handleEmojiSelect}>
+                <button
+                  type="button"
+                  className="p-2 rounded-full hover:bg-muted transition-colors"
+                  title="Emoji"
+                >
+                  <Icon icon="ph:smiley" className="h-5 w-5 text-amber-500" />
+                </button>
+              </EmojiPickerComponent>
+              {!isRecording && !audioBlob && (
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    handleStartRecording();
+                  }}
+                  className="p-2 rounded-full hover:bg-muted transition-colors"
+                  title="Voice message"
+                >
+                  <Icon
+                    icon="mage:microphone"
+                    className="h-5 w-5 text-amber-500"
+                  />
+                </button>
+              )}
+              {isRecording && (
+                <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-destructive/10">
+                  <div className="flex items-center gap-2">
+                    <div className="w-2 h-2 rounded-full bg-destructive animate-pulse" />
+                    <span className="text-xs text-destructive font-medium">
+                      {Math.floor(duration / 60)}:
+                      {String(duration % 60).padStart(2, "0")}
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      handleStopRecording();
+                    }}
+                    className="p-1 rounded-full hover:bg-destructive/20 transition-colors"
+                    title="Stop recording"
+                  >
+                    <Icon
+                      icon="mage:stop"
+                      className="h-4 w-4 text-destructive"
+                    />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      handleCancelRecording();
+                    }}
+                    className="p-1 rounded-full hover:bg-destructive/20 transition-colors"
+                    title="Cancel"
+                  >
+                    <Icon
+                      icon="mage:close"
+                      className="h-4 w-4 text-destructive"
+                    />
+                  </button>
+                </div>
+              )}
               <Button
                 size="sm"
                 onClick={handleSendMessage}
                 disabled={
                   sendingMessage ||
-                  (!messageInput.trim() && selectedFiles.length === 0)
+                  isUploading ||
+                  (!messageInput.trim() &&
+                    selectedFiles.length === 0 &&
+                    !audioBlob)
                 }
                 className="rounded-full px-4 gap-1.5 bg-pink-500 hover:bg-pink-600 text-white"
               >
-                Send
-                <Icon icon="mage:send" className="h-4 w-4" />
+                {isUploading ? (
+                  <>
+                    <Icon icon="mage:loader" className="h-4 w-4 animate-spin" />
+                    Uploading...
+                  </>
+                ) : (
+                  <>
+                    Send
+                    <Icon icon="mage:send" className="h-4 w-4" />
+                  </>
+                )}
               </Button>
             </div>
           </div>
