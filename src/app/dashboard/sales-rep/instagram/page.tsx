@@ -29,6 +29,7 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { cn } from "@/lib/utils";
+import { EmojiPickerComponent } from "@/components/ui/emoji-picker";
 
 // Types
 interface Conversation {
@@ -282,6 +283,10 @@ export default function InstagramPage() {
       default:
         return null;
     }
+  };
+
+  const handleEmojiSelect = (emoji: string) => {
+    setMessageInput((prev) => prev + emoji);
   };
 
   return (
@@ -715,13 +720,18 @@ export default function InstagramPage() {
                 </div>
 
                 <div className="flex items-center gap-1 pb-1">
-                  <button className="p-2 rounded-full hover:bg-muted transition-colors">
-                    <Icon
-                      icon="ph:smiley"
-                      className="h-5 w-5"
-                      style={{ color: INSTAGRAM_PINK }}
-                    />
-                  </button>
+                  <EmojiPickerComponent onEmojiSelect={handleEmojiSelect}>
+                    <button
+                      type="button"
+                      className="p-2 rounded-full hover:bg-muted transition-colors"
+                      title="Emoji"
+                    >
+                      <Icon
+                        icon="ph:smiley"
+                        className="h-5 w-5 text-amber-500"
+                      />
+                    </button>
+                  </EmojiPickerComponent>
                   <button className="p-2 rounded-full hover:bg-muted transition-colors">
                     <Icon
                       icon="mage:heart"

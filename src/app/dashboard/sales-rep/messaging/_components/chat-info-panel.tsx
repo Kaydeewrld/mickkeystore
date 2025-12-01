@@ -36,11 +36,14 @@ export function ChatInfoPanelContent({
           </AvatarFallback>
         </Avatar>
         <h3 className="font-semibold text-foreground">
-          {getChatDisplayName(selectedChat)}
+          {/* {getChatDisplayName(selectedChat)} */}
+          {selectedChat.chatType === "group"
+            ? selectedChat.description
+            : getChatDisplayName(selectedChat)}
         </h3>
-        <p className="text-sm text-muted-foreground">
+        {/* <p className="text-sm text-muted-foreground">
           {selectedChat.description || "No description"}
-        </p>
+        </p> */}
       </div>
 
       <ScrollArea className="flex-1">

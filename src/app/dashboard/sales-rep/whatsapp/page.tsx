@@ -29,6 +29,7 @@ import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
+import { EmojiPickerComponent } from "@/components/ui/emoji-picker";
 
 // Types
 interface Conversation {
@@ -322,6 +323,10 @@ export default function WhatsAppPage() {
     }
   };
 
+  const handleEmojiSelect = (emoji: string) => {
+    setMessageInput((prev) => prev + emoji);
+  };
+
   return (
     <>
       {/* Main container - fixed height, no scroll */}
@@ -519,7 +524,7 @@ export default function WhatsAppPage() {
                   </div>
                 </div>
 
-                <div className="flex items-center gap-1">
+                {/* <div className="flex items-center gap-1">
                   <Button variant="ghost" size="icon">
                     <Icon icon="mage:phone" className="h-5 w-5" />
                   </Button>
@@ -529,7 +534,7 @@ export default function WhatsAppPage() {
                   <Button variant="ghost" size="icon">
                     <Icon icon="mage:dots-vertical" className="h-5 w-5" />
                   </Button>
-                </div>
+                </div> */}
               </header>
 
               {/* Messages Area - This is the ONLY scrollable part */}
@@ -705,13 +710,18 @@ export default function WhatsAppPage() {
                   </div>
 
                   <div className="flex items-center gap-1 pb-1">
-                    <button className="p-2 rounded-full hover:bg-muted transition-colors">
-                      <Icon
-                        icon="ph:smiley"
-                        className="h-5 w-5"
-                        style={{ color: WHATSAPP_GREEN }}
-                      />
-                    </button>
+                    <EmojiPickerComponent onEmojiSelect={handleEmojiSelect}>
+                      <button
+                        type="button"
+                        className="p-2 rounded-full hover:bg-muted transition-colors"
+                        title="Emoji"
+                      >
+                        <Icon
+                          icon="ph:smiley"
+                          className="h-5 w-5 text-amber-500"
+                        />
+                      </button>
+                    </EmojiPickerComponent>
                     <button className="p-2 rounded-full hover:bg-muted transition-colors">
                       <Icon
                         icon="mage:microphone"
