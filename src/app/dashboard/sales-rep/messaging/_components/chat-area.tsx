@@ -1021,7 +1021,7 @@ export default function ChatArea({
                                               type="button"
                                               onClick={() =>
                                                 handleMediaClick(
-                                                  attachment.url,
+                                                  attachment.fileUrl,
                                                   attachment.fileType,
                                                   attachment.fileName
                                                 )
@@ -1029,7 +1029,7 @@ export default function ChatArea({
                                               className="block w-full rounded-md overflow-hidden hover:opacity-90 transition-opacity"
                                             >
                                               <img
-                                                src={attachment.url}
+                                                src={attachment.fileUrl}
                                                 alt={attachment.fileName}
                                                 className="max-w-full max-h-64 object-cover rounded-md"
                                               />
@@ -1043,7 +1043,7 @@ export default function ChatArea({
                                               type="button"
                                               onClick={() =>
                                                 handleMediaClick(
-                                                  attachment.url,
+                                                  attachment.fileUrl,
                                                   attachment.fileType,
                                                   attachment.fileName
                                                 )
@@ -1051,7 +1051,7 @@ export default function ChatArea({
                                               className="relative block w-full rounded-md overflow-hidden hover:opacity-90 transition-opacity"
                                             >
                                               <video
-                                                src={attachment.url}
+                                                src={attachment.fileUrl}
                                                 className="max-w-full max-h-64 object-cover rounded-md"
                                               />
                                               <div className="absolute inset-0 flex items-center justify-center bg-black/30">
@@ -1067,7 +1067,7 @@ export default function ChatArea({
                                           return (
                                             <audio
                                               key={idx}
-                                              src={attachment.url}
+                                              src={attachment.fileUrl}
                                               controls
                                               className="w-full max-w-xs"
                                             />
@@ -1077,7 +1077,7 @@ export default function ChatArea({
                                         return (
                                           <a
                                             key={idx}
-                                            href={attachment.url}
+                                            href={attachment.fileUrl}
                                             target="_blank"
                                             rel="noopener noreferrer"
                                             className={cn(

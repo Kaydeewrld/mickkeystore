@@ -179,7 +179,7 @@ export interface MessageResponse {
   messageType: string;
   attachments?: Array<{
     fileId: string;
-    url: string;
+    fileUrl: string;
     fileType: string;
     fileName: string;
   }>;
@@ -293,7 +293,7 @@ export interface ChatAttachmentsResponse {
   data: {
     attachments: Array<{
       fileId: string;
-      url: string;
+      fileUrl: string;
       fileType: string;
       fileName: string;
       uploadedAt: string;
