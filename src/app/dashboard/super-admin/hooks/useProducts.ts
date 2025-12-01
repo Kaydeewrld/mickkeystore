@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { 
   superAdminProductsApi, 
   Product, 
@@ -228,45 +229,36 @@ export const useProductsByBranch = (branchId: string) => {
   };
 };
 
-// Hook for product statistics
+// Hook for product statistics - converted to React Query for better caching
 export const useProductStats = (branch?: string) => {
-  const [stats, setStats] = useState({
-    totalProducts: 0,
-    totalValue: 0,
-    lowStockProducts: 0,
-    outOfStockProducts: 0,
-    categoriesCount: 0
-  });
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-
   // Create a stable reference for branch to prevent infinite loops
   const stableBranch = useMemo(() => {
     return branch || undefined;
   }, [branch]);
 
-  const fetchStats = useCallback(async () => {
-    try {
-      setLoading(true);
-      setError(null);
+  const { data, isLoading, error: queryError, refetch } = useQuery({
+    queryKey: ['product-stats', stableBranch] as const,
+    queryFn: async () => {
       const response = await superAdminProductsApi.getProductStats(stableBranch);
-      setStats(response.data);
-    } catch (err: unknown) {
-      setError((err as { message?: string }).message || 'Failed to fetch product statistics');
-    } finally {
-      setLoading(false);
-    }
-  }, [stableBranch]);
-
-  useEffect(() => {
-    fetchStats();
-  }, [fetchStats]);
+      return response.data;
+    },
+    staleTime: 1000 * 60 * 2, // 2 minutes - cache to prevent unnecessary refetches
+    gcTime: 1000 * 60 * 10, // 10 minutes
+    retry: 2, // Retry failed requests twice
+    retryDelay: 1000, // Wait 1 second between retries
+  });
 
   return {
-    stats,
-    loading,
-    error,
-    refetch: fetchStats
+    stats: data || {
+      totalProducts: 0,
+      totalValue: 0,
+      lowStockProducts: 0,
+      outOfStockProducts: 0,
+      categoriesCount: 0
+    },
+    loading: isLoading,
+    error: queryError instanceof Error ? queryError.message : queryError ? String(queryError) : null,
+    refetch: async () => { await refetch(); }
   };
 };
 

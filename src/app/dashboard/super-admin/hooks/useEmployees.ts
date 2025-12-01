@@ -36,7 +36,7 @@ export const useEmployees = (params?: EmployeeSearchParams) => {
     if (params.role !== undefined) cleanParams.role = params.role;
     if (params.status !== undefined) cleanParams.status = params.status;
     if (params.workMode !== undefined) cleanParams.workMode = params.workMode;
-    if (params.branchId !== undefined) cleanParams.branchId = params.branchId;
+    if (params.branch !== undefined) cleanParams.branch = params.branch;
     if (params.sortBy !== undefined) cleanParams.sortBy = params.sortBy;
     if (params.sortOrder !== undefined) cleanParams.sortOrder = params.sortOrder;
     
@@ -50,7 +50,7 @@ export const useEmployees = (params?: EmployeeSearchParams) => {
     params?.role,
     params?.status,
     params?.workMode,
-    params?.branchId,
+    params?.branch,
     params?.sortBy,
     params?.sortOrder
   ]);

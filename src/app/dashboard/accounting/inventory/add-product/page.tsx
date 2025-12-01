@@ -1,10 +1,10 @@
 "use client";
 
 import React, { useState, useEffect, useMemo } from "react";
-import { useForm } from "react-hook-form";
+import { useForm, useFieldArray } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { AlertTriangle, Loader2 } from "lucide-react";
+import { AlertTriangle, Loader2, Plus, X } from "lucide-react";
 import { useBranches } from "../../../../../hooks/useBranches";
 import {
   superAdminProductsApi,
@@ -83,19 +83,25 @@ const productFormSchema = z.object({
   purchaseDescription: z.string().min(1, "Purchase description is required"),
   salesDescription: z.string().min(1, "Sales description is required"),
   supplier: z.string().min(1, "Supplier is required"),
-  selectedBranch: z.string().min(1, "Branch location is required"),
-  openingStock: z
-    .string()
-    .min(1, "Opening stock is required")
-    .refine((val) => !isNaN(Number(val)) && Number(val) >= 0, {
-      message: "Opening stock must be a valid number",
-    }),
-  closingStock: z
-    .string()
-    .min(1, "Closing stock is required")
-    .refine((val) => !isNaN(Number(val)) && Number(val) >= 0, {
-      message: "Closing stock must be a valid number",
-    }),
+  stockLocations: z
+    .array(
+      z.object({
+        branchId: z.string().min(1, "Branch location is required"),
+        openingStock: z
+          .string()
+          .min(1, "Opening stock is required")
+          .refine((val) => !isNaN(Number(val)) && Number(val) >= 0, {
+            message: "Opening stock must be a valid number",
+          }),
+        closingStock: z
+          .string()
+          .min(1, "Closing stock is required")
+          .refine((val) => !isNaN(Number(val)) && Number(val) >= 0, {
+            message: "Closing stock must be a valid number",
+          }),
+      })
+    )
+    .min(1, "At least one branch location is required"),
 });
 
 type ProductFormData = z.infer<typeof productFormSchema>;
@@ -137,10 +143,24 @@ const NewItemForm = () => {
       purchaseDescription: "",
       salesDescription: "",
       supplier: "",
-      selectedBranch: "",
-      openingStock: "",
-      closingStock: "",
+      stockLocations: [
+        {
+          branchId: "",
+          openingStock: "",
+          closingStock: "",
+        },
+      ],
     },
+  });
+
+  // Use field array for dynamic stock locations
+  const {
+    fields: stockLocationFields,
+    append: appendStockLocation,
+    remove: removeStockLocation,
+  } = useFieldArray({
+    control: form.control,
+    name: "stockLocations",
   });
 
   const quantity = form.watch("quantity");
@@ -285,19 +305,19 @@ const NewItemForm = () => {
               email: "",
               type: "",
             },
-        stockLocation: [
-          {
+        stockLocation: data.stockLocations.map((location) => {
+          const branch = branches.find((b) => b._id === location.branchId);
+          return {
             branch: {
-              _id: data.selectedBranch,
-              name:
-                branches.find((b) => b._id === data.selectedBranch)?.name || "",
-              address: "",
-              state: "",
+              _id: location.branchId,
+              name: branch?.name || "",
+              address: branch?.address || "",
+              state: branch?.state || "",
             },
-            openingQuantity: parseInt(data.openingStock) || 0,
-            closingQuantity: parseInt(data.closingStock) || 0,
-          },
-        ],
+            openingQuantity: parseInt(location.openingStock) || 0,
+            closingQuantity: parseInt(location.closingStock) || 0,
+          };
+        }),
       };
 
       const response = await superAdminProductsApi.createProduct(productData);
@@ -325,10 +345,10 @@ const NewItemForm = () => {
       {/* Page Header */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-bold text-gray-900">
+          <h1 className="text-2xl sm:text-3xl font-bold text-foreground">
             Add New Product
           </h1>
-          <p className="text-sm text-gray-500 mt-1">
+          <p className="text-sm text-muted-foreground mt-1">
             Create a new product entry in your inventory
           </p>
         </div>
@@ -341,7 +361,7 @@ const NewItemForm = () => {
           <Card>
             <CardContent className="p-6">
               <div className="mb-6">
-                <CardTitle className="text-xl font-semibold text-gray-900 mb-1">
+                <CardTitle className="text-xl font-semibold text-foreground mb-1">
                   Product Information
                 </CardTitle>
                 <CardDescription>
@@ -357,17 +377,13 @@ const NewItemForm = () => {
                     name="itemName"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel className="text-sm font-medium text-gray-900">
-                          Item Name <span className="text-red-500">*</span>
+                        <FormLabel className="text-sm font-medium text-foreground">
+                          Item Name <span className="text-destructive">*</span>
                         </FormLabel>
                         <FormControl>
-                          <Input
-                            placeholder="Enter item name"
-                            {...field}
-                            className="text-gray-900"
-                          />
+                          <Input placeholder="Enter item name" {...field} />
                         </FormControl>
-                        <FormMessage className="text-red-500" />
+                        <FormMessage />
                       </FormItem>
                     )}
                   />
@@ -377,8 +393,8 @@ const NewItemForm = () => {
                     name="category"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel className="text-sm font-medium text-gray-900">
-                          Category <span className="text-red-500">*</span>
+                        <FormLabel className="text-sm font-medium text-foreground">
+                          Category <span className="text-destructive">*</span>
                         </FormLabel>
                         <Select
                           onValueChange={field.onChange}
@@ -386,7 +402,7 @@ const NewItemForm = () => {
                           disabled={categoriesLoading}
                         >
                           <FormControl>
-                            <SelectTrigger className="text-gray-900">
+                            <SelectTrigger>
                               <SelectValue placeholder="Select category" />
                             </SelectTrigger>
                           </FormControl>
@@ -401,9 +417,9 @@ const NewItemForm = () => {
                             ))}
                           </SelectContent>
                         </Select>
-                        <FormMessage className="text-red-500" />
+                        <FormMessage />
                         {categoriesError && (
-                          <p className="text-xs text-red-500 mt-1">
+                          <p className="text-xs text-destructive mt-1">
                             {categoriesError}
                           </p>
                         )}
@@ -419,7 +435,7 @@ const NewItemForm = () => {
                     name="quantity"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel className="text-sm font-medium text-gray-900">
+                        <FormLabel className="text-sm font-medium text-foreground">
                           Quantity
                         </FormLabel>
                         <FormControl>
@@ -427,10 +443,9 @@ const NewItemForm = () => {
                             type="number"
                             placeholder="Enter quantity"
                             {...field}
-                            className="text-gray-900"
                           />
                         </FormControl>
-                        <FormMessage className="text-red-500" />
+                        <FormMessage />
                       </FormItem>
                     )}
                   />
@@ -442,7 +457,7 @@ const NewItemForm = () => {
                       name="imeiSku"
                       render={() => (
                         <FormItem>
-                          <FormLabel className="text-sm font-medium text-gray-900">
+                          <FormLabel className="text-sm font-medium text-foreground">
                             IMEI/SKU
                           </FormLabel>
                           <div className="space-y-3 max-h-64 overflow-y-auto">
@@ -457,7 +472,6 @@ const NewItemForm = () => {
                                       <Input
                                         placeholder={`IMEI/SKU ${index + 1}`}
                                         {...field}
-                                        className="text-gray-900"
                                       />
                                     </FormControl>
                                   </FormItem>
@@ -478,7 +492,7 @@ const NewItemForm = () => {
           <Card>
             <CardContent className="p-6">
               <div className="mb-6">
-                <CardTitle className="text-xl font-semibold text-gray-900 mb-1">
+                <CardTitle className="text-xl font-semibold text-foreground mb-1">
                   Purchase & Sales Information
                 </CardTitle>
                 <CardDescription>
@@ -489,7 +503,7 @@ const NewItemForm = () => {
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
                 {/* Purchase Details */}
                 <div className="space-y-6">
-                  <h3 className="text-lg font-semibold text-gray-900">
+                  <h3 className="text-lg font-semibold text-foreground">
                     Purchase Details
                   </h3>
 
@@ -498,22 +512,22 @@ const NewItemForm = () => {
                     name="costPrice"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel className="text-sm font-medium text-gray-900">
-                          Cost Price <span className="text-red-500">*</span>
+                        <FormLabel className="text-sm font-medium text-foreground">
+                          Cost Price <span className="text-destructive">*</span>
                         </FormLabel>
                         <FormControl>
                           <div className="relative">
-                            <span className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-500 text-sm">
+                            <span className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground text-sm">
                               ₦
                             </span>
                             <Input
                               placeholder="0.00"
                               {...field}
-                              className="pl-8 text-gray-900"
+                              className="pl-8"
                             />
                           </div>
                         </FormControl>
-                        <FormMessage className="text-red-500" />
+                        <FormMessage />
                       </FormItem>
                     )}
                   />
@@ -523,7 +537,7 @@ const NewItemForm = () => {
                     name="profit"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel className="text-sm font-medium text-gray-900">
+                        <FormLabel className="text-sm font-medium text-foreground">
                           Profit (₦)
                         </FormLabel>
                         <FormControl>
@@ -531,13 +545,12 @@ const NewItemForm = () => {
                             type="number"
                             placeholder="Enter profit amount"
                             {...field}
-                            className="text-gray-900"
                           />
                         </FormControl>
                         <FormDescription>
                           Profit will be added to cost price for selling price
                         </FormDescription>
-                        <FormMessage className="text-red-500" />
+                        <FormMessage />
                       </FormItem>
                     )}
                   />
@@ -547,8 +560,8 @@ const NewItemForm = () => {
                     name="tax"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel className="text-sm font-medium text-gray-900">
-                          Tax (%) <span className="text-red-500">*</span>
+                        <FormLabel className="text-sm font-medium text-foreground">
+                          Tax (%) <span className="text-destructive">*</span>
                         </FormLabel>
                         <FormControl>
                           <div className="relative">
@@ -557,14 +570,13 @@ const NewItemForm = () => {
                               step="0.1"
                               placeholder="7.5"
                               {...field}
-                              className="text-gray-900"
                             />
                           </div>
                         </FormControl>
                         <FormDescription>
                           Tax percentage (default: 7.5%)
                         </FormDescription>
-                        <FormMessage className="text-red-500" />
+                        <FormMessage />
                       </FormItem>
                     )}
                   />
@@ -574,19 +586,18 @@ const NewItemForm = () => {
                     name="purchaseDescription"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel className="text-sm font-medium text-gray-900">
+                        <FormLabel className="text-sm font-medium text-foreground">
                           Purchase Description{" "}
-                          <span className="text-red-500">*</span>
+                          <span className="text-destructive">*</span>
                         </FormLabel>
                         <FormControl>
                           <Textarea
                             placeholder="Enter purchase description"
                             rows={4}
                             {...field}
-                            className="text-gray-900"
                           />
                         </FormControl>
-                        <FormMessage className="text-red-500" />
+                        <FormMessage />
                       </FormItem>
                     )}
                   />
@@ -594,12 +605,12 @@ const NewItemForm = () => {
 
                 {/* Sales Details */}
                 <div className="space-y-6">
-                  <h3 className="text-lg font-semibold text-gray-900">
+                  <h3 className="text-lg font-semibold text-foreground">
                     Sales Details
                   </h3>
 
                   <FormItem>
-                    <FormLabel className="text-sm font-medium text-gray-900">
+                    <FormLabel className="text-sm font-medium text-foreground">
                       Selling Price (Auto-calculated)
                     </FormLabel>
                     <FormControl>
@@ -609,7 +620,7 @@ const NewItemForm = () => {
                           maximumFractionDigits: 2,
                         })}`}
                         readOnly
-                        className="bg-gray-50 text-gray-600"
+                        className="bg-muted text-muted-foreground"
                       />
                     </FormControl>
                     <FormDescription>
@@ -622,8 +633,8 @@ const NewItemForm = () => {
                     name="supplier"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel className="text-sm font-medium text-gray-900">
-                          Supplier <span className="text-red-500">*</span>
+                        <FormLabel className="text-sm font-medium text-foreground">
+                          Supplier <span className="text-destructive">*</span>
                         </FormLabel>
                         <Select
                           onValueChange={field.onChange}
@@ -631,7 +642,7 @@ const NewItemForm = () => {
                           disabled={vendorsLoading}
                         >
                           <FormControl>
-                            <SelectTrigger className="text-gray-900">
+                            <SelectTrigger>
                               <SelectValue placeholder="Select supplier" />
                             </SelectTrigger>
                           </FormControl>
@@ -643,9 +654,9 @@ const NewItemForm = () => {
                             ))}
                           </SelectContent>
                         </Select>
-                        <FormMessage className="text-red-500" />
+                        <FormMessage />
                         {vendorsError && (
-                          <p className="text-xs text-red-500 mt-1">
+                          <p className="text-xs text-destructive mt-1">
                             {vendorsError}
                           </p>
                         )}
@@ -658,19 +669,18 @@ const NewItemForm = () => {
                     name="salesDescription"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel className="text-sm font-medium text-gray-900">
+                        <FormLabel className="text-sm font-medium text-foreground">
                           Sales Description{" "}
-                          <span className="text-red-500">*</span>
+                          <span className="text-destructive">*</span>
                         </FormLabel>
                         <FormControl>
                           <Textarea
                             placeholder="Enter sales description"
                             rows={4}
                             {...field}
-                            className="text-gray-900"
                           />
                         </FormControl>
-                        <FormMessage className="text-red-500" />
+                        <FormMessage />
                       </FormItem>
                     )}
                   />
@@ -683,7 +693,7 @@ const NewItemForm = () => {
           <Card>
             <CardContent className="p-6">
               <div className="mb-6">
-                <CardTitle className="text-xl font-semibold text-gray-900 mb-1">
+                <CardTitle className="text-xl font-semibold text-foreground mb-1">
                   Branch Information
                 </CardTitle>
                 <CardDescription>
@@ -691,88 +701,133 @@ const NewItemForm = () => {
                 </CardDescription>
               </div>
 
-              <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
-                <FormField
-                  control={form.control}
-                  name="selectedBranch"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel className="text-sm font-medium text-gray-900">
-                        Branch Location <span className="text-red-500">*</span>
-                      </FormLabel>
-                      <Select
-                        onValueChange={field.onChange}
-                        value={field.value}
-                        disabled={branchesLoading}
-                      >
-                        <FormControl>
-                          <SelectTrigger className="text-gray-900">
-                            <SelectValue placeholder="Select branch" />
-                          </SelectTrigger>
-                        </FormControl>
-                        <SelectContent>
-                          {branches.map((branch) => (
-                            <SelectItem key={branch._id} value={branch._id}>
-                              {branch.name}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                      <FormMessage className="text-red-500" />
-                      {branchesError && (
-                        <p className="text-xs text-red-500 mt-1">
-                          {branchesError}
-                        </p>
+              <div className="space-y-4 mb-6">
+                {stockLocationFields.map((field, index) => (
+                  <div
+                    key={field.id}
+                    className="p-4 border border-border rounded-lg bg-muted/30"
+                  >
+                    <div className="flex items-center justify-between mb-4">
+                      <h4 className="text-sm font-medium text-foreground">
+                        Location {index + 1}
+                      </h4>
+                      {stockLocationFields.length > 1 && (
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon"
+                          className="h-8 w-8 text-destructive hover:text-destructive hover:bg-destructive/10"
+                          onClick={() => removeStockLocation(index)}
+                        >
+                          <X className="h-4 w-4" />
+                        </Button>
                       )}
-                    </FormItem>
-                  )}
-                />
+                    </div>
+                    <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+                      <FormField
+                        control={form.control}
+                        name={`stockLocations.${index}.branchId`}
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel className="text-sm font-medium text-foreground">
+                              Branch Location{" "}
+                              <span className="text-destructive">*</span>
+                            </FormLabel>
+                            <Select
+                              onValueChange={field.onChange}
+                              value={field.value}
+                              disabled={branchesLoading}
+                            >
+                              <FormControl>
+                                <SelectTrigger>
+                                  <SelectValue placeholder="Select branch" />
+                                </SelectTrigger>
+                              </FormControl>
+                              <SelectContent>
+                                {branches.map((branch) => (
+                                  <SelectItem
+                                    key={branch._id}
+                                    value={branch._id}
+                                  >
+                                    {branch.name}
+                                  </SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
+                            <FormMessage />
+                            {branchesError && index === 0 && (
+                              <p className="text-xs text-destructive mt-1">
+                                {branchesError}
+                              </p>
+                            )}
+                          </FormItem>
+                        )}
+                      />
 
-                <FormField
-                  control={form.control}
-                  name="openingStock"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel className="text-sm font-medium text-gray-900">
-                        Opening Stock <span className="text-red-500">*</span>
-                      </FormLabel>
-                      <FormControl>
-                        <Input
-                          type="number"
-                          placeholder="Enter opening stock"
-                          {...field}
-                          className="text-gray-900"
-                        />
-                      </FormControl>
-                      <FormMessage className="text-red-500" />
-                    </FormItem>
-                  )}
-                />
+                      <FormField
+                        control={form.control}
+                        name={`stockLocations.${index}.openingStock`}
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel className="text-sm font-medium text-foreground">
+                              Opening Stock{" "}
+                              <span className="text-destructive">*</span>
+                            </FormLabel>
+                            <FormControl>
+                              <Input
+                                type="number"
+                                placeholder="Enter opening stock"
+                                {...field}
+                              />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
 
-                <FormField
-                  control={form.control}
-                  name="closingStock"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel className="text-sm font-medium text-gray-900">
-                        Closing Stock <span className="text-red-500">*</span>
-                      </FormLabel>
-                      <FormControl>
-                        <Input
-                          type="number"
-                          placeholder="Enter closing stock"
-                          {...field}
-                          className="text-gray-900"
-                        />
-                      </FormControl>
-                      <FormMessage className="text-red-500" />
-                    </FormItem>
-                  )}
-                />
+                      <FormField
+                        control={form.control}
+                        name={`stockLocations.${index}.closingStock`}
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel className="text-sm font-medium text-foreground">
+                              Closing Stock{" "}
+                              <span className="text-destructive">*</span>
+                            </FormLabel>
+                            <FormControl>
+                              <Input
+                                type="number"
+                                placeholder="Enter closing stock"
+                                {...field}
+                              />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                    </div>
+                  </div>
+                ))}
+
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() =>
+                    appendStockLocation({
+                      branchId: "",
+                      openingStock: "",
+                      closingStock: "",
+                    })
+                  }
+                  className="w-full"
+                >
+                  <Plus className="h-4 w-4 mr-2" />
+                  Add More Locations
+                </Button>
               </div>
 
               {/* Action Buttons */}
-              <div className="flex items-center gap-4 pt-4 border-t border-gray-200">
+              <div className="flex items-center gap-4 pt-4 border-t border-border">
                 <Button
                   type="submit"
                   disabled={

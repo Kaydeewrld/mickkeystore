@@ -141,8 +141,8 @@ export const useInventorySalesAnalytics = (params?: {
         throw new Error(response.data.message || 'Failed to fetch inventory sales analytics');
       }
     },
-    staleTime: 0, // Always consider data stale to ensure fresh fetches when filters change
-    cacheTime: 1000 * 60 * 10, // 10 minutes
+    staleTime: 1000 * 60 * 2, // 2 minutes - cache data to prevent unnecessary refetches
+    gcTime: 1000 * 60 * 10, // 10 minutes (formerly cacheTime)
   };
 
   const { data, isLoading, error: queryError, refetch } = useQuery(queryOptions);

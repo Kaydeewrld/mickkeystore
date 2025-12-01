@@ -97,7 +97,7 @@ export interface EmployeeSearchParams {
   role?: string;
   status?: string;
   workMode?: string;
-  branchId?: string;
+  branch?: string;
   sortBy?: 'name' | 'email' | 'createdAt' | 'department';
   sortOrder?: 'asc' | 'desc';
 }
@@ -193,7 +193,7 @@ export const employeesApi = {
     if (params?.role) queryParams.append('role', params.role);
     if (params?.status) queryParams.append('status', params.status);
     if (params?.workMode) queryParams.append('workMode', params.workMode);
-    if (params?.branchId) queryParams.append('branchId', params.branchId);
+    if (params?.branch) queryParams.append('branchId', params.branch);
     if (params?.sortBy) queryParams.append('sortBy', params.sortBy);
     if (params?.sortOrder) queryParams.append('sortOrder', params.sortOrder);
 
@@ -232,7 +232,7 @@ export const employeesApi = {
     if (params?.role) queryParams.append('role', params.role);
     if (params?.status) queryParams.append('status', params.status);
     if (params?.workMode) queryParams.append('workMode', params.workMode);
-    if (params?.branchId) queryParams.append('branchId', params.branchId);
+    if (params?.branch) queryParams.append('branchId', params.branch);
     if (params?.sortBy) queryParams.append('sortBy', params.sortBy);
     if (params?.sortOrder) queryParams.append('sortOrder', params.sortOrder);
 
@@ -251,7 +251,7 @@ export const employeesApi = {
     if (params?.role) queryParams.append('role', params.role);
     if (params?.status) queryParams.append('status', params.status);
     if (params?.workMode) queryParams.append('workMode', params.workMode);
-    if (params?.branchId) queryParams.append('branchId', params.branchId);
+    if (params?.branch) queryParams.append('branchId', params.branch);
     if (params?.sortBy) queryParams.append('sortBy', params.sortBy);
     if (params?.sortOrder) queryParams.append('sortOrder', params.sortOrder);
 
@@ -270,7 +270,7 @@ export const employeesApi = {
     if (params?.department) queryParams.append('department', params.department);
     if (params?.status) queryParams.append('status', params.status);
     if (params?.workMode) queryParams.append('workMode', params.workMode);
-    if (params?.branchId) queryParams.append('branchId', params.branchId);
+    if (params?.branch) queryParams.append('branchId', params.branch);
     if (params?.sortBy) queryParams.append('sortBy', params.sortBy);
     if (params?.sortOrder) queryParams.append('sortOrder', params.sortOrder);
 
@@ -289,7 +289,7 @@ export const employeesApi = {
     if (params?.department) queryParams.append('department', params.department);
     if (params?.role) queryParams.append('role', params.role);
     if (params?.workMode) queryParams.append('workMode', params.workMode);
-    if (params?.branchId) queryParams.append('branchId', params.branchId);
+    if (params?.branch) queryParams.append('branchId', params.branch);
     if (params?.sortBy) queryParams.append('sortBy', params.sortBy);
     if (params?.sortOrder) queryParams.append('sortOrder', params.sortOrder);
 
@@ -300,7 +300,7 @@ export const employeesApi = {
   // Get employees by branch
   getEmployeesByBranch: async (branchId: string, params?: Omit<EmployeeSearchParams, 'branchId'>) => {
     const queryParams = new URLSearchParams();
-    queryParams.append('branchId', branchId);
+    queryParams.append('branch', branchId);
     
     if (params?.page) queryParams.append('page', params.page.toString());
     if (params?.limit) queryParams.append('limit', params.limit.toString());
@@ -326,7 +326,7 @@ export const employeesApi = {
     if (params?.role) queryParams.append('role', params.role);
     if (params?.status) queryParams.append('status', params.status);
     if (params?.workMode) queryParams.append('workMode', params.workMode);
-    if (params?.branchId) queryParams.append('branchId', params.branchId);
+    if (params?.branch) queryParams.append('branchId', params.branch);
 
     const url = `/users/export${queryParams.toString() ? `?${queryParams.toString()}` : ''}`;
     return api.get<Blob>(url, { responseType: 'blob' });

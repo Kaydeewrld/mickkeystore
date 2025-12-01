@@ -59,38 +59,46 @@ async function getInventoryAnalytics() {
     const url = `/analytics/inventory-sales${
       queryParams.toString() ? `?${queryParams.toString()}` : ""
     }`;
-    const response = await api.get<{
-      success: boolean;
-      message: string;
-      data: InventorySalesAnalytics;
-    }>(url);
+    
+    // Add timeout to prevent hanging requests (10 seconds)
+    const response = await Promise.race([
+      api.get<{
+        success: boolean;
+        message: string;
+        data: InventorySalesAnalytics;
+      }>(url),
+      new Promise<never>((_, reject) =>
+        setTimeout(() => reject(new Error("Request timeout")), 10000)
+      ),
+    ]);
 
-    if (response.data.success && response.data.data) {
-      const analytics = response.data.data;
+      if (response.data.success && response.data.data) {
+        const analytics = response.data.data;
 
-      // Transform InventorySalesAnalytics to ProductStats format
-      // Calculate out of stock products from low stock items (items with quantity 0)
-      const outOfStockCount = analytics.productDetails?.lowStockItems
-        ? (
-            analytics.productDetails.lowStockItems as Array<{
-              quantity?: number;
-            }>
-          ).filter((item) => item.quantity === 0).length
-        : 0;
+        // Transform InventorySalesAnalytics to ProductStats format
+        // Calculate out of stock products from low stock items (items with quantity 0)
+        const outOfStockCount = analytics.productDetails?.lowStockItems
+          ? (
+              analytics.productDetails.lowStockItems as Array<{
+                quantity?: number;
+              }>
+            ).filter((item) => item.quantity === 0).length
+          : 0;
 
-      return {
-        totalProducts: analytics.inventory?.totalStock || 0,
-        lowStockProducts: analytics.inventory?.lowStockAlert?.count || 0,
-        totalValue: analytics.inventory?.totalStockValue || 0,
-        outOfStockProducts: outOfStockCount,
-        categoriesCount: 0, // Not available in analytics, keeping 0 for now
-        analytics: analytics, // Pass full analytics for other components
-      };
-    }
+        return {
+          totalProducts: analytics.inventory?.totalStock || 0,
+          lowStockProducts: analytics.inventory?.lowStockAlert?.count || 0,
+          totalValue: analytics.inventory?.totalStockValue || 0,
+          outOfStockProducts: outOfStockCount,
+          categoriesCount: 0, // Not available in analytics, keeping 0 for now
+          analytics: analytics, // Pass full analytics for other components
+        };
+      }
 
-    throw new Error("Failed to fetch inventory analytics");
+      throw new Error("Failed to fetch inventory analytics");
   } catch (error) {
     console.error("Error fetching inventory analytics:", error);
+    // Return default values instead of throwing to prevent page from failing to load
     return {
       totalProducts: 0,
       lowStockProducts: 0,
@@ -132,18 +140,47 @@ async function getProductSales() {
 }
 
 export default async function InventoryPage() {
-  // Fetch all data in parallel on the server
-  const [
-    products,
-    categories,
-    statsData,
-    { sales, pagination: salesPagination },
-  ] = await Promise.all([
+  // Fetch all data in parallel on the server with timeout protection
+  // Use Promise.allSettled to prevent one failure from blocking the entire page
+  const results = await Promise.allSettled([
     getProducts(),
     getCategories(),
     getInventoryAnalytics(),
     getProductSales(),
   ]);
+
+  // Extract results with fallbacks
+  const products = results[0].status === 'fulfilled' ? results[0].value : {
+    products: [],
+    totalCount: 0,
+    currentPage: 1,
+    totalPages: 0,
+    hasNextPage: false,
+    hasPrevPage: false,
+  };
+
+  const categories = results[1].status === 'fulfilled' ? results[1].value : [];
+
+  const statsData = results[2].status === 'fulfilled' ? results[2].value : {
+    totalProducts: 0,
+    lowStockProducts: 0,
+    totalValue: 0,
+    outOfStockProducts: 0,
+    categoriesCount: 0,
+    analytics: null,
+  };
+
+  const salesResult = results[3].status === 'fulfilled' ? results[3].value : {
+    sales: [],
+    pagination: {
+      total_items: 0,
+      current_page: 1,
+      total_pages: 0,
+      items_per_page: 5,
+    },
+  };
+
+  const { sales, pagination: salesPagination } = salesResult;
 
   // Extract stats and analytics from the response
   const { analytics, ...stats } = statsData;

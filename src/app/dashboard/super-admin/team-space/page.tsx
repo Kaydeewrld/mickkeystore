@@ -63,8 +63,7 @@ const EmployeeManagementMain = () => {
     page: currentPage,
     limit: 10,
     name: debouncedSearchTerm.trim() || undefined,
-    branchId:
-      selectedBranchId === "All Branches" ? undefined : selectedBranchId,
+    branch: selectedBranchId === "All Branches" ? undefined : selectedBranchId,
     status: "Active", // Only show active employees by default
   });
 
