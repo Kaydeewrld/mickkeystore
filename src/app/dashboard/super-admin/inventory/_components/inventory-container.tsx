@@ -40,7 +40,6 @@ export function InventoryContainer({ initialData }: InventoryContainerProps) {
       return response.data?.branches ?? [];
     },
     staleTime: 1000 * 60 * 5, // 5 minutes - branches don't change often
-    gcTime: 1000 * 60 * 30, // 30 minutes
     retry: 1, // Only retry once for branches
   });
 

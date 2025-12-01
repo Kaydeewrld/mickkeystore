@@ -666,13 +666,6 @@ const TransactionsPage = () => {
               View and manage all financial transactions
             </p>
           </div>
-          <Link
-            href="/dashboard/accounting/transaction/transaction-details"
-            className="text-sm text-primary hover:text-primary/80 font-medium flex items-center gap-1"
-          >
-            View All
-            <ArrowUpRight className="w-4 h-4" />
-          </Link>
         </div>
 
         <div className="bg-card rounded-xl border border-border shadow-sm overflow-hidden">
@@ -839,13 +832,6 @@ const TransactionsPage = () => {
               Manage customer invoices and payments
             </p>
           </div>
-          <Link
-            href="/dashboard/accounting/transaction/invoice"
-            className="text-sm text-primary hover:text-primary/80 font-medium flex items-center gap-1"
-          >
-            View All
-            <ArrowUpRight className="w-4 h-4" />
-          </Link>
         </div>
 
         <div className="bg-card rounded-xl border border-border shadow-sm overflow-hidden">

@@ -32,7 +32,7 @@ export const useTasks = (params?: TaskSearchParams) => {
       }
     },
     staleTime: 1000 * 60 * 5, // 5 minutes
-    gcTime: 1000 * 60 * 10, // 10 minutes
+    
   } as UseQueryOptions);
 
   const error = queryError ? (queryError as Error).message : null;
