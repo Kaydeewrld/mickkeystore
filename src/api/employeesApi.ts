@@ -193,7 +193,7 @@ export const employeesApi = {
     if (params?.role) queryParams.append('role', params.role);
     if (params?.status) queryParams.append('status', params.status);
     if (params?.workMode) queryParams.append('workMode', params.workMode);
-    if (params?.branch) queryParams.append('branchId', params.branch);
+    if (params?.branch) queryParams.append('branch', params.branch);
     if (params?.sortBy) queryParams.append('sortBy', params.sortBy);
     if (params?.sortOrder) queryParams.append('sortOrder', params.sortOrder);
 

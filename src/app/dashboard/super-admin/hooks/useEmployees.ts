@@ -32,6 +32,7 @@ export const useEmployees = (params?: EmployeeSearchParams) => {
     if (params.page !== undefined) cleanParams.page = params.page;
     if (params.limit !== undefined) cleanParams.limit = params.limit;
     if (params.search !== undefined && params.search.trim()) cleanParams.search = params.search.trim();
+    if (params.name !== undefined && params.name.trim()) cleanParams.name = params.name.trim();
     if (params.department !== undefined && params.department !== 'All staff') cleanParams.department = params.department;
     if (params.role !== undefined) cleanParams.role = params.role;
     if (params.status !== undefined) cleanParams.status = params.status;
@@ -46,6 +47,7 @@ export const useEmployees = (params?: EmployeeSearchParams) => {
     params?.page,
     params?.limit,
     params?.search,
+    params?.name,
     params?.department,
     params?.role,
     params?.status,

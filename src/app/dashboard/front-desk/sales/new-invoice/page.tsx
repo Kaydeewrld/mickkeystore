@@ -832,10 +832,12 @@ export default function NewInvoice() {
                                                         <span className="font-medium">
                                                           {product.itemName}
                                                         </span>
-                                                        <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                                                        <div className="flex items-center gap-2 text-xs text-muted dark:text-white">
                                                           <span>
                                                             SKU:{" "}
-                                                            {product.imeiSku}
+                                                            {product.imeiSku
+                                                              .map((sku) => sku)
+                                                              .join(", ")}
                                                           </span>
                                                           <span>•</span>
                                                           <span>

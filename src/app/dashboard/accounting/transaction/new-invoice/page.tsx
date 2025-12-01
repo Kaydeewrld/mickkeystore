@@ -677,6 +677,7 @@ export default function NewInvoice() {
                       <TableRow>
                         <TableHead className="w-80">Item Details</TableHead>
                         <TableHead>Product ID</TableHead>
+                        <TableHead>IMEI/SKU</TableHead>
                         <TableHead>Quantity</TableHead>
                         <TableHead className="text-right">
                           Total Amount
@@ -832,10 +833,12 @@ export default function NewInvoice() {
                                                         <span className="font-medium">
                                                           {product.itemName}
                                                         </span>
-                                                        <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                                                        <div className="flex items-center gap-2 text-xs text-white">
                                                           <span>
                                                             SKU:{" "}
-                                                            {product.imeiSku}
+                                                            {product.imeiSku
+                                                              .map((sku) => sku)
+                                                              .join(", ")}
                                                           </span>
                                                           <span>•</span>
                                                           <span>
@@ -869,6 +872,19 @@ export default function NewInvoice() {
                                   "product_id",
                                   e.target.value
                                 )
+                              }
+                              readOnly
+                            />
+                          </TableCell>
+                          <TableCell>
+                            <Input
+                              type="text"
+                              placeholder="IMEI/SKU"
+                              className="w-full bg-muted text-muted-foreground cursor-not-allowed"
+                              value={
+                                item.itemSku && item.itemSku.length > 0
+                                  ? item.itemSku.join(", ")
+                                  : ""
                               }
                               readOnly
                             />

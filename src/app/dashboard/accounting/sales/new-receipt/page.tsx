@@ -121,6 +121,8 @@ interface SelectedProduct {
   product_name: string;
   quantity: number;
   price?: number;
+  imeiSku?: string[];
+  discount?: number;
 }
 
 interface EmailReceipt {
@@ -263,7 +265,12 @@ export default function NewSalesReceipt() {
   const watchedValues = form.watch();
 
   const handleAddProduct = (
-    product: { _id: string; itemName: string; sellingPrice?: number },
+    product: {
+      _id: string;
+      itemName: string;
+      sellingPrice?: number;
+      imeiSku?: string[];
+    },
     itemId: string
   ) => {
     const newProduct: SelectedProduct = {
@@ -271,6 +278,8 @@ export default function NewSalesReceipt() {
       product_name: product.itemName,
       quantity: 1,
       price: product.sellingPrice,
+      imeiSku: product.imeiSku || [],
+      discount: 0,
     };
 
     if (itemId.startsWith("seller-")) {
@@ -748,7 +757,7 @@ export default function NewSalesReceipt() {
                   <div className="space-y-2">
                     {sellerItems.map((item) => (
                       <Card key={item.product_id}>
-                        <CardContent className="p-4">
+                        <CardContent className="p-4 space-y-3">
                           <div className="flex items-center justify-between">
                             <div className="flex-1">
                               <p className="font-medium text-foreground">
@@ -758,6 +767,18 @@ export default function NewSalesReceipt() {
                                 <p className="text-sm text-muted-foreground">
                                   ₦{item.price.toLocaleString()} each
                                 </p>
+                              )}
+                              {item.imeiSku && item.imeiSku.length > 0 && (
+                                <div className="mt-2">
+                                  <p className="text-xs text-muted-foreground mb-1">
+                                    IMEI/SKU:
+                                  </p>
+                                  <Input
+                                    value={item.imeiSku.join(", ")}
+                                    readOnly
+                                    className="bg-muted text-muted-foreground cursor-not-allowed text-xs"
+                                  />
+                                </div>
                               )}
                             </div>
                             <div className="flex items-center gap-2">
@@ -806,6 +827,29 @@ export default function NewSalesReceipt() {
                                 <X className="w-4 h-4" />
                               </Button>
                             </div>
+                          </div>
+                          <div className="pt-2 border-t border-border">
+                            <label className="block text-sm font-medium text-foreground mb-2">
+                              Discount (₦)
+                            </label>
+                            <Input
+                              type="number"
+                              step="0.01"
+                              placeholder="0.00"
+                              value={item.discount || 0}
+                              onChange={(e) => {
+                                const discount =
+                                  parseFloat(e.target.value) || 0;
+                                setSellerItems(
+                                  sellerItems.map((p) =>
+                                    p.product_id === item.product_id
+                                      ? { ...p, discount }
+                                      : p
+                                  )
+                                );
+                              }}
+                              className="bg-card"
+                            />
                           </div>
                         </CardContent>
                       </Card>
@@ -859,7 +903,17 @@ export default function NewSalesReceipt() {
                                           : "opacity-0"
                                       )}
                                     />
-                                    {product.itemName}
+                                    <div className="flex flex-col flex-1">
+                                      <span className="font-medium">
+                                        {product.itemName}
+                                      </span>
+                                      {product.imeiSku &&
+                                        product.imeiSku.length > 0 && (
+                                          <span className="text-xs text-muted-foreground">
+                                            IMEI: {product.imeiSku.join(", ")}
+                                          </span>
+                                        )}
+                                    </div>
                                     {product.sellingPrice && (
                                       <span className="ml-auto text-muted-foreground">
                                         ₦{product.sellingPrice.toLocaleString()}
@@ -883,7 +937,7 @@ export default function NewSalesReceipt() {
                       <div className="space-y-2">
                         {buyerItems.map((item) => (
                           <Card key={item.product_id}>
-                            <CardContent className="p-4">
+                            <CardContent className="p-4 space-y-3">
                               <div className="flex items-center justify-between">
                                 <div className="flex-1">
                                   <p className="font-medium text-foreground">
@@ -893,6 +947,18 @@ export default function NewSalesReceipt() {
                                     <p className="text-sm text-muted-foreground">
                                       ₦{item.price.toLocaleString()} each
                                     </p>
+                                  )}
+                                  {item.imeiSku && item.imeiSku.length > 0 && (
+                                    <div className="mt-2">
+                                      <p className="text-xs text-muted-foreground mb-1">
+                                        IMEI/SKU:
+                                      </p>
+                                      <Input
+                                        value={item.imeiSku.join(", ")}
+                                        readOnly
+                                        className="bg-muted text-muted-foreground cursor-not-allowed text-xs"
+                                      />
+                                    </div>
                                   )}
                                 </div>
                                 <div className="flex items-center gap-2">
@@ -947,6 +1013,29 @@ export default function NewSalesReceipt() {
                                     <X className="w-4 h-4" />
                                   </Button>
                                 </div>
+                              </div>
+                              <div className="pt-2 border-t border-border">
+                                <label className="block text-sm font-medium text-foreground mb-2">
+                                  Discount (₦)
+                                </label>
+                                <Input
+                                  type="number"
+                                  step="0.01"
+                                  placeholder="0.00"
+                                  value={item.discount || 0}
+                                  onChange={(e) => {
+                                    const discount =
+                                      parseFloat(e.target.value) || 0;
+                                    setBuyerItems(
+                                      buyerItems.map((p) =>
+                                        p.product_id === item.product_id
+                                          ? { ...p, discount }
+                                          : p
+                                      )
+                                    );
+                                  }}
+                                  className="bg-card"
+                                />
                               </div>
                             </CardContent>
                           </Card>

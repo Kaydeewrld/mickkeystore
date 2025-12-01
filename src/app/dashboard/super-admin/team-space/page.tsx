@@ -45,6 +45,7 @@ const EmployeeManagementMain = () => {
   useEffect(() => {
     const timer = setTimeout(() => {
       setDebouncedSearchTerm(searchTerm);
+      setCurrentPage(1); // Reset to first page when search changes
     }, 500); // 500ms delay
 
     return () => clearTimeout(timer);
