@@ -1,21 +1,21 @@
 "use client";
 
-import React, { useEffect } from "react";
+import React, { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { format } from "date-fns";
-import { CalendarIcon, Upload, Loader2 } from "lucide-react";
+import { CalendarIcon, Upload, Loader2, X } from "lucide-react";
 import { toast } from "sonner";
 import {
   accountingApi,
   CreateTransactionRequest,
   TransactionCategoriesResponse,
-  TransactionType,
 } from "@/api/accountingApi";
 import { branchesApi, Branch } from "@/api/branchesApi";
+import { uploadFile } from "@/utils/uploadFile";
 import {
   Form,
   FormControl,
@@ -70,12 +70,17 @@ const transactionFormSchema = z.object({
   dueDate: z.date(),
   approver: z.string().min(1, "Approver is required"),
   receiptFile: z.instanceof(File).optional(),
+  invoice_image: z.string().optional(),
 });
 
 type TransactionFormData = z.infer<typeof transactionFormSchema>;
 
 const AddTransactionPage = () => {
   const router = useRouter();
+  const [isUploadingReceipt, setIsUploadingReceipt] = useState(false);
+  const [uploadedReceiptUrl, setUploadedReceiptUrl] = useState<string | null>(
+    null
+  );
 
   // Initialize react-hook-form
   const form = useForm<TransactionFormData>({
@@ -90,8 +95,9 @@ const AddTransactionPage = () => {
       amount: "",
       status: "unpaid",
       dueDate: new Date(),
-      approver: "Mr Michael",
+      approver: "68dfa8265ff4f45e77d01e89",
       receiptFile: undefined,
+      invoice_image: "",
     },
   });
 
@@ -144,37 +150,66 @@ const AddTransactionPage = () => {
       amount: Number(data.amount),
       status: data.status,
       payment_method: data.paymentMethod,
-      approver: data.approver,
+      approver: "68dfa8265ff4f45e77d01e89",
       due_date: data.dueDate
         ? format(data.dueDate as Date, "yyyy-MM-dd")
         : undefined,
       category_id: data.category,
       transaction_type: data.transactionType,
+      invoice_image: data.invoice_image || undefined,
     };
 
     createTransactionMutation.mutate(transactionData);
   };
 
+  const handleFileUpload = async (file: File) => {
+    if (!file) return;
+
+    setIsUploadingReceipt(true);
+    try {
+      const uploaded = await uploadFile(file);
+      setUploadedReceiptUrl(uploaded.fileUrl);
+      form.setValue("invoice_image", uploaded.fileUrl);
+      toast.success("Receipt uploaded successfully");
+    } catch (error) {
+      console.error("Error uploading receipt:", error);
+      toast.error(
+        error instanceof Error
+          ? error.message
+          : "Failed to upload receipt. Please try again."
+      );
+      form.setValue("receiptFile", undefined);
+    } finally {
+      setIsUploadingReceipt(false);
+    }
+  };
+
+  const handleRemoveReceipt = () => {
+    setUploadedReceiptUrl(null);
+    form.setValue("receiptFile", undefined);
+    form.setValue("invoice_image", "");
+  };
+
+  const category = form.watch("category");
+
   useEffect(() => {
-    const category = form.watch("category");
     const category_id = transactionTypes?.categories?.find(
       (c) => c.value === category
     )?.id;
 
-    console.log({ category, category_id });
     if (category_id) {
       form.setValue("category_id", category_id);
     }
-  }, [transactionTypes, form.watch("category")]);
+  }, [transactionTypes, category, form]);
 
   return (
     <div className="space-y-6 max-w-5xl mx-auto">
       {/* Page Header */}
       <div>
-        <h1 className="text-2xl font-semibold text-gray-900">
+        <h1 className="text-2xl font-semibold text-foreground">
           Add New Transaction
         </h1>
-        <p className="text-sm text-gray-600 mt-1">
+        <p className="text-sm text-muted-foreground mt-1">
           Fill in the form below to create a new transaction
         </p>
       </div>
@@ -183,12 +218,12 @@ const AddTransactionPage = () => {
       <Form {...form}>
         <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
           {/* Basic Info Section */}
-          <div className="bg-white rounded-lg border border-gray-200 p-6">
+          <div className="bg-card rounded-lg border border-border p-6">
             <div className="mb-6">
-              <h2 className="text-lg font-semibold text-gray-900 mb-1">
+              <h2 className="text-lg font-semibold text-foreground mb-1">
                 Basic Information
               </h2>
-              <p className="text-sm text-gray-600">
+              <p className="text-sm text-muted-foreground">
                 Provide the essential details for this transaction
               </p>
             </div>
@@ -200,8 +235,8 @@ const AddTransactionPage = () => {
                 name="date"
                 render={({ field }) => (
                   <FormItem className="flex flex-col">
-                    <FormLabel className="text-sm font-medium text-gray-700">
-                      Date <span className="text-red-500">*</span>
+                    <FormLabel className="text-sm font-medium text-foreground">
+                      Date <span className="text-destructive">*</span>
                     </FormLabel>
                     <Popover>
                       <PopoverTrigger asChild>
@@ -210,7 +245,7 @@ const AddTransactionPage = () => {
                             variant={"outline"}
                             className={cn(
                               "w-full pl-3 text-left font-normal",
-                              !field.value && "text-gray-500"
+                              !field.value && "text-muted-foreground"
                             )}
                           >
                             {field.value ? (
@@ -245,8 +280,9 @@ const AddTransactionPage = () => {
                 name="branch"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel className="text-sm font-medium text-gray-700">
-                      Receiving Branch <span className="text-red-500">*</span>
+                    <FormLabel className="text-sm font-medium text-foreground">
+                      Receiving Branch{" "}
+                      <span className="text-destructive">*</span>
                     </FormLabel>
                     <Select
                       onValueChange={field.onChange}
@@ -283,8 +319,9 @@ const AddTransactionPage = () => {
                 name="transactionType"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel className="text-sm font-medium text-gray-700">
-                      Transaction Type <span className="text-red-500">*</span>
+                    <FormLabel className="text-sm font-medium text-foreground">
+                      Transaction Type{" "}
+                      <span className="text-destructive">*</span>
                     </FormLabel>
                     <Select
                       onValueChange={field.onChange}
@@ -318,12 +355,12 @@ const AddTransactionPage = () => {
           </div>
 
           {/* Details Section */}
-          <div className="bg-white rounded-lg border border-gray-200 p-6">
+          <div className="bg-card rounded-lg border border-border p-6">
             <div className="mb-6">
-              <h2 className="text-lg font-semibold text-gray-900 mb-1">
+              <h2 className="text-lg font-semibold text-foreground mb-1">
                 Transaction Details
               </h2>
-              <p className="text-sm text-gray-600">
+              <p className="text-sm text-muted-foreground">
                 Provide detailed information about this transaction
               </p>
             </div>
@@ -335,8 +372,8 @@ const AddTransactionPage = () => {
                 name="category"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel className="text-sm font-medium text-gray-700">
-                      Category <span className="text-red-500">*</span>
+                    <FormLabel className="text-sm font-medium text-foreground">
+                      Category <span className="text-destructive">*</span>
                     </FormLabel>
                     <Select
                       onValueChange={field.onChange}
@@ -373,8 +410,8 @@ const AddTransactionPage = () => {
                 name="paymentMethod"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel className="text-sm font-medium text-gray-700">
-                      Payment Method <span className="text-red-500">*</span>
+                    <FormLabel className="text-sm font-medium text-foreground">
+                      Payment Method <span className="text-destructive">*</span>
                     </FormLabel>
                     <Select onValueChange={field.onChange} value={field.value}>
                       <FormControl>
@@ -401,8 +438,8 @@ const AddTransactionPage = () => {
               name="description"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel className="text-sm font-medium text-gray-700">
-                    Description <span className="text-red-500">*</span>
+                  <FormLabel className="text-sm font-medium text-foreground">
+                    Description <span className="text-destructive">*</span>
                   </FormLabel>
                   <FormControl>
                     <Textarea
@@ -419,12 +456,12 @@ const AddTransactionPage = () => {
           </div>
 
           {/* Finance Section */}
-          <div className="bg-white rounded-lg border border-gray-200 p-6">
+          <div className="bg-card rounded-lg border border-border p-6">
             <div className="mb-6">
-              <h2 className="text-lg font-semibold text-gray-900 mb-1">
+              <h2 className="text-lg font-semibold text-foreground mb-1">
                 Financial Information
               </h2>
-              <p className="text-sm text-gray-600">
+              <p className="text-sm text-muted-foreground">
                 Enter the financial details for this transaction
               </p>
             </div>
@@ -436,8 +473,8 @@ const AddTransactionPage = () => {
                 name="amount"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel className="text-sm font-medium text-gray-700">
-                      Amount <span className="text-red-500">*</span>
+                    <FormLabel className="text-sm font-medium text-foreground">
+                      Amount <span className="text-destructive">*</span>
                     </FormLabel>
                     <FormControl>
                       <Input
@@ -457,8 +494,8 @@ const AddTransactionPage = () => {
                 name="status"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel className="text-sm font-medium text-gray-700">
-                      Status <span className="text-red-500">*</span>
+                    <FormLabel className="text-sm font-medium text-foreground">
+                      Status <span className="text-destructive">*</span>
                     </FormLabel>
                     <Select onValueChange={field.onChange} value={field.value}>
                       <FormControl>
@@ -485,7 +522,7 @@ const AddTransactionPage = () => {
               name="dueDate"
               render={({ field }) => (
                 <FormItem className="flex flex-col md:w-1/2">
-                  <FormLabel className="text-sm font-medium text-gray-700">
+                  <FormLabel className="text-sm font-medium text-foreground">
                     Due Date (Optional)
                   </FormLabel>
                   <Popover>
@@ -495,7 +532,7 @@ const AddTransactionPage = () => {
                           variant={"outline"}
                           className={cn(
                             "w-full pl-3 text-left font-normal",
-                            !field.value && "text-gray-500"
+                            !field.value && "text-muted-foreground"
                           )}
                         >
                           {field.value ? (
@@ -516,7 +553,7 @@ const AddTransactionPage = () => {
                       />
                     </PopoverContent>
                   </Popover>
-                  <FormDescription className="text-xs text-gray-500">
+                  <FormDescription className="text-xs text-muted-foreground">
                     Required for invoices or budgets
                   </FormDescription>
                   <FormMessage />
@@ -530,37 +567,69 @@ const AddTransactionPage = () => {
               name="receiptFile"
               render={({ field: { value, onChange, ...field } }) => (
                 <FormItem className="mt-6">
-                  <FormLabel className="text-sm font-medium text-gray-700">
+                  <FormLabel className="text-sm font-medium text-foreground">
                     Receipt or Invoice (Optional)
                   </FormLabel>
                   <FormControl>
-                    <div className="flex items-center gap-3">
-                      <Input
-                        type="file"
-                        accept=".pdf,.jpg,.jpeg,.png"
-                        {...field}
-                        onChange={(e) => {
-                          const file = e.target.files?.[0];
-                          onChange(file);
-                        }}
-                        className="hidden"
-                        id="receipt-upload"
-                      />
-                      <label
-                        htmlFor="receipt-upload"
-                        className="flex items-center gap-2 border border-gray-200 rounded-lg px-4 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50 cursor-pointer transition-colors"
-                      >
-                        <Upload className="w-4 h-4" />
-                        {value ? value.name : "Upload Receipt or Invoice"}
-                      </label>
-                      {value && (
-                        <span className="text-sm text-gray-600">
-                          {value.name}
-                        </span>
+                    <div className="space-y-3">
+                      <div className="flex items-center gap-3">
+                        <Input
+                          type="file"
+                          accept=".pdf,.jpg,.jpeg,.png"
+                          {...field}
+                          onChange={async (e) => {
+                            const file = e.target.files?.[0];
+                            if (file) {
+                              onChange(file);
+                              await handleFileUpload(file);
+                            }
+                          }}
+                          className="hidden"
+                          id="receipt-upload"
+                          disabled={isUploadingReceipt}
+                        />
+                        <label
+                          htmlFor="receipt-upload"
+                          className={cn(
+                            "flex items-center gap-2 border border-border rounded-lg px-4 py-2.5 text-sm font-medium text-foreground hover:bg-muted cursor-pointer transition-colors",
+                            isUploadingReceipt &&
+                              "opacity-50 cursor-not-allowed"
+                          )}
+                        >
+                          {isUploadingReceipt ? (
+                            <>
+                              <Loader2 className="w-4 h-4 animate-spin" />
+                              Uploading...
+                            </>
+                          ) : (
+                            <>
+                              <Upload className="w-4 h-4" />
+                              {value ? value.name : "Upload Receipt or Invoice"}
+                            </>
+                          )}
+                        </label>
+                        {uploadedReceiptUrl && !isUploadingReceipt && (
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon"
+                            onClick={handleRemoveReceipt}
+                            className="h-8 w-8"
+                          >
+                            <X className="h-4 w-4" />
+                          </Button>
+                        )}
+                      </div>
+                      {uploadedReceiptUrl && !isUploadingReceipt && (
+                        <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                          <span className="text-green-600 dark:text-green-400">
+                            ✓ Uploaded successfully
+                          </span>
+                        </div>
                       )}
                     </div>
                   </FormControl>
-                  <FormDescription className="text-xs text-gray-500">
+                  <FormDescription className="text-xs text-muted-foreground">
                     PDF, JPG, JPEG, or PNG format
                   </FormDescription>
                   <FormMessage />
@@ -570,12 +639,12 @@ const AddTransactionPage = () => {
           </div>
 
           {/* Request Approval Section */}
-          <div className="bg-white rounded-lg border border-gray-200 p-6">
+          <div className="bg-card rounded-lg border border-border p-6">
             <div className="mb-6">
-              <h2 className="text-lg font-semibold text-gray-900 mb-1">
+              <h2 className="text-lg font-semibold text-foreground mb-1">
                 Approval Information
               </h2>
-              <p className="text-sm text-gray-600">
+              <p className="text-sm text-muted-foreground">
                 Approver details for this transaction
               </p>
             </div>
@@ -585,14 +654,14 @@ const AddTransactionPage = () => {
               name="approver"
               render={({ field }) => (
                 <FormItem className="md:w-1/2">
-                  <FormLabel className="text-sm font-medium text-gray-700">
-                    Approver <span className="text-red-500">*</span>
+                  <FormLabel className="text-sm font-medium text-foreground">
+                    Approver <span className="text-destructive">*</span>
                   </FormLabel>
                   <FormControl>
                     <Input
                       {...field}
                       readOnly
-                      className="bg-gray-50 cursor-not-allowed"
+                      className="bg-muted cursor-not-allowed"
                     />
                   </FormControl>
                   <FormMessage />

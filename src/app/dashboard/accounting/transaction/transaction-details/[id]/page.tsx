@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { useParams, useRouter } from "next/navigation";
 import {
   Search,
@@ -16,6 +17,8 @@ import { useState } from "react";
 import { useTransaction } from "@/hooks/useTransaction";
 import { useBranches } from "@/hooks/useBranches";
 import { format } from "date-fns";
+import { jsPDF } from "jspdf";
+import { toast } from "sonner";
 
 const TransactionDetailsPage = () => {
   const params = useParams();
@@ -106,16 +109,6 @@ const TransactionDetailsPage = () => {
     return colors[status?.toLowerCase() || ""] || "text-muted-foreground";
   };
 
-  const getStatusBgColor = (status?: string): string => {
-    const colors: { [key: string]: string } = {
-      paid: "bg-green-100/20 dark:bg-green-900/20",
-      unpaid: "bg-yellow-100/20 dark:bg-yellow-900/20",
-      approved: "bg-green-100/20 dark:bg-green-900/20",
-      unapproved: "bg-destructive/10",
-    };
-    return colors[status?.toLowerCase() || ""] || "bg-muted";
-  };
-
   // Progress steps based on transaction status and dates
   const getProgressSteps = () => {
     if (!transaction) return [];
@@ -159,6 +152,334 @@ const TransactionDetailsPage = () => {
   };
 
   const progressSteps = getProgressSteps();
+
+  // Generate PDF for transaction
+  const generatePDF = () => {
+    if (!transaction) return;
+
+    try {
+      const doc = new jsPDF();
+      const pageWidth = doc.internal.pageSize.getWidth();
+      const margin = 20;
+      let yPos = margin;
+
+      // Helper function to add a new page if needed
+      const checkPageBreak = (requiredSpace: number) => {
+        if (yPos + requiredSpace > doc.internal.pageSize.getHeight() - margin) {
+          doc.addPage();
+          yPos = margin;
+        }
+      };
+
+      // Header
+      doc.setFontSize(20);
+      doc.setFont("helvetica", "bold");
+      doc.text("TRANSACTION DETAILS", pageWidth / 2, yPos, { align: "center" });
+      yPos += 10;
+
+      // Transaction ID and Date
+      doc.setFontSize(10);
+      doc.setFont("helvetica", "normal");
+      doc.text(`Transaction ID: ${transaction.transaction_id}`, margin, yPos);
+      doc.text(
+        `Date: ${formatDate(transaction.date)}`,
+        pageWidth - margin,
+        yPos,
+        {
+          align: "right",
+        }
+      );
+      yPos += 6;
+
+      doc.text(`Category: ${transaction.category.toUpperCase()}`, margin, yPos);
+      doc.text(
+        `Status: ${transaction.status.toUpperCase()}`,
+        pageWidth - margin,
+        yPos,
+        { align: "right" }
+      );
+      yPos += 6;
+
+      if (transaction.due_date) {
+        doc.text(`Due Date: ${formatDate(transaction.due_date)}`, margin, yPos);
+        yPos += 6;
+      }
+
+      yPos += 5;
+
+      // Branch Information
+      doc.setFont("helvetica", "bold");
+      doc.text("Branch Information:", margin, yPos);
+      yPos += 6;
+
+      doc.setFont("helvetica", "normal");
+      doc.text(`Branch: ${transaction.branch.name}`, margin, yPos);
+      yPos += 6;
+
+      yPos += 5;
+
+      // Description
+      checkPageBreak(20);
+      doc.setFont("helvetica", "bold");
+      doc.text("Description:", margin, yPos);
+      yPos += 6;
+
+      doc.setFont("helvetica", "normal");
+      const descLines = doc.splitTextToSize(
+        transaction.description,
+        pageWidth - 2 * margin
+      );
+      descLines.forEach((line: string) => {
+        checkPageBreak(8);
+        doc.text(line, margin, yPos);
+        yPos += 6;
+      });
+
+      yPos += 5;
+
+      // Approver and Created By
+      checkPageBreak(20);
+      doc.setFont("helvetica", "bold");
+      doc.text("Approval Information:", margin, yPos);
+      yPos += 6;
+
+      doc.setFont("helvetica", "normal");
+      if (transaction.approver) {
+        doc.text(
+          `Approver: ${transaction.approver.username || "N/A"}`,
+          margin,
+          yPos
+        );
+        yPos += 6;
+        if (transaction.approver.email) {
+          doc.text(`Email: ${transaction.approver.email}`, margin, yPos);
+          yPos += 6;
+        }
+      }
+
+      if (transaction.createdBy) {
+        doc.text(
+          `Created By: ${transaction.createdBy.username || "N/A"}`,
+          margin,
+          yPos
+        );
+        yPos += 6;
+      }
+
+      yPos += 5;
+
+      // Summary Section
+      checkPageBreak(30);
+      doc.setLineWidth(0.5);
+      doc.line(margin, yPos, pageWidth - margin, yPos);
+      yPos += 8;
+
+      doc.setFont("helvetica", "bold");
+      doc.text("Summary", margin, yPos);
+      yPos += 8;
+
+      doc.setFont("helvetica", "normal");
+      doc.text("Amount:", margin, yPos);
+      doc.text(formatCurrency(transaction.amount), pageWidth - margin, yPos, {
+        align: "right",
+      });
+      yPos += 6;
+
+      doc.text("Payment Method:", margin, yPos);
+      doc.text(transaction.payment_method, pageWidth - margin, yPos, {
+        align: "right",
+      });
+      yPos += 6;
+
+      doc.text("Status:", margin, yPos);
+      doc.text(transaction.status.toUpperCase(), pageWidth - margin, yPos, {
+        align: "right",
+      });
+      yPos += 6;
+
+      // Footer
+      const pageCount = doc.getNumberOfPages();
+      for (let i = 1; i <= pageCount; i++) {
+        doc.setPage(i);
+        doc.setFontSize(8);
+        doc.setFont("helvetica", "italic");
+        doc.text(
+          `Page ${i} of ${pageCount}`,
+          pageWidth / 2,
+          doc.internal.pageSize.getHeight() - 10,
+          { align: "center" }
+        );
+      }
+
+      // Save PDF
+      const filename = `Transaction_${transaction.transaction_id}_${formatDate(
+        transaction.date
+      ).replace(/,/g, "")}.pdf`;
+      doc.save(filename);
+      toast.success("PDF downloaded successfully!");
+    } catch (error) {
+      console.error("Error generating PDF:", error);
+      toast.error("Failed to generate PDF. Please try again.");
+    }
+  };
+
+  // Print transaction
+  const handlePrint = () => {
+    if (!transaction) return;
+
+    try {
+      // Create a print-friendly window
+      const printWindow = window.open("", "_blank");
+      if (!printWindow) {
+        toast.error("Please allow popups to print");
+        return;
+      }
+
+      const printContent = `
+        <!DOCTYPE html>
+        <html>
+          <head>
+            <title>Transaction ${transaction.transaction_id}</title>
+            <style>
+              @media print {
+                body { margin: 0; padding: 20px; }
+                .no-print { display: none; }
+              }
+              body {
+                font-family: Arial, sans-serif;
+                color: #000;
+                line-height: 1.6;
+              }
+              .header {
+                text-align: center;
+                margin-bottom: 30px;
+                border-bottom: 2px solid #000;
+                padding-bottom: 20px;
+              }
+              .section {
+                margin-bottom: 20px;
+              }
+              .section-title {
+                font-weight: bold;
+                font-size: 16px;
+                margin-bottom: 10px;
+                border-bottom: 1px solid #ccc;
+                padding-bottom: 5px;
+              }
+              .row {
+                display: flex;
+                justify-content: space-between;
+                margin-bottom: 8px;
+              }
+              .label {
+                font-weight: bold;
+              }
+            </style>
+          </head>
+          <body>
+            <div class="header">
+              <h1>TRANSACTION DETAILS</h1>
+              <p>Transaction ID: ${transaction.transaction_id}</p>
+            </div>
+            
+            <div class="section">
+              <div class="section-title">Transaction Information</div>
+              <div class="row">
+                <span class="label">Transaction ID:</span>
+                <span>${transaction.transaction_id}</span>
+              </div>
+              <div class="row">
+                <span class="label">Date:</span>
+                <span>${formatDate(transaction.date)}</span>
+              </div>
+              <div class="row">
+                <span class="label">Category:</span>
+                <span>${transaction.category.toUpperCase()}</span>
+              </div>
+              <div class="row">
+                <span class="label">Status:</span>
+                <span>${transaction.status.toUpperCase()}</span>
+              </div>
+              ${
+                transaction.due_date
+                  ? `
+              <div class="row">
+                <span class="label">Due Date:</span>
+                <span>${formatDate(transaction.due_date)}</span>
+              </div>
+              `
+                  : ""
+              }
+            </div>
+
+            <div class="section">
+              <div class="section-title">Branch Information</div>
+              <div class="row">
+                <span class="label">Branch:</span>
+                <span>${transaction.branch.name}</span>
+              </div>
+            </div>
+
+            <div class="section">
+              <div class="section-title">Description</div>
+              <p>${transaction.description}</p>
+            </div>
+
+            <div class="section">
+              <div class="section-title">Approval Information</div>
+              <div class="row">
+                <span class="label">Approver:</span>
+                <span>${transaction.approver?.username || "N/A"}</span>
+              </div>
+              ${
+                transaction.approver?.email
+                  ? `
+              <div class="row">
+                <span class="label">Approver Email:</span>
+                <span>${transaction.approver.email}</span>
+              </div>
+              `
+                  : ""
+              }
+              <div class="row">
+                <span class="label">Created By:</span>
+                <span>${transaction.createdBy?.username || "N/A"}</span>
+              </div>
+            </div>
+
+            <div class="section">
+              <div class="section-title">Summary</div>
+              <div class="row">
+                <span class="label">Amount:</span>
+                <span>${formatCurrency(transaction.amount)}</span>
+              </div>
+              <div class="row">
+                <span class="label">Payment Method:</span>
+                <span>${transaction.payment_method}</span>
+              </div>
+              <div class="row">
+                <span class="label">Status:</span>
+                <span>${transaction.status.toUpperCase()}</span>
+              </div>
+            </div>
+          </body>
+        </html>
+      `;
+
+      printWindow.document.write(printContent);
+      printWindow.document.close();
+      printWindow.focus();
+
+      // Wait for content to load, then print
+      setTimeout(() => {
+        printWindow.print();
+        toast.success("Print dialog opened");
+      }, 250);
+    } catch (error) {
+      console.error("Error printing:", error);
+      toast.error("Failed to print. Please try again.");
+    }
+  };
 
   // Loading state
   if (loading) {
@@ -264,11 +585,17 @@ const TransactionDetailsPage = () => {
               <ArrowLeft className="w-4 h-4" />
               Back
             </button> */}
-            <button className="flex items-center gap-2 px-4 py-2 border border-border rounded-lg text-muted-foreground hover:bg-muted transition-colors">
+            <button
+              onClick={handlePrint}
+              className="flex items-center gap-2 px-4 py-2 border border-border rounded-lg text-muted-foreground hover:bg-muted transition-colors"
+            >
               <Printer className="w-4 h-4" />
               Print
             </button>
-            <button className="flex items-center gap-2 px-4 py-2 bg-primary text-primary-foreground rounded-lg hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200">
+            <button
+              onClick={generatePDF}
+              className="flex items-center gap-2 px-4 py-2 bg-primary text-primary-foreground rounded-lg hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200"
+            >
               <Download className="w-4 h-4" />
               Download
             </button>
@@ -308,12 +635,12 @@ const TransactionDetailsPage = () => {
 
       {/* Progress Tracker */}
       {progressSteps.length > 0 && (
-        <div className="bg-white rounded-xl border border-gray-100 p-8">
+        <div className="bg-card rounded-xl border border-border p-8">
           <div className="relative">
             {/* Progress Line */}
-            <div className="absolute top-3 left-0 right-0 h-0.5 bg-gray-200"></div>
+            <div className="absolute top-3 left-0 right-0 h-0.5 bg-muted"></div>
             <div
-              className="absolute top-3 left-0 h-0.5 bg-green-500 transition-all duration-300"
+              className="absolute top-3 left-0 h-0.5 bg-green-500 dark:bg-green-400 transition-all duration-300"
               style={{
                 width: `${
                   progressSteps.length > 1
@@ -335,27 +662,29 @@ const TransactionDetailsPage = () => {
                   className="flex flex-col items-center relative"
                 >
                   <div
-                    className={`w-6 h-6 rounded-full border-2 flex items-center justify-center mb-4 bg-white ${
+                    className={`w-6 h-6 rounded-full border-2 flex items-center justify-center mb-4 bg-card ${
                       step.status === "completed"
-                        ? "border-green-500"
-                        : "border-gray-300"
+                        ? "border-green-500 dark:border-green-400"
+                        : "border-border"
                     }`}
                   >
                     {step.status === "completed" && (
-                      <div className="w-3 h-3 bg-green-500 rounded-full"></div>
+                      <div className="w-3 h-3 bg-green-500 dark:bg-green-400 rounded-full"></div>
                     )}
                   </div>
                   <div className="text-center">
                     <div
                       className={`text-sm font-medium mb-1 ${
                         step.status === "completed"
-                          ? "text-green-600"
-                          : "text-gray-400"
+                          ? "text-green-600 dark:text-green-400"
+                          : "text-muted-foreground"
                       }`}
                     >
                       {step.label}
                     </div>
-                    <div className="text-xs text-gray-500">{step.date}</div>
+                    <div className="text-xs text-muted-foreground">
+                      {step.date}
+                    </div>
                   </div>
                 </div>
               ))}
@@ -364,14 +693,16 @@ const TransactionDetailsPage = () => {
         </div>
       )}
       {/* Date and Branch */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-8 py-7 border-t border-b border-[#D0D5DD]">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-8 py-7 border-t border-b border-border">
         <div>
-          <h3 className="text-lg font-semibold text-gray-900 mb-3">Date</h3>
-          <p className="text-gray-600">{formatDate(transaction.date)}</p>
+          <h3 className="text-lg font-semibold text-foreground mb-3">Date</h3>
+          <p className="text-muted-foreground">
+            {formatDate(transaction.date)}
+          </p>
         </div>
         <div>
-          <h3 className="text-lg font-semibold text-gray-900 mb-3">Branch</h3>
-          <p className="text-gray-600">{transaction.branch.name}</p>
+          <h3 className="text-lg font-semibold text-foreground mb-3">Branch</h3>
+          <p className="text-muted-foreground">{transaction.branch.name}</p>
         </div>
       </div>
 
@@ -382,39 +713,41 @@ const TransactionDetailsPage = () => {
           {/* Description and Category */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
             <div>
-              <h3 className="text-lg font-semibold text-gray-900 mb-3">
+              <h3 className="text-lg font-semibold text-foreground mb-3">
                 Description
               </h3>
-              <p className="text-gray-600">{transaction.description}</p>
+              <p className="text-muted-foreground">{transaction.description}</p>
             </div>
             <div>
-              <h3 className="text-lg font-semibold text-gray-900 mb-3">
+              <h3 className="text-lg font-semibold text-foreground mb-3">
                 Category
               </h3>
-              <p className="text-gray-600 capitalize">{transaction.category}</p>
+              <p className="text-muted-foreground capitalize">
+                {transaction.category}
+              </p>
             </div>
           </div>
 
           {/* Approval and Created By */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
             <div>
-              <h3 className="text-lg font-semibold text-gray-900 mb-3">
+              <h3 className="text-lg font-semibold text-foreground mb-3">
                 Approver
               </h3>
-              <p className="text-gray-600">
+              <p className="text-muted-foreground">
                 {transaction.approver?.username || "N/A"}
               </p>
               {transaction.approver?.email && (
-                <p className="text-sm text-gray-500 mt-1">
+                <p className="text-sm text-muted-foreground mt-1">
                   {transaction.approver.email}
                 </p>
               )}
             </div>
             <div>
-              <h3 className="text-lg font-semibold text-gray-900 mb-3">
+              <h3 className="text-lg font-semibold text-foreground mb-3">
                 Created By
               </h3>
-              <p className="text-gray-600">
+              <p className="text-muted-foreground">
                 {transaction.createdBy?.username || "N/A"}
               </p>
             </div>
@@ -423,44 +756,50 @@ const TransactionDetailsPage = () => {
           {/* Invoice Image */}
           {transaction.invoice_image && (
             <div>
-              <h3 className="text-lg font-semibold text-gray-900 mb-3">
+              <h3 className="text-lg font-semibold text-foreground mb-3">
                 Invoice Image
               </h3>
-              <img
-                src={transaction.invoice_image}
-                alt="Invoice"
-                className="max-w-md rounded-lg border border-gray-200"
-              />
+              <div className="relative max-w-md h-auto rounded-lg border border-border overflow-hidden">
+                <img
+                  src={transaction.invoice_image}
+                  alt="Invoice"
+                  width={500}
+                  height={500}
+                  className="w-full h-auto object-contain"
+                />
+              </div>
             </div>
           )}
         </div>
 
         {/* Right Column - Summary */}
         <div>
-          <h3 className="text-lg font-semibold text-gray-900 mb-6">Summary</h3>
-          <div className="space-y-4 bg-gray-50 p-6 rounded-lg">
-            <div className="flex justify-between items-center pb-4 border-b border-gray-200">
-              <span className="text-gray-600">Amount</span>
-              <span className="text-xl font-semibold text-gray-900">
+          <h3 className="text-lg font-semibold text-foreground mb-6">
+            Summary
+          </h3>
+          <div className="space-y-4 bg-muted p-6 rounded-lg">
+            <div className="flex justify-between items-center pb-4 border-b border-border">
+              <span className="text-muted-foreground">Amount</span>
+              <span className="text-xl font-semibold text-foreground">
                 {formatCurrency(transaction.amount)}
               </span>
             </div>
             {transaction.due_date && (
               <div className="flex justify-between items-center">
-                <span className="text-gray-600">Due Date</span>
-                <span className="text-gray-900">
+                <span className="text-muted-foreground">Due Date</span>
+                <span className="text-foreground">
                   {formatDate(transaction.due_date)}
                 </span>
               </div>
             )}
             <div className="flex justify-between items-center">
-              <span className="text-gray-600">Payment Method</span>
-              <span className="text-gray-900">
+              <span className="text-muted-foreground">Payment Method</span>
+              <span className="text-foreground">
                 {transaction.payment_method}
               </span>
             </div>
             <div className="flex justify-between items-center">
-              <span className="text-gray-600">Status</span>
+              <span className="text-muted-foreground">Status</span>
               <span
                 className={`font-medium capitalize ${getStatusColor(
                   transaction.status

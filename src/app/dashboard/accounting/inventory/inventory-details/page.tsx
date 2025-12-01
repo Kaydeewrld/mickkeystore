@@ -3,10 +3,12 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import React, { useState, Suspense } from "react";
-import { Edit, AlertCircle } from "lucide-react";
+import { Edit, AlertCircle, Download } from "lucide-react";
 import { format } from "date-fns";
 import { useProduct } from "@/hooks/useProduct";
 import { ProductDetailsSkeleton } from "./_components/product-details-skeleton";
+import { jsPDF } from "jspdf";
+import { toast } from "sonner";
 
 const ProductDetailsContent = () => {
   const searchParams = useSearchParams();
@@ -25,6 +27,210 @@ const ProductDetailsContent = () => {
       return format(new Date(dateString), "MM/dd/yy");
     } catch {
       return dateString;
+    }
+  };
+
+  // Generate PDF for product
+  const generatePDF = () => {
+    if (!product) return;
+
+    try {
+      const doc = new jsPDF();
+      const pageWidth = doc.internal.pageSize.getWidth();
+      const margin = 20;
+      let yPos = margin;
+
+      // Helper function to add a new page if needed
+      const checkPageBreak = (requiredSpace: number) => {
+        if (yPos + requiredSpace > doc.internal.pageSize.getHeight() - margin) {
+          doc.addPage();
+          yPos = margin;
+        }
+      };
+
+      // Header
+      doc.setFontSize(20);
+      doc.setFont("helvetica", "bold");
+      doc.text("PRODUCT DETAILS", pageWidth / 2, yPos, { align: "center" });
+      yPos += 10;
+
+      // Product Name
+      doc.setFontSize(14);
+      doc.setFont("helvetica", "bold");
+      doc.text(product.itemName, pageWidth / 2, yPos, { align: "center" });
+      yPos += 10;
+
+      // Primary Details
+      doc.setFontSize(10);
+      doc.setFont("helvetica", "normal");
+      doc.text(`Product ID: ${product._id}`, margin, yPos);
+      doc.text(
+        `Date Added: ${formatDate(product.createdAt)}`,
+        pageWidth - margin,
+        yPos,
+        {
+          align: "right",
+        }
+      );
+      yPos += 6;
+
+      doc.text(`Category: ${product.category?.name || "N/A"}`, margin, yPos);
+      doc.text(`Quantity: ${totalClosingStock}`, pageWidth - margin, yPos, {
+        align: "right",
+      });
+      yPos += 6;
+
+      // IMEI/SKU
+      if (product.imeiSku && product.imeiSku.length > 0) {
+        yPos += 3;
+        doc.setFont("helvetica", "bold");
+        doc.text("IMEI/SKU:", margin, yPos);
+        yPos += 6;
+        doc.setFont("helvetica", "normal");
+        const imeiText = product.imeiSku.join(", ");
+        const imeiLines = doc.splitTextToSize(imeiText, pageWidth - 2 * margin);
+        imeiLines.forEach((line: string) => {
+          checkPageBreak(8);
+          doc.text(line, margin, yPos);
+          yPos += 6;
+        });
+      }
+
+      yPos += 5;
+
+      // Pricing Information
+      checkPageBreak(25);
+      doc.setFont("helvetica", "bold");
+      doc.text("Pricing Information", margin, yPos);
+      yPos += 8;
+
+      doc.setFont("helvetica", "normal");
+      doc.text(
+        `Cost Price: ₦${product.costPrice.toLocaleString()}`,
+        margin,
+        yPos
+      );
+      yPos += 6;
+      doc.text(
+        `Selling Price: ₦${product.sellingPrice.toLocaleString()}`,
+        margin,
+        yPos
+      );
+      yPos += 6;
+      doc.text(`Profit: ${product.profit || "N/A"}`, margin, yPos);
+      yPos += 6;
+      doc.text(`Tax: ${product.tax}%`, margin, yPos);
+      yPos += 8;
+
+      // Supplier Details
+      checkPageBreak(25);
+      doc.setFont("helvetica", "bold");
+      doc.text("Supplier Details", margin, yPos);
+      yPos += 8;
+
+      doc.setFont("helvetica", "normal");
+      if (product.vendor) {
+        doc.text(`Supplier: ${product.vendor.name || "N/A"}`, margin, yPos);
+        yPos += 6;
+        if (product.vendor.phone_number) {
+          doc.text(`Phone: ${product.vendor.phone_number}`, margin, yPos);
+          yPos += 6;
+        }
+        if (product.vendor.email) {
+          doc.text(`Email: ${product.vendor.email}`, margin, yPos);
+          yPos += 6;
+        }
+      }
+      yPos += 5;
+
+      // Descriptions
+      checkPageBreak(30);
+      doc.setFont("helvetica", "bold");
+      doc.text("Purchase Description", margin, yPos);
+      yPos += 6;
+
+      doc.setFont("helvetica", "normal");
+      const purchaseDescLines = doc.splitTextToSize(
+        product.purchaseDescription || "N/A",
+        pageWidth - 2 * margin
+      );
+      purchaseDescLines.forEach((line: string) => {
+        checkPageBreak(8);
+        doc.text(line, margin, yPos);
+        yPos += 6;
+      });
+
+      yPos += 5;
+
+      checkPageBreak(30);
+      doc.setFont("helvetica", "bold");
+      doc.text("Sales Description", margin, yPos);
+      yPos += 6;
+
+      doc.setFont("helvetica", "normal");
+      const salesDescLines = doc.splitTextToSize(
+        product.sellingDescription || "N/A",
+        pageWidth - 2 * margin
+      );
+      salesDescLines.forEach((line: string) => {
+        checkPageBreak(8);
+        doc.text(line, margin, yPos);
+        yPos += 6;
+      });
+
+      yPos += 5;
+
+      // Stock Locations
+      if (product.stockLocation && product.stockLocation.length > 0) {
+        checkPageBreak(30);
+        doc.setFont("helvetica", "bold");
+        doc.text("Stock Locations", margin, yPos);
+        yPos += 8;
+
+        doc.setFont("helvetica", "normal");
+        product.stockLocation.forEach((location) => {
+          checkPageBreak(12);
+          doc.text(`Branch: ${location.branch?.name || "N/A"}`, margin, yPos);
+          yPos += 6;
+          doc.text(
+            `Opening Stock: ${location.openingQuantity || 0}`,
+            margin + 10,
+            yPos
+          );
+          yPos += 6;
+          doc.text(
+            `Closing Stock: ${location.closingQuantity || 0}`,
+            margin + 10,
+            yPos
+          );
+          yPos += 8;
+        });
+      }
+
+      // Footer
+      const pageCount = doc.getNumberOfPages();
+      for (let i = 1; i <= pageCount; i++) {
+        doc.setPage(i);
+        doc.setFontSize(8);
+        doc.setFont("helvetica", "italic");
+        doc.text(
+          `Page ${i} of ${pageCount}`,
+          pageWidth / 2,
+          doc.internal.pageSize.getHeight() - 10,
+          { align: "center" }
+        );
+      }
+
+      // Save PDF
+      const filename = `Product_${product.itemName.replace(
+        /[^a-z0-9]/gi,
+        "_"
+      )}_${formatDate(product.createdAt).replace(/\//g, "_")}.pdf`;
+      doc.save(filename);
+      toast.success("PDF downloaded successfully!");
+    } catch (error) {
+      console.error("Error generating PDF:", error);
+      toast.error("Failed to generate PDF. Please try again.");
     }
   };
 
@@ -258,7 +464,11 @@ const ProductDetailsContent = () => {
                 <Edit className="w-4 h-4" />
                 Edit Stock
               </Link>
-              <button className="flex-1 sm:flex-none bg-muted hover:bg-muted/80 text-foreground px-3 lg:px-4 py-2.5 rounded-lg transition-colors text-sm">
+              <button
+                onClick={generatePDF}
+                className="flex-1 sm:flex-none bg-muted hover:bg-muted/80 text-foreground px-3 lg:px-4 py-2.5 rounded-lg transition-colors text-sm flex items-center justify-center gap-2"
+              >
+                <Download className="w-4 h-4" />
                 Download
               </button>
             </div>

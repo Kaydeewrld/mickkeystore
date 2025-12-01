@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import React, { useState, useEffect } from "react";
 import { Plus, Save, FileText, Mail, UserPlus, Loader2, X } from "lucide-react";
 import { toast } from "sonner";
+import { jsPDF } from "jspdf";
 import { useQuery } from "@tanstack/react-query";
 import { useInvoiceOperations } from "../../../../../hooks/useInvoices";
 import { useBranches } from "@/hooks/useBranches";
@@ -333,7 +334,7 @@ export default function NewInvoice() {
             product_id: product._id,
             name: product.itemName,
             price: price,
-            itemSku: product.imeiSku,
+            itemSku: [], // Start with empty array - user will select which IMEI/SKU to include
             description: product.sellingDescription || item.description,
             totalAmount:
               quantity * price - (item.discount || 0) + (item.tax || 0),
@@ -344,6 +345,47 @@ export default function NewInvoice() {
     );
     setProductComboboxOpen((prev) => ({ ...prev, [itemId]: false }));
     setProductSearchQuery("");
+  };
+
+  // Get available IMEI/SKU values for an item (from the selected product)
+  const getAvailableImeiSku = (itemId: number): string[] => {
+    const item = items.find((i) => i.id === itemId);
+    if (!item || !item.product_id) return [];
+
+    const product = products.find((p) => p._id === item.product_id);
+    return product?.imeiSku || [];
+  };
+
+  // Add IMEI/SKU to item
+  const addImeiSku = (itemId: number, imeiSku: string) => {
+    setItems((prevItems) =>
+      prevItems.map((item) => {
+        if (item.id === itemId) {
+          if (!item.itemSku.includes(imeiSku)) {
+            return {
+              ...item,
+              itemSku: [...item.itemSku, imeiSku],
+            };
+          }
+        }
+        return item;
+      })
+    );
+  };
+
+  // Remove IMEI/SKU from item
+  const removeImeiSku = (itemId: number, imeiSku: string) => {
+    setItems((prevItems) =>
+      prevItems.map((item) => {
+        if (item.id === itemId) {
+          return {
+            ...item,
+            itemSku: item.itemSku.filter((sku) => sku !== imeiSku),
+          };
+        }
+        return item;
+      })
+    );
   };
 
   // Handle product search input change
@@ -372,6 +414,248 @@ export default function NewInvoice() {
 
   const removeEmailRecipient = (email: string) => {
     setEmailRecipients((prev) => prev.filter((e) => e !== email));
+  };
+
+  // Generate PDF invoice
+  const generatePDF = () => {
+    try {
+      const doc = new jsPDF();
+      const pageWidth = doc.internal.pageSize.getWidth();
+      const margin = 20;
+      let yPos = margin;
+
+      // Helper function to add a new page if needed
+      const checkPageBreak = (requiredSpace: number) => {
+        if (yPos + requiredSpace > doc.internal.pageSize.getHeight() - margin) {
+          doc.addPage();
+          yPos = margin;
+        }
+      };
+
+      // Header
+      doc.setFontSize(20);
+      doc.setFont("helvetica", "bold");
+      doc.text("INVOICE", pageWidth / 2, yPos, { align: "center" });
+      yPos += 10;
+
+      // Invoice details
+      doc.setFontSize(10);
+      doc.setFont("helvetica", "normal");
+      const selectedBranch = branches.find((b) => b._id === formData.branch);
+      const selectedEmployee = employees.find(
+        (e) => e._id === formData.salesperson
+      );
+
+      doc.text(`Invoice #: ${formData.invoiceReceipt}`, margin, yPos);
+      doc.text(`Date: ${formData.dateOfInvoice}`, pageWidth - margin, yPos, {
+        align: "right",
+      });
+      yPos += 6;
+
+      if (formData.dueDate) {
+        doc.text(`Due Date: ${formData.dueDate}`, pageWidth - margin, yPos, {
+          align: "right",
+        });
+        yPos += 6;
+      }
+
+      if (selectedBranch) {
+        doc.text(`Branch: ${selectedBranch.name}`, margin, yPos);
+        yPos += 6;
+      }
+
+      if (selectedEmployee) {
+        doc.text(
+          `Salesperson: ${
+            selectedEmployee.name ||
+            `${selectedEmployee.firstName} ${selectedEmployee.lastName}`
+          }`,
+          margin,
+          yPos
+        );
+        yPos += 6;
+      }
+
+      yPos += 5;
+
+      // Customer Information
+      doc.setFontSize(12);
+      doc.setFont("helvetica", "bold");
+      doc.text("Bill To:", margin, yPos);
+      yPos += 8;
+
+      doc.setFontSize(10);
+      doc.setFont("helvetica", "normal");
+      doc.text(`Name: ${formData.customerName}`, margin, yPos);
+      yPos += 6;
+      doc.text(`Phone: ${formData.customerNumber}`, margin, yPos);
+      yPos += 6;
+      if (formData.customerEmail) {
+        doc.text(`Email: ${formData.customerEmail}`, margin, yPos);
+        yPos += 6;
+      }
+
+      yPos += 5;
+
+      // Items Table Header
+      checkPageBreak(15);
+      doc.setFontSize(10);
+      doc.setFont("helvetica", "bold");
+      doc.text("Item", margin, yPos);
+      doc.text("IMEI/SKU", margin + 60, yPos);
+      doc.text("Qty", margin + 110, yPos);
+      doc.text("Price", margin + 130, yPos);
+      doc.text("Total", pageWidth - margin, yPos, { align: "right" });
+      yPos += 5;
+
+      // Draw line
+      doc.setLineWidth(0.5);
+      doc.line(margin, yPos, pageWidth - margin, yPos);
+      yPos += 5;
+
+      // Items
+      doc.setFont("helvetica", "normal");
+      const validItems = items.filter(
+        (item) => item.product_id && item.quantity > 0
+      );
+
+      validItems.forEach((item) => {
+        checkPageBreak(15);
+        const itemName = item.name || "N/A";
+        const imeiSku =
+          item.itemSku && item.itemSku.length > 0
+            ? item.itemSku.join(", ")
+            : "N/A";
+        const quantity = item.quantity || 0;
+        const price = item.price || 0;
+        const total = item.totalAmount || 0;
+
+        // Wrap text if needed
+        const maxWidth = 50;
+        const itemLines = doc.splitTextToSize(itemName, maxWidth);
+        const imeiLines = doc.splitTextToSize(imeiSku, 40);
+
+        doc.text(itemLines[0] || "N/A", margin, yPos);
+        doc.text(imeiLines[0] || "N/A", margin + 60, yPos);
+        doc.text(quantity.toString(), margin + 110, yPos);
+        doc.text(`₦${price.toLocaleString()}`, margin + 130, yPos);
+        doc.text(`₦${total.toLocaleString()}`, pageWidth - margin, yPos, {
+          align: "right",
+        });
+
+        // Handle multi-line items
+        if (itemLines.length > 1 || imeiLines.length > 1) {
+          yPos += Math.max(itemLines.length, imeiLines.length) * 5;
+        } else {
+          yPos += 8;
+        }
+      });
+
+      yPos += 5;
+
+      // Totals Section
+      checkPageBreak(30);
+      doc.setLineWidth(0.5);
+      doc.line(margin, yPos, pageWidth - margin, yPos);
+      yPos += 8;
+
+      doc.setFont("helvetica", "normal");
+      doc.text("Subtotal:", pageWidth - margin - 50, yPos);
+      doc.text(`₦${subTotal.toLocaleString()}`, pageWidth - margin, yPos, {
+        align: "right",
+      });
+      yPos += 6;
+
+      if (deliveryFee > 0) {
+        doc.text("Delivery Fee:", pageWidth - margin - 50, yPos);
+        doc.text(`₦${deliveryFee.toLocaleString()}`, pageWidth - margin, yPos, {
+          align: "right",
+        });
+        yPos += 6;
+      }
+
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(12);
+      doc.text("Total:", pageWidth - margin - 50, yPos);
+      doc.text(
+        `₦${totalWithDelivery.toLocaleString()}`,
+        pageWidth - margin,
+        yPos,
+        {
+          align: "right",
+        }
+      );
+      yPos += 10;
+
+      // Payment Details
+      if (formData.paymentType) {
+        checkPageBreak(20);
+        doc.setFontSize(10);
+        doc.setFont("helvetica", "bold");
+        doc.text("Payment Details:", margin, yPos);
+        yPos += 6;
+
+        doc.setFont("helvetica", "normal");
+        doc.text(
+          `Payment Type: ${formData.paymentType.toUpperCase()}`,
+          margin,
+          yPos
+        );
+        yPos += 6;
+
+        if (formData.bank) {
+          doc.text(`Bank: ${formData.bank}`, margin, yPos);
+          yPos += 6;
+        }
+
+        if (formData.reference) {
+          doc.text(`Reference: ${formData.reference}`, margin, yPos);
+          yPos += 6;
+        }
+      }
+
+      // Customer Note
+      if (customerNote.trim()) {
+        checkPageBreak(20);
+        yPos += 5;
+        doc.setFont("helvetica", "bold");
+        doc.text("Note:", margin, yPos);
+        yPos += 6;
+
+        doc.setFont("helvetica", "normal");
+        const noteLines = doc.splitTextToSize(
+          customerNote,
+          pageWidth - 2 * margin
+        );
+        noteLines.forEach((line: string) => {
+          checkPageBreak(8);
+          doc.text(line, margin, yPos);
+          yPos += 6;
+        });
+      }
+
+      // Footer
+      const pageCount = doc.getNumberOfPages();
+      for (let i = 1; i <= pageCount; i++) {
+        doc.setPage(i);
+        doc.setFontSize(8);
+        doc.setFont("helvetica", "italic");
+        doc.text(
+          `Page ${i} of ${pageCount}`,
+          pageWidth / 2,
+          doc.internal.pageSize.getHeight() - 10,
+          { align: "center" }
+        );
+      }
+
+      // Save PDF
+      const filename = `Invoice_${formData.invoiceReceipt}_${formData.dateOfInvoice}.pdf`;
+      doc.save(filename);
+      toast.success("PDF generated successfully!");
+    } catch (error) {
+      console.error("Error generating PDF:", error);
+      toast.error("Failed to generate PDF. Please try again.");
+    }
   };
 
   return (
@@ -877,17 +1161,37 @@ export default function NewInvoice() {
                             />
                           </TableCell>
                           <TableCell>
-                            <Input
-                              type="text"
-                              placeholder="IMEI/SKU"
-                              className="w-full bg-muted text-muted-foreground cursor-not-allowed"
-                              value={
-                                item.itemSku && item.itemSku.length > 0
-                                  ? item.itemSku.join(", ")
-                                  : ""
-                              }
-                              readOnly
-                            />
+                            <div className="space-y-2">
+                              {/* Selected IMEI/SKU chips */}
+                              {item.itemSku && item.itemSku.length > 0 && (
+                                <div className="flex flex-wrap gap-2">
+                                  {item.itemSku.map((sku) => (
+                                    <div
+                                      key={sku}
+                                      className="inline-flex items-center gap-1 px-2 py-1 bg-primary/10 text-primary rounded-md text-xs"
+                                    >
+                                      <span>{sku}</span>
+                                      <button
+                                        type="button"
+                                        onClick={() =>
+                                          removeImeiSku(item.id, sku)
+                                        }
+                                        className="hover:bg-primary/20 rounded-full p-0.5 transition-colors"
+                                        aria-label={`Remove ${sku}`}
+                                      >
+                                        <X className="h-3 w-3" />
+                                      </button>
+                                    </div>
+                                  ))}
+                                </div>
+                              )}
+
+                              {!item.product_id && (
+                                <span className="text-xs text-muted-foreground">
+                                  Select a product first
+                                </span>
+                              )}
+                            </div>
                           </TableCell>
                           <TableCell>
                             <Input
@@ -1087,7 +1391,7 @@ export default function NewInvoice() {
                 )}
                 {loading ? "Saving..." : "Save Invoice"}
               </Button>
-              <Button onClick={() => window.print()} variant="outline">
+              <Button onClick={generatePDF} variant="outline">
                 <FileText className="h-4 w-4 mr-2" />
                 Generate PDF
               </Button>

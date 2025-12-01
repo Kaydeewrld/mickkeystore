@@ -338,6 +338,37 @@ export default function NewSalesReceipt() {
     setEmailReceipts(emailReceipts.filter((e) => e.id !== id));
   };
 
+  // Remove IMEI/SKU from an item
+  const handleRemoveImeiSku = (
+    productId: string,
+    imeiSku: string,
+    type: "seller" | "buyer"
+  ) => {
+    if (type === "seller") {
+      setSellerItems(
+        sellerItems.map((item) =>
+          item.product_id === productId
+            ? {
+                ...item,
+                imeiSku: item.imeiSku?.filter((sku) => sku !== imeiSku) || [],
+              }
+            : item
+        )
+      );
+    } else {
+      setBuyerItems(
+        buyerItems.map((item) =>
+          item.product_id === productId
+            ? {
+                ...item,
+                imeiSku: item.imeiSku?.filter((sku) => sku !== imeiSku) || [],
+              }
+            : item
+        )
+      );
+    }
+  };
+
   const handleSubmit = async (values: ReceiptFormValues) => {
     try {
       setIsSubmitting(true);
@@ -773,11 +804,30 @@ export default function NewSalesReceipt() {
                                   <p className="text-xs text-muted-foreground mb-1">
                                     IMEI/SKU:
                                   </p>
-                                  <Input
-                                    value={item.imeiSku.join(", ")}
-                                    readOnly
-                                    className="bg-muted text-muted-foreground cursor-not-allowed text-xs"
-                                  />
+                                  <div className="flex flex-wrap gap-2">
+                                    {item.imeiSku.map((sku) => (
+                                      <div
+                                        key={sku}
+                                        className="inline-flex items-center gap-1 px-2 py-1 bg-primary/10 text-primary rounded-md text-xs"
+                                      >
+                                        <span>{sku}</span>
+                                        <button
+                                          type="button"
+                                          onClick={() =>
+                                            handleRemoveImeiSku(
+                                              item.product_id,
+                                              sku,
+                                              "seller"
+                                            )
+                                          }
+                                          className="hover:bg-primary/20 rounded-full p-0.5 transition-colors"
+                                          aria-label={`Remove ${sku}`}
+                                        >
+                                          <X className="h-3 w-3" />
+                                        </button>
+                                      </div>
+                                    ))}
+                                  </div>
                                 </div>
                               )}
                             </div>
@@ -953,11 +1003,30 @@ export default function NewSalesReceipt() {
                                       <p className="text-xs text-muted-foreground mb-1">
                                         IMEI/SKU:
                                       </p>
-                                      <Input
-                                        value={item.imeiSku.join(", ")}
-                                        readOnly
-                                        className="bg-muted text-muted-foreground cursor-not-allowed text-xs"
-                                      />
+                                      <div className="flex flex-wrap gap-2">
+                                        {item.imeiSku.map((sku) => (
+                                          <div
+                                            key={sku}
+                                            className="inline-flex items-center gap-1 px-2 py-1 bg-primary/10 text-primary rounded-md text-xs"
+                                          >
+                                            <span>{sku}</span>
+                                            <button
+                                              type="button"
+                                              onClick={() =>
+                                                handleRemoveImeiSku(
+                                                  item.product_id,
+                                                  sku,
+                                                  "buyer"
+                                                )
+                                              }
+                                              className="hover:bg-primary/20 rounded-full p-0.5 transition-colors"
+                                              aria-label={`Remove ${sku}`}
+                                            >
+                                              <X className="h-3 w-3" />
+                                            </button>
+                                          </div>
+                                        ))}
+                                      </div>
                                     </div>
                                   )}
                                 </div>

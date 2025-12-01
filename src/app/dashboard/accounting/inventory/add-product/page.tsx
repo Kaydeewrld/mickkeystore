@@ -11,7 +11,8 @@ import {
   Category,
 } from "../../../../../api/superAdminProductsApi";
 import { vendorsApi, Vendor } from "../../../../../api/vendorsApi";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useProduct } from "@/hooks/useProduct";
 import {
   Card,
   CardContent,
@@ -108,6 +109,10 @@ type ProductFormData = z.infer<typeof productFormSchema>;
 
 const NewItemForm = () => {
   const [showCancelModal, setShowCancelModal] = useState(false);
+  const searchParams = useSearchParams();
+  const productId = searchParams?.get("id");
+  const isEditMode = !!productId;
+
   const {
     branches,
     loading: branchesLoading,
@@ -115,6 +120,10 @@ const NewItemForm = () => {
   } = useBranches();
 
   const router = useRouter();
+
+  // Fetch product if editing
+  const { product: existingProduct, loading: productLoading } =
+    useProduct(productId);
 
   // Categories state
   const [categories, setCategories] = useState<Category[]>([]);
@@ -153,6 +162,60 @@ const NewItemForm = () => {
     },
   });
 
+  // Prefill form when product is loaded (edit mode)
+  useEffect(() => {
+    if (existingProduct && isEditMode && !productLoading) {
+      // Calculate profit from selling price and cost price
+      const profitValue =
+        existingProduct.sellingPrice - existingProduct.costPrice;
+
+      // Map stock locations
+      const stockLocations =
+        existingProduct.stockLocation &&
+        existingProduct.stockLocation.length > 0
+          ? existingProduct.stockLocation.map((loc) => ({
+              branchId: loc.branch?._id || "",
+              openingStock: loc.openingQuantity?.toString() || "0",
+              closingStock: loc.closingQuantity?.toString() || "0",
+            }))
+          : [
+              {
+                branchId: "",
+                openingStock: "",
+                closingStock: "",
+              },
+            ];
+
+      // Handle IMEI/SKU - use existing values or create array based on quantity
+      const quantityNum = existingProduct.quantity || 0;
+      let imeiSkuArray: string[] = [];
+      if (existingProduct.imeiSku && existingProduct.imeiSku.length > 0) {
+        imeiSkuArray = existingProduct.imeiSku;
+      } else if (quantityNum > 0) {
+        // If no IMEI/SKU but quantity exists, create empty array of that length
+        imeiSkuArray = Array(quantityNum).fill("");
+      } else {
+        imeiSkuArray = [""];
+      }
+
+      // Reset form with existing product data
+      form.reset({
+        itemName: existingProduct.itemName || "",
+        category: existingProduct.category?._id || "",
+        quantity: quantityNum.toString() || "",
+        imeiSku: imeiSkuArray,
+        costPrice: existingProduct.costPrice?.toString() || "",
+        profit: profitValue?.toString() || "",
+        tax: existingProduct.tax?.toString() || "7.5",
+        purchaseDescription: existingProduct.purchaseDescription || "",
+        salesDescription: existingProduct.sellingDescription || "",
+        supplier: existingProduct.vendor?.name || "",
+        stockLocations: stockLocations,
+      });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [existingProduct, isEditMode, productLoading]);
+
   // Use field array for dynamic stock locations
   const {
     fields: stockLocationFields,
@@ -166,8 +229,11 @@ const NewItemForm = () => {
   const quantity = form.watch("quantity");
   const imeiSku = form.watch("imeiSku") || [""];
 
-  // Update IMEI fields when quantity changes
+  // Update IMEI fields when quantity changes (only in create mode, not edit mode)
   useEffect(() => {
+    // Don't auto-update IMEI fields in edit mode - let user manage them manually
+    if (isEditMode) return;
+
     const quantityNum = parseInt(quantity) || 0;
     const currentImeiCount = imeiSku.length;
 
@@ -184,7 +250,7 @@ const NewItemForm = () => {
       form.setValue("imeiSku", [""]);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [quantity]);
+  }, [quantity, isEditMode]);
 
   // Fetch categories on component mount
   useEffect(() => {
@@ -298,7 +364,7 @@ const NewItemForm = () => {
               type: selectedVendor.type || "",
             }
           : {
-              _id: "",
+              _id: existingProduct?.vendor?._id || "",
               name: data.supplier,
               product: "",
               phone_number: "",
@@ -320,25 +386,56 @@ const NewItemForm = () => {
         }),
       };
 
-      const response = await superAdminProductsApi.createProduct(productData);
+      if (isEditMode && productId) {
+        // Update existing product
+        const response = await superAdminProductsApi.updateProduct(
+          productId,
+          productData
+        );
 
-      if (response.data.product) {
-        toast.success("Product created successfully!");
-        form.reset();
-        setTimeout(() => {
-          router.push("/dashboard/accounting/inventory");
-        }, 1500);
+        if (response.data.product) {
+          toast.success("Product updated successfully!");
+          setTimeout(() => {
+            router.push("/dashboard/accounting/inventory");
+          }, 1500);
+        }
+      } else {
+        // Create new product
+        const response = await superAdminProductsApi.createProduct(productData);
+
+        if (response.data.product) {
+          toast.success("Product created successfully!");
+          form.reset();
+          setTimeout(() => {
+            router.push("/dashboard/accounting/inventory");
+          }, 1500);
+        }
       }
     } catch (err: unknown) {
-      console.error("Error creating product:", err);
+      console.error(
+        `Error ${isEditMode ? "updating" : "creating"} product:`,
+        err
+      );
       const errorMessage =
         (err as { response?: { data?: { message?: string } } }).response?.data
-          ?.message || "Failed to create product";
+          ?.message || `Failed to ${isEditMode ? "update" : "create"} product`;
       toast.error(errorMessage);
     } finally {
       setSaveLoading(false);
     }
   };
+
+  // Show loading state when fetching product in edit mode
+  if (isEditMode && productLoading) {
+    return (
+      <div className="flex items-center justify-center min-h-screen">
+        <div className="text-center">
+          <Loader2 className="w-8 h-8 animate-spin mx-auto mb-4 text-primary" />
+          <p className="text-muted-foreground">Loading product details...</p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6 pb-8">
@@ -346,10 +443,12 @@ const NewItemForm = () => {
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
           <h1 className="text-2xl sm:text-3xl font-bold text-foreground">
-            Add New Product
+            {isEditMode ? "Edit Product" : "Add New Product"}
           </h1>
           <p className="text-sm text-muted-foreground mt-1">
-            Create a new product entry in your inventory
+            {isEditMode
+              ? "Update product information in your inventory"
+              : "Create a new product entry in your inventory"}
           </p>
         </div>
       </div>
@@ -834,15 +933,22 @@ const NewItemForm = () => {
                     branchesLoading ||
                     categoriesLoading ||
                     vendorsLoading ||
-                    saveLoading
+                    saveLoading ||
+                    (isEditMode && productLoading)
                   }
                   className="bg-[#E866B7] hover:bg-[#D840A3] text-white"
                 >
-                  {saveLoading ? (
+                  {saveLoading || (isEditMode && productLoading) ? (
                     <>
                       <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                      Saving...
+                      {isEditMode && productLoading
+                        ? "Loading..."
+                        : isEditMode
+                        ? "Updating..."
+                        : "Saving..."}
                     </>
+                  ) : isEditMode ? (
+                    "Update Product"
                   ) : (
                     "Save Product"
                   )}
