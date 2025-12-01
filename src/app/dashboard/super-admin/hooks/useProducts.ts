@@ -239,11 +239,10 @@ export const useProductStats = (branch?: string) => {
   const { data, isLoading, error: queryError, refetch } = useQuery({
     queryKey: ['product-stats', stableBranch] as const,
     queryFn: async () => {
-      const response = await superAdminProductsApi.getProductStats(stableBranch);
+      const response = await superAdminProductsApi.getProductStats(stableBranch );
       return response.data;
     },
     staleTime: 1000 * 60 * 2, // 2 minutes - cache to prevent unnecessary refetches
-    gcTime: 1000 * 60 * 10, // 10 minutes
     retry: 2, // Retry failed requests twice
     retryDelay: 1000, // Wait 1 second between retries
   });
