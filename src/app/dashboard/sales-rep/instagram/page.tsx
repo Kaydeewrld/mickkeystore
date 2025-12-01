@@ -290,7 +290,7 @@ export default function InstagramPage() {
   };
 
   return (
-    <div className="flex h-[calc(100vh-4rem)] bg-background overflow-hidden">
+    <div className="flex h-[calc(100svh-110px)] bg-background overflow-hidden">
       {/* Connection status indicator (development only) */}
       {process.env.NODE_ENV === "development" && (
         <div
@@ -308,7 +308,7 @@ export default function InstagramPage() {
       {/* ==================== LEFT SIDEBAR - Conversations ==================== */}
       <aside
         className={cn(
-          "w-full lg:w-80 flex-shrink-0 flex flex-col h-full bg-card border-r border-border",
+          "w-full lg:w-80 flex-shrink-0 flex flex-col h-full bg-card border-r border-border overflow-hidden",
           showMobileChat ? "hidden lg:flex" : "flex"
         )}
       >
@@ -349,89 +349,91 @@ export default function InstagramPage() {
         </div>
 
         {/* Conversations List */}
-        <ScrollArea className="flex-1">
-          {messagesLoading ? (
-            <div className="p-4 space-y-4">
-              {[...Array(6)].map((_, i) => (
-                <div key={i} className="flex items-center gap-3">
-                  <Skeleton className="h-12 w-12 rounded-full" />
-                  <div className="flex-1 space-y-2">
-                    <Skeleton className="h-4 w-32" />
-                    <Skeleton className="h-3 w-48" />
+        <div className="flex-1 min-h-0 overflow-hidden">
+          <ScrollArea className="h-full">
+            {messagesLoading ? (
+              <div className="p-4 space-y-4">
+                {[...Array(6)].map((_, i) => (
+                  <div key={i} className="flex items-center gap-3">
+                    <Skeleton className="h-12 w-12 rounded-full" />
+                    <div className="flex-1 space-y-2">
+                      <Skeleton className="h-4 w-32" />
+                      <Skeleton className="h-3 w-48" />
+                    </div>
                   </div>
-                </div>
-              ))}
-            </div>
-          ) : filteredConversations.length === 0 ? (
-            <div className="p-8 text-center text-muted-foreground">
-              <Icon
-                icon="mage:message"
-                className="h-12 w-12 mx-auto mb-2 opacity-50"
-              />
-              <p className="text-sm">No conversations found</p>
-            </div>
-          ) : (
-            <div className="p-2">
-              {filteredConversations.map((conv) => (
-                <button
-                  key={conv.id}
-                  onClick={() => handleSelectConversation(conv)}
-                  className={cn(
-                    "w-full flex items-center gap-3 p-3 rounded-lg text-left transition-all",
-                    "hover:bg-muted/60",
-                    selectedConversationId === conv.id && "bg-pink-500/10"
-                  )}
-                >
-                  <Avatar className="h-12 w-12 flex-shrink-0">
-                    <AvatarFallback
-                      style={{ backgroundColor: INSTAGRAM_PURPLE }}
-                      className="text-white"
-                    >
-                      {getInitials(conv.name)}
-                    </AvatarFallback>
-                  </Avatar>
+                ))}
+              </div>
+            ) : filteredConversations.length === 0 ? (
+              <div className="p-8 text-center text-muted-foreground">
+                <Icon
+                  icon="mage:message"
+                  className="h-12 w-12 mx-auto mb-2 opacity-50"
+                />
+                <p className="text-sm">No conversations found</p>
+              </div>
+            ) : (
+              <div className="p-2">
+                {filteredConversations.map((conv) => (
+                  <button
+                    key={conv.id}
+                    onClick={() => handleSelectConversation(conv)}
+                    className={cn(
+                      "w-full flex items-center gap-3 p-3 rounded-lg text-left transition-all",
+                      "hover:bg-muted/60",
+                      selectedConversationId === conv.id && "bg-pink-500/10"
+                    )}
+                  >
+                    <Avatar className="h-12 w-12 flex-shrink-0">
+                      <AvatarFallback
+                        style={{ backgroundColor: INSTAGRAM_PURPLE }}
+                        className="text-white"
+                      >
+                        {getInitials(conv.name)}
+                      </AvatarFallback>
+                    </Avatar>
 
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center justify-between gap-2 mb-0.5">
-                      <div className="flex items-center gap-2 min-w-0">
-                        <h3 className="font-semibold text-sm text-foreground truncate">
-                          {conv.name}
-                        </h3>
-                        <Badge
-                          variant="secondary"
-                          className="text-[10px] px-1.5 py-0 text-white"
-                          style={{ backgroundColor: INSTAGRAM_PURPLE }}
-                        >
-                          <Icon
-                            icon="mdi:instagram"
-                            className="h-2.5 w-2.5 mr-0.5"
-                          />
-                          IG
-                        </Badge>
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center justify-between gap-2 mb-0.5">
+                        <div className="flex items-center gap-2 min-w-0">
+                          <h3 className="font-semibold text-sm text-foreground truncate">
+                            {conv.name}
+                          </h3>
+                          <Badge
+                            variant="secondary"
+                            className="text-[10px] px-1.5 py-0 text-white"
+                            style={{ backgroundColor: INSTAGRAM_PURPLE }}
+                          >
+                            <Icon
+                              icon="mdi:instagram"
+                              className="h-2.5 w-2.5 mr-0.5"
+                            />
+                            IG
+                          </Badge>
+                        </div>
+                        <span className="text-xs text-muted-foreground flex-shrink-0">
+                          {conv.time}
+                        </span>
                       </div>
-                      <span className="text-xs text-muted-foreground flex-shrink-0">
-                        {conv.time}
-                      </span>
+                      <div className="flex items-center justify-between gap-2">
+                        <p className="text-xs text-muted-foreground truncate">
+                          {conv.lastMessage}
+                        </p>
+                        {conv.unreadCount > 0 && (
+                          <Badge
+                            className="h-5 min-w-5 px-1.5 text-xs rounded-full text-white"
+                            style={{ backgroundColor: INSTAGRAM_PINK }}
+                          >
+                            {conv.unreadCount > 99 ? "99+" : conv.unreadCount}
+                          </Badge>
+                        )}
+                      </div>
                     </div>
-                    <div className="flex items-center justify-between gap-2">
-                      <p className="text-xs text-muted-foreground truncate">
-                        {conv.lastMessage}
-                      </p>
-                      {conv.unreadCount > 0 && (
-                        <Badge
-                          className="h-5 min-w-5 px-1.5 text-xs rounded-full text-white"
-                          style={{ backgroundColor: INSTAGRAM_PINK }}
-                        >
-                          {conv.unreadCount > 99 ? "99+" : conv.unreadCount}
-                        </Badge>
-                      )}
-                    </div>
-                  </div>
-                </button>
-              ))}
-            </div>
-          )}
-        </ScrollArea>
+                  </button>
+                ))}
+              </div>
+            )}
+          </ScrollArea>
+        </div>
 
         {/* New Chat Button */}
         <div className="p-4 border-t border-border flex-shrink-0">
@@ -449,7 +451,7 @@ export default function InstagramPage() {
       {/* ==================== RIGHT SIDE - Chat Area ==================== */}
       <main
         className={cn(
-          "flex-1 flex flex-col h-full min-w-0",
+          "flex-1 flex flex-col h-full min-w-0 overflow-hidden",
           !showMobileChat && "hidden lg:flex"
         )}
         style={{ backgroundColor: `${INSTAGRAM_PURPLE}15` }}
@@ -517,179 +519,183 @@ export default function InstagramPage() {
             </header>
 
             {/* Messages Area - Scrollable */}
-            <div className="flex-1 overflow-y-auto p-4">
-              <div className="space-y-4 max-w-3xl mx-auto">
-                {/* Date separator */}
-                <div className="flex justify-center">
-                  <Badge
-                    variant="secondary"
-                    className="rounded-full px-3 py-1 text-xs"
-                  >
-                    {new Date().toLocaleDateString("en-US", {
-                      day: "numeric",
-                      month: "long",
-                    })}
-                  </Badge>
-                </div>
+            <div className="flex-1 min-h-0 overflow-hidden">
+              <ScrollArea className="h-full">
+                <div className="p-4 space-y-4 max-w-3xl mx-auto">
+                  {/* Date separator */}
+                  <div className="flex justify-center">
+                    <Badge
+                      variant="secondary"
+                      className="rounded-full px-3 py-1 text-xs"
+                    >
+                      {new Date().toLocaleDateString("en-US", {
+                        day: "numeric",
+                        month: "long",
+                      })}
+                    </Badge>
+                  </div>
 
-                {messagesLoading ? (
-                  <div className="space-y-4">
-                    {[...Array(5)].map((_, i) => (
+                  {messagesLoading ? (
+                    <div className="space-y-4">
+                      {[...Array(5)].map((_, i) => (
+                        <div
+                          key={i}
+                          className={cn(
+                            "flex items-end gap-2",
+                            i % 2 === 0 ? "justify-start" : "justify-end"
+                          )}
+                        >
+                          {i % 2 === 0 && (
+                            <Skeleton className="h-8 w-8 rounded-full" />
+                          )}
+                          <Skeleton
+                            className={cn(
+                              "h-16 rounded-2xl",
+                              i % 2 === 0 ? "w-64" : "w-48"
+                            )}
+                          />
+                        </div>
+                      ))}
+                    </div>
+                  ) : chatMessages.length === 0 ? (
+                    <div className="text-center py-12 text-muted-foreground">
+                      <Icon
+                        icon="mage:message"
+                        className="h-12 w-12 mx-auto mb-2 opacity-50"
+                      />
+                      <p className="text-sm">
+                        No messages yet. Reply to start the conversation!
+                      </p>
+                    </div>
+                  ) : (
+                    chatMessages.map((msg) => (
                       <div
-                        key={i}
+                        key={msg.id}
                         className={cn(
                           "flex items-end gap-2",
-                          i % 2 === 0 ? "justify-start" : "justify-end"
+                          msg.type === "sent" ? "justify-end" : "justify-start"
                         )}
                       >
-                        {i % 2 === 0 && (
-                          <Skeleton className="h-8 w-8 rounded-full" />
-                        )}
-                        <Skeleton
-                          className={cn(
-                            "h-16 rounded-2xl",
-                            i % 2 === 0 ? "w-64" : "w-48"
-                          )}
-                        />
-                      </div>
-                    ))}
-                  </div>
-                ) : chatMessages.length === 0 ? (
-                  <div className="text-center py-12 text-muted-foreground">
-                    <Icon
-                      icon="mage:message"
-                      className="h-12 w-12 mx-auto mb-2 opacity-50"
-                    />
-                    <p className="text-sm">
-                      No messages yet. Reply to start the conversation!
-                    </p>
-                  </div>
-                ) : (
-                  chatMessages.map((msg) => (
-                    <div
-                      key={msg.id}
-                      className={cn(
-                        "flex items-end gap-2",
-                        msg.type === "sent" ? "justify-end" : "justify-start"
-                      )}
-                    >
-                      {msg.type === "received" && (
-                        <Avatar className="h-8 w-8 flex-shrink-0">
-                          <AvatarFallback
-                            style={{ backgroundColor: INSTAGRAM_PURPLE }}
-                            className="text-white text-xs"
-                          >
-                            {getInitials(selectedConversation.name)}
-                          </AvatarFallback>
-                        </Avatar>
-                      )}
-
-                      <div
-                        className={cn(
-                          "max-w-[70%] space-y-1",
-                          msg.type === "sent" && "items-end"
-                        )}
-                      >
-                        <div className="relative">
-                          <div
-                            className={cn(
-                              "px-4 py-2.5 rounded-2xl",
-                              msg.type === "sent"
-                                ? "text-white rounded-br-md"
-                                : "bg-card border text-foreground rounded-bl-md"
-                            )}
-                            style={{
-                              background:
-                                msg.type === "sent"
-                                  ? INSTAGRAM_GRADIENT
-                                  : undefined,
-                            }}
-                          >
-                            <p className="text-sm whitespace-pre-wrap">
-                              {msg.content}
-                            </p>
-                          </div>
-
-                          {/* Reactions */}
-                          {msg.reactions && msg.reactions.length > 0 && (
-                            <div
-                              className={cn(
-                                "absolute -bottom-3 flex items-center gap-0.5 bg-card border rounded-full px-1.5 py-0.5 shadow-sm",
-                                msg.type === "sent" ? "right-2" : "left-2"
-                              )}
+                        {msg.type === "received" && (
+                          <Avatar className="h-8 w-8 flex-shrink-0">
+                            <AvatarFallback
+                              style={{ backgroundColor: INSTAGRAM_PURPLE }}
+                              className="text-white text-xs"
                             >
-                              {msg.reactions.slice(0, 3).map((emoji, idx) => (
-                                <span key={idx} className="text-sm">
-                                  {emoji}
-                                </span>
-                              ))}
-                              {msg.reactions.length > 3 && (
-                                <span className="text-xs text-muted-foreground ml-0.5">
-                                  +{msg.reactions.length - 3}
-                                </span>
-                              )}
-                            </div>
-                          )}
-                        </div>
+                              {getInitials(selectedConversation.name)}
+                            </AvatarFallback>
+                          </Avatar>
+                        )}
 
                         <div
                           className={cn(
-                            "flex items-center gap-1 text-xs text-muted-foreground",
-                            msg.type === "sent"
-                              ? "justify-end"
-                              : "justify-start",
-                            msg.reactions && msg.reactions.length > 0 && "mt-3"
+                            "max-w-[70%] space-y-1",
+                            msg.type === "sent" && "items-end"
                           )}
                         >
-                          <span>{msg.time}</span>
-                          {msg.type === "sent" && getStatusIcon(msg.status)}
-                          {msg.type === "sent" && (
-                            <span className="ml-1">Sent</span>
-                          )}
+                          <div className="relative">
+                            <div
+                              className={cn(
+                                "px-4 py-2.5 rounded-2xl",
+                                msg.type === "sent"
+                                  ? "text-white rounded-br-md"
+                                  : "bg-card border text-foreground rounded-bl-md"
+                              )}
+                              style={{
+                                background:
+                                  msg.type === "sent"
+                                    ? INSTAGRAM_GRADIENT
+                                    : undefined,
+                              }}
+                            >
+                              <p className="text-sm whitespace-pre-wrap">
+                                {msg.content}
+                              </p>
+                            </div>
+
+                            {/* Reactions */}
+                            {msg.reactions && msg.reactions.length > 0 && (
+                              <div
+                                className={cn(
+                                  "absolute -bottom-3 flex items-center gap-0.5 bg-card border rounded-full px-1.5 py-0.5 shadow-sm",
+                                  msg.type === "sent" ? "right-2" : "left-2"
+                                )}
+                              >
+                                {msg.reactions.slice(0, 3).map((emoji, idx) => (
+                                  <span key={idx} className="text-sm">
+                                    {emoji}
+                                  </span>
+                                ))}
+                                {msg.reactions.length > 3 && (
+                                  <span className="text-xs text-muted-foreground ml-0.5">
+                                    +{msg.reactions.length - 3}
+                                  </span>
+                                )}
+                              </div>
+                            )}
+                          </div>
+
+                          <div
+                            className={cn(
+                              "flex items-center gap-1 text-xs text-muted-foreground",
+                              msg.type === "sent"
+                                ? "justify-end"
+                                : "justify-start",
+                              msg.reactions &&
+                                msg.reactions.length > 0 &&
+                                "mt-3"
+                            )}
+                          >
+                            <span>{msg.time}</span>
+                            {msg.type === "sent" && getStatusIcon(msg.status)}
+                            {msg.type === "sent" && (
+                              <span className="ml-1">Sent</span>
+                            )}
+                          </div>
+                        </div>
+
+                        {msg.type === "sent" && (
+                          <Avatar className="h-8 w-8 flex-shrink-0">
+                            <AvatarFallback
+                              style={{ backgroundColor: INSTAGRAM_PINK }}
+                              className="text-white text-xs"
+                            >
+                              You
+                            </AvatarFallback>
+                          </Avatar>
+                        )}
+                      </div>
+                    ))
+                  )}
+
+                  {/* Sending indicator */}
+                  {isSending && (
+                    <div className="flex items-center gap-2 justify-end">
+                      <div
+                        className="text-white rounded-2xl rounded-br-md px-4 py-3"
+                        style={{ background: INSTAGRAM_GRADIENT }}
+                      >
+                        <div className="flex gap-1">
+                          <span
+                            className="w-2 h-2 bg-white rounded-full animate-bounce"
+                            style={{ animationDelay: "0ms" }}
+                          />
+                          <span
+                            className="w-2 h-2 bg-white rounded-full animate-bounce"
+                            style={{ animationDelay: "150ms" }}
+                          />
+                          <span
+                            className="w-2 h-2 bg-white rounded-full animate-bounce"
+                            style={{ animationDelay: "300ms" }}
+                          />
                         </div>
                       </div>
-
-                      {msg.type === "sent" && (
-                        <Avatar className="h-8 w-8 flex-shrink-0">
-                          <AvatarFallback
-                            style={{ backgroundColor: INSTAGRAM_PINK }}
-                            className="text-white text-xs"
-                          >
-                            You
-                          </AvatarFallback>
-                        </Avatar>
-                      )}
                     </div>
-                  ))
-                )}
+                  )}
 
-                {/* Sending indicator */}
-                {isSending && (
-                  <div className="flex items-center gap-2 justify-end">
-                    <div
-                      className="text-white rounded-2xl rounded-br-md px-4 py-3"
-                      style={{ background: INSTAGRAM_GRADIENT }}
-                    >
-                      <div className="flex gap-1">
-                        <span
-                          className="w-2 h-2 bg-white rounded-full animate-bounce"
-                          style={{ animationDelay: "0ms" }}
-                        />
-                        <span
-                          className="w-2 h-2 bg-white rounded-full animate-bounce"
-                          style={{ animationDelay: "150ms" }}
-                        />
-                        <span
-                          className="w-2 h-2 bg-white rounded-full animate-bounce"
-                          style={{ animationDelay: "300ms" }}
-                        />
-                      </div>
-                    </div>
-                  </div>
-                )}
-
-                <div ref={messagesEndRef} />
-              </div>
+                  <div ref={messagesEndRef} />
+                </div>
+              </ScrollArea>
             </div>
 
             {/* Input Area - Fixed at bottom */}

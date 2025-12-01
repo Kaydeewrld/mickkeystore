@@ -18,7 +18,7 @@ export interface ProductItem {
   "tax": number,
   "profit": string,
   "sellingPrice": number,
-  "vendor": string,
+  "vendor"?: string,
   "imeis": string[],
   "productImages": string[],
 }

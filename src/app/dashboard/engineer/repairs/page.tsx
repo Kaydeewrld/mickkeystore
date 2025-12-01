@@ -1,15 +1,20 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Search, Filter, Plus, Loader2, AlertCircle } from "lucide-react";
 import { Icon } from "@iconify/react";
 import {
   useEngineerRepairs,
   useRepairStats,
+  useRepairOperations,
 } from "@/app/dashboard/super-admin/hooks/useRepairs";
 import { useAuth } from "@/hooks/useAuth";
 import ProtectedRoute from "@/components/ProtectedRoute";
-import { Repair as ApiRepair, RepairStats } from "@/api/repairsApi";
+import {
+  Repair as ApiRepair,
+  UpdateRepairStatusRequest,
+} from "@/api/repairsApi";
+import { toast } from "sonner";
 import {
   Dialog,
   DialogContent,
@@ -62,6 +67,16 @@ function RepairDetailModal({
   onClose,
   repair,
 }: RepairDetailModalProps) {
+  const { updateRepairStatus, loading: updateLoading } = useRepairOperations();
+  const [selectedStatus, setSelectedStatus] = useState<string>("Pending");
+
+  // Sync status when repair changes
+  useEffect(() => {
+    if (repair?.status) {
+      setSelectedStatus(repair.status);
+    }
+  }, [repair?.status]);
+
   if (!isOpen || !repair) return null;
 
   const formatDate = (dateString?: string) => {
@@ -186,7 +201,32 @@ function RepairDetailModal({
               <div className="space-y-4">
                 <div className="space-y-2">
                   <Label htmlFor="status">Status</Label>
-                  <Select defaultValue={repair.status}>
+                  <Select
+                    value={selectedStatus}
+                    onValueChange={async (newStatus) => {
+                      try {
+                        setSelectedStatus(newStatus);
+                        await updateRepairStatus(
+                          repair._id,
+                          newStatus as UpdateRepairStatusRequest["status"]
+                        );
+                        toast.success("Status updated successfully");
+                        // Update the repair object locally
+                        repair.status =
+                          newStatus as UpdateRepairStatusRequest["status"];
+                        // Close modal and refetch will happen in parent
+                        onClose();
+                      } catch (error: unknown) {
+                        // Revert on error
+                        setSelectedStatus(repair.status);
+                        const errorMessage =
+                          (error as { message?: string })?.message ||
+                          "Failed to update status";
+                        toast.error(errorMessage);
+                      }
+                    }}
+                    disabled={updateLoading}
+                  >
                     <SelectTrigger id="status">
                       <SelectValue />
                     </SelectTrigger>
@@ -389,6 +429,12 @@ export default function RepairDashboard() {
   const handleViewDetails = (repair: ApiRepair): void => {
     setSelectedRepair(repair);
     setIsModalOpen(true);
+  };
+
+  const handleModalClose = () => {
+    setIsModalOpen(false);
+    // Refetch repairs to get updated status
+    refetchRepairs();
   };
 
   return (
@@ -684,7 +730,7 @@ export default function RepairDashboard() {
         {/* Modal */}
         <RepairDetailModal
           isOpen={isModalOpen}
-          onClose={() => setIsModalOpen(false)}
+          onClose={handleModalClose}
           repair={selectedRepair}
         />
       </div>

@@ -624,13 +624,13 @@ export default function NewSalesReceipt() {
                 product_id: "", // No product ID for manual entries
                 quantity: item.quantity,
                 itemName: item.itemName,
-                category: item.category,
+                category: "692e1dfa1a3469113cefa7e8",
                 costPrice: item.costPrice,
                 purchaseDescription: item.purchaseDescription,
                 tax: item.tax,
                 profit: item.profit,
                 sellingPrice: item.sellingPrice,
-                vendor: item.vendor,
+                // vendor: item.vendor,
                 imeis: item.imeis || [],
                 productImages: item.productImages || [],
               }))
@@ -1319,22 +1319,6 @@ export default function NewSalesReceipt() {
 
                                 <div>
                                   <label className="block text-sm font-medium text-foreground mb-1">
-                                    Category{" "}
-                                    <span className="text-destructive">*</span>
-                                  </label>
-                                  <Input
-                                    value={item.category}
-                                    onChange={(e) => {
-                                      const updated = [...buyerItems];
-                                      updated[index].category = e.target.value;
-                                      setBuyerItems(updated);
-                                    }}
-                                    placeholder="Enter category"
-                                  />
-                                </div>
-
-                                <div>
-                                  <label className="block text-sm font-medium text-foreground mb-1">
                                     Cost Price{" "}
                                     <span className="text-destructive">*</span>
                                   </label>
@@ -1406,7 +1390,7 @@ export default function NewSalesReceipt() {
                                   />
                                 </div>
 
-                                <div>
+                                {/* <div>
                                   <label className="block text-sm font-medium text-foreground mb-1">
                                     Vendor{" "}
                                     <span className="text-destructive">*</span>
@@ -1420,7 +1404,7 @@ export default function NewSalesReceipt() {
                                     }}
                                     placeholder="Enter vendor"
                                   />
-                                </div>
+                                </div> */}
 
                                 <div>
                                   <label className="block text-sm font-medium text-foreground mb-1">
