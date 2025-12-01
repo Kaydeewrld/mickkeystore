@@ -63,6 +63,18 @@ const productFormSchema = z.object({
   imeiSku: z.array(z.string()).optional(),
   costPrice: z.string().min(1, "Cost price is required"),
   profit: z.string().optional(),
+  tax: z
+    .string()
+    .min(1, "Tax is required")
+    .refine(
+      (val) => {
+        const num = parseFloat(val);
+        return !isNaN(num) && num >= 0 && num <= 100;
+      },
+      {
+        message: "Tax must be a number between 0 and 100",
+      }
+    ),
   purchaseDescription: z.string().min(1, "Purchase description is required"),
   salesDescription: z.string().min(1, "Sales description is required"),
   supplier: z.string().min(1, "Supplier is required"),
@@ -92,6 +104,7 @@ const NewItemForm = () => {
       imeiSku: [""],
       costPrice: "",
       profit: "",
+      tax: "7.5",
       purchaseDescription: "",
       salesDescription: "",
       supplier: "",
@@ -178,7 +191,7 @@ const NewItemForm = () => {
         sellingPrice: sellingPrice,
         purchaseDescription: data.purchaseDescription,
         sellingDescription: data.salesDescription,
-        tax: 7.5,
+        tax: parseFloat(data.tax) || 7.5,
         profit: data.profit || "0",
         vendor: selectedVendor?._id || data.supplier,
         stockLocation: [
@@ -470,16 +483,30 @@ const NewItemForm = () => {
                     )}
                   />
 
-                  <div>
-                    <label className="block text-sm font-medium text-muted-foreground mb-2">
-                      Tax
-                    </label>
-                    <Input
-                      value="Tax 7.5% (Automated)"
-                      readOnly
-                      className="bg-muted text-muted-foreground cursor-not-allowed"
-                    />
-                  </div>
+                  <FormField
+                    control={form.control}
+                    name="tax"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel className="text-sm font-medium text-foreground">
+                          Tax (%) <span className="text-destructive">*</span>
+                        </FormLabel>
+                        <FormControl>
+                          <Input
+                            type="number"
+                            step="0.1"
+                            placeholder="7.5"
+                            {...field}
+                            className="bg-card"
+                          />
+                        </FormControl>
+                        <FormDescription>
+                          Tax percentage (default: 7.5%)
+                        </FormDescription>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
 
                   <FormField
                     control={form.control}

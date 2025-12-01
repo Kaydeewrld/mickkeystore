@@ -37,6 +37,34 @@ export interface ProductSales {
   delivery_fee?: number;
   payment_mode: 'Bank Transfer' | 'POS' | 'cash';
   bank?: string;
+  "sales_person": {
+    "_id": string;
+    firstName: string;
+    lastName: string;
+    name: string;
+    staffId: string;
+    email: string;
+    phoneNumber: string;
+    dateOfBirth: string;
+    maritalStatus: string;
+    gender: string;
+    nationality: string;
+    address: string;
+    city: string;
+    state: string;
+    zipCode: string;
+    department: string;
+    role: string;
+    jobTitle: string;
+    "status": "Active",
+    workMode: string;
+    isVerified: boolean;
+    resumptionDate: string;
+    expectedWorkingDays: string[];
+    branchId: string;
+    needsPasswordChange: boolean;
+    __v: number;
+};
   reference?: string;
   email_receipt?: string[];
   points?: number;

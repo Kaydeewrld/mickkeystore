@@ -462,7 +462,7 @@ export default function AccountingDashboard() {
                         ₦{saleAmount.toLocaleString()}
                       </td>
                       <td className="p-4 text-xs text-foreground">
-                        {sale.sales_type}
+                        {sale.sales_person?.name || "N/A"}
                       </td>
                     </tr>
                   );

@@ -303,9 +303,9 @@ export default function AccountingDashboard() {
                 <th className="text-left p-4 font-medium text-sm text-muted-foreground min-w-[120px]">
                   Amount
                 </th>
-                {/* <th className="text-left p-4 font-medium text-sm text-muted-foreground min-w-[120px]">
+                <th className="text-left p-4 font-medium text-sm text-muted-foreground min-w-[120px]">
                   Salesperson
-                </th> */}
+                </th>
               </tr>
             </thead>
             <tbody>
@@ -376,9 +376,9 @@ export default function AccountingDashboard() {
                       <td className="p-4 text-xs text-foreground">
                         ₦{sale.total}
                       </td>
-                      {/* <td className="p-4 text-xs text-foreground">
-                        {sale.sales_type}
-                      </td> */}
+                      <td className="p-4 text-xs text-foreground">
+                        {sale.sales_person?.name || "N/A"}
+                      </td>
                     </tr>
                   );
                 })
