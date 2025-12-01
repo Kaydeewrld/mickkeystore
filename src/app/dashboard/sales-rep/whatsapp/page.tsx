@@ -364,9 +364,6 @@ export default function WhatsAppPage() {
                   {conversations.length}
                 </Badge>
               </div>
-              <Button variant="ghost" size="icon" className="rounded-full">
-                <Icon icon="mage:filter" className="h-5 w-5" />
-              </Button>
             </div>
 
             {/* Search */}
@@ -454,18 +451,6 @@ export default function WhatsAppPage() {
                 ))}
               </div>
             )}
-          </div>
-
-          {/* New Chat Button - Fixed */}
-          <div className="p-4 border-t border-border">
-            <Button
-              onClick={handleNewChat}
-              className="w-full gap-2 text-white"
-              style={{ backgroundColor: WHATSAPP_GREEN }}
-            >
-              <Icon icon="mage:plus" className="h-4 w-4" />
-              Add New Chat
-            </Button>
           </div>
         </aside>
 

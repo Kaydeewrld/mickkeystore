@@ -9,8 +9,24 @@ export interface Address {
 }
 
 export interface ProductItem {
+  "product_id": string,
+  "quantity": number,
+  "itemName": string,
+  "category": string,
+  "costPrice": number,
+  "purchaseDescription": string,
+  "tax": number,
+  "profit": string,
+  "sellingPrice": number,
+  "vendor": string,
+  "imeis": string[],
+  "productImages": string[],
+}
+
+export interface ProductItemCreate {
   product_id: string;
   quantity: number;
+  imeis?: string[];
 }
 
 export interface ProductSales {
@@ -83,7 +99,7 @@ export interface CreateProductSalesRequest {
   loyalty_id?: string;
   branch: string;
   sales_type: 'sale' | 'swap';
-  seller_item?: ProductItem[];
+  seller_item?: ProductItemCreate[];
   buyer_item?: ProductItem[];
   customer_note?: string;
   delivery_fee?: number;
@@ -93,6 +109,10 @@ export interface CreateProductSalesRequest {
   email_receipt?: string[];
   points?: number;
   delivery_status?: 'Pending' | 'In Transit' | 'Delivered' | 'Cancelled';
+  counter_balance?: number;
+  discount?: number;
+  discount_percentage?: number;
+  
 }
 
 export interface UpdateProductSalesRequest {
@@ -103,8 +123,8 @@ export interface UpdateProductSalesRequest {
   loyalty_id?: string;
   branch?: string;
   sales_type?: 'sale' | 'swap';
-  seller_item?: ProductItem[];
-  buyer_item?: ProductItem[];
+  seller_item?: ProductItemCreate[];
+  buyer_item?: ProductItemCreate[];
   customer_note?: string;
   delivery_fee?: number;
   payment_mode?: 'Bank Transfer' | 'POS' | 'cash';

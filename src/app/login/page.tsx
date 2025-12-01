@@ -125,7 +125,7 @@ const LoginPage = () => {
             dashboardPath = "/dashboard";
         }
 
-        router.push(`${dashboardPath}?email=${encodeURIComponent(email)}`);
+        router.push(`${dashboardPath}`);
       }
     } catch (err: unknown) {
       if (err && typeof err === "object" && "message" in err) {

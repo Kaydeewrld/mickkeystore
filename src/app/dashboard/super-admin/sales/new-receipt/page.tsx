@@ -1,13 +1,15 @@
 "use client";
 
-import React, { useState, useMemo } from "react";
+import React, { useState, useMemo, useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { Icon } from "@iconify/react";
 import { useQuery } from "@tanstack/react-query";
+import { useSearchParams } from "next/navigation";
 import { useBranches } from "@/hooks/useBranches";
 import { useProductSales } from "@/hooks/useProductSales";
+import { useCustomer } from "@/hooks/useCustomer";
 import { loyaltyApi, LoyaltyDiscount } from "@/api/loyaltyApi";
 import { superAdminProductsApi } from "@/api/superAdminProductsApi";
 import { toast } from "sonner";
@@ -44,9 +46,19 @@ import {
   CommandItem,
   CommandList,
 } from "@/components/ui/command";
-import { Check, X, Plus, Loader2 } from "lucide-react";
+import { Check, X, Plus, Loader2, UserPlus } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { CreateProductSalesRequest } from "@/api/productSalesApi";
+import { useCustomers } from "@/hooks/useCustomers";
+import type { Customer, CreateCustomerRequest } from "@/api/customersApi";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 
 // Form schema
 const receiptFormSchema = z.object({
@@ -93,11 +105,26 @@ const receiptFormSchema = z.object({
 
 type ReceiptFormValues = z.infer<typeof receiptFormSchema>;
 
+// Customer creation schema
+const customerFormSchema = z.object({
+  name: z.string().min(1, "Name is required"),
+  email: z.string().email("Invalid email address"),
+  phoneNumber: z.string().min(1, "Phone number is required"),
+  address: z.string().min(1, "Address is required"),
+  type: z.enum(["individual", "business"]).refine((val) => val !== undefined, {
+    message: "Customer type is required",
+  }),
+});
+
+type CustomerFormValues = z.infer<typeof customerFormSchema>;
+
 interface SelectedProduct {
   product_id: string;
   product_name: string;
   quantity: number;
   price?: number;
+  imeiSku?: string[];
+  discount?: number;
 }
 
 interface EmailReceipt {
@@ -112,6 +139,9 @@ const generateReference = (): string => {
 };
 
 export default function NewSalesReceipt() {
+  const searchParams = useSearchParams();
+  const customerId = searchParams.get("customerId");
+
   const { createSale } = useProductSales({ autoFetch: false });
   const [activeTab, setActiveTab] = useState<"sale" | "swap">("sale");
   const [sellerItems, setSellerItems] = useState<SelectedProduct[]>([]);
@@ -122,6 +152,23 @@ export default function NewSalesReceipt() {
     null
   );
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [customerSearchOpen, setCustomerSearchOpen] = useState(false);
+  const [customerSearchQuery, setCustomerSearchQuery] = useState("");
+  const [newCustomerDialogOpen, setNewCustomerDialogOpen] = useState(false);
+
+  // Fetch customer by ID if customerId is in URL
+  const { customer: selectedCustomer, loading: customerLoading } =
+    useCustomer(customerId);
+
+  // Customer hooks
+  const {
+    customers,
+    loading: customersLoading,
+    searchLoading: customersSearchLoading,
+    createLoading: createCustomerLoading,
+    searchCustomers,
+    createCustomer,
+  } = useCustomers();
 
   // Fetch branches
   const { branches, loading: branchesLoading } = useBranches({
@@ -172,10 +219,85 @@ export default function NewSalesReceipt() {
     },
   });
 
+  // Customer creation form
+  const customerForm = useForm<CustomerFormValues>({
+    resolver: zodResolver(customerFormSchema),
+    defaultValues: {
+      name: "",
+      email: "",
+      phoneNumber: "",
+      address: "",
+      type: "individual",
+    },
+  });
+
+  // Auto-populate form when customer is loaded from URL
+  useEffect(() => {
+    if (selectedCustomer && !customerLoading) {
+      form.setValue("customer_name", selectedCustomer.name);
+      form.setValue("customer_phone_number", selectedCustomer.phoneNumber);
+      form.setValue("customer_address", selectedCustomer.address);
+
+      // Prefill email receipts with customer email if available
+      if (selectedCustomer.email) {
+        setEmailReceipts([
+          { id: Date.now().toString(), email: selectedCustomer.email },
+        ]);
+      }
+    }
+  }, [selectedCustomer, customerLoading, form]);
+
+  // Handle customer search
+  const handleCustomerSearch = (query: string) => {
+    setCustomerSearchQuery(query);
+    searchCustomers(query);
+  };
+
+  // Handle customer selection
+  const handleCustomerSelect = (customer: Customer) => {
+    form.setValue("customer_name", customer.name);
+    form.setValue("customer_phone_number", customer.phoneNumber);
+    form.setValue("customer_address", customer.address);
+    setCustomerSearchOpen(false);
+    setCustomerSearchQuery("");
+  };
+
+  // Handle create new customer
+  const handleCreateCustomer = async (data: CustomerFormValues) => {
+    const branchValue = form.getValues("branch");
+    const customerData: CreateCustomerRequest = {
+      name: data.name,
+      email: data.email,
+      phoneNumber: data.phoneNumber,
+      address: data.address,
+      type: data.type,
+      branch: branchValue || "",
+    };
+
+    const success = await createCustomer(customerData);
+    if (success) {
+      toast.success("Customer created successfully!");
+      customerForm.reset();
+      setNewCustomerDialogOpen(false);
+      // Select the newly created customer
+      const newCustomer = customers[0]; // New customer is added at the beginning
+      if (newCustomer) {
+        handleCustomerSelect(newCustomer);
+      }
+    } else {
+      toast.error("Failed to create customer");
+    }
+  };
+
   const watchedValues = form.watch();
 
   const handleAddProduct = (
-    product: { _id: string; itemName: string; sellingPrice?: number },
+    product: {
+      _id: string;
+      itemName: string;
+      sellingPrice?: number;
+      imeiSku?: string[];
+    },
     itemId: string
   ) => {
     const newProduct: SelectedProduct = {
@@ -183,6 +305,8 @@ export default function NewSalesReceipt() {
       product_name: product.itemName,
       quantity: 1,
       price: product.sellingPrice,
+      imeiSku: product.imeiSku || [],
+      discount: 0,
     };
 
     if (itemId.startsWith("seller-")) {
@@ -239,6 +363,37 @@ export default function NewSalesReceipt() {
 
   const handleRemoveEmail = (id: string) => {
     setEmailReceipts(emailReceipts.filter((e) => e.id !== id));
+  };
+
+  // Remove IMEI/SKU from an item
+  const handleRemoveImeiSku = (
+    productId: string,
+    imeiSku: string,
+    type: "seller" | "buyer"
+  ) => {
+    if (type === "seller") {
+      setSellerItems(
+        sellerItems.map((item) =>
+          item.product_id === productId
+            ? {
+                ...item,
+                imeiSku: item.imeiSku?.filter((sku) => sku !== imeiSku) || [],
+              }
+            : item
+        )
+      );
+    } else {
+      setBuyerItems(
+        buyerItems.map((item) =>
+          item.product_id === productId
+            ? {
+                ...item,
+                imeiSku: item.imeiSku?.filter((sku) => sku !== imeiSku) || [],
+              }
+            : item
+        )
+      );
+    }
   };
 
   const handleSubmit = async (values: ReceiptFormValues) => {
@@ -356,13 +511,103 @@ export default function NewSalesReceipt() {
                   control={form.control}
                   name="customer_name"
                   render={({ field }) => (
-                    <FormItem>
+                    <FormItem className="flex flex-col">
                       <FormLabel className="text-destructive">
                         Customer&apos;s Name
                       </FormLabel>
-                      <FormControl>
-                        <Input placeholder="Enter customer's name" {...field} />
-                      </FormControl>
+                      <Popover
+                        open={customerSearchOpen}
+                        onOpenChange={setCustomerSearchOpen}
+                      >
+                        <PopoverTrigger asChild>
+                          <FormControl>
+                            <Button
+                              variant="outline"
+                              role="combobox"
+                              className={cn(
+                                "w-full justify-between text-left font-normal",
+                                !field.value && "text-muted-foreground"
+                              )}
+                            >
+                              {field.value || "Search for customer..."}
+                              <Icon
+                                icon="mage:arrow-down-2"
+                                className="ml-2 h-4 w-4 shrink-0 opacity-50"
+                              />
+                            </Button>
+                          </FormControl>
+                        </PopoverTrigger>
+                        <PopoverContent
+                          className="w-[400px] p-0"
+                          align="start"
+                          onOpenAutoFocus={(e) => e.preventDefault()}
+                        >
+                          <Command shouldFilter={false}>
+                            <CommandInput
+                              placeholder="Search customers by name, phone, or email..."
+                              value={customerSearchQuery}
+                              onValueChange={handleCustomerSearch}
+                            />
+                            <CommandList>
+                              {customersLoading || customersSearchLoading ? (
+                                <div className="flex items-center justify-center py-6">
+                                  <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
+                                  <span className="ml-2 text-sm text-muted-foreground">
+                                    Loading customers...
+                                  </span>
+                                </div>
+                              ) : customers.length === 0 ? (
+                                <CommandEmpty>No customers found.</CommandEmpty>
+                              ) : (
+                                <CommandGroup>
+                                  {customers.map((customer) => (
+                                    <CommandItem
+                                      key={customer._id}
+                                      value={customer.name}
+                                      onSelect={() =>
+                                        handleCustomerSelect(customer)
+                                      }
+                                    >
+                                      <Check
+                                        className={cn(
+                                          "mr-2 h-4 w-4",
+                                          field.value === customer.name
+                                            ? "opacity-100"
+                                            : "opacity-0"
+                                        )}
+                                      />
+                                      <div className="flex flex-col">
+                                        <span className="font-medium">
+                                          {customer.name}
+                                        </span>
+                                        <span className="text-xs text-muted-foreground">
+                                          {customer.phoneNumber}
+                                          {customer.email &&
+                                            ` • ${customer.email}`}
+                                        </span>
+                                      </div>
+                                    </CommandItem>
+                                  ))}
+                                </CommandGroup>
+                              )}
+                            </CommandList>
+                            <div className="border-t border-border p-2">
+                              <Button
+                                type="button"
+                                variant="outline"
+                                className="w-full"
+                                onClick={() => {
+                                  setCustomerSearchOpen(false);
+                                  setNewCustomerDialogOpen(true);
+                                }}
+                              >
+                                <UserPlus className="mr-2 h-4 w-4" />
+                                Add New Customer
+                              </Button>
+                            </div>
+                          </Command>
+                        </PopoverContent>
+                      </Popover>
                       <FormMessage />
                     </FormItem>
                   )}
@@ -570,7 +815,7 @@ export default function NewSalesReceipt() {
                   <div className="space-y-2">
                     {sellerItems.map((item) => (
                       <Card key={item.product_id}>
-                        <CardContent className="p-4">
+                        <CardContent className="p-4 space-y-3">
                           <div className="flex items-center justify-between">
                             <div className="flex-1">
                               <p className="font-medium text-foreground">
@@ -580,6 +825,37 @@ export default function NewSalesReceipt() {
                                 <p className="text-sm text-muted-foreground">
                                   ₦{item.price.toLocaleString()} each
                                 </p>
+                              )}
+                              {item.imeiSku && item.imeiSku.length > 0 && (
+                                <div className="mt-2">
+                                  <p className="text-xs text-muted-foreground mb-1">
+                                    IMEI/SKU:
+                                  </p>
+                                  <div className="flex flex-wrap gap-2">
+                                    {item.imeiSku.map((sku) => (
+                                      <div
+                                        key={sku}
+                                        className="inline-flex items-center gap-1 px-2 py-1 bg-primary/10 text-primary rounded-md text-xs"
+                                      >
+                                        <span>{sku}</span>
+                                        <button
+                                          type="button"
+                                          onClick={() =>
+                                            handleRemoveImeiSku(
+                                              item.product_id,
+                                              sku,
+                                              "seller"
+                                            )
+                                          }
+                                          className="hover:bg-primary/20 rounded-full p-0.5 transition-colors"
+                                          aria-label={`Remove ${sku}`}
+                                        >
+                                          <X className="h-3 w-3" />
+                                        </button>
+                                      </div>
+                                    ))}
+                                  </div>
+                                </div>
                               )}
                             </div>
                             <div className="flex items-center gap-2">
@@ -628,6 +904,29 @@ export default function NewSalesReceipt() {
                                 <X className="w-4 h-4" />
                               </Button>
                             </div>
+                          </div>
+                          <div className="pt-2 border-t border-border">
+                            <label className="block text-sm font-medium text-foreground mb-2">
+                              Discount (₦)
+                            </label>
+                            <Input
+                              type="number"
+                              step="0.01"
+                              placeholder="0.00"
+                              value={item.discount || 0}
+                              onChange={(e) => {
+                                const discount =
+                                  parseFloat(e.target.value) || 0;
+                                setSellerItems(
+                                  sellerItems.map((p) =>
+                                    p.product_id === item.product_id
+                                      ? { ...p, discount }
+                                      : p
+                                  )
+                                );
+                              }}
+                              className="bg-card"
+                            />
                           </div>
                         </CardContent>
                       </Card>
@@ -681,7 +980,17 @@ export default function NewSalesReceipt() {
                                           : "opacity-0"
                                       )}
                                     />
-                                    {product.itemName}
+                                    <div className="flex flex-col flex-1">
+                                      <span className="font-medium">
+                                        {product.itemName}
+                                      </span>
+                                      {product.imeiSku &&
+                                        product.imeiSku.length > 0 && (
+                                          <span className="text-xs text-muted-foreground">
+                                            IMEI: {product.imeiSku.join(", ")}
+                                          </span>
+                                        )}
+                                    </div>
                                     {product.sellingPrice && (
                                       <span className="ml-auto text-muted-foreground">
                                         ₦{product.sellingPrice.toLocaleString()}
@@ -705,7 +1014,7 @@ export default function NewSalesReceipt() {
                       <div className="space-y-2">
                         {buyerItems.map((item) => (
                           <Card key={item.product_id}>
-                            <CardContent className="p-4">
+                            <CardContent className="p-4 space-y-3">
                               <div className="flex items-center justify-between">
                                 <div className="flex-1">
                                   <p className="font-medium text-foreground">
@@ -715,6 +1024,37 @@ export default function NewSalesReceipt() {
                                     <p className="text-sm text-muted-foreground">
                                       ₦{item.price.toLocaleString()} each
                                     </p>
+                                  )}
+                                  {item.imeiSku && item.imeiSku.length > 0 && (
+                                    <div className="mt-2">
+                                      <p className="text-xs text-muted-foreground mb-1">
+                                        IMEI/SKU:
+                                      </p>
+                                      <div className="flex flex-wrap gap-2">
+                                        {item.imeiSku.map((sku) => (
+                                          <div
+                                            key={sku}
+                                            className="inline-flex items-center gap-1 px-2 py-1 bg-primary/10 text-primary rounded-md text-xs"
+                                          >
+                                            <span>{sku}</span>
+                                            <button
+                                              type="button"
+                                              onClick={() =>
+                                                handleRemoveImeiSku(
+                                                  item.product_id,
+                                                  sku,
+                                                  "buyer"
+                                                )
+                                              }
+                                              className="hover:bg-primary/20 rounded-full p-0.5 transition-colors"
+                                              aria-label={`Remove ${sku}`}
+                                            >
+                                              <X className="h-3 w-3" />
+                                            </button>
+                                          </div>
+                                        ))}
+                                      </div>
+                                    </div>
                                   )}
                                 </div>
                                 <div className="flex items-center gap-2">
@@ -769,6 +1109,29 @@ export default function NewSalesReceipt() {
                                     <X className="w-4 h-4" />
                                   </Button>
                                 </div>
+                              </div>
+                              <div className="pt-2 border-t border-border">
+                                <label className="block text-sm font-medium text-foreground mb-2">
+                                  Discount (₦)
+                                </label>
+                                <Input
+                                  type="number"
+                                  step="0.01"
+                                  placeholder="0.00"
+                                  value={item.discount || 0}
+                                  onChange={(e) => {
+                                    const discount =
+                                      parseFloat(e.target.value) || 0;
+                                    setBuyerItems(
+                                      buyerItems.map((p) =>
+                                        p.product_id === item.product_id
+                                          ? { ...p, discount }
+                                          : p
+                                      )
+                                    );
+                                  }}
+                                  className="bg-card"
+                                />
                               </div>
                             </CardContent>
                           </Card>
@@ -1043,6 +1406,151 @@ export default function NewSalesReceipt() {
           </Card>
         </form>
       </Form>
+
+      {/* New Customer Dialog */}
+      <Dialog
+        open={newCustomerDialogOpen}
+        onOpenChange={setNewCustomerDialogOpen}
+      >
+        <DialogContent className="sm:max-w-[500px]">
+          <DialogHeader>
+            <DialogTitle>Add New Customer</DialogTitle>
+            <DialogDescription>
+              Create a new customer profile. All fields are required.
+            </DialogDescription>
+          </DialogHeader>
+          <Form {...customerForm}>
+            <form
+              onSubmit={customerForm.handleSubmit(handleCreateCustomer)}
+              className="space-y-4"
+            >
+              <FormField
+                control={customerForm.control}
+                name="name"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel className="text-foreground">
+                      Name <span className="text-destructive">*</span>
+                    </FormLabel>
+                    <FormControl>
+                      <Input placeholder="Enter customer name" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={customerForm.control}
+                name="email"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel className="text-foreground">
+                      Email <span className="text-destructive">*</span>
+                    </FormLabel>
+                    <FormControl>
+                      <Input
+                        type="email"
+                        placeholder="customer@example.com"
+                        {...field}
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={customerForm.control}
+                name="phoneNumber"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel className="text-foreground">
+                      Phone Number <span className="text-destructive">*</span>
+                    </FormLabel>
+                    <FormControl>
+                      <Input
+                        type="tel"
+                        placeholder="+2348012345678"
+                        {...field}
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={customerForm.control}
+                name="address"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel className="text-foreground">
+                      Address <span className="text-destructive">*</span>
+                    </FormLabel>
+                    <FormControl>
+                      <Textarea
+                        placeholder="Enter customer address"
+                        rows={3}
+                        {...field}
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={customerForm.control}
+                name="type"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel className="text-foreground">
+                      Customer Type <span className="text-destructive">*</span>
+                    </FormLabel>
+                    <Select onValueChange={field.onChange} value={field.value}>
+                      <FormControl>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Select customer type" />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        <SelectItem value="individual">Individual</SelectItem>
+                        <SelectItem value="business">Business</SelectItem>
+                      </SelectContent>
+                    </Select>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <DialogFooter>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => {
+                    setNewCustomerDialogOpen(false);
+                    customerForm.reset();
+                  }}
+                  disabled={createCustomerLoading}
+                >
+                  Cancel
+                </Button>
+                <Button type="submit" disabled={createCustomerLoading}>
+                  {createCustomerLoading ? (
+                    <>
+                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                      Creating...
+                    </>
+                  ) : (
+                    "Create Customer"
+                  )}
+                </Button>
+              </DialogFooter>
+            </form>
+          </Form>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

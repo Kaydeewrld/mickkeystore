@@ -3,16 +3,87 @@ import { createServerApiService } from './serverApiService';
 
 // Type definitions for products
 export interface Product {
-  _id: string;
+  
+    "_id": string,
+    "itemName": string,
+    "quantity": number,
+    "productImages": string[],
+    "category": {
+      "_id": string,
+      "name": string,
+      "description": string
+    },
+    "imeiSku":string[],
+    "costPrice": number,
+    "purchaseDescription": string,
+    "purchaseSource": string,
+    "tax": number,
+    "profit": string,
+    "sellingPrice": number,
+    "sellingDescription": string,
+    "sellingTax": number,
+    "vendor": {
+      "_id": string,
+      "name": string,
+      "product": string,
+      "phone_number": string,
+      "email": string,
+      "type": string,
+    },
+    "stockLocation": 
+      {
+        "branch": {
+          "_id": string,
+          "name": string,
+          "address": string,
+          "state": string
+        },
+        "openingQuantity": number,
+        "closingQuantity": number
+      }[]
+    ,
+    "createdBy": {
+      "_id": string,
+      "firstName": string,
+      "lastName": string,
+      "name": string,
+      "staffId": string
+    },
+    "createdAt": string,
+    "updatedAt": string,
+    "productUnits": 
+      {
+        "imei": string,
+        "status": string,
+        "branch": {
+          "_id": string,
+          "name": string
+        },
+        "saleId": string,
+        "returnId": string,
+        "soldAt": string,
+        "returnedAt": string,
+        "notes": string
+      }[]
+    ,
+    "usesImeiTracking": boolean,
+    "availableUnits": number,
+    "soldUnits": number
+  
+}
+
+export interface CreateProduct {
   itemName: string;
   quantity: number;
   productImages: string[];
-  category: {
-    _id: string;
-    name: string;
-    description: string;
-  };
+  category: string;
   imeiSku: string[];
+  productUnits: {
+    imei: string;
+    status: string;
+    branch: string;
+    notes: string;
+  }[];
   costPrice: number;
   purchaseDescription: string;
   tax: number;
@@ -20,33 +91,13 @@ export interface Product {
   sellingPrice: number;
   sellingDescription: string;
   sellingTax: number;
-  vendor: {
-    _id: string;
-    name: string;
-    product: string;
-    phone_number: string;
-    email: string;
-    type: string;
-  };
-  stockLocation: Array<{
-    branch: {
-      _id: string;
-      name: string;
-      address: string;
-      state: string;
-    };
+  vendor: string;
+  purchaseSource: string;
+  stockLocation: {
+    branch: string;
     openingQuantity: number;
     closingQuantity: number;
-  }>;
-  createdBy: {
-    _id: string;
-    firstName: string;
-    lastName: string;
-    name: string;
-    staffId: string;
-  };
-  createdAt: string;
-  updatedAt: string;
+  }[];
 }
 
 export interface Category {
@@ -285,6 +336,30 @@ export interface ProductLogsSearchParams {
   search?: string;
 }
 
+// Available IMEIs types
+export interface AvailableImei {
+  imei: string;
+  status: string;
+  branch: string;
+  notes?: string;
+}
+
+export interface AvailableImeisResponse {
+  productId: string;
+  productName: string;
+  usesImeiTracking: boolean;
+  branchId: string;
+  availableImeis: AvailableImei[];
+  totalAvailable: number;
+  totalUnits: number;
+  availableUnits: number;
+  soldUnits: number;
+  returnedUnits: number;
+  damagedUnits: number;
+  transferredUnits: number;
+  message: string;
+}
+
 export interface ProductLogsByProductResponse {
   success: boolean;
   message: string;
@@ -403,12 +478,12 @@ export const superAdminProductsApi = {
   },
 
   // Create new product
-  createProduct: async (productData: Partial<Product>) => {
+  createProduct: async (productData: Partial<CreateProduct>) => {
     return api.post<{ product: Product; message: string }>('/products', productData);
   },
 
   // Update product
-  updateProduct: async (id: string, productData: Partial<Product>) => {
+  updateProduct: async (id: string, productData: Partial<CreateProduct>) => {
     return api.put<{ product: Product; message: string }>(`/products/${id}`, productData);
   },
 
@@ -655,5 +730,14 @@ export const superAdminProductsApi = {
 
     const url = `/product-logs/product/${productId}${queryParams.toString() ? `?${queryParams.toString()}` : ''}`;
     return api.get<ProductLogsByProductResponse>(url);
+  },
+
+  // Get available IMEIs for a product in a specific branch
+  getAvailableImeis: async (productId: string, branchId: string) => {
+    const queryParams = new URLSearchParams();
+    queryParams.append('branch', branchId);
+    
+    const url = `/products/${productId}/available-imeis?${queryParams.toString()}`;
+    return api.get<AvailableImeisResponse>(url);
   }
 };

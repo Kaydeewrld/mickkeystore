@@ -1,13 +1,16 @@
 "use client";
 
-import React, { useState, useMemo } from "react";
+import React, { useState, useMemo, useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { Icon } from "@iconify/react";
 import { useQuery } from "@tanstack/react-query";
+import { useSearchParams } from "next/navigation";
 import { useBranches } from "@/hooks/useBranches";
 import { useProductSales } from "@/hooks/useProductSales";
+import { useCustomer } from "@/hooks/useCustomer";
+import { useAvailableImeis } from "@/hooks/useAvailableImeis";
 import { loyaltyApi, LoyaltyDiscount } from "@/api/loyaltyApi";
 import { superAdminProductsApi } from "@/api/superAdminProductsApi";
 import { toast } from "sonner";
@@ -122,7 +125,52 @@ interface SelectedProduct {
   quantity: number;
   price?: number;
   imeiSku?: string[];
+  selectedImeis?: string[]; // Selected IMEIs based on quantity
   discount?: number;
+  // Full product data for API submission
+  fullProductData?: {
+    _id: string;
+    itemName: string;
+    category: {
+      _id: string;
+      name: string;
+      description: string;
+    };
+    costPrice: number;
+    purchaseDescription: string;
+    tax: number;
+    profit: string;
+    sellingPrice: number;
+    vendor:
+      | {
+          _id: string;
+          name: string;
+        }
+      | string;
+    productImages?: string[];
+  };
+  usesImeiTracking?: boolean;
+  availableImeis?: Array<{
+    imei: string;
+    status: string;
+    branch: string;
+    notes?: string;
+  }>;
+}
+
+interface BuyerItem {
+  product_id?: string;
+  quantity: number;
+  itemName: string;
+  category: string;
+  costPrice: number;
+  purchaseDescription: string;
+  tax: number;
+  profit: string;
+  sellingPrice: number;
+  vendor: string;
+  imeis: string[];
+  productImages: string[];
 }
 
 interface EmailReceipt {
@@ -137,11 +185,20 @@ const generateReference = (): string => {
 };
 
 export default function NewSalesReceipt() {
+  const searchParams = useSearchParams();
+  const customerId = searchParams.get("customerId");
+
   const { createSale } = useProductSales({ autoFetch: false });
   const [activeTab, setActiveTab] = useState<"sale" | "swap">("sale");
   const [sellerItems, setSellerItems] = useState<SelectedProduct[]>([]);
-  const [buyerItems, setBuyerItems] = useState<SelectedProduct[]>([]);
+  const [buyerItems, setBuyerItems] = useState<BuyerItem[]>([]);
   const [emailReceipts, setEmailReceipts] = useState<EmailReceipt[]>([]);
+  const [selectedProductForImei, setSelectedProductForImei] = useState<{
+    productId: string;
+    branchId: string;
+    itemIndex: number;
+    type: "seller" | "buyer";
+  } | null>(null);
   const [newEmail, setNewEmail] = useState("");
   const [productSearchOpen, setProductSearchOpen] = useState<string | null>(
     null
@@ -150,6 +207,10 @@ export default function NewSalesReceipt() {
   const [customerSearchOpen, setCustomerSearchOpen] = useState(false);
   const [customerSearchQuery, setCustomerSearchQuery] = useState("");
   const [newCustomerDialogOpen, setNewCustomerDialogOpen] = useState(false);
+
+  // Fetch customer by ID if customerId is in URL
+  const { customer: selectedCustomer, loading: customerLoading } =
+    useCustomer(customerId);
 
   // Customer hooks
   const {
@@ -181,7 +242,7 @@ export default function NewSalesReceipt() {
     loyaltyDiscountsData?.loyaltyDiscounts || [];
 
   // Fetch products
-  const { data: productsData, isLoading: productsLoading } = useQuery({
+  const { data: productsData } = useQuery({
     queryKey: ["products", { limit: 100 }],
     queryFn: () =>
       superAdminProductsApi.getProducts({
@@ -190,6 +251,12 @@ export default function NewSalesReceipt() {
   });
 
   const products = productsData?.data?.products || [];
+
+  // Fetch available IMEIs when a product is selected
+  const { availableImeis, loading: imeisLoading } = useAvailableImeis(
+    selectedProductForImei?.productId || null,
+    selectedProductForImei?.branchId || null
+  );
 
   const form = useForm<ReceiptFormValues>({
     resolver: zodResolver(receiptFormSchema),
@@ -222,6 +289,22 @@ export default function NewSalesReceipt() {
     },
   });
 
+  // Auto-populate form when customer is loaded from URL
+  useEffect(() => {
+    if (selectedCustomer && !customerLoading) {
+      form.setValue("customer_name", selectedCustomer.name);
+      form.setValue("customer_phone_number", selectedCustomer.phoneNumber);
+      form.setValue("customer_address", selectedCustomer.address);
+
+      // Prefill email receipts with customer email if available
+      if (selectedCustomer.email) {
+        setEmailReceipts([
+          { id: Date.now().toString(), email: selectedCustomer.email },
+        ]);
+      }
+    }
+  }, [selectedCustomer, customerLoading, form]);
+
   // Handle customer search
   const handleCustomerSearch = (query: string) => {
     setCustomerSearchQuery(query);
@@ -233,18 +316,27 @@ export default function NewSalesReceipt() {
     form.setValue("customer_name", customer.name);
     form.setValue("customer_phone_number", customer.phoneNumber);
     form.setValue("customer_address", customer.address);
+    if (customer.email) {
+      setEmailReceipts([
+        ...emailReceipts,
+        { id: Date.now().toString(), email: customer.email },
+      ]);
+    }
+
     setCustomerSearchOpen(false);
     setCustomerSearchQuery("");
   };
 
   // Handle create new customer
   const handleCreateCustomer = async (data: CustomerFormValues) => {
+    const branchValue = form.getValues("branch");
     const customerData: CreateCustomerRequest = {
       name: data.name,
       email: data.email,
       phoneNumber: data.phoneNumber,
       address: data.address,
       type: data.type,
+      branch: branchValue || "",
     };
 
     const success = await createCustomer(customerData);
@@ -264,42 +356,84 @@ export default function NewSalesReceipt() {
 
   const watchedValues = form.watch();
 
-  const handleAddProduct = (
-    product: {
-      _id: string;
-      itemName: string;
-      sellingPrice?: number;
-      imeiSku?: string[];
-    },
-    itemId: string
-  ) => {
+  const handleAddProduct = (productId: string, itemId: string) => {
+    // Find the full product from the products array
+    const product = products.find((p) => p._id === productId);
+    if (!product) {
+      toast.error("Product not found");
+      return;
+    }
+
+    const branchId = form.getValues("branch");
+    if (!branchId) {
+      toast.error("Please select a branch first");
+      return;
+    }
+
     const newProduct: SelectedProduct = {
       product_id: product._id,
       product_name: product.itemName,
       quantity: 1,
       price: product.sellingPrice,
       imeiSku: product.imeiSku || [],
+      selectedImeis: [],
       discount: 0,
+      fullProductData: {
+        _id: product._id,
+        itemName: product.itemName,
+        category: product.category || {
+          _id: "",
+          name: "",
+          description: "",
+        },
+        costPrice: product.costPrice || 0,
+        purchaseDescription: product.purchaseDescription || "",
+        tax: product.tax || 0,
+        profit: product.profit || "0",
+        sellingPrice: product.sellingPrice || 0,
+        vendor:
+          typeof product.vendor === "string"
+            ? product.vendor
+            : product.vendor?._id || "",
+        productImages: product.productImages || [],
+      },
     };
 
     if (itemId.startsWith("seller-")) {
+      const newIndex = sellerItems.length;
       setSellerItems([...sellerItems, newProduct]);
+      // Fetch available IMEIs for this product
+      setSelectedProductForImei({
+        productId: product._id,
+        branchId,
+        itemIndex: newIndex,
+        type: "seller",
+      });
     } else {
-      setBuyerItems([...buyerItems, newProduct]);
+      // For buyer items in swap, we don't add products - they fill manually
+      toast.info("For swap deals, please fill in buyer item details manually");
     }
     setProductSearchOpen(null);
   };
 
-  const handleRemoveProduct = (productId: string, type: "seller" | "buyer") => {
+  const handleRemoveProduct = (
+    productId: string | number,
+    type: "seller" | "buyer"
+  ) => {
     if (type === "seller") {
       setSellerItems(sellerItems.filter((p) => p.product_id !== productId));
+      // Clear IMEI selection if it was for this product
+      if (selectedProductForImei?.productId === productId) {
+        setSelectedProductForImei(null);
+      }
     } else {
-      setBuyerItems(buyerItems.filter((p) => p.product_id !== productId));
+      // For buyer items, productId is actually the index
+      setBuyerItems(buyerItems.filter((_, index) => index !== productId));
     }
   };
 
   const handleUpdateQuantity = (
-    productId: string,
+    productId: string | number,
     quantity: number,
     type: "seller" | "buyer"
   ) => {
@@ -308,19 +442,107 @@ export default function NewSalesReceipt() {
       return;
     }
     if (type === "seller") {
-      setSellerItems(
-        sellerItems.map((p) =>
-          p.product_id === productId ? { ...p, quantity } : p
-        )
+      const updatedItems = sellerItems.map((p) =>
+        p.product_id === productId
+          ? {
+              ...p,
+              quantity,
+              // Reset selected IMEIs if quantity changed
+              selectedImeis: p.selectedImeis?.slice(0, quantity) || [],
+            }
+          : p
       );
+      setSellerItems(updatedItems);
+
+      // If this product needs IMEI selection, update the selection state
+      const item = updatedItems.find((p) => p.product_id === productId);
+      if (item && selectedProductForImei?.productId === productId) {
+        const branchId = form.getValues("branch");
+        const itemIndex = updatedItems.findIndex(
+          (p) => p.product_id === productId
+        );
+        setSelectedProductForImei({
+          productId: productId as string,
+          branchId,
+          itemIndex,
+          type: "seller",
+        });
+      }
     } else {
-      setBuyerItems(
-        buyerItems.map((p) =>
-          p.product_id === productId ? { ...p, quantity } : p
+      // For buyer items, productId is actually the index
+      const updatedItems = buyerItems.map((item, index) =>
+        index === productId ? { ...item, quantity } : item
+      );
+      setBuyerItems(updatedItems);
+    }
+  };
+
+  // Handle IMEI selection
+  const handleSelectImei = (
+    imei: string,
+    itemIndex: number,
+    type: "seller"
+  ) => {
+    if (type === "seller") {
+      const item = sellerItems[itemIndex];
+      if (!item) return;
+
+      const currentSelected = item.selectedImeis || [];
+      const isSelected = currentSelected.includes(imei);
+
+      let newSelected: string[];
+      if (isSelected) {
+        // Deselect
+        newSelected = currentSelected.filter((i) => i !== imei);
+      } else {
+        // Select - but only up to quantity
+        if (currentSelected.length >= item.quantity) {
+          toast.error(
+            `You can only select ${item.quantity} IMEI(s) for quantity ${item.quantity}`
+          );
+          return;
+        }
+        newSelected = [...currentSelected, imei];
+      }
+
+      setSellerItems(
+        sellerItems.map((p, idx) =>
+          idx === itemIndex ? { ...p, selectedImeis: newSelected } : p
         )
       );
     }
   };
+
+  // Effect to update available IMEIs when fetched
+  useEffect(() => {
+    if (availableImeis && selectedProductForImei) {
+      const { itemIndex, type } = selectedProductForImei;
+      if (type === "seller") {
+        setSellerItems(
+          sellerItems.map((item, idx) =>
+            idx === itemIndex
+              ? {
+                  ...item,
+                  usesImeiTracking: availableImeis.usesImeiTracking,
+                  availableImeis: availableImeis.availableImeis,
+                }
+              : item
+          )
+        );
+
+        // If no IMEIs available and product uses IMEI tracking, show error
+        if (
+          availableImeis.usesImeiTracking &&
+          availableImeis.availableImeis.length === 0
+        ) {
+          toast.error(
+            `No available IMEIs for ${availableImeis.productName} in this branch`
+          );
+        }
+      }
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [availableImeis]);
 
   const handleAddEmail = () => {
     if (newEmail && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(newEmail)) {
@@ -336,37 +558,6 @@ export default function NewSalesReceipt() {
 
   const handleRemoveEmail = (id: string) => {
     setEmailReceipts(emailReceipts.filter((e) => e.id !== id));
-  };
-
-  // Remove IMEI/SKU from an item
-  const handleRemoveImeiSku = (
-    productId: string,
-    imeiSku: string,
-    type: "seller" | "buyer"
-  ) => {
-    if (type === "seller") {
-      setSellerItems(
-        sellerItems.map((item) =>
-          item.product_id === productId
-            ? {
-                ...item,
-                imeiSku: item.imeiSku?.filter((sku) => sku !== imeiSku) || [],
-              }
-            : item
-        )
-      );
-    } else {
-      setBuyerItems(
-        buyerItems.map((item) =>
-          item.product_id === productId
-            ? {
-                ...item,
-                imeiSku: item.imeiSku?.filter((sku) => sku !== imeiSku) || [],
-              }
-            : item
-        )
-      );
-    }
   };
 
   const handleSubmit = async (values: ReceiptFormValues) => {
@@ -389,6 +580,26 @@ export default function NewSalesReceipt() {
         return;
       }
 
+      // Validate IMEI selection for seller items
+      for (const item of sellerItems) {
+        if (item.usesImeiTracking) {
+          const requiredImeis = item.quantity;
+          const selectedImeis = item.selectedImeis?.length || 0;
+          if (selectedImeis < requiredImeis) {
+            toast.error(
+              `Please select ${requiredImeis} IMEI(s) for ${item.product_name} (quantity: ${item.quantity})`
+            );
+            return;
+          }
+          if (item.availableImeis && item.availableImeis.length === 0) {
+            toast.error(
+              `No available IMEIs for ${item.product_name} in this branch. Cannot create sale.`
+            );
+            return;
+          }
+        }
+      }
+
       // Prepare payload
       const payload: CreateProductSalesRequest = {
         customer_name: values.customer_name,
@@ -397,15 +608,31 @@ export default function NewSalesReceipt() {
         branch: values.branch,
         sales_type: values.sales_type,
         payment_mode: values.payment_mode,
+        // seller_item uses ProductItemCreate format (simpler)
         seller_item: sellerItems.map((item) => ({
           product_id: item.product_id,
           quantity: item.quantity,
+          imeis:
+            item.selectedImeis && item.selectedImeis.length > 0
+              ? item.selectedImeis
+              : item.imeiSku || [],
         })),
+        // buyer_item uses ProductItem format (full structure) - manual form data
         buyer_item:
           activeTab === "swap"
             ? buyerItems.map((item) => ({
-                product_id: item.product_id,
+                product_id: "", // No product ID for manual entries
                 quantity: item.quantity,
+                itemName: item.itemName,
+                category: item.category,
+                costPrice: item.costPrice,
+                purchaseDescription: item.purchaseDescription,
+                tax: item.tax,
+                profit: item.profit,
+                sellingPrice: item.sellingPrice,
+                vendor: item.vendor,
+                imeis: item.imeis || [],
+                productImages: item.productImages || [],
               }))
             : undefined,
         customer_note: values.customer_note || undefined,
@@ -751,7 +978,7 @@ export default function NewSalesReceipt() {
                                 key={product._id}
                                 value={product.itemName}
                                 onSelect={() =>
-                                  handleAddProduct(product, "seller-1")
+                                  handleAddProduct(product._id, "seller-1")
                                 }
                               >
                                 <Check
@@ -799,37 +1026,139 @@ export default function NewSalesReceipt() {
                                   ₦{item.price.toLocaleString()} each
                                 </p>
                               )}
-                              {item.imeiSku && item.imeiSku.length > 0 && (
+                              {/* IMEI Selection UI */}
+                              {item.usesImeiTracking && (
                                 <div className="mt-2">
                                   <p className="text-xs text-muted-foreground mb-1">
-                                    IMEI/SKU:
+                                    Select IMEI (
+                                    {item.selectedImeis?.length || 0}/
+                                    {item.quantity} selected):
                                   </p>
-                                  <div className="flex flex-wrap gap-2">
-                                    {item.imeiSku.map((sku) => (
-                                      <div
-                                        key={sku}
-                                        className="inline-flex items-center gap-1 px-2 py-1 bg-primary/10 text-primary rounded-md text-xs"
-                                      >
-                                        <span>{sku}</span>
-                                        <button
-                                          type="button"
-                                          onClick={() =>
-                                            handleRemoveImeiSku(
-                                              item.product_id,
-                                              sku,
-                                              "seller"
-                                            )
-                                          }
-                                          className="hover:bg-primary/20 rounded-full p-0.5 transition-colors"
-                                          aria-label={`Remove ${sku}`}
-                                        >
-                                          <X className="h-3 w-3" />
-                                        </button>
+                                  {imeisLoading &&
+                                  selectedProductForImei?.productId ===
+                                    item.product_id ? (
+                                    <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                                      <Loader2 className="w-3 h-3 animate-spin" />
+                                      Loading available IMEIs...
+                                    </div>
+                                  ) : item.availableImeis &&
+                                    item.availableImeis.length > 0 ? (
+                                    <div className="space-y-2">
+                                      <div className="flex flex-wrap gap-2 max-h-32 overflow-y-auto">
+                                        {item.availableImeis.map((imeiData) => {
+                                          const isSelected =
+                                            item.selectedImeis?.includes(
+                                              imeiData.imei
+                                            ) || false;
+                                          const canSelect =
+                                            (item.selectedImeis?.length || 0) <
+                                            item.quantity;
+                                          return (
+                                            <button
+                                              key={imeiData.imei}
+                                              type="button"
+                                              onClick={() => {
+                                                const itemIndex =
+                                                  sellerItems.findIndex(
+                                                    (p) =>
+                                                      p.product_id ===
+                                                      item.product_id
+                                                  );
+                                                handleSelectImei(
+                                                  imeiData.imei,
+                                                  itemIndex,
+                                                  "seller"
+                                                );
+                                              }}
+                                              disabled={
+                                                !isSelected && !canSelect
+                                              }
+                                              className={cn(
+                                                "inline-flex items-center gap-1 px-2 py-1 rounded-md text-xs transition-colors",
+                                                isSelected
+                                                  ? "bg-primary text-primary-foreground"
+                                                  : canSelect
+                                                  ? "bg-muted text-foreground hover:bg-muted/80"
+                                                  : "bg-muted/50 text-muted-foreground cursor-not-allowed opacity-50"
+                                              )}
+                                            >
+                                              <span>{imeiData.imei}</span>
+                                              {isSelected && (
+                                                <Check className="w-3 h-3" />
+                                              )}
+                                            </button>
+                                          );
+                                        })}
                                       </div>
-                                    ))}
-                                  </div>
+                                      {item.selectedImeis &&
+                                        item.selectedImeis.length > 0 && (
+                                          <div className="mt-2">
+                                            <p className="text-xs font-medium text-foreground mb-1">
+                                              Selected IMEIs:
+                                            </p>
+                                            <div className="flex flex-wrap gap-2">
+                                              {item.selectedImeis.map(
+                                                (imei) => (
+                                                  <div
+                                                    key={imei}
+                                                    className="inline-flex items-center gap-1 px-2 py-1 bg-primary/10 text-primary rounded-md text-xs"
+                                                  >
+                                                    <span>{imei}</span>
+                                                    <button
+                                                      type="button"
+                                                      onClick={() => {
+                                                        const itemIndex =
+                                                          sellerItems.findIndex(
+                                                            (p) =>
+                                                              p.product_id ===
+                                                              item.product_id
+                                                          );
+                                                        handleSelectImei(
+                                                          imei,
+                                                          itemIndex,
+                                                          "seller"
+                                                        );
+                                                      }}
+                                                      className="hover:bg-primary/20 rounded-full p-0.5 transition-colors"
+                                                      aria-label={`Remove ${imei}`}
+                                                    >
+                                                      <X className="w-3 h-3" />
+                                                    </button>
+                                                  </div>
+                                                )
+                                              )}
+                                            </div>
+                                          </div>
+                                        )}
+                                    </div>
+                                  ) : item.usesImeiTracking ? (
+                                    <p className="text-xs text-destructive">
+                                      No available IMEIs for this product in the
+                                      selected branch
+                                    </p>
+                                  ) : null}
                                 </div>
                               )}
+                              {/* Fallback to old IMEI/SKU display if not using IMEI tracking */}
+                              {!item.usesImeiTracking &&
+                                item.imeiSku &&
+                                item.imeiSku.length > 0 && (
+                                  <div className="mt-2">
+                                    <p className="text-xs text-muted-foreground mb-1">
+                                      IMEI/SKU:
+                                    </p>
+                                    <div className="flex flex-wrap gap-2">
+                                      {item.imeiSku.map((sku) => (
+                                        <div
+                                          key={sku}
+                                          className="inline-flex items-center gap-1 px-2 py-1 bg-primary/10 text-primary rounded-md text-xs"
+                                        >
+                                          <span>{sku}</span>
+                                        </div>
+                                      ))}
+                                    </div>
+                                  </div>
+                                )}
                             </div>
                             <div className="flex items-center gap-2">
                               <Button
@@ -914,197 +1243,300 @@ export default function NewSalesReceipt() {
                       <h3 className="text-lg font-semibold text-foreground">
                         Buyer&apos;s Items
                       </h3>
-                      <Popover
-                        open={productSearchOpen === "buyer"}
-                        onOpenChange={(open) =>
-                          setProductSearchOpen(open ? "buyer" : null)
-                        }
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={() => {
+                          setBuyerItems([
+                            ...buyerItems,
+                            {
+                              itemName: "",
+                              category: "",
+                              costPrice: 0,
+                              purchaseDescription: "",
+                              tax: 0,
+                              profit: "0",
+                              sellingPrice: 0,
+                              vendor: "",
+                              imeis: [],
+                              productImages: [],
+                              quantity: 1,
+                            },
+                          ]);
+                        }}
                       >
-                        <PopoverTrigger asChild>
-                          <Button type="button" variant="outline" size="sm">
-                            <Plus className="w-4 h-4 mr-2" />
-                            Add Product
-                          </Button>
-                        </PopoverTrigger>
-                        <PopoverContent className="w-[400px] p-0" align="start">
-                          <Command>
-                            <CommandInput
-                              placeholder="Search products..."
-                              className="h-9"
-                            />
-                            <CommandList>
-                              <CommandEmpty>No products found.</CommandEmpty>
-                              <CommandGroup>
-                                {products.map((product) => (
-                                  <CommandItem
-                                    key={product._id}
-                                    value={product.itemName}
-                                    onSelect={() =>
-                                      handleAddProduct(product, "buyer-1")
-                                    }
-                                  >
-                                    <Check
-                                      className={cn(
-                                        "mr-2 h-4 w-4",
-                                        buyerItems.some(
-                                          (p) => p.product_id === product._id
-                                        )
-                                          ? "opacity-100"
-                                          : "opacity-0"
-                                      )}
-                                    />
-                                    <div className="flex flex-col flex-1">
-                                      <span className="font-medium">
-                                        {product.itemName}
-                                      </span>
-                                      {product.imeiSku &&
-                                        product.imeiSku.length > 0 && (
-                                          <span className="text-xs text-muted-foreground">
-                                            IMEI: {product.imeiSku.join(", ")}
-                                          </span>
-                                        )}
-                                    </div>
-                                    {product.sellingPrice && (
-                                      <span className="ml-auto text-muted-foreground">
-                                        ₦{product.sellingPrice.toLocaleString()}
-                                      </span>
-                                    )}
-                                  </CommandItem>
-                                ))}
-                              </CommandGroup>
-                            </CommandList>
-                          </Command>
-                        </PopoverContent>
-                      </Popover>
+                        <Plus className="w-4 h-4 mr-2" />
+                        Add Buyer Item
+                      </Button>
                     </div>
 
                     {buyerItems.length === 0 ? (
                       <div className="text-center py-8 text-muted-foreground border border-dashed border-border rounded-lg">
-                        No products added. Click &quot;Add Product&quot; to get
-                        started.
+                        No buyer items added. Click &quot;Add Buyer Item&quot;
+                        to get started.
                       </div>
                     ) : (
-                      <div className="space-y-2">
-                        {buyerItems.map((item) => (
-                          <Card key={item.product_id}>
-                            <CardContent className="p-4 space-y-3">
-                              <div className="flex items-center justify-between">
-                                <div className="flex-1">
-                                  <p className="font-medium text-foreground">
-                                    {item.product_name}
-                                  </p>
-                                  {item.price && (
-                                    <p className="text-sm text-muted-foreground">
-                                      ₦{item.price.toLocaleString()} each
-                                    </p>
-                                  )}
-                                  {item.imeiSku && item.imeiSku.length > 0 && (
-                                    <div className="mt-2">
-                                      <p className="text-xs text-muted-foreground mb-1">
-                                        IMEI/SKU:
-                                      </p>
-                                      <div className="flex flex-wrap gap-2">
-                                        {item.imeiSku.map((sku) => (
-                                          <div
-                                            key={sku}
-                                            className="inline-flex items-center gap-1 px-2 py-1 bg-primary/10 text-primary rounded-md text-xs"
+                      <div className="space-y-4">
+                        {buyerItems.map((item, index) => (
+                          <Card key={index}>
+                            <CardContent className="p-6 space-y-4">
+                              <div className="flex items-center justify-between mb-4">
+                                <h4 className="font-semibold text-foreground">
+                                  Buyer Item {index + 1}
+                                </h4>
+                                <Button
+                                  type="button"
+                                  variant="ghost"
+                                  size="icon"
+                                  className="h-8 w-8 text-destructive hover:text-destructive"
+                                  onClick={() => {
+                                    setBuyerItems(
+                                      buyerItems.filter((_, i) => i !== index)
+                                    );
+                                  }}
+                                >
+                                  <X className="w-4 h-4" />
+                                </Button>
+                              </div>
+
+                              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <div>
+                                  <label className="block text-sm font-medium text-foreground mb-1">
+                                    Item Name{" "}
+                                    <span className="text-destructive">*</span>
+                                  </label>
+                                  <Input
+                                    value={item.itemName}
+                                    onChange={(e) => {
+                                      const updated = [...buyerItems];
+                                      updated[index].itemName = e.target.value;
+                                      setBuyerItems(updated);
+                                    }}
+                                    placeholder="Enter item name"
+                                  />
+                                </div>
+
+                                <div>
+                                  <label className="block text-sm font-medium text-foreground mb-1">
+                                    Category{" "}
+                                    <span className="text-destructive">*</span>
+                                  </label>
+                                  <Input
+                                    value={item.category}
+                                    onChange={(e) => {
+                                      const updated = [...buyerItems];
+                                      updated[index].category = e.target.value;
+                                      setBuyerItems(updated);
+                                    }}
+                                    placeholder="Enter category"
+                                  />
+                                </div>
+
+                                <div>
+                                  <label className="block text-sm font-medium text-foreground mb-1">
+                                    Cost Price{" "}
+                                    <span className="text-destructive">*</span>
+                                  </label>
+                                  <Input
+                                    type="number"
+                                    step="0.01"
+                                    value={item.costPrice || ""}
+                                    onChange={(e) => {
+                                      const updated = [...buyerItems];
+                                      updated[index].costPrice =
+                                        parseFloat(e.target.value) || 0;
+                                      setBuyerItems(updated);
+                                    }}
+                                    placeholder="0.00"
+                                  />
+                                </div>
+
+                                <div>
+                                  <label className="block text-sm font-medium text-foreground mb-1">
+                                    Selling Price{" "}
+                                    <span className="text-destructive">*</span>
+                                  </label>
+                                  <Input
+                                    type="number"
+                                    step="0.01"
+                                    value={item.sellingPrice || ""}
+                                    onChange={(e) => {
+                                      const updated = [...buyerItems];
+                                      updated[index].sellingPrice =
+                                        parseFloat(e.target.value) || 0;
+                                      setBuyerItems(updated);
+                                    }}
+                                    placeholder="0.00"
+                                  />
+                                </div>
+
+                                <div>
+                                  <label className="block text-sm font-medium text-foreground mb-1">
+                                    Tax (%)
+                                  </label>
+                                  <Input
+                                    type="number"
+                                    step="0.1"
+                                    value={item.tax || ""}
+                                    onChange={(e) => {
+                                      const updated = [...buyerItems];
+                                      updated[index].tax =
+                                        parseFloat(e.target.value) || 0;
+                                      setBuyerItems(updated);
+                                    }}
+                                    placeholder="7.5"
+                                  />
+                                </div>
+
+                                <div>
+                                  <label className="block text-sm font-medium text-foreground mb-1">
+                                    Profit
+                                  </label>
+                                  <Input
+                                    type="number"
+                                    step="0.01"
+                                    value={item.profit}
+                                    onChange={(e) => {
+                                      const updated = [...buyerItems];
+                                      updated[index].profit = e.target.value;
+                                      setBuyerItems(updated);
+                                    }}
+                                    placeholder="0.00"
+                                  />
+                                </div>
+
+                                <div>
+                                  <label className="block text-sm font-medium text-foreground mb-1">
+                                    Vendor{" "}
+                                    <span className="text-destructive">*</span>
+                                  </label>
+                                  <Input
+                                    value={item.vendor}
+                                    onChange={(e) => {
+                                      const updated = [...buyerItems];
+                                      updated[index].vendor = e.target.value;
+                                      setBuyerItems(updated);
+                                    }}
+                                    placeholder="Enter vendor"
+                                  />
+                                </div>
+
+                                <div>
+                                  <label className="block text-sm font-medium text-foreground mb-1">
+                                    Quantity{" "}
+                                    <span className="text-destructive">*</span>
+                                  </label>
+                                  <div className="flex items-center gap-2">
+                                    <Button
+                                      type="button"
+                                      variant="outline"
+                                      size="icon"
+                                      className="h-8 w-8"
+                                      onClick={() => {
+                                        if (item.quantity > 1) {
+                                          const updated = [...buyerItems];
+                                          updated[index].quantity =
+                                            item.quantity - 1;
+                                          setBuyerItems(updated);
+                                        }
+                                      }}
+                                    >
+                                      <Icon
+                                        icon="mage:minus"
+                                        className="w-4 h-4"
+                                      />
+                                    </Button>
+                                    <Input
+                                      type="number"
+                                      value={item.quantity}
+                                      onChange={(e) => {
+                                        const updated = [...buyerItems];
+                                        updated[index].quantity =
+                                          parseInt(e.target.value) || 1;
+                                        setBuyerItems(updated);
+                                      }}
+                                      className="w-20 text-center"
+                                      min="1"
+                                    />
+                                    <Button
+                                      type="button"
+                                      variant="outline"
+                                      size="icon"
+                                      className="h-8 w-8"
+                                      onClick={() => {
+                                        const updated = [...buyerItems];
+                                        updated[index].quantity =
+                                          item.quantity + 1;
+                                        setBuyerItems(updated);
+                                      }}
+                                    >
+                                      <Plus className="w-4 h-4" />
+                                    </Button>
+                                  </div>
+                                </div>
+
+                                <div className="md:col-span-2">
+                                  <label className="block text-sm font-medium text-foreground mb-1">
+                                    Purchase Description{" "}
+                                    <span className="text-destructive">*</span>
+                                  </label>
+                                  <Textarea
+                                    value={item.purchaseDescription}
+                                    onChange={(e) => {
+                                      const updated = [...buyerItems];
+                                      updated[index].purchaseDescription =
+                                        e.target.value;
+                                      setBuyerItems(updated);
+                                    }}
+                                    placeholder="Enter purchase description"
+                                    rows={3}
+                                  />
+                                </div>
+
+                                <div className="md:col-span-2">
+                                  <label className="block text-sm font-medium text-foreground mb-1">
+                                    IMEIs (comma-separated)
+                                  </label>
+                                  <Input
+                                    value={item.imeis.join(", ")}
+                                    onChange={(e) => {
+                                      const updated = [...buyerItems];
+                                      updated[index].imeis = e.target.value
+                                        .split(",")
+                                        .map((i) => i.trim())
+                                        .filter(Boolean);
+                                      setBuyerItems(updated);
+                                    }}
+                                    placeholder="Enter IMEIs separated by commas"
+                                  />
+                                  {item.imeis.length > 0 && (
+                                    <div className="flex flex-wrap gap-2 mt-2">
+                                      {item.imeis.map((imei) => (
+                                        <div
+                                          key={imei}
+                                          className="inline-flex items-center gap-1 px-2 py-1 bg-primary/10 text-primary rounded-md text-xs"
+                                        >
+                                          <span>{imei}</span>
+                                          <button
+                                            type="button"
+                                            onClick={() => {
+                                              const updated = [...buyerItems];
+                                              updated[index].imeis = updated[
+                                                index
+                                              ].imeis.filter((i) => i !== imei);
+                                              setBuyerItems(updated);
+                                            }}
+                                            className="hover:bg-primary/20 rounded-full p-0.5 transition-colors"
+                                            aria-label={`Remove ${imei}`}
                                           >
-                                            <span>{sku}</span>
-                                            <button
-                                              type="button"
-                                              onClick={() =>
-                                                handleRemoveImeiSku(
-                                                  item.product_id,
-                                                  sku,
-                                                  "buyer"
-                                                )
-                                              }
-                                              className="hover:bg-primary/20 rounded-full p-0.5 transition-colors"
-                                              aria-label={`Remove ${sku}`}
-                                            >
-                                              <X className="h-3 w-3" />
-                                            </button>
-                                          </div>
-                                        ))}
-                                      </div>
+                                            <X className="w-3 h-3" />
+                                          </button>
+                                        </div>
+                                      ))}
                                     </div>
                                   )}
                                 </div>
-                                <div className="flex items-center gap-2">
-                                  <Button
-                                    type="button"
-                                    variant="outline"
-                                    size="icon"
-                                    className="h-8 w-8"
-                                    onClick={() =>
-                                      handleUpdateQuantity(
-                                        item.product_id,
-                                        item.quantity - 1,
-                                        "buyer"
-                                      )
-                                    }
-                                  >
-                                    <Icon
-                                      icon="mage:minus"
-                                      className="w-4 h-4"
-                                    />
-                                  </Button>
-                                  <span className="w-8 text-center font-medium">
-                                    {item.quantity}
-                                  </span>
-                                  <Button
-                                    type="button"
-                                    variant="outline"
-                                    size="icon"
-                                    className="h-8 w-8"
-                                    onClick={() =>
-                                      handleUpdateQuantity(
-                                        item.product_id,
-                                        item.quantity + 1,
-                                        "buyer"
-                                      )
-                                    }
-                                  >
-                                    <Plus className="w-4 h-4" />
-                                  </Button>
-                                  <Button
-                                    type="button"
-                                    variant="ghost"
-                                    size="icon"
-                                    className="h-8 w-8 text-destructive hover:text-destructive"
-                                    onClick={() =>
-                                      handleRemoveProduct(
-                                        item.product_id,
-                                        "buyer"
-                                      )
-                                    }
-                                  >
-                                    <X className="w-4 h-4" />
-                                  </Button>
-                                </div>
-                              </div>
-                              <div className="pt-2 border-t border-border">
-                                <label className="block text-sm font-medium text-foreground mb-2">
-                                  Discount (₦)
-                                </label>
-                                <Input
-                                  type="number"
-                                  step="0.01"
-                                  placeholder="0.00"
-                                  value={item.discount || 0}
-                                  onChange={(e) => {
-                                    const discount =
-                                      parseFloat(e.target.value) || 0;
-                                    setBuyerItems(
-                                      buyerItems.map((p) =>
-                                        p.product_id === item.product_id
-                                          ? { ...p, discount }
-                                          : p
-                                      )
-                                    );
-                                  }}
-                                  className="bg-card"
-                                />
                               </div>
                             </CardContent>
                           </Card>

@@ -52,6 +52,8 @@ import {
 } from "@/components/ui/table";
 import { useRouter } from "next/navigation";
 import { exportData } from "@/utils/exportData";
+import { productSalesApi } from "@/api";
+import { ProductSales, UpdateProductSalesRequest } from "@/api/productSalesApi";
 
 type Activity = {
   id: number | string;
@@ -226,13 +228,13 @@ export default function DashboardMain(): React.ReactElement {
 
   // Fetch product transfers for Recent Orders
   const { data: transfersData, isLoading: transfersLoading } = useQuery({
-    queryKey: ["product-transfers", { limit: 10 }],
+    queryKey: ["product-sales", { limit: 10 }],
     queryFn: async () => {
-      const response = await productTransfersApi.getTransferRequests({
+      const response = await productSalesApi.getProductSales({
         limit: 10,
         page: 1,
       });
-      return response.data.transferRequests || [];
+      return response.data.data || [];
     },
   });
 
@@ -253,30 +255,34 @@ export default function DashboardMain(): React.ReactElement {
 
       const apiStatus = statusMap[newStatus] || "Pending";
 
-      const updateData: UpdateTransferRequest = {
-        request_status: apiStatus,
+      const updateData: UpdateProductSalesRequest = {
+        delivery_status: apiStatus as
+          | "Pending"
+          | "In Transit"
+          | "Delivered"
+          | "Cancelled",
       };
 
-      await productTransfersApi.updateTransferRequest(transferId, updateData);
+      await productSalesApi.updateProductSales(transferId, updateData);
 
       // Invalidate and refetch the query
       await queryClient.invalidateQueries({
-        queryKey: ["product-transfers"],
+        queryKey: ["product-sales"],
       });
 
       toast.success(`Transfer status updated to ${apiStatus}`);
     } catch (error: unknown) {
       console.error("Error updating transfer status:", error);
       const errorMessage =
-        (error as { response?: { data?: { message?: string } } })?.response
-          ?.data?.message || "Failed to update transfer status";
+        (error as { response?: { data?: { error?: string } } })?.response?.data
+          ?.error || "Failed to update transfer status";
       toast.error(errorMessage);
     }
   };
 
   // Map product transfers to Order format
   const orders: Order[] = useMemo(() => {
-    const transfers: ProductTransfer[] = transfersData || [];
+    const transfers: ProductSales[] = transfersData || [];
     if (!transfers || transfers.length === 0) return [];
 
     return transfers.map((transfer) => {
@@ -291,43 +297,41 @@ export default function DashboardMain(): React.ReactElement {
         Rejected: "cancelled",
       };
 
-      const orderStatus = statusMap[transfer.request_status] || "pending";
+      const orderStatus =
+        statusMap[transfer.delivery_status || "pending"] || "pending";
 
       // Get product name
-      const productName = transfer.product?.itemName || "Unknown Product";
+      const productName =
+        transfer.seller_item?.map((item) => item.itemName).join(", ") ||
+        "Unknown Product";
 
       // Get customer name (from createdBy or use transfer reason as source)
-      const customerName =
-        transfer.createdBy?.name ||
-        `${transfer.createdBy?.firstName || ""} ${
-          transfer.createdBy?.lastName || ""
-        }`.trim() ||
-        "N/A";
+      const customerName = transfer.customer_name || "N/A";
 
       // Generate order ID from transfer ID
-      const orderId = `TRF-${transfer._id.slice(-6).toUpperCase()}`;
+      const orderId = `ORD-${transfer._id?.slice(-6).toUpperCase() || ""}`;
 
       // Calculate amount from product price and quantity
-      const amount = transfer.product?.sellingPrice
-        ? `₦${(
-            transfer.product.sellingPrice * transfer.quantity
-          ).toLocaleString()}`
+      const amount = transfer.total
+        ? `₦${transfer.total.toLocaleString()}`
         : "₦0";
 
       // Get stock from product quantity
-      const stock = transfer.product?.quantity || 0;
+      const stock =
+        transfer.seller_item?.reduce((acc, item) => acc + item.quantity, 0) ||
+        0;
 
       return {
-        id: transfer._id,
+        id: transfer._id || "",
         product: productName,
         orderId,
         customer: customerName,
-        source: transfer.transfer_reason || "Transfer",
-        amount,
+        source: transfer.customer_name || "Transfer",
+        amount: amount.replace("₦", "") || "0",
         stock,
         status: orderStatus,
         action: "create-receipt",
-        badges: [transfer.request_status],
+        badges: [transfer.delivery_status || "pending"],
         transferId: transfer._id, // Store transfer ID for status updates
       };
     });
@@ -862,7 +866,9 @@ export default function DashboardMain(): React.ReactElement {
                       <TableCell className="px-6">
                         <Button
                           onClick={() =>
-                            router.push(`/dashboard/front-desk/sales`)
+                            router.push(
+                              `/dashboard/front-desk/sales?customerId=${order.customer}`
+                            )
                           }
                           variant="outline"
                           size="sm"

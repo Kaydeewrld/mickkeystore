@@ -9,6 +9,8 @@ import { useBranches } from "../../../../../hooks/useBranches";
 import {
   superAdminProductsApi,
   Category,
+  CreateProduct,
+  Product,
 } from "../../../../../api/superAdminProductsApi";
 import { vendorsApi, Vendor } from "../../../../../api/vendorsApi";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -57,7 +59,17 @@ const productFormSchema = z.object({
     .refine((val) => val === "" || (!isNaN(Number(val)) && Number(val) >= 0), {
       message: "Quantity must be a valid number",
     }),
-  imeiSku: z.array(z.string()).optional(),
+  imeiSku: z.array(z.string()).optional(), // Keep for backward compatibility during transition
+  productUnits: z
+    .array(
+      z.object({
+        imei: z.string().min(1, "IMEI is required"),
+        status: z.string().min(1, "Status is required"),
+        branch: z.string().min(1, "Branch is required"),
+        notes: z.string().optional(),
+      })
+    )
+    .optional(),
   costPrice: z
     .string()
     .min(1, "Cost price is required")
@@ -81,9 +93,23 @@ const productFormSchema = z.object({
         message: "Tax must be a number between 0 and 100",
       }
     ),
+  sellingTax: z
+    .string()
+    .optional()
+    .refine(
+      (val) => {
+        if (!val || val === "") return true;
+        const num = parseFloat(val);
+        return !isNaN(num) && num >= 0 && num <= 100;
+      },
+      {
+        message: "Selling tax must be a number between 0 and 100",
+      }
+    ),
   purchaseDescription: z.string().min(1, "Purchase description is required"),
   salesDescription: z.string().min(1, "Sales description is required"),
   supplier: z.string().min(1, "Supplier is required"),
+  purchaseSource: z.string().optional(),
   stockLocations: z
     .array(
       z.object({
@@ -146,12 +172,15 @@ const NewItemForm = () => {
       category: "",
       quantity: "",
       imeiSku: [""],
+      productUnits: [],
       costPrice: "",
       profit: "",
       tax: "7.5",
+      sellingTax: "",
       purchaseDescription: "",
       salesDescription: "",
       supplier: "",
+      purchaseSource: "",
       stockLocations: [
         {
           branchId: "",
@@ -198,18 +227,45 @@ const NewItemForm = () => {
         imeiSkuArray = [""];
       }
 
+      // Handle productUnits - if product has productUnits, use them; otherwise create from imeiSku
+      let productUnitsArray: Array<{
+        imei: string;
+        status: string;
+        branch: string;
+        notes?: string;
+      }> = [];
+
+      // If product has productUnits in the future API response, use them
+      // For now, create productUnits from imeiSku if available
+      if (existingProduct.imeiSku && existingProduct.imeiSku.length > 0) {
+        productUnitsArray = existingProduct.imeiSku.map((imei) => ({
+          imei: imei,
+          status: "available", // Default status
+          branch: stockLocations[0]?.branchId || "", // Use first branch as default
+          notes: "",
+        }));
+      }
+
       // Reset form with existing product data
       form.reset({
         itemName: existingProduct.itemName || "",
         category: existingProduct.category?._id || "",
         quantity: quantityNum.toString() || "",
         imeiSku: imeiSkuArray,
+        productUnits: productUnitsArray,
         costPrice: existingProduct.costPrice?.toString() || "",
         profit: profitValue?.toString() || "",
         tax: existingProduct.tax?.toString() || "7.5",
+        sellingTax:
+          (
+            existingProduct as Product & { sellingTax?: number }
+          ).sellingTax?.toString() || "",
         purchaseDescription: existingProduct.purchaseDescription || "",
         salesDescription: existingProduct.sellingDescription || "",
         supplier: existingProduct.vendor?.name || "",
+        purchaseSource:
+          (existingProduct as Product & { purchaseSource?: string })
+            .purchaseSource || "",
         stockLocations: stockLocations,
       });
     }
@@ -224,6 +280,16 @@ const NewItemForm = () => {
   } = useFieldArray({
     control: form.control,
     name: "stockLocations",
+  });
+
+  // Use field array for product units
+  const {
+    fields: productUnitFields,
+    append: appendProductUnit,
+    remove: removeProductUnit,
+  } = useFieldArray({
+    control: form.control,
+    name: "productUnits",
   });
 
   const quantity = form.watch("quantity");
@@ -324,10 +390,7 @@ const NewItemForm = () => {
     try {
       setSaveLoading(true);
 
-      // Find selected category and vendor
-      const selectedCategory = categories.find(
-        (cat) => cat._id === data.category
-      );
+      // Find selected vendor
       const selectedVendor = vendors.find(
         (vendor) => vendor.name === data.supplier
       );
@@ -337,60 +400,52 @@ const NewItemForm = () => {
       const profit = parseFloat(data.profit) || 0;
       const calculatedSellingPrice = costPrice + profit;
       const taxValue = parseFloat(data.tax);
+      const sellingTaxValue = data.sellingTax
+        ? parseFloat(data.sellingTax)
+        : undefined;
 
-      // Build product data
+      // Extract IMEI/SKU from productUnits for backward compatibility
+      const imeiSkuArray =
+        data.productUnits && data.productUnits.length > 0
+          ? data.productUnits.map((unit) => unit.imei).filter(Boolean)
+          : (data.imeiSku || [""]).filter(Boolean);
+
+      // Build product data according to new API structure
       const productData = {
         itemName: data.itemName,
-        category: selectedCategory || {
-          _id: data.category,
-          name: data.category,
-          description: "",
-        },
+        category: data.category, // Now a string (ID) instead of object
         quantity: parseInt(data.quantity) || 0,
-        imeiSku: (data.imeiSku || [""]).filter(Boolean) || [],
+        productImages: [], // Empty array for now, can be extended later
+        imeiSku: imeiSkuArray, // Keep for backward compatibility
+        productUnits: (data.productUnits || [])
+          .filter((unit) => unit.imei && unit.status && unit.branch)
+          .map((unit) => ({
+            imei: unit.imei,
+            status: unit.status,
+            branch: unit.branch,
+            notes: unit.notes || "",
+          })), // Filter out incomplete units and ensure notes is a string
         costPrice: costPrice,
         sellingPrice: calculatedSellingPrice,
         purchaseDescription: data.purchaseDescription,
         sellingDescription: data.salesDescription,
         tax: taxValue,
+        sellingTax: sellingTaxValue,
         profit: data.profit,
-        vendor: selectedVendor
-          ? {
-              _id: selectedVendor._id,
-              name: selectedVendor.name,
-              product: selectedVendor.products.join(", ") || "",
-              phone_number: selectedVendor.phone_number || "",
-              email: selectedVendor.email || "",
-              type: selectedVendor.type || "",
-            }
-          : {
-              _id: existingProduct?.vendor?._id || "",
-              name: data.supplier,
-              product: "",
-              phone_number: "",
-              email: "",
-              type: "",
-            },
-        stockLocation: data.stockLocations.map((location) => {
-          const branch = branches.find((b) => b._id === location.branchId);
-          return {
-            branch: {
-              _id: location.branchId,
-              name: branch?.name || "",
-              address: branch?.address || "",
-              state: branch?.state || "",
-            },
-            openingQuantity: parseInt(location.openingStock) || 0,
-            closingQuantity: parseInt(location.closingStock) || 0,
-          };
-        }),
+        vendor: selectedVendor?._id || data.supplier, // Now a string (ID) instead of object
+        purchaseSource: data.purchaseSource || "",
+        stockLocation: data.stockLocations.map((location) => ({
+          branch: location.branchId, // Now a string (ID) instead of object
+          openingQuantity: parseInt(location.openingStock) || 0,
+          closingQuantity: parseInt(location.closingStock) || 0,
+        })),
       };
 
       if (isEditMode && productId) {
-        // Update existing product
+        // Update existing product - cast to Partial<CreateProduct> since API accepts CreateProduct format
         const response = await superAdminProductsApi.updateProduct(
           productId,
-          productData
+          productData as Partial<CreateProduct>
         );
 
         if (response.data.product) {
@@ -549,39 +604,186 @@ const NewItemForm = () => {
                     )}
                   />
 
-                  {/* Dynamic IMEI/SKU Fields */}
-                  {quantity && parseInt(quantity) > 0 && (
-                    <FormField
-                      control={form.control}
-                      name="imeiSku"
-                      render={() => (
-                        <FormItem>
+                  {/* Product Units Section */}
+                  <FormField
+                    control={form.control}
+                    name="productUnits"
+                    render={() => (
+                      <FormItem>
+                        <div className="flex items-center justify-between mb-2">
                           <FormLabel className="text-sm font-medium text-foreground">
-                            IMEI/SKU
+                            Product Units (IMEI/SKU)
                           </FormLabel>
-                          <div className="space-y-3 max-h-64 overflow-y-auto">
-                            {imeiSku.map((_, index) => (
-                              <FormField
-                                key={index}
-                                control={form.control}
-                                name={`imeiSku.${index}`}
-                                render={({ field }) => (
-                                  <FormItem>
-                                    <FormControl>
-                                      <Input
-                                        placeholder={`IMEI/SKU ${index + 1}`}
-                                        {...field}
-                                      />
-                                    </FormControl>
-                                  </FormItem>
-                                )}
-                              />
-                            ))}
-                          </div>
-                        </FormItem>
-                      )}
-                    />
-                  )}
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            onClick={() =>
+                              appendProductUnit({
+                                imei: "",
+                                status: "available",
+                                branch: "",
+                                notes: "",
+                              })
+                            }
+                          >
+                            <Plus className="w-4 h-4 mr-1" />
+                            Add Unit
+                          </Button>
+                        </div>
+                        <div className="space-y-4 max-h-96 overflow-y-auto">
+                          {productUnitFields.map((field, index) => (
+                            <Card key={field.id} className="p-4">
+                              <div className="flex items-start justify-between mb-3">
+                                <span className="text-sm font-medium text-foreground">
+                                  Unit {index + 1}
+                                </span>
+                                <Button
+                                  type="button"
+                                  variant="ghost"
+                                  size="sm"
+                                  onClick={() => removeProductUnit(index)}
+                                  className="text-destructive hover:text-destructive"
+                                >
+                                  <X className="w-4 h-4" />
+                                </Button>
+                              </div>
+                              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <FormField
+                                  control={form.control}
+                                  name={`productUnits.${index}.imei`}
+                                  render={({ field }) => (
+                                    <FormItem>
+                                      <FormLabel className="text-xs text-muted-foreground">
+                                        IMEI/SKU{" "}
+                                        <span className="text-destructive">
+                                          *
+                                        </span>
+                                      </FormLabel>
+                                      <FormControl>
+                                        <Input
+                                          placeholder="Enter IMEI/SKU"
+                                          {...field}
+                                        />
+                                      </FormControl>
+                                      <FormMessage />
+                                    </FormItem>
+                                  )}
+                                />
+                                <FormField
+                                  control={form.control}
+                                  name={`productUnits.${index}.status`}
+                                  render={({ field }) => (
+                                    <FormItem>
+                                      <FormLabel className="text-xs text-muted-foreground">
+                                        Status{" "}
+                                        <span className="text-destructive">
+                                          *
+                                        </span>
+                                      </FormLabel>
+                                      <Select
+                                        onValueChange={field.onChange}
+                                        value={field.value}
+                                      >
+                                        <FormControl>
+                                          <SelectTrigger>
+                                            <SelectValue placeholder="Select status" />
+                                          </SelectTrigger>
+                                        </FormControl>
+                                        <SelectContent>
+                                          <SelectItem value="available">
+                                            Available
+                                          </SelectItem>
+                                          <SelectItem value="sold">
+                                            Sold
+                                          </SelectItem>
+                                          <SelectItem value="reserved">
+                                            Reserved
+                                          </SelectItem>
+                                          <SelectItem value="damaged">
+                                            Damaged
+                                          </SelectItem>
+                                          <SelectItem value="returned">
+                                            Returned
+                                          </SelectItem>
+                                        </SelectContent>
+                                      </Select>
+                                      <FormMessage />
+                                    </FormItem>
+                                  )}
+                                />
+                                <FormField
+                                  control={form.control}
+                                  name={`productUnits.${index}.branch`}
+                                  render={({ field }) => (
+                                    <FormItem>
+                                      <FormLabel className="text-xs text-muted-foreground">
+                                        Branch{" "}
+                                        <span className="text-destructive">
+                                          *
+                                        </span>
+                                      </FormLabel>
+                                      <Select
+                                        onValueChange={field.onChange}
+                                        value={field.value}
+                                        disabled={branchesLoading}
+                                      >
+                                        <FormControl>
+                                          <SelectTrigger>
+                                            <SelectValue placeholder="Select branch" />
+                                          </SelectTrigger>
+                                        </FormControl>
+                                        <SelectContent>
+                                          {branches.map((branch) => (
+                                            <SelectItem
+                                              key={branch._id}
+                                              value={branch._id}
+                                            >
+                                              {branch.name}
+                                            </SelectItem>
+                                          ))}
+                                        </SelectContent>
+                                      </Select>
+                                      <FormMessage />
+                                    </FormItem>
+                                  )}
+                                />
+                                <FormField
+                                  control={form.control}
+                                  name={`productUnits.${index}.notes`}
+                                  render={({ field }) => (
+                                    <FormItem>
+                                      <FormLabel className="text-xs text-muted-foreground">
+                                        Notes
+                                      </FormLabel>
+                                      <FormControl>
+                                        <Input
+                                          placeholder="Optional notes"
+                                          {...field}
+                                        />
+                                      </FormControl>
+                                      <FormMessage />
+                                    </FormItem>
+                                  )}
+                                />
+                              </div>
+                            </Card>
+                          ))}
+                          {productUnitFields.length === 0 && (
+                            <div className="text-center py-8 text-muted-foreground border border-dashed border-border rounded-lg">
+                              <p className="text-sm">
+                                No product units added yet.
+                              </p>
+                              <p className="text-xs mt-1">
+                                Click &quot;Add Unit&quot; to add IMEI/SKU
+                                entries
+                              </p>
+                            </div>
+                          )}
+                        </div>
+                      </FormItem>
+                    )}
+                  />
                 </div>
               </div>
             </CardContent>
@@ -696,6 +898,40 @@ const NewItemForm = () => {
                             {...field}
                           />
                         </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+
+                  <FormField
+                    control={form.control}
+                    name="purchaseSource"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel className="text-sm font-medium text-foreground">
+                          Purchase Source
+                        </FormLabel>
+                        <Select
+                        onValueChange={field.onChange}
+                        value={field.value}
+                        >
+                          <FormControl>
+                            <SelectTrigger>
+                              <SelectValue placeholder="Select purchase source" />
+                            </SelectTrigger>
+                          </FormControl>
+                          <SelectContent>
+                            <SelectItem value="local_purchase">
+                              Local Purchase
+                            </SelectItem>
+                            <SelectItem value="vendor">Vendor</SelectItem>
+                            <SelectItem value="swap">Swap</SelectItem>
+                            <SelectItem value="transfer">Transfer</SelectItem>
+                          </SelectContent>
+                        </Select>
+                        <FormDescription>
+                          Where the product was purchased from
+                        </FormDescription>
                         <FormMessage />
                       </FormItem>
                     )}

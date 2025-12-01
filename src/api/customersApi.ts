@@ -12,6 +12,22 @@ export interface Customer {
   profile_image?: string;
   createdAt: string;
   updatedAt: string;
+    branchId: {
+    _id: string,
+    name: string,
+    address: string,
+    state: string,
+    country: string,
+    zipCode: string
+},
+pointBalance: number,
+loyaltyDiscountsUsed: LoyaltyDiscount[];
+__v: number;
+  financialSummary: {
+    paidAmount: number;
+    unpaidAmount: number;
+    totalAmount: number;
+  };
 }
 
 export interface CreateCustomerRequest {
@@ -21,6 +37,7 @@ export interface CreateCustomerRequest {
   address: string;
   type: 'individual' | 'business';
   profile_image?: string;
+  branch: string;
 }
 
 export interface UpdateCustomerRequest {
@@ -30,6 +47,7 @@ export interface UpdateCustomerRequest {
   address?: string;
   type?: 'individual' | 'business';
   profile_image?: string;
+  branch?: string;
 }
 
 export interface LoyaltyDiscount {

@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import {
   Search,
   Download,
@@ -16,12 +16,24 @@ import { useCustomers } from "../../../../hooks/useCustomers";
 import { CreateCustomerRequest } from "../../../../api/customersApi";
 import { exportData } from "@/utils/exportData";
 import { toast } from "sonner";
+import { useBranches } from "@/hooks/useBranches";
+import { uploadFile } from "@/utils/uploadFile";
+import Image from "next/image";
+import { cn } from "@/lib/utils";
+import {
+  Select,
+  SelectValue,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+} from "@/components/ui/select";
 
 const AccountingDashboard = () => {
   const [showNewCustomerModal, setShowNewCustomerModal] = useState(false);
   const [customerType, setCustomerType] = useState("Business");
   const [searchQuery, setSearchQuery] = useState("");
   const [showSuccessMessage, setShowSuccessMessage] = useState(false);
+  const [selectedBranchId, setselectedBranchId] = useState("");
   const [formData, setFormData] = useState({
     firstName: "",
     lastName: "",
@@ -29,7 +41,16 @@ const AccountingDashboard = () => {
     email: "",
     contactNumber: "",
     type: "Business",
+    branch: "",
+    profile_image: "",
   });
+  const [profileImagePreview, setProfileImagePreview] = useState<string | null>(
+    null
+  );
+  const [isUploadingImage, setIsUploadingImage] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [isDragging, setIsDragging] = useState(false);
+  const { branches } = useBranches();
 
   // Use the customers hook
   const {
@@ -60,6 +81,98 @@ const AccountingDashboard = () => {
     }));
   };
 
+  // Handle file selection
+  const handleFileSelect = async (file: File) => {
+    // Validate file type
+    if (!file.type.startsWith("image/")) {
+      toast.error("Please select an image file");
+      return;
+    }
+
+    // Validate file size (max 5MB)
+    if (file.size > 5 * 1024 * 1024) {
+      toast.error("Image size must be less than 5MB");
+      return;
+    }
+
+    // Create preview
+    const reader = new FileReader();
+    reader.onloadend = () => {
+      setProfileImagePreview(reader.result as string);
+    };
+    reader.readAsDataURL(file);
+
+    // Upload to UploadThing
+    setIsUploadingImage(true);
+    try {
+      const uploaded = await uploadFile(file);
+      setFormData((prev) => ({
+        ...prev,
+        profile_image: uploaded.fileUrl,
+      }));
+      toast.success("Profile image uploaded successfully");
+    } catch (error) {
+      console.error("Error uploading image:", error);
+      toast.error(
+        error instanceof Error
+          ? error.message
+          : "Failed to upload image. Please try again."
+      );
+      setProfileImagePreview(null);
+    } finally {
+      setIsUploadingImage(false);
+    }
+  };
+
+  // Handle drag and drop
+  const handleDragOver = (e: React.DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsDragging(true);
+  };
+
+  const handleDragLeave = (e: React.DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsDragging(false);
+  };
+
+  const handleDrop = (e: React.DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsDragging(false);
+
+    const file = e.dataTransfer.files[0];
+    if (file) {
+      handleFileSelect(file);
+    }
+  };
+
+  // Handle browse button click
+  const handleBrowseClick = () => {
+    fileInputRef.current?.click();
+  };
+
+  // Handle file input change
+  const handleFileInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      handleFileSelect(file);
+    }
+  };
+
+  // Remove profile image
+  const handleRemoveImage = () => {
+    setProfileImagePreview(null);
+    setFormData((prev) => ({
+      ...prev,
+      profile_image: "",
+    }));
+    if (fileInputRef.current) {
+      fileInputRef.current.value = "";
+    }
+  };
+
   const handleSearchChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setSearchQuery(e.target.value);
   };
@@ -81,6 +194,8 @@ const AccountingDashboard = () => {
       phoneNumber: formData.contactNumber,
       address: formData.address,
       type: customerType.toLowerCase() as "individual" | "business",
+      branch: selectedBranchId,
+      profile_image: formData.profile_image || undefined,
     };
 
     const success = await createCustomer(customerData);
@@ -94,8 +209,14 @@ const AccountingDashboard = () => {
         email: "",
         contactNumber: "",
         type: "Business",
+        branch: selectedBranchId,
+        profile_image: "",
       });
+      setProfileImagePreview(null);
       setCustomerType("Business");
+      if (fileInputRef.current) {
+        fileInputRef.current.value = "";
+      }
 
       // Show success message
       setShowSuccessMessage(true);
@@ -112,9 +233,15 @@ const AccountingDashboard = () => {
       email: "",
       contactNumber: "",
       type: "Business",
+      branch: selectedBranchId,
+      profile_image: "",
     });
+    setProfileImagePreview(null);
     setCustomerType("Business");
     clearError();
+    if (fileInputRef.current) {
+      fileInputRef.current.value = "";
+    }
   };
 
   const handleExport = () => {
@@ -372,12 +499,14 @@ const AccountingDashboard = () => {
                         </span>
                       </td>
                       <td className="p-4 text-sm text-teal-600 dark:text-teal-400 font-medium">
-                        NGN 0{" "}
+                        NGN{" "}
+                        {customer.financialSummary.paidAmount.toLocaleString()}
                         {/* This would come from customer analytics API */}
                       </td>
                       <td className="p-4 text-sm font-medium">
                         <span className="text-foreground">
-                          NGN 0{" "}
+                          NGN{" "}
+                          {customer.financialSummary.unpaidAmount.toLocaleString()}
                           {/* This would come from customer analytics API */}
                         </span>
                       </td>
@@ -418,16 +547,79 @@ const AccountingDashboard = () => {
             <div className="p-6">
               {/* Profile Picture Section */}
               <div className="flex flex-col items-center mb-6">
-                <div className="w-16 h-16 border-2 border-dashed border-border rounded-full flex items-center justify-center mb-2">
-                  <User className="h-8 w-8 text-muted-foreground" />
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept="image/*"
+                  onChange={handleFileInputChange}
+                  className="hidden"
+                />
+                <div
+                  onDragOver={handleDragOver}
+                  onDragLeave={handleDragLeave}
+                  onDrop={handleDrop}
+                  onClick={handleBrowseClick}
+                  className={cn(
+                    "w-24 h-24 border-2 border-dashed rounded-full flex items-center justify-center mb-2 cursor-pointer transition-colors relative overflow-hidden",
+                    isDragging
+                      ? "border-primary bg-primary/10"
+                      : "border-border hover:border-primary/50"
+                  )}
+                >
+                  {profileImagePreview ? (
+                    <>
+                      <Image
+                        src={profileImagePreview}
+                        alt="Profile preview"
+                        fill
+                        className="object-cover rounded-full"
+                        unoptimized
+                      />
+                      {isUploadingImage && (
+                        <div className="absolute inset-0 bg-black/50 flex items-center justify-center rounded-full">
+                          <Loader2 className="w-6 h-6 animate-spin text-white" />
+                        </div>
+                      )}
+                      {!isUploadingImage && (
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleRemoveImage();
+                          }}
+                          className="absolute top-0 right-0 bg-destructive text-destructive-foreground rounded-full p-1 hover:bg-destructive/90 transition-colors"
+                          aria-label="Remove image"
+                        >
+                          <X className="w-3 h-3" />
+                        </button>
+                      )}
+                    </>
+                  ) : (
+                    <>
+                      {isUploadingImage ? (
+                        <Loader2 className="w-8 h-8 animate-spin text-primary" />
+                      ) : (
+                        <User className="h-8 w-8 text-muted-foreground" />
+                      )}
+                    </>
+                  )}
                 </div>
-                <p className="text-sm text-muted-foreground mb-1">
-                  Drag image here
-                </p>
-                <p className="text-sm text-muted-foreground mb-2">or</p>
-                <button className="text-blue-600 dark:text-blue-400 text-sm hover:underline">
-                  Browse image
-                </button>
+                {!profileImagePreview && (
+                  <>
+                    <p className="text-sm text-muted-foreground mb-1">
+                      Drag image here
+                    </p>
+                    <p className="text-sm text-muted-foreground mb-2">or</p>
+                    <button
+                      type="button"
+                      onClick={handleBrowseClick}
+                      disabled={isUploadingImage}
+                      className="text-blue-600 dark:text-blue-400 text-sm hover:underline disabled:opacity-50 disabled:cursor-not-allowed"
+                    >
+                      Browse image
+                    </button>
+                  </>
+                )}
               </div>
 
               {/* Form Fields */}
@@ -500,6 +692,28 @@ const AccountingDashboard = () => {
                     placeholder="Contact Number"
                     className="w-full px-3 py-2 text-foreground bg-background border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary"
                   />
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium text-foreground mb-2">
+                    Branch
+                  </label>
+                  <Select
+                    name="branch"
+                    value={formData.branch}
+                    onValueChange={(value) => setselectedBranchId(value)}
+                  >
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select branch" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {branches.map((branch) => (
+                        <SelectItem key={branch._id} value={branch._id}>
+                          {branch.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                 </div>
 
                 <div>
