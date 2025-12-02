@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, Suspense } from "react";
 import { Icon } from "@iconify/react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useForm, Controller, useWatch } from "react-hook-form";
@@ -33,6 +33,7 @@ import {
 } from "@/components/ui/popover";
 import { Calendar } from "@/components/ui/calendar";
 import { format } from "date-fns";
+import { Loader2 } from "lucide-react";
 
 const employeeSchema = z.object({
   firstName: z.string().min(1, "First name is required"),
@@ -1104,9 +1105,18 @@ const AddNewEmployee = () => {
 
 const AddEmployeePage = () => {
   return (
-    <ProtectedRoute requiredRoles={["Super Admin", "Admin"]}>
-      <AddNewEmployee />
-    </ProtectedRoute>
+    <Suspense
+      fallback={
+        <div className="flex items-center justify-center min-h-screen">
+          <Loader2 className="w-8 h-8 animate-spin mx-auto mb-4 text-primary" />
+          <p className="text-muted-foreground">Loading employee data...</p>
+        </div>
+      }
+    >
+      <ProtectedRoute requiredRoles={["Super Admin", "Admin"]}>
+        <AddNewEmployee />
+      </ProtectedRoute>
+    </Suspense>
   );
 };
 

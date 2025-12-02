@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Icon } from "@iconify/react";
 import { format } from "date-fns";
 import { useAllAttendance } from "../../hooks/useEmployeeOperations";
@@ -318,13 +318,13 @@ function EditSalaryModal({
   const [salaryAmount, setSalaryAmount] = useState("");
 
   // Update salary amount when accountDetail changes
-  useState(() => {
-    if (accountDetail?.salary_amount) {
+  useEffect(() => {
+    if (isOpen && accountDetail?.salary_amount) {
       setSalaryAmount(accountDetail.salary_amount.toString());
-    } else {
+    } else if (isOpen) {
       setSalaryAmount("");
     }
-  });
+  }, [isOpen, accountDetail]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -529,7 +529,7 @@ export default function AttendancePayrollPage() {
                         </AvatarFallback>
                       </Avatar>
                       <div>
-                        <p className="Idfont-medium text-foreground">
+                        <p className="font-medium text-foreground">
                           {record.userId?.name ||
                             `${record.userId?.firstName || ""} ${
                               record.userId?.lastName || ""

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, Suspense } from "react";
 import { Loader2, X } from "lucide-react";
 import {
   useEventOperations,
@@ -483,7 +483,9 @@ const AddNewEventPage = () => {
 const AddNewEventPageWithAuth = () => {
   return (
     <ProtectedRoute requiredRoles={["Super Admin", "Admin"]}>
-      <AddNewEventPage />
+      <Suspense fallback={<div>Loading...</div>}>
+        <AddNewEventPage />
+      </Suspense>
     </ProtectedRoute>
   );
 };
