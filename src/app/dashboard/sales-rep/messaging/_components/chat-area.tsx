@@ -892,7 +892,7 @@ export default function ChatArea({
             >
               <Icon icon="mage:menu" className="h-5 w-5" />
             </Button>
-            <div className="relative">
+            <div className="relative cursor-pointer">
               <Avatar
                 onClick={() => {
                   setShowSidebar(false);
