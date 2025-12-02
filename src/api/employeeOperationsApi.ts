@@ -3,8 +3,8 @@ import { api } from './apiService';
 // Types for Attendance Management
 export interface AttendanceRecord {
   _id: string;
-  userId: string;
-  user?: {
+  
+  userId?: {
     _id: string;
     firstName: string;
     lastName: string;

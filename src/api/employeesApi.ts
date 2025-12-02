@@ -174,6 +174,39 @@ export interface OTPResponse {
   note?: string;
 }
 
+// Staff Account Details Types
+export interface StaffAccountDetail {
+  _id: string;
+  user: {
+    _id: string;
+    name: string;
+    email: string;
+    role: string;
+  };
+  bank_name: string;
+  account_number: string;
+  account_name: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface StaffAccountDetailsResponse {
+  accountDetails: StaffAccountDetail[];
+  pagination?: {
+    total: number;
+    page: number;
+    limit: number;
+    totalPages: number;
+  };
+}
+
+export interface StaffAccountDetailsQuery {
+  account_number?: string;
+  account_name?: string;
+  page?: number;
+  limit?: number;
+}
+
 // Employee Management API
 export const employeesApi = {
   // Create a new employee
@@ -343,5 +376,22 @@ export const employeesApi = {
 
   verifyOTPAndSetPassword: async (otpData: VerifyOTPRequest) => {
     return api.post<PasswordChangeResponse>('/users/verify-otp-and-set-password', otpData);
+  },
+
+  // Get all staff account details
+  getStaffAccountDetails: async (params?: {
+    account_number?: string;
+    account_name?: string;
+    page?: number;
+    limit?: number;
+  }) => {
+    const queryParams = new URLSearchParams();
+    if (params?.account_number) queryParams.append('account_number', params.account_number);
+    if (params?.account_name) queryParams.append('account_name', params.account_name);
+    if (params?.page) queryParams.append('page', params.page.toString());
+    if (params?.limit) queryParams.append('limit', params.limit.toString());
+
+    const url = `/staff-account-details${queryParams.toString() ? `?${queryParams.toString()}` : ''}`;
+    return api.get<StaffAccountDetailsResponse>(url);
   }
 };

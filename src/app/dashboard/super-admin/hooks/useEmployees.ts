@@ -8,7 +8,9 @@ import {
   EmployeeStats,
   ChangePasswordRequest,
   PasswordResetRequest,
-  VerifyOTPRequest
+  VerifyOTPRequest,
+  StaffAccountDetail,
+  StaffAccountDetailsQuery
 } from '../../../../api/employeesApi';
 
 // Hook for fetching all employees with filtering and pagination
@@ -554,5 +556,69 @@ export const useEmployeeExport = () => {
     loading,
     error,
     clearError: () => setError(null)
+  };
+};
+
+// Hook for fetching staff account details
+export const useStaffAccountDetails = (params?: StaffAccountDetailsQuery) => {
+  const [accountDetails, setAccountDetails] = useState<StaffAccountDetail[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [pagination, setPagination] = useState<{
+    total: number;
+    page: number;
+    limit: number;
+    totalPages: number;
+  } | null>(null);
+
+  // Create a stable reference for params
+  const stableParams = useMemo(() => {
+    if (!params) return undefined;
+    
+    const cleanParams: StaffAccountDetailsQuery = {};
+    if (params.page !== undefined) cleanParams.page = params.page;
+    if (params.limit !== undefined) cleanParams.limit = params.limit;
+    if (params.account_number !== undefined && params.account_number.trim()) {
+      cleanParams.account_number = params.account_number.trim();
+    }
+    if (params.account_name !== undefined && params.account_name.trim()) {
+      cleanParams.account_name = params.account_name.trim();
+    }
+    
+    return cleanParams;
+  }, [params?.page, params?.limit, params?.account_number, params?.account_name]);
+
+  const fetchAccountDetails = useCallback(async () => {
+    try {
+      setLoading(true);
+      setError(null);
+      const response = await employeesApi.getStaffAccountDetails(stableParams);
+      
+      if (response.data.accountDetails) {
+        setAccountDetails(response.data.accountDetails);
+        setPagination(response.data.pagination || null);
+      } else {
+        setError('Invalid response format from staff account details API');
+      }
+    } catch (err: unknown) {
+      const errorMessage = (err as { response?: { data?: { message?: string } }; message?: string }).response?.data?.message || 
+                          (err as { response?: { data?: { message?: string } }; message?: string }).message || 
+                          'Failed to fetch staff account details';
+      setError(errorMessage);
+    } finally {
+      setLoading(false);
+    }
+  }, [stableParams]);
+
+  useEffect(() => {
+    fetchAccountDetails();
+  }, [fetchAccountDetails]);
+
+  return { 
+    accountDetails, 
+    loading, 
+    error, 
+    pagination,
+    refetch: fetchAccountDetails 
   };
 };
