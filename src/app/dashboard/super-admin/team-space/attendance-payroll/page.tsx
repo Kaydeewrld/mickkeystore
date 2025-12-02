@@ -678,7 +678,13 @@ export default function AttendancePayrollPage() {
                         Account Name
                       </TableHead>
                       <TableHead className="text-muted-foreground font-medium">
+                        Salary
+                      </TableHead>
+                      <TableHead className="text-muted-foreground font-medium">
                         Created At
+                      </TableHead>
+                      <TableHead className="text-muted-foreground font-medium">
+                        Actions
                       </TableHead>
                     </TableRow>
                   </TableHeader>
@@ -711,8 +717,23 @@ export default function AttendancePayrollPage() {
                         <TableCell className="text-foreground">
                           {account.account_name || "N/A"}
                         </TableCell>
+                        <TableCell className="text-foreground font-semibold">
+                          {account.salary_amount
+                            ? formatCurrency(account.salary_amount)
+                            : "N/A"}
+                        </TableCell>
                         <TableCell className="text-muted-foreground text-sm">
                           {format(new Date(account.createdAt), "MMM dd, yyyy")}
+                        </TableCell>
+                        <TableCell>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            onClick={() => handleEditSalary(account)}
+                            className="hover:bg-primary/10 text-primary"
+                          >
+                            <Icon icon="mage:edit" className="w-4 h-4" />
+                          </Button>
                         </TableCell>
                       </TableRow>
                     ))}
@@ -775,6 +796,21 @@ export default function AttendancePayrollPage() {
           )}
         </CardContent>
       </Card>
+
+      {/* Add Payroll Modal */}
+      <AddPayrollModal
+        isOpen={isAddModalOpen}
+        onClose={() => setIsAddModalOpen(false)}
+        onSuccess={handleSuccess}
+      />
+
+      {/* Edit Salary Modal */}
+      <EditSalaryModal
+        isOpen={isEditModalOpen}
+        onClose={handleCloseEditModal}
+        accountDetail={editingAccount}
+        onSuccess={handleSuccess}
+      />
     </div>
   );
 }

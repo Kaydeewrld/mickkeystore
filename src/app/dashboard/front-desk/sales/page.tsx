@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useMemo, useEffect } from "react";
+import React, { useState, useMemo, useEffect, Suspense } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -184,7 +184,7 @@ const generateReference = (): string => {
   return `REF-${numbers}`;
 };
 
-export default function NewSalesReceipt() {
+const  NewSalesReceipt =()=> {
   const searchParams = useSearchParams();
   const customerId = searchParams.get("customerId");
 
@@ -1941,5 +1941,20 @@ export default function NewSalesReceipt() {
         </DialogContent>
       </Dialog>
     </div>
+  );
+}
+
+export default function NewSalesReceiptPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="flex items-center justify-center min-h-screen">
+          <Loader2 className="w-8 h-8 animate-spin mx-auto mb-4 text-primary" />
+          <p className="text-muted-foreground">Loading sales receipt...</p>
+        </div>
+      }
+    >
+      <NewSalesReceipt />
+    </Suspense>
   );
 }
