@@ -10,7 +10,9 @@ import {
   PasswordResetRequest,
   VerifyOTPRequest,
   StaffAccountDetail,
-  StaffAccountDetailsQuery
+  StaffAccountDetailsQuery,
+  CreateStaffAccountWithSalaryRequest,
+  UpdateStaffSalaryRequest
 } from '../../../../api/employeesApi';
 
 // Hook for fetching all employees with filtering and pagination
@@ -620,5 +622,65 @@ export const useStaffAccountDetails = (params?: StaffAccountDetailsQuery) => {
     error, 
     pagination,
     refetch: fetchAccountDetails 
+  };
+};
+
+// Hook for creating staff account with salary
+export const useCreateStaffAccountWithSalary = () => {
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const createAccountWithSalary = useCallback(async (data: CreateStaffAccountWithSalaryRequest) => {
+    try {
+      setLoading(true);
+      setError(null);
+      const response = await employeesApi.createStaffAccountWithSalary(data);
+      return response.data;
+    } catch (err: unknown) {
+      const errorMessage = (err as { response?: { data?: { message?: string } }; message?: string }).response?.data?.message || 
+                          (err as { response?: { data?: { message?: string } }; message?: string }).message || 
+                          'Failed to create staff account with salary';
+      setError(errorMessage);
+      throw new Error(errorMessage);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  return {
+    createAccountWithSalary,
+    loading,
+    error,
+    clearError: () => setError(null)
+  };
+};
+
+// Hook for updating staff salary
+export const useUpdateStaffSalary = () => {
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const updateSalary = useCallback(async (userId: string, data: UpdateStaffSalaryRequest) => {
+    try {
+      setLoading(true);
+      setError(null);
+      const response = await employeesApi.updateStaffSalary(userId, data);
+      return response.data;
+    } catch (err: unknown) {
+      const errorMessage = (err as { response?: { data?: { message?: string } }; message?: string }).response?.data?.message || 
+                          (err as { response?: { data?: { message?: string } }; message?: string }).message || 
+                          'Failed to update staff salary';
+      setError(errorMessage);
+      throw new Error(errorMessage);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  return {
+    updateSalary,
+    loading,
+    error,
+    clearError: () => setError(null)
   };
 };

@@ -1,10 +1,16 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useState } from "react";
 import { Icon } from "@iconify/react";
 import { format } from "date-fns";
 import { useAllAttendance } from "../../hooks/useEmployeeOperations";
-import { useStaffAccountDetails } from "../../hooks/useEmployees";
+import {
+  useStaffAccountDetails,
+  useCreateStaffAccountWithSalary,
+  useUpdateStaffSalary,
+  useEmployees,
+} from "../../hooks/useEmployees";
+import { StaffAccountDetail } from "@/api/employeesApi";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -26,8 +32,18 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogFooter,
+} from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { toast } from "sonner";
+import { AxiosError } from "axios";
 
 // Format currency helper
 const formatCurrency = (amount: number) => {
@@ -64,11 +80,358 @@ const getStatusColor = (status: string) => {
   }
 };
 
+// Add Payroll Modal Component
+interface AddPayrollModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  onSuccess: () => void;
+}
+
+function AddPayrollModal({ isOpen, onClose, onSuccess }: AddPayrollModalProps) {
+  const { employees } = useEmployees();
+  const { createAccountWithSalary, loading } =
+    useCreateStaffAccountWithSalary();
+  const [formData, setFormData] = useState({
+    userId: "",
+    employeeName: "",
+    bank_name: "",
+    account_number: "",
+    account_name: "",
+    salary_amount: "",
+  });
+
+  const handleEmployeeChange = (employeeId: string) => {
+    const employee = employees.find((e) => e._id === employeeId);
+    if (employee) {
+      setFormData((prev) => ({
+        ...prev,
+        userId: employeeId,
+        employeeName: `${employee.firstName} ${employee.lastName}`,
+        account_name: `${employee.firstName} ${employee.lastName}`,
+      }));
+    }
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    try {
+      await createAccountWithSalary({
+        userId: formData.userId,
+        bank_name: formData.bank_name,
+        account_number: formData.account_number,
+        account_name: formData.account_name,
+        salary_amount: parseFloat(formData.salary_amount),
+      });
+      toast.success("Account details with salary created successfully");
+      onSuccess();
+      onClose();
+      // Reset form
+      setFormData({
+        userId: "",
+        employeeName: "",
+        bank_name: "",
+        account_number: "",
+        account_name: "",
+        salary_amount: "",
+      });
+    } catch (error) {
+      if (error instanceof AxiosError && error.response?.data?.message) {
+        toast.error(error.response.data.message);
+      } else {
+        toast.error("Failed to create account details");
+      }
+    }
+  };
+
+  return (
+    <Dialog open={isOpen} onOpenChange={onClose}>
+      <DialogContent className="sm:max-w-[500px] bg-card border-border">
+        <DialogHeader>
+          <DialogTitle className="text-foreground">
+            Add Staff Account Details with Salary
+          </DialogTitle>
+          <DialogDescription className="text-muted-foreground">
+            Fill in the account details and salary information below.
+          </DialogDescription>
+        </DialogHeader>
+
+        <form onSubmit={handleSubmit} className="space-y-4">
+          {/* Employee Select */}
+          <div className="space-y-2">
+            <Label htmlFor="employee" className="text-foreground">
+              Select Employee <span className="text-destructive">*</span>
+            </Label>
+            <Select
+              value={formData.userId}
+              onValueChange={handleEmployeeChange}
+            >
+              <SelectTrigger className="border-input bg-card">
+                <SelectValue placeholder="Choose Employee" />
+              </SelectTrigger>
+              <SelectContent>
+                {employees.map((employee) => (
+                  <SelectItem key={employee._id} value={employee._id}>
+                    {employee.firstName} {employee.lastName}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+
+          {/* Bank Name */}
+          <div className="space-y-2">
+            <Label htmlFor="bank_name" className="text-foreground">
+              Bank Name <span className="text-destructive">*</span>
+            </Label>
+            <Select
+              value={formData.bank_name}
+              onValueChange={(value) =>
+                setFormData((prev) => ({ ...prev, bank_name: value }))
+              }
+            >
+              <SelectTrigger className="border-input bg-card">
+                <SelectValue placeholder="Select Bank" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="Opay">Opay</SelectItem>
+                <SelectItem value="GTBank">GTBank</SelectItem>
+                <SelectItem value="First Bank">First Bank</SelectItem>
+                <SelectItem value="Access Bank">Access Bank</SelectItem>
+                <SelectItem value="UBA">UBA</SelectItem>
+                <SelectItem value="Zenith Bank">Zenith Bank</SelectItem>
+                <SelectItem value="Kuda">Kuda</SelectItem>
+                <SelectItem value="Palmpay">Palmpay</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+
+          {/* Account Number */}
+          <div className="space-y-2">
+            <Label htmlFor="account_number" className="text-foreground">
+              Account Number <span className="text-destructive">*</span>
+            </Label>
+            <Input
+              id="account_number"
+              value={formData.account_number}
+              onChange={(e) =>
+                setFormData((prev) => ({
+                  ...prev,
+                  account_number: e.target.value,
+                }))
+              }
+              placeholder="Enter Account number"
+              className="border-input bg-card"
+            />
+          </div>
+
+          {/* Account Name */}
+          <div className="space-y-2">
+            <Label htmlFor="account_name" className="text-foreground">
+              Account Name <span className="text-destructive">*</span>
+            </Label>
+            <Input
+              id="account_name"
+              value={formData.account_name}
+              onChange={(e) =>
+                setFormData((prev) => ({
+                  ...prev,
+                  account_name: e.target.value,
+                }))
+              }
+              placeholder="Enter Account name"
+              className="border-input bg-card"
+            />
+          </div>
+
+          {/* Salary Amount */}
+          <div className="space-y-2">
+            <Label htmlFor="salary_amount" className="text-foreground">
+              Salary Amount <span className="text-destructive">*</span>
+            </Label>
+            <Input
+              id="salary_amount"
+              type="number"
+              value={formData.salary_amount}
+              onChange={(e) =>
+                setFormData((prev) => ({
+                  ...prev,
+                  salary_amount: e.target.value,
+                }))
+              }
+              placeholder="Enter Salary amount"
+              className="border-input bg-card"
+            />
+          </div>
+
+          <DialogFooter className="gap-2 sm:gap-0">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={onClose}
+              disabled={loading}
+            >
+              <Icon icon="mage:multiply" className="w-4 h-4 mr-2" />
+              Cancel
+            </Button>
+            <Button
+              type="submit"
+              className="bg-primary hover:bg-primary/90"
+              disabled={loading}
+            >
+              {loading ? (
+                <>
+                  <Icon
+                    icon="mage:refresh"
+                    className="w-4 h-4 mr-2 animate-spin"
+                  />
+                  Adding...
+                </>
+              ) : (
+                <>
+                  <Icon icon="mage:check" className="w-4 h-4 mr-2" />
+                  Add
+                </>
+              )}
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+// Edit Salary Modal Component
+interface EditSalaryModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  accountDetail: StaffAccountDetail | null;
+  onSuccess: () => void;
+}
+
+function EditSalaryModal({
+  isOpen,
+  onClose,
+  accountDetail,
+  onSuccess,
+}: EditSalaryModalProps) {
+  const { updateSalary, loading } = useUpdateStaffSalary();
+  const [salaryAmount, setSalaryAmount] = useState("");
+
+  // Update salary amount when accountDetail changes
+  useState(() => {
+    if (accountDetail?.salary_amount) {
+      setSalaryAmount(accountDetail.salary_amount.toString());
+    } else {
+      setSalaryAmount("");
+    }
+  });
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!accountDetail?.user?._id) return;
+
+    try {
+      await updateSalary(accountDetail.user._id, {
+        salary_amount: parseFloat(salaryAmount),
+      });
+      toast.success("Salary updated successfully");
+      onSuccess();
+      onClose();
+    } catch (error) {
+      if (error instanceof AxiosError && error.response?.data?.message) {
+        toast.error(error.response.data.message);
+      } else {
+        toast.error("Failed to update salary");
+      }
+    }
+  };
+
+  return (
+    <Dialog open={isOpen} onOpenChange={onClose}>
+      <DialogContent className="sm:max-w-[400px] bg-card border-border">
+        <DialogHeader>
+          <DialogTitle className="text-foreground">Update Salary</DialogTitle>
+          <DialogDescription className="text-muted-foreground">
+            Update the salary amount for{" "}
+            {accountDetail?.user?.name || "this employee"}.
+          </DialogDescription>
+        </DialogHeader>
+
+        <form onSubmit={handleSubmit} className="space-y-4">
+          {/* Employee Info (Read-only) */}
+          <div className="space-y-2">
+            <Label htmlFor="employee" className="text-foreground">
+              Employee
+            </Label>
+            <Input
+              id="employee"
+              value={accountDetail?.user?.name || ""}
+              disabled
+              className="bg-muted border-input"
+            />
+          </div>
+
+          {/* Salary Amount */}
+          <div className="space-y-2">
+            <Label htmlFor="salary_amount" className="text-foreground">
+              Salary Amount <span className="text-destructive">*</span>
+            </Label>
+            <Input
+              id="salary_amount"
+              type="number"
+              value={salaryAmount}
+              onChange={(e) => setSalaryAmount(e.target.value)}
+              placeholder="Enter Salary amount"
+              className="border-input bg-card"
+            />
+          </div>
+
+          <DialogFooter className="gap-2 sm:gap-0">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={onClose}
+              disabled={loading}
+            >
+              <Icon icon="mage:multiply" className="w-4 h-4 mr-2" />
+              Cancel
+            </Button>
+            <Button
+              type="submit"
+              className="bg-primary hover:bg-primary/90"
+              disabled={loading}
+            >
+              {loading ? (
+                <>
+                  <Icon
+                    icon="mage:refresh"
+                    className="w-4 h-4 mr-2 animate-spin"
+                  />
+                  Updating...
+                </>
+              ) : (
+                <>
+                  <Icon icon="mage:check" className="w-4 h-4 mr-2" />
+                  Update
+                </>
+              )}
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
 export default function AttendancePayrollPage() {
   const [itemsPerPage, setItemsPerPage] = useState(20);
   const [currentPage, setCurrentPage] = useState(1);
   const [accountNumberSearch, setAccountNumberSearch] = useState("");
   const [accountNameSearch, setAccountNameSearch] = useState("");
+  const [isAddModalOpen, setIsAddModalOpen] = useState(false);
+  const [isEditModalOpen, setIsEditModalOpen] = useState(false);
+  const [editingAccount, setEditingAccount] =
+    useState<StaffAccountDetail | null>(null);
 
   // Fetch attendance data
   const {
@@ -85,12 +448,27 @@ export default function AttendancePayrollPage() {
     loading: accountDetailsLoading,
     error: accountDetailsError,
     pagination,
+    refetch: refetchAccountDetails,
   } = useStaffAccountDetails({
     page: currentPage,
     limit: itemsPerPage,
     account_number: accountNumberSearch || undefined,
     account_name: accountNameSearch || undefined,
   });
+
+  const handleEditSalary = (account: StaffAccountDetail) => {
+    setEditingAccount(account);
+    setIsEditModalOpen(true);
+  };
+
+  const handleCloseEditModal = () => {
+    setIsEditModalOpen(false);
+    setEditingAccount(null);
+  };
+
+  const handleSuccess = () => {
+    refetchAccountDetails();
+  };
 
   return (
     <div className="p-6 space-y-6 bg-background min-h-screen">
@@ -187,6 +565,13 @@ export default function AttendancePayrollPage() {
             Staff Account Details
           </CardTitle>
           <div className="flex items-center gap-4">
+            <Button
+              onClick={() => setIsAddModalOpen(true)}
+              className="bg-primary hover:bg-primary/90 text-primary-foreground"
+            >
+              <Icon icon="mage:plus" className="w-4 h-4 mr-2" />
+              Add Payroll
+            </Button>
             <div className="flex items-center gap-2">
               <span className="text-sm text-muted-foreground">Showing</span>
               <Select
