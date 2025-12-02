@@ -9,6 +9,9 @@ import { Icon } from "@iconify/react";
 import {
   useWhatsAppMessagesQuery,
   useSendWhatsAppMessageMutation,
+  useUploadWhatsAppMediaMutation,
+  useSendWhatsAppMediaMessageMutation,
+  useGetWhatsAppMediaUrl,
   CrossMessage,
 } from "@/api/crossMessagingApi";
 import { useAuth } from "@/hooks/useAuth";
@@ -48,11 +51,191 @@ interface ChatMessage {
   time: string;
   timestamp?: number; // For sorting purposes
   status?: string;
+  messageType?: string;
+  mediaId?: string;
 }
 
 // WhatsApp brand colors
 const WHATSAPP_GREEN = "#25D366";
 const WHATSAPP_DARK = "#128C7E";
+
+// Component to render message with media
+function MessageWithMedia({
+  message,
+  type,
+}: {
+  message: ChatMessage;
+  type: "sent" | "received";
+}) {
+  const [shouldLoadMedia, setShouldLoadMedia] = useState(false);
+  const { data: mediaData, isLoading: isLoadingMedia } = useGetWhatsAppMediaUrl(
+    message.mediaId,
+    shouldLoadMedia
+  );
+
+  const hasMedia = message.mediaId && message.messageType;
+  const isImage = message.messageType === "image";
+  const isVideo = message.messageType === "video";
+  const isAudio = message.messageType === "audio";
+  const isDocument = message.messageType === "document";
+
+  const handleLoadMedia = () => {
+    if (!shouldLoadMedia) {
+      setShouldLoadMedia(true);
+    }
+  };
+
+  return (
+    <div
+      className={cn(
+        "px-4 py-2.5 rounded-2xl",
+        type === "sent"
+          ? "bg-[#25D366] text-white rounded-br-md"
+          : "bg-card border text-foreground rounded-bl-md"
+      )}
+    >
+      {/* Media Display */}
+      {hasMedia && (
+        <div className="mb-2">
+          {isImage ? (
+            // For images: show placeholder, fetch on click
+            !shouldLoadMedia ? (
+              <button
+                type="button"
+                onClick={handleLoadMedia}
+                className="w-full flex flex-col items-center justify-center p-8 bg-black/10 hover:bg-black/20 rounded-lg transition-colors cursor-pointer"
+              >
+                <Icon
+                  icon="mage:image"
+                  className="h-12 w-12 mb-2 text-muted-foreground"
+                />
+                <span className="text-sm font-medium text-foreground">
+                  Click to view image
+                </span>
+                <span className="text-xs text-muted-foreground mt-1">
+                  {message.content
+                    ? `Caption: ${message.content}`
+                    : "No caption"}
+                </span>
+              </button>
+            ) : isLoadingMedia ? (
+              <div className="flex items-center justify-center p-8 bg-black/10 rounded-lg">
+                <Icon
+                  icon="mage:loader"
+                  className="h-6 w-6 animate-spin text-muted-foreground"
+                />
+              </div>
+            ) : mediaData?.data?.url ? (
+              <img
+                src={mediaData.data.url}
+                alt={message.content || "Image"}
+                className="max-w-full max-h-64 rounded-lg object-cover"
+              />
+            ) : (
+              <div className="flex items-center gap-2 p-3 bg-black/10 rounded-lg">
+                <Icon
+                  icon="mage:file"
+                  className="h-6 w-6 text-muted-foreground"
+                />
+                <span className="text-sm text-muted-foreground">
+                  Image unavailable or expired
+                </span>
+              </div>
+            )
+          ) : // For other media types: auto-fetch or show placeholder
+          !shouldLoadMedia ? (
+            <button
+              type="button"
+              onClick={handleLoadMedia}
+              className="w-full flex items-center gap-3 p-4 bg-black/10 hover:bg-black/20 rounded-lg transition-colors cursor-pointer"
+            >
+              <Icon
+                icon={
+                  isVideo ? "mage:video" : isAudio ? "mage:music" : "mage:file"
+                }
+                className="h-8 w-8 text-muted-foreground"
+              />
+              <div className="flex-1 text-left">
+                <p className="text-sm font-medium text-foreground">
+                  {isVideo
+                    ? "Click to view video"
+                    : isAudio
+                    ? "Click to play audio"
+                    : "Click to download document"}
+                </p>
+                {message.content && (
+                  <p className="text-xs text-muted-foreground mt-1">
+                    {message.content}
+                  </p>
+                )}
+              </div>
+            </button>
+          ) : isLoadingMedia ? (
+            <div className="flex items-center justify-center p-8 bg-black/10 rounded-lg">
+              <Icon
+                icon="mage:loader"
+                className="h-6 w-6 animate-spin text-muted-foreground"
+              />
+            </div>
+          ) : mediaData?.data?.url ? (
+            <>
+              {isVideo && (
+                <video
+                  src={mediaData.data.url}
+                  controls
+                  className="max-w-full max-h-64 rounded-lg"
+                >
+                  Your browser does not support the video tag.
+                </video>
+              )}
+              {isAudio && (
+                <audio src={mediaData.data.url} controls className="w-full">
+                  Your browser does not support the audio tag.
+                </audio>
+              )}
+              {isDocument && (
+                <div className="flex items-center gap-2 p-3 bg-black/10 rounded-lg">
+                  <Icon
+                    icon="mage:file"
+                    className="h-8 w-8 text-muted-foreground"
+                  />
+                  <div className="flex-1 min-w-0">
+                    <p className="text-sm font-medium truncate">
+                      {message.content || "Document"}
+                    </p>
+                    <a
+                      href={mediaData.data.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-xs underline hover:no-underline"
+                    >
+                      Download
+                    </a>
+                  </div>
+                </div>
+              )}
+            </>
+          ) : (
+            <div className="flex items-center gap-2 p-3 bg-black/10 rounded-lg">
+              <Icon
+                icon="mage:file"
+                className="h-6 w-6 text-muted-foreground"
+              />
+              <span className="text-sm text-muted-foreground">
+                Media unavailable or expired
+              </span>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Caption/Content - Only show if not already shown in image placeholder */}
+      {message.content && (!hasMedia || !isImage || shouldLoadMedia) && (
+        <p className="text-sm whitespace-pre-wrap">{message.content}</p>
+      )}
+    </div>
+  );
+}
 
 export default function WhatsAppPage() {
   const queryClient = useQueryClient();
@@ -70,6 +253,12 @@ export default function WhatsAppPage() {
   const [showNewChatDialog, setShowNewChatDialog] = useState(false);
   const [newChatPhone, setNewChatPhone] = useState("");
   const [newChatMessage, setNewChatMessage] = useState("");
+
+  // Media upload state
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [mediaPreview, setMediaPreview] = useState<string | null>(null);
+  const [isUploadingMedia, setIsUploadingMedia] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   // Initialize socket connection for WhatsApp
   const { isConnected } = useCrossMessagingSocket({
@@ -94,6 +283,38 @@ export default function WhatsAppPage() {
         } else {
           toast.error("Failed to send message. Please try again.");
         }
+      },
+    });
+
+  // Upload media mutation
+  const { mutateAsync: uploadMedia } = useUploadWhatsAppMediaMutation({
+    onError: (error) => {
+      if (error instanceof AxiosError && error.response?.data?.message) {
+        toast.error(error.response.data.message);
+      } else {
+        toast.error("Failed to upload media. Please try again.");
+      }
+      setIsUploadingMedia(false);
+    },
+  });
+
+  // Send media message mutation
+  const { mutateAsync: sendMediaMessage, isPending: isSendingMedia } =
+    useSendWhatsAppMediaMessageMutation({
+      onSuccess: () => {
+        queryClient.invalidateQueries({ queryKey: ["whatsapp-messages"] });
+        setSelectedFile(null);
+        setMediaPreview(null);
+        setIsUploadingMedia(false);
+        toast.success("Media message sent!");
+      },
+      onError: (error) => {
+        if (error instanceof AxiosError && error.response?.data?.message) {
+          toast.error(error.response.data.message);
+        } else {
+          toast.error("Failed to send media message. Please try again.");
+        }
+        setIsUploadingMedia(false);
       },
     });
 
@@ -199,6 +420,8 @@ export default function WhatsAppPage() {
             : "",
           timestamp: timestampNum, // Store original timestamp for sorting
           status: msg.labels?.[0],
+          messageType: msg.messageType,
+          mediaId: msg.mediaId,
         };
       })
       .sort((a, b) => {
@@ -227,8 +450,90 @@ export default function WhatsAppPage() {
     setShowMobileChat(true);
   };
 
+  // Helper to determine media type from file
+  const getMediaType = (
+    file: File
+  ): "image" | "video" | "audio" | "document" => {
+    if (file.type.startsWith("image/")) return "image";
+    if (file.type.startsWith("video/")) return "video";
+    if (file.type.startsWith("audio/")) return "audio";
+    return "document";
+  };
+
+  // Handle file selection
+  const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    // Validate file size based on type
+    const mediaType = getMediaType(file);
+    const maxSizes = {
+      image: 5 * 1024 * 1024, // 5 MB
+      video: 16 * 1024 * 1024, // 16 MB
+      audio: 16 * 1024 * 1024, // 16 MB
+      document: 100 * 1024 * 1024, // 100 MB
+    };
+
+    if (file.size > maxSizes[mediaType]) {
+      toast.error(
+        `File size exceeds maximum allowed size for ${mediaType} (${
+          maxSizes[mediaType] / 1024 / 1024
+        } MB)`
+      );
+      return;
+    }
+
+    setSelectedFile(file);
+
+    // Create preview for images
+    if (mediaType === "image") {
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        setMediaPreview(reader.result as string);
+      };
+      reader.readAsDataURL(file);
+    } else {
+      setMediaPreview(null);
+    }
+
+    // Reset input
+    if (e.target) {
+      e.target.value = "";
+    }
+  };
+
   const handleSendMessage = async () => {
-    if (!selectedConversation?.phoneNumber || !messageInput.trim()) return;
+    if (!selectedConversation?.phoneNumber) return;
+
+    // If we have a file, upload it first, then send media message
+    if (selectedFile) {
+      setIsUploadingMedia(true);
+      try {
+        const mediaType = getMediaType(selectedFile);
+        const uploadResult = await uploadMedia({
+          file: selectedFile,
+          mediaType,
+        });
+
+        await sendMediaMessage({
+          channel: "whatsapp",
+          from: currentUserPhone,
+          to: selectedConversation.phoneNumber,
+          mediaId: uploadResult.mediaId,
+          mediaType,
+          caption: messageInput.trim() || undefined,
+          filename: mediaType === "document" ? selectedFile.name : undefined,
+        });
+
+        setMessageInput("");
+      } catch {
+        // Error handled by mutations
+      }
+      return;
+    }
+
+    // Regular text message
+    if (!messageInput.trim()) return;
 
     try {
       await sendMessage({
@@ -325,6 +630,14 @@ export default function WhatsAppPage() {
 
   const handleEmojiSelect = (emoji: string) => {
     setMessageInput((prev) => prev + emoji);
+  };
+
+  const handleRemoveMedia = () => {
+    setSelectedFile(null);
+    if (mediaPreview) {
+      URL.revokeObjectURL(mediaPreview);
+    }
+    setMediaPreview(null);
   };
 
   return (
@@ -599,18 +912,7 @@ export default function WhatsAppPage() {
                             msg.type === "sent" && "items-end"
                           )}
                         >
-                          <div
-                            className={cn(
-                              "px-4 py-2.5 rounded-2xl",
-                              msg.type === "sent"
-                                ? "bg-[#25D366] text-white rounded-br-md"
-                                : "bg-card border text-foreground rounded-bl-md"
-                            )}
-                          >
-                            <p className="text-sm whitespace-pre-wrap">
-                              {msg.content}
-                            </p>
-                          </div>
+                          <MessageWithMedia message={msg} type={msg.type} />
 
                           <div
                             className={cn(
@@ -670,9 +972,69 @@ export default function WhatsAppPage() {
 
               {/* Input Area - Fixed at bottom */}
               <div className="bg-card border-t border-border p-4 flex-shrink-0">
+                {/* Media Preview */}
+                {selectedFile && mediaPreview && (
+                  <div className="mb-3 max-w-3xl mx-auto relative">
+                    <div className="relative inline-block">
+                      <img
+                        src={mediaPreview}
+                        alt="Preview"
+                        className="max-w-xs max-h-48 rounded-lg object-cover"
+                      />
+                      <button
+                        type="button"
+                        onClick={handleRemoveMedia}
+                        className="absolute top-2 right-2 p-1 rounded-full bg-black/50 hover:bg-black/70 transition-colors"
+                      >
+                        <Icon
+                          icon="mage:close"
+                          className="h-4 w-4 text-white"
+                        />
+                      </button>
+                    </div>
+                    <p className="text-xs text-muted-foreground mt-1">
+                      {selectedFile.name} (
+                      {(selectedFile.size / 1024).toFixed(1)} KB)
+                    </p>
+                  </div>
+                )}
+                {selectedFile && !mediaPreview && (
+                  <div className="mb-3 max-w-3xl mx-auto flex items-center gap-2 p-2 bg-muted rounded-lg">
+                    <Icon
+                      icon="mage:file"
+                      className="h-5 w-5 text-muted-foreground"
+                    />
+                    <span className="text-sm text-foreground flex-1">
+                      {selectedFile.name} (
+                      {(selectedFile.size / 1024).toFixed(1)} KB)
+                    </span>
+                    <button
+                      type="button"
+                      onClick={handleRemoveMedia}
+                      className="p-1 rounded-full hover:bg-muted-foreground/20 transition-colors"
+                    >
+                      <Icon
+                        icon="mage:close"
+                        className="h-4 w-4 text-muted-foreground"
+                      />
+                    </button>
+                  </div>
+                )}
+
                 <div className="flex items-end gap-3 max-w-3xl mx-auto">
                   <div className="flex-1 relative">
-                    <button className="absolute left-3 top-1/2 -translate-y-1/2 p-1.5 rounded-full hover:bg-muted transition-colors">
+                    <input
+                      ref={fileInputRef}
+                      type="file"
+                      accept="image/*,video/*,audio/*,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt"
+                      onChange={handleFileSelect}
+                      className="hidden"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => fileInputRef.current?.click()}
+                      className="absolute left-3 top-1/2 -translate-y-1/2 p-1.5 rounded-full hover:bg-muted transition-colors"
+                    >
                       <Icon
                         icon="clarity:paperclip-line"
                         className="h-5 w-5"
@@ -717,12 +1079,29 @@ export default function WhatsAppPage() {
                     <Button
                       size="sm"
                       onClick={handleSendMessage}
-                      disabled={isSending || !messageInput.trim()}
+                      disabled={
+                        isSending ||
+                        isSendingMedia ||
+                        isUploadingMedia ||
+                        (!messageInput.trim() && !selectedFile)
+                      }
                       className="rounded-full px-4 gap-1.5 text-white"
                       style={{ backgroundColor: WHATSAPP_GREEN }}
                     >
-                      Send
-                      <Icon icon="mage:send" className="h-4 w-4" />
+                      {isSendingMedia || isUploadingMedia ? (
+                        <>
+                          <Icon
+                            icon="mage:loader"
+                            className="h-4 w-4 animate-spin"
+                          />
+                          Sending...
+                        </>
+                      ) : (
+                        <>
+                          Send
+                          <Icon icon="mage:send" className="h-4 w-4" />
+                        </>
+                      )}
                     </Button>
                   </div>
                 </div>

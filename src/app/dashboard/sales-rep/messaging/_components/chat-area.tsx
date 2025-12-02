@@ -24,6 +24,19 @@ import {
   DropdownMenuItem,
 } from "@/components/ui/dropdown-menu";
 import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
+import {
+  Command,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+  CommandList,
+} from "@/components/ui/command";
+import {
   ContextMenu,
   ContextMenuContent,
   ContextMenuItem,
@@ -145,6 +158,10 @@ export default function ChatArea({
     []
   );
 
+  // Mention picker state
+  const [mentionPickerOpen, setMentionPickerOpen] = useState(false);
+  const [mentionSearch, setMentionSearch] = useState("");
+
   // Attachment state
   const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
   const [uploadedAttachments, setUploadedAttachments] = useState<
@@ -158,6 +175,7 @@ export default function ChatArea({
   } | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const imageInputRef = useRef<HTMLInputElement>(null);
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
 
   // Voice recording - get from Zustand store
   const {
@@ -526,6 +544,48 @@ export default function ChatArea({
   // Handle emoji selection
   const handleEmojiSelect = (emoji: string) => {
     setMessageInput((prev) => prev + emoji);
+  };
+
+  // Get participants for mention (exclude current user, only for group chats)
+  const mentionableParticipants = useMemo(() => {
+    if (!selectedChat || selectedChat.chatType !== "group" || !user?._id) {
+      return [];
+    }
+    return selectedChat.participants.filter(
+      (p) => p.user._id !== user._id && p.isActive
+    );
+  }, [selectedChat, user?._id]);
+
+  // Filter participants by search query
+  const filteredMentionableParticipants = useMemo(() => {
+    if (!mentionSearch.trim()) return mentionableParticipants;
+    const query = mentionSearch.toLowerCase();
+    return mentionableParticipants.filter(
+      (p) =>
+        p.user.name?.toLowerCase().includes(query) ||
+        p.user.firstName?.toLowerCase().includes(query) ||
+        p.user.lastName?.toLowerCase().includes(query)
+    );
+  }, [mentionableParticipants, mentionSearch]);
+
+  // Handle mention selection
+  const handleMentionSelect = (
+    participant: (typeof mentionableParticipants)[0]
+  ) => {
+    const userName =
+      participant.user.name ||
+      `${participant.user.firstName || ""} ${
+        participant.user.lastName || ""
+      }`.trim() ||
+      "User";
+    const mentionText = `@${userName} `;
+    setMessageInput((prev) => prev + mentionText);
+    setMentionPickerOpen(false);
+    setMentionSearch("");
+    // Focus back on textarea
+    setTimeout(() => {
+      textareaRef.current?.focus();
+    }, 0);
   };
 
   // Handle voice recording
@@ -1374,7 +1434,8 @@ export default function ChatArea({
                   />
                 </button>
               </div>
-              <textarea
+              <Textarea
+                ref={textareaRef}
                 placeholder="Send a message..."
                 value={messageInput}
                 onChange={(e) => handleTypingChange(e.target.value)}
@@ -1398,13 +1459,84 @@ export default function ChatArea({
 
             {/* Action buttons */}
             <div className="flex items-center gap-1 pb-1 flex-shrink-0">
-              <button
-                type="button"
-                className="p-2 rounded-full hover:bg-muted transition-colors"
-                title="Mention"
-              >
-                <Icon icon="mdi:at" className="h-5 w-5 text-amber-500" />
-              </button>
+              {selectedChat?.chatType === "group" &&
+              mentionableParticipants.length > 0 ? (
+                <Popover
+                  open={mentionPickerOpen}
+                  onOpenChange={setMentionPickerOpen}
+                >
+                  <PopoverTrigger asChild>
+                    <button
+                      type="button"
+                      className="p-2 rounded-full hover:bg-muted transition-colors"
+                      title="Mention"
+                    >
+                      <Icon icon="mdi:at" className="h-5 w-5 text-amber-500" />
+                    </button>
+                  </PopoverTrigger>
+                  <PopoverContent className="w-80 p-0" align="start" side="top">
+                    <Command>
+                      <CommandInput
+                        placeholder="Search participants..."
+                        value={mentionSearch}
+                        onValueChange={setMentionSearch}
+                      />
+                      <CommandList>
+                        <CommandEmpty>No participants found.</CommandEmpty>
+                        <CommandGroup heading="Mention someone">
+                          {filteredMentionableParticipants.map(
+                            (participant) => {
+                              const userName =
+                                participant.user.name ||
+                                `${participant.user.firstName || ""} ${
+                                  participant.user.lastName || ""
+                                }`.trim() ||
+                                "User";
+                              const userInitials =
+                                participant.user.firstName?.[0] ||
+                                participant.user.name?.[0] ||
+                                "U";
+                              return (
+                                <CommandItem
+                                  key={participant.user._id}
+                                  onSelect={() =>
+                                    handleMentionSelect(participant)
+                                  }
+                                  className="flex items-center gap-2 cursor-pointer"
+                                >
+                                  <Avatar className="h-8 w-8">
+                                    <AvatarFallback className="bg-primary/10 text-primary text-xs">
+                                      {userInitials.toUpperCase()}
+                                    </AvatarFallback>
+                                  </Avatar>
+                                  <div className="flex-1 min-w-0">
+                                    <p className="text-sm font-medium text-foreground truncate">
+                                      {userName}
+                                    </p>
+                                    {participant.role && (
+                                      <p className="text-xs text-muted-foreground truncate">
+                                        {participant.role}
+                                      </p>
+                                    )}
+                                  </div>
+                                  {participant.role === "admin" && (
+                                    <Badge
+                                      variant="secondary"
+                                      className="text-xs"
+                                    >
+                                      Admin
+                                    </Badge>
+                                  )}
+                                </CommandItem>
+                              );
+                            }
+                          )}
+                        </CommandGroup>
+                      </CommandList>
+                    </Command>
+                  </PopoverContent>
+                </Popover>
+              ) : null}
               <button
                 type="button"
                 onClick={() => imageInputRef.current?.click()}

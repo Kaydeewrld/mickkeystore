@@ -12,7 +12,8 @@ import {
   ProductSalesHistoryParams,
   ProductLog,
   ProductLogsSearchParams,
-  ProductLogsByProductResponse
+  ProductLogsByProductResponse,
+  CreateProduct
 } from '../../../../api/superAdminProductsApi';
 
 // Hook for getting all products
@@ -266,7 +267,7 @@ export const useProductOperations = () => {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const createProduct = async (productData: Partial<Product>) => {
+  const createProduct = async (productData: Partial<CreateProduct>) => {
     try {
       setLoading(true);
       setError(null);
@@ -280,7 +281,7 @@ export const useProductOperations = () => {
     }
   };
 
-  const updateProduct = async (id: string, productData: Partial<Product>) => {
+  const updateProduct = async (id: string, productData: Partial<CreateProduct>) => {
     try {
       setLoading(true);
       setError(null);

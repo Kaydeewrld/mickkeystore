@@ -1629,7 +1629,7 @@ export default function NewSalesReceipt() {
                   )}
                 />
 
-                <FormField
+                {/* <FormField
                   control={form.control}
                   name="points"
                   render={({ field }) => (
@@ -1645,7 +1645,7 @@ export default function NewSalesReceipt() {
                       <FormMessage />
                     </FormItem>
                   )}
-                />
+                /> */}
 
                 <FormField
                   control={form.control}

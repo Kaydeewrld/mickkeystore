@@ -26,6 +26,9 @@ export interface CrossMessage {
   important: boolean;
   status?: string;
   timestamp?: string;
+  messageType?: string;
+  mediaId?: string;
+  externalId?: string;
 }
 
 // ---------------------------------------------------------------------------
@@ -41,11 +44,25 @@ export interface SendCrossMessagePayload {
   labels?: MessageLabel[];
   starred?: boolean;
   important?: boolean;
+  mediaId?: string;
+  mediaType?: "image" | "video" | "audio" | "document";
+  caption?: string;
+  filename?: string;
 }
 
 export interface SendCrossMessageResponse {
   success: boolean;
   message: CrossMessage;
+  whatsappResponse?: {
+    messaging_product: string;
+    contacts: Array<{
+      input: string;
+      wa_id: string;
+    }>;
+    messages: Array<{
+      id: string;
+    }>;
+  };
 }
 
 // GET /api/messages - Fetch messages
@@ -116,6 +133,41 @@ export interface CrossMessagingErrorResponse {
 
 const baseUrl = "/messages";
 
+// WhatsApp Media Types
+export interface UploadMediaResponse {
+  success: boolean;
+  mediaId: string;
+  message: string;
+  details: {
+    filename: string;
+    size: number;
+    mimeType: string;
+    mediaType: string;
+  };
+}
+
+export interface GetMediaUrlResponse {
+  success: boolean;
+  data: {
+    messaging_product: string;
+    url: string;
+    mime_type: string;
+    sha256: string;
+    file_size: number;
+    id: string;
+  };
+}
+
+export interface SendMediaMessagePayload {
+  channel: "whatsapp";
+  from: string;
+  to: string;
+  mediaId: string;
+  mediaType: "image" | "video" | "audio" | "document";
+  caption?: string;
+  filename?: string;
+}
+
 export const crossMessagingApi = {
   /**
    * Send a message via WhatsApp or Instagram
@@ -143,6 +195,59 @@ export const crossMessagingApi = {
     api
       .post<InstagramWebhookResponse>(`${baseUrl}/webhook/instagram`, payload)
       .then((res) => res.data),
+
+  /**
+   * Upload media file to WhatsApp
+   * POST /api/messages/media/upload
+   */
+  uploadMedia: (file: File, mediaType?: string) => {
+    const formData = new FormData();
+    formData.append("file", file);
+    if (mediaType) {
+      formData.append("mediaType", mediaType);
+    }
+    return api
+      .post<UploadMediaResponse>(`${baseUrl}/media/upload`, formData, {
+        headers: { "Content-Type": "multipart/form-data" },
+      })
+      .then((res) => res.data);
+  },
+
+  /**
+   * Get media URL from media ID
+   * GET /api/messages/media/{mediaId}
+   */
+  getMediaUrl: (mediaId: string) =>
+    api
+      .get<GetMediaUrlResponse>(`${baseUrl}/media/${mediaId}`)
+      .then((res) => res.data),
+
+  /**
+   * Send media message via WhatsApp
+   * POST /api/messages/media/send
+   */
+  sendMediaMessage: (payload: SendMediaMessagePayload) =>
+    api
+      .post<SendCrossMessageResponse>(`${baseUrl}/media/send`, payload)
+      .then((res) => res.data),
+
+  /**
+   * Download media file
+   * GET /api/messages/media/{mediaId}/download
+   */
+  downloadMedia: (mediaId: string) =>
+    api.get(`${baseUrl}/media/${mediaId}/download`, {
+      responseType: "blob",
+    }),
+
+  /**
+   * Delete media from WhatsApp
+   * DELETE /api/messages/media/{mediaId}
+   */
+  deleteMedia: (mediaId: string) =>
+    api.delete<{ success: boolean; data: { success: boolean } }>(
+      `${baseUrl}/media/${mediaId}`
+    ),
 };
 
 // ---------------------------------------------------------------------------
@@ -267,6 +372,55 @@ export const useInstagramWebhookMutation = (
   useMutation({
     mutationKey: ["instagram-webhook"],
     mutationFn: crossMessagingApi.handleInstagramWebhook,
+    ...options,
+  });
+
+/**
+ * Hook to upload media to WhatsApp
+ */
+export const useUploadWhatsAppMediaMutation = (
+  options?: UseMutationOptions<UploadMediaResponse, Error, { file: File; mediaType?: string }>
+) =>
+  useMutation({
+    mutationKey: ["upload-whatsapp-media"],
+    mutationFn: ({ file, mediaType }) =>
+      crossMessagingApi.uploadMedia(file, mediaType),
+    ...options,
+  });
+
+/**
+ * Hook to get media URL from media ID
+ * Only fetches when enabled is true (on-demand)
+ */
+export const useGetWhatsAppMediaUrl = (
+  mediaId: string | undefined,
+  enabled: boolean = true
+) =>
+  useQuery({
+    queryKey: ["whatsapp-media-url", mediaId],
+    queryFn: () => {
+      if (!mediaId) throw new Error("Media ID is required");
+      return crossMessagingApi.getMediaUrl(mediaId);
+    },
+    enabled: !!mediaId && enabled,
+    staleTime: 1000 * 60 * 4, // 4 minutes (URLs expire after 5 minutes)
+    gcTime: 1000 * 60 * 5, // Cache for 5 minutes
+    retry: 1, // Only retry once if URL expires
+  });
+
+/**
+ * Hook to send media message via WhatsApp
+ */
+export const useSendWhatsAppMediaMessageMutation = (
+  options?: UseMutationOptions<
+    SendCrossMessageResponse,
+    Error,
+    SendMediaMessagePayload
+  >
+) =>
+  useMutation({
+    mutationKey: ["send-whatsapp-media-message"],
+    mutationFn: crossMessagingApi.sendMediaMessage,
     ...options,
   });
 

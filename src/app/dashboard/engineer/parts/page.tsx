@@ -118,7 +118,6 @@ function PartsRequestModal({
 
   const products = productsData?.data?.products || [];
   const [formData, setFormData] = useState<SparePartRequestData>({
-    product: "",
     part_name: "",
     part_number: "",
     quantity: 1,
@@ -133,7 +132,6 @@ function PartsRequestModal({
     e.preventDefault();
     onSubmit(formData);
     setFormData({
-      product: "",
       part_name: "",
       part_number: "",
       quantity: 1,
@@ -156,47 +154,6 @@ function PartsRequestModal({
         </DialogHeader>
 
         <form onSubmit={handleSubmit} className="space-y-4">
-          <div className="space-y-2">
-            <Popover open={open} onOpenChange={setOpen}>
-              <PopoverTrigger asChild>
-                <Input
-                  type="text"
-                  placeholder="Search products..."
-                  value={formData.product}
-                />
-              </PopoverTrigger>
-              <PopoverContent className="w-[400px] p-0" align="start">
-                <Command>
-                  <CommandInput
-                    placeholder="Search products..."
-                    className="h-9"
-                  />
-                  <CommandList>
-                    <CommandEmpty>No products found.</CommandEmpty>
-                    <CommandGroup>
-                      {products.map((product) => (
-                        <CommandItem
-                          key={product._id}
-                          value={product.itemName}
-                          onSelect={() => {
-                            setFormData((prev) => ({
-                              ...prev,
-                              product: product._id,
-                            }));
-                            setProductName(product.itemName);
-                            setOpen(false);
-                          }}
-                        >
-                          {product.itemName}
-                        </CommandItem>
-                      ))}
-                    </CommandGroup>
-                  </CommandList>
-                </Command>
-              </PopoverContent>
-            </Popover>
-          </div>
-
           <div className="space-y-2">
             <Label htmlFor="part_name">Part Name *</Label>
             <Input

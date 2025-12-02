@@ -3,7 +3,6 @@ import { api } from "./apiService";
 import { toast } from "sonner";
 
 export interface SparePartRequestData {
-    product: string;
     part_name: string;
     part_number: string;
     quantity: number;
