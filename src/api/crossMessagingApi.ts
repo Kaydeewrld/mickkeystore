@@ -404,7 +404,6 @@ export const useGetWhatsAppMediaUrl = (
     },
     enabled: !!mediaId && enabled,
     staleTime: 1000 * 60 * 4, // 4 minutes (URLs expire after 5 minutes)
-    gcTime: 1000 * 60 * 5, // Cache for 5 minutes
     retry: 1, // Only retry once if URL expires
   });
 
