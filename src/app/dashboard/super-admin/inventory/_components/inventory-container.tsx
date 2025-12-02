@@ -53,7 +53,7 @@ function StatsCardsWrapper() {
 // Product Details and Sales Overview Section
 function ProductDetailsAndSalesSection() {
   const { selectedBranchId } = useBranchStore();
-  
+
   return (
     <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
       <Suspense fallback={<Skeleton className="h-96" />}>
@@ -105,7 +105,7 @@ function PurchaseAndTransferSection() {
 // Stock Logs Section
 function StockLogsSection() {
   const { selectedBranchId } = useBranchStore();
-  
+
   return (
     <Suspense fallback={<Skeleton className="h-96" />}>
       <StockLogs selectedBranch={selectedBranchId} />
