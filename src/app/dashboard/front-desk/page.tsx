@@ -78,6 +78,7 @@ type Order = {
   product: string;
   orderId: string;
   customer: string;
+  customer_id: string;
   source: string;
   amount: string;
   stock?: number;
@@ -302,8 +303,9 @@ export default function DashboardMain(): React.ReactElement {
 
       // Get product name
       const productName =
-        transfer.seller_item?.map((item) => item.itemName).join(", ") ||
-        "Unknown Product";
+        transfer.seller_item
+          ?.map((item) => item.product_id.itemName)
+          .join(", ") || "Unknown Product";
 
       // Get customer name (from createdBy or use transfer reason as source)
       const customerName = transfer.customer_name || "N/A";
@@ -326,6 +328,7 @@ export default function DashboardMain(): React.ReactElement {
         product: productName,
         orderId,
         customer: customerName,
+        customer_id: transfer.customer_id || "",
         source: transfer.customer_name || "Transfer",
         amount: amount.replace("₦", "") || "0",
         stock,
@@ -867,7 +870,7 @@ export default function DashboardMain(): React.ReactElement {
                         <Button
                           onClick={() =>
                             router.push(
-                              `/dashboard/front-desk/sales?customerId=${order.customer}`
+                              `/dashboard/front-desk/sales?customerId=${order.customer_id}`
                             )
                           }
                           variant="outline"

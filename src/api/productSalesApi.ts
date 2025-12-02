@@ -8,6 +8,56 @@ export interface Address {
   street: string;
 }
 
+export interface BuyerItemView  {
+  product_id: {
+    _id: string;
+    itemName: string;
+    quantity: number;
+    productImages: string[];
+    category: {
+      _id: string;
+      name: string;
+      description: string;
+      createdAt: string;
+      updatedAt: string;
+      __v: number;
+    };
+    imeiSku: string[];
+    costPrice: number;
+    purchaseDescription: string;
+    tax: number;
+    profit: string;
+    sellingPrice: number;
+    sellingDescription: string;
+    sellingTax: number;
+    vendor: string;
+    purchaseSource: string;
+    productUnits: {
+      imei: string;
+      status: string;
+      branch: string;
+      saleId: string;
+      returnId: string;
+      soldAt: string;
+      returnedAt: string;
+      notes: string;
+    }[];
+    stockLocation: {
+      branch: string;
+      openingQuantity: number;
+      closingQuantity: number;
+      _id: string;
+    }[];
+    createdBy: string;
+    createdAt: string;
+    updatedAt: string;
+    __v: number;
+  };
+  quantity: number;
+  imeis: string[];
+  _id: string;
+}
+
 export interface ProductItem {
   "product_id": string,
   "quantity": number,
@@ -32,6 +82,7 @@ export interface ProductItemCreate {
 export interface ProductSales {
   _id?: string;
   customer_name: string;
+  customer_id: string;
   customer_phone_number: string;
   customer_address: string;
   address?: Address;
@@ -47,7 +98,7 @@ export interface ProductSales {
     __v: number;
   };
   sales_type: 'sale' | 'swap';
-  seller_item?: ProductItem[];
+  seller_item?: BuyerItemView[];
   buyer_item?: ProductItem[];
   customer_note?: string;
   delivery_fee?: number;

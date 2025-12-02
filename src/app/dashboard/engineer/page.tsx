@@ -1,11 +1,12 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import { Search, Filter, Plus, Loader2, AlertCircle } from "lucide-react";
+import React, { useMemo, useState } from "react";
+import { Search, Filter, Loader2, AlertCircle } from "lucide-react";
 import { Icon } from "@iconify/react";
 import {
   useEngineerRepairs,
   useRepairStats,
+  useRepairOperations,
 } from "@/app/dashboard/super-admin/hooks/useRepairs";
 import { useAuth } from "@/hooks/useAuth";
 import ProtectedRoute from "@/components/ProtectedRoute";
@@ -46,6 +47,9 @@ import {
   ResponsiveContainer,
   Tooltip as RechartsTooltip,
 } from "recharts";
+import { toast } from "sonner";
+import { useQueryClient } from "@tanstack/react-query";
+import Link from "next/link";
 
 type StatusType =
   | "Pending"
@@ -151,6 +155,123 @@ function RepairDetailModal({
   onClose,
   repair,
 }: RepairDetailModalProps) {
+  const queryClient = useQueryClient();
+  const {
+    updateRepair,
+    updateRepairStatus,
+    loading: isUpdating,
+  } = useRepairOperations();
+
+  // Form state
+  const [formData, setFormData] = useState({
+    device: "",
+    issueReported: "",
+    diagnosis: "",
+    imei: "",
+    customerName: "",
+    customerPhoneNumber: "",
+    customerEmail: "",
+    customerAddress: "",
+    expectedCompletionDate: "",
+    price: "",
+    status: "",
+    priorityLevel: "",
+  });
+
+  // Initialize form data when repair changes
+  React.useEffect(() => {
+    if (repair) {
+      setFormData({
+        device: repair.device || "",
+        issueReported: repair.issueReported || "",
+        diagnosis: repair.diagnosis || "",
+        imei: repair.imei || "",
+        customerName: repair.customerName || "",
+        customerPhoneNumber: repair.customerPhoneNumber || "",
+        customerEmail: repair.customerEmail || "",
+        customerAddress: repair.customerAddress || "",
+        expectedCompletionDate: repair.expectedCompletionDate
+          ? new Date(repair.expectedCompletionDate).toISOString().split("T")[0]
+          : "",
+        price: repair.price || "",
+        status: repair.status || "",
+        priorityLevel: repair.priorityLevel || "",
+      });
+    }
+  }, [repair]);
+
+  const handleSave = async () => {
+    if (!repair?._id) return;
+
+    try {
+      const updatePayload: {
+        device?: string;
+        issueReported?: string;
+        diagnosis?: string;
+        imei?: string;
+        customerName?: string;
+        customerPhoneNumber?: string;
+        customerEmail?: string;
+        customerAddress?: string;
+        expectedCompletionDate?: string;
+        price?: string;
+      } = {};
+
+      // Only include fields that have changed or are not empty
+      if (formData.device) updatePayload.device = formData.device;
+      if (formData.issueReported)
+        updatePayload.issueReported = formData.issueReported;
+      if (formData.diagnosis) updatePayload.diagnosis = formData.diagnosis;
+      if (formData.imei) updatePayload.imei = formData.imei;
+      if (formData.customerName)
+        updatePayload.customerName = formData.customerName;
+      if (formData.customerPhoneNumber)
+        updatePayload.customerPhoneNumber = formData.customerPhoneNumber;
+      if (formData.customerEmail)
+        updatePayload.customerEmail = formData.customerEmail;
+      if (formData.customerAddress)
+        updatePayload.customerAddress = formData.customerAddress;
+      if (formData.expectedCompletionDate)
+        updatePayload.expectedCompletionDate = formData.expectedCompletionDate;
+      if (formData.price) updatePayload.price = formData.price;
+
+      // Update repair details if there are any changes
+      if (Object.keys(updatePayload).length > 0) {
+        await updateRepair(repair._id, updatePayload);
+      }
+
+      // Update status separately if it has changed
+      if (formData.status && formData.status !== repair.status) {
+        await updateRepairStatus(
+          repair._id,
+          formData.status as
+            | "Pending"
+            | "In progress"
+            | "Repaired"
+            | "Repaired and sent back"
+            | "Completed"
+            | "Completed and ready for pick up"
+        );
+      }
+
+      // Invalidate queries to refresh the data
+      queryClient.invalidateQueries({ queryKey: ["engineer-repairs"] });
+      queryClient.invalidateQueries({ queryKey: ["repair-stats"] });
+      queryClient.invalidateQueries({
+        queryKey: ["repair-detail", repair._id],
+      });
+
+      toast.success("Repair updated successfully");
+      onClose();
+    } catch (error) {
+      toast.error(
+        error instanceof Error
+          ? error.message
+          : "Failed to update repair. Please try again."
+      );
+    }
+  };
+
   if (!isOpen || !repair) return null;
 
   const formatDate = (dateString?: string) => {
@@ -275,7 +396,12 @@ function RepairDetailModal({
               <div className="space-y-4">
                 <div className="space-y-2">
                   <Label htmlFor="status">Status</Label>
-                  <Select defaultValue={repair.status}>
+                  <Select
+                    value={formData.status}
+                    onValueChange={(value) =>
+                      setFormData((prev) => ({ ...prev, status: value }))
+                    }
+                  >
                     <SelectTrigger id="status">
                       <SelectValue />
                     </SelectTrigger>
@@ -295,7 +421,12 @@ function RepairDetailModal({
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="priority">Priority</Label>
-                  <Select defaultValue={repair.priorityLevel}>
+                  <Select
+                    value={formData.priorityLevel}
+                    onValueChange={(value) =>
+                      setFormData((prev) => ({ ...prev, priorityLevel: value }))
+                    }
+                  >
                     <SelectTrigger id="priority">
                       <SelectValue />
                     </SelectTrigger>
@@ -324,7 +455,13 @@ function RepairDetailModal({
                   rows={3}
                   placeholder="State what the issue is..."
                   className="resize-none"
-                  defaultValue={repair.diagnosis || ""}
+                  value={formData.diagnosis}
+                  onChange={(e) =>
+                    setFormData((prev) => ({
+                      ...prev,
+                      diagnosis: e.target.value,
+                    }))
+                  }
                 />
               </div>
             </CardContent>
@@ -342,74 +479,12 @@ function RepairDetailModal({
                   id="estimated-cost"
                   type="text"
                   placeholder="Type the estimated amount (Optional)"
-                  defaultValue={repair.price || ""}
+                  value={formData.price}
+                  onChange={(e) =>
+                    setFormData((prev) => ({ ...prev, price: e.target.value }))
+                  }
                 />
               </div>
-            </CardContent>
-          </Card>
-
-          {/* Spare Parts */}
-          <Card>
-            <CardContent className="p-4">
-              <h3 className="font-medium mb-4 text-foreground">Spare Parts</h3>
-              <div className="space-y-3">
-                <div className="space-y-2">
-                  <Input
-                    type="text"
-                    placeholder="Enter Part Name"
-                    className="text-sm"
-                  />
-                  <div className="flex gap-2">
-                    <Input
-                      type="number"
-                      placeholder="Enter quantity"
-                      className="flex-1 text-sm"
-                      min="1"
-                    />
-                    <Input
-                      type="number"
-                      placeholder="Enter amount (NGN)"
-                      className="flex-1 text-sm"
-                      min="0"
-                    />
-                  </div>
-                </div>
-                <Button
-                  variant="outline"
-                  className="w-full flex items-center justify-center gap-2"
-                >
-                  Add Part
-                  <Plus className="w-4 h-4 text-primary" />
-                </Button>
-                <p className="text-xs text-muted-foreground text-center">
-                  Add spare parts needed for this repair
-                </p>
-              </div>
-            </CardContent>
-          </Card>
-
-          {/* Progress Notes */}
-          <Card>
-            <CardContent className="p-4">
-              <h3 className="font-medium mb-4 text-foreground">
-                Progress Notes
-              </h3>
-              <div className="space-y-2">
-                <Label htmlFor="progress-note">Progress</Label>
-                <Textarea
-                  id="progress-note"
-                  rows={4}
-                  placeholder="Add progress note..."
-                  className="resize-none"
-                />
-              </div>
-              <Button
-                variant="outline"
-                className="w-full mt-4 flex items-center justify-center gap-2"
-              >
-                Add Note
-                <Plus className="w-4 h-4 text-primary" />
-              </Button>
             </CardContent>
           </Card>
 
@@ -422,16 +497,29 @@ function RepairDetailModal({
             >
               Cancel
             </Button>
-            <Button className="w-full sm:w-auto bg-[#E866B7] hover:bg-[#D840A3] text-white">
-              Save Changes
-            </Button>
             <Button
-              variant="outline"
-              className="w-full sm:w-auto flex items-center gap-2"
+              className="w-full sm:w-auto bg-[#E866B7] hover:bg-[#D840A3] text-white"
+              onClick={handleSave}
+              disabled={isUpdating}
             >
-              <Search className="w-4 h-4" />
-              Request Part
+              {isUpdating ? (
+                <>
+                  <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                  Saving...
+                </>
+              ) : (
+                "Save Changes"
+              )}
             </Button>
+            <Link href={`/dashboard/engineer/parts`}>
+              <Button
+                variant="outline"
+                className="w-full sm:w-auto flex items-center gap-2"
+              >
+                <Search className="w-4 h-4" />
+                Request Part
+              </Button>
+            </Link>
           </DialogFooter>
         </div>
       </DialogContent>
