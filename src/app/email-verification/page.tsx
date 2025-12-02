@@ -1,50 +1,53 @@
-'use client';
+"use client";
 
-import React, { useState } from 'react';
-import { Loader2 } from 'lucide-react';
-import { useRouter } from 'next/navigation';
-import Image from 'next/image';
-import { otpApi } from '../../api/otpApi';
+import React, { useState } from "react";
+import { Loader2 } from "lucide-react";
+import { useRouter } from "next/navigation";
+import Image from "next/image";
+import { otpApi } from "../../api/otpApi";
+import { toast } from "sonner";
 
 const EmailVerificationPage = () => {
   const router = useRouter();
 
-  const [email, setEmail] = useState('');
+  const [email, setEmail] = useState("");
   const [isLoading, setIsLoading] = useState(false);
-  const [error, setError] = useState('');
-  const [success, setSuccess] = useState('');
+  const [error, setError] = useState("");
+  const [success, setSuccess] = useState("");
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsLoading(true);
-    setError('');
-    setSuccess('');
+    setError("");
+    setSuccess("");
 
     if (!email) {
-      setError('Please enter your email address.');
+      setError("Please enter your email address.");
       setIsLoading(false);
       return;
     }
 
     try {
       // Create email verification OTP using new API
-      const otpResponse = await otpApi.createEmailVerificationOTP(email);
-      
-      if (otpResponse.data.success) {
-        setSuccess('OTP sent successfully! Redirecting to verification...');
-        setTimeout(() => {
-          router.push(`/verify-otp?email=${encodeURIComponent(email)}&otp_type=email_verification&otp_id=${encodeURIComponent(otpResponse.data.data._id)}`);
-        }, 2000);
-      } else {
-        throw new Error(otpResponse.data.message || 'Failed to send OTP');
+      const otpResponse = await otpApi.requestOTP(email);
+
+      if (otpResponse.data.message) {
+        // Store email in localStorage
+        if (typeof window !== "undefined") {
+          localStorage.setItem("otp_verification_email", email);
+        }
+        toast.success("OTP sent successfully! Redirecting to verification...");
+
+        router.push("/verify-otp");
       }
     } catch (err: unknown) {
-      console.error('Email verification OTP error:', err);
-      const errorMessage = err instanceof Error 
-        ? err.message 
-        : (err as { response?: { data?: { message?: string } } })?.response?.data?.message 
-        || 'Failed to send OTP';
-      setError(errorMessage);
+      console.error("Email verification OTP error:", err);
+      const errorMessage =
+        err instanceof Error
+          ? err.message
+          : (err as { response?: { data?: { error?: string } } })?.response
+              ?.data?.error || "Failed to send OTP";
+      toast.error(errorMessage);
     } finally {
       setIsLoading(false);
     }
@@ -57,19 +60,12 @@ const EmailVerificationPage = () => {
         {/* Left Side - Form */}
         <div className="w-1/2 bg-gray-50 flex items-center justify-center px-12">
           <div className="w-full max-w-md">
-            <h1 className="text-4xl font-bold text-gray-900 mb-2">Email Verification</h1>
-            <p className="text-gray-500 mb-8">Enter your email to receive OTP</p>
-
-            {error && (
-              <div className="mb-4 p-3 bg-red-100 border border-red-300 text-red-700 rounded-lg text-sm">
-                {error}
-              </div>
-            )}
-            {success && (
-              <div className="mb-4 p-3 bg-green-100 border border-green-300 text-green-700 rounded-lg text-sm">
-                {success}
-              </div>
-            )}
+            <h1 className="text-4xl font-bold text-gray-900 mb-2">
+              Email Verification
+            </h1>
+            <p className="text-gray-500 mb-8">
+              Enter your email to receive OTP
+            </p>
 
             <form onSubmit={handleSubmit} className="space-y-6">
               <div>
@@ -98,7 +94,7 @@ const EmailVerificationPage = () => {
                     Sending OTP...
                   </>
                 ) : (
-                  'Send OTP'
+                  "Send OTP"
                 )}
               </button>
 
@@ -106,7 +102,7 @@ const EmailVerificationPage = () => {
               <div className="flex justify-center">
                 <button
                   type="button"
-                  onClick={() => router.push('/login')}
+                  onClick={() => router.push("/login")}
                   className="text-sm text-yellow-500 font-medium hover:underline disabled:opacity-50"
                   disabled={isLoading}
                 >
@@ -154,10 +150,10 @@ const EmailVerificationPage = () => {
         <div className="pt-12 pb-8 px-6 text-center">
           <div className="mb-6">
             <div className="flex items-center justify-center space-x-2">
-            <Image
-                src="/logo.png" 
-                alt="MickkyStore Logo" 
-                width={180} 
+              <Image
+                src="/logo.png"
+                alt="MickkyStore Logo"
+                width={180}
                 height={40}
                 className="h-8 object-contain"
               />
@@ -165,7 +161,9 @@ const EmailVerificationPage = () => {
             <p className="text-xs text-gray-500 mt-1">Organized at its Peak</p>
           </div>
 
-          <h1 className="text-2xl font-bold text-gray-900 mb-4">Email Verification</h1>
+          <h1 className="text-2xl font-bold text-gray-900 mb-4">
+            Email Verification
+          </h1>
           <p className="text-gray-500 text-sm">
             Enter your email to receive OTP
           </p>
@@ -215,14 +213,14 @@ const EmailVerificationPage = () => {
                     Sending OTP...
                   </>
                 ) : (
-                  'Send OTP'
+                  "Send OTP"
                 )}
               </button>
 
               <div className="flex justify-center pt-4">
                 <button
                   type="button"
-                  onClick={() => router.push('/login')}
+                  onClick={() => router.push("/login")}
                   className="text-sm text-yellow-500 font-medium hover:underline disabled:opacity-50"
                   disabled={isLoading}
                 >
@@ -241,4 +239,4 @@ const EmailVerificationPage = () => {
   );
 };
 
-export default EmailVerificationPage; 
+export default EmailVerificationPage;

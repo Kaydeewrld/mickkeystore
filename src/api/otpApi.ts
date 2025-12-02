@@ -44,6 +44,14 @@ export const otpApi = {
     return api.post<CreateOTPResponse>('/otp', otpData);
   },
 
+  requestOTP: async (email: string) => {
+    return api.post<CreateOTPResponse>('/users/request-password-reset', {identifier: email});
+  },
+
+  verifyOtpSetPassword: async (email: string, otp: string, newPassword: string) => {
+    return api.post<VerifyOTPResponse>('/users/verify-otp-and-set-password', {identifier: email, otp: otp, newPassword: newPassword});
+  },
+
   /**
    * Verify an OTP using the OTP ID and code
    */

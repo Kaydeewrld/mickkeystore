@@ -1,73 +1,37 @@
 "use client";
 
-import React, { useState, useEffect, Suspense } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import React, { useState, useEffect } from "react";
+import { useRouter } from "next/navigation";
 import Image from "next/image";
+import { Icon } from "@iconify/react";
 import { otpApi } from "../../api/otpApi";
 import { toast } from "sonner";
 
 const OTPVerification = () => {
   const router = useRouter();
-  const searchParams = useSearchParams();
 
-  // Add this to prevent hydration issues
-  const [mounted, setMounted] = useState(false);
+  const [email, setEmail] = useState("");
 
   useEffect(() => {
-    setMounted(true);
+    // Read email from localStorage
+    if (typeof window !== "undefined") {
+      const storedEmail = localStorage.getItem("otp_verification_email");
+      if (storedEmail) {
+        setEmail(storedEmail);
+      }
+    }
   }, []);
 
   const [otp, setOtp] = useState(Array(6).fill(""));
+  const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [resending, setResending] = useState(false);
-  const [otpId, setOtpId] = useState<string>("");
-
-  const email = searchParams.get("email") || "";
-  const otpType = searchParams.get("otp_type") || "password_reset";
-
-  useEffect(() => {
-    if (!email && mounted) {
-      router.push("/login");
-    }
-  }, [email, router, mounted]);
-
-  // Get OTP ID from URL params or create new OTP
-  useEffect(() => {
-    const urlOtpId = searchParams.get("otp_id");
-    if (urlOtpId) {
-      setOtpId(urlOtpId);
-    } else if (email && mounted) {
-      // Create new OTP if not provided in URL
-      const createNewOTP = async () => {
-        try {
-          const response = await otpApi.createOTP({
-            email,
-            otp_type: otpType as
-              | "password_reset"
-              | "email_verification"
-              | "user_verification",
-          });
-          if (response.data.success) {
-            setOtpId(response.data.data._id);
-          }
-        } catch (err) {
-          console.error("Failed to create OTP:", err);
-          setError("Failed to create OTP. Please try again.");
-        }
-      };
-      createNewOTP();
-    }
-  }, [email, otpType, mounted, searchParams]);
 
   // Don't render until mounted to prevent hydration mismatch
-  if (!mounted) {
-    return (
-      <div className="min-h-screen flex items-center justify-center">
-        Loading...
-      </div>
-    );
-  }
 
   const handleOtpChange = (index: number, value: string) => {
     if (!/^\d?$/.test(value)) return;
@@ -97,13 +61,32 @@ const OTPVerification = () => {
 
   const handleSubmit = async () => {
     const joinedOtp = otp.join("");
+
+    // Validation
+    if (!email) {
+      setError(
+        "Email is required. Please access this page with an email parameter."
+      );
+      return;
+    }
+
     if (joinedOtp.length !== 6) {
       setError("Please enter the full 6-digit code");
       return;
     }
 
-    if (!otpId) {
-      setError("OTP session expired. Please request a new OTP.");
+    if (!password) {
+      setError("Please enter a new password");
+      return;
+    }
+
+    if (password.length < 8) {
+      setError("Password must be at least 8 characters long");
+      return;
+    }
+
+    if (password !== confirmPassword) {
+      setError("Passwords do not match");
       return;
     }
 
@@ -111,37 +94,25 @@ const OTPVerification = () => {
     setError("");
 
     try {
-      // Verify OTP using the new API
-      const response = await otpApi.verifyOTP({
-        id: otpId,
-        otp: joinedOtp,
-      });
+      // Verify OTP and set password using the new API
+      const response = await otpApi.verifyOtpSetPassword(
+        email,
+        joinedOtp,
+        password
+      );
 
       if (response.data.success) {
-        // Redirect based on OTP type
-        if (otpType === "password_reset") {
-          router.push(
-            `/new-password?email=${encodeURIComponent(
-              email
-            )}&otp_id=${encodeURIComponent(otpId)}`
-          );
-        } else if (otpType === "user_verification") {
-          router.push(
-            `/welcome?email=${encodeURIComponent(email)}&verified=true`
-          );
-        } else if (otpType === "email_verification") {
-          router.push(
-            `/login?email=${encodeURIComponent(email)}&verified=true`
-          );
-        } else {
-          // Default redirect for other OTP types
-          router.push(`/login?verified=true`);
+        // Clear email from localStorage after successful verification
+        if (typeof window !== "undefined") {
+          localStorage.removeItem("otp_verification_email");
         }
+        toast.success("Password reset successfully!");
+        router.push("/login");
       } else {
-        setError(response.data.message || "OTP verification failed");
+        setError(response.data.message || "Password reset failed");
       }
     } catch (err: unknown) {
-      console.error("OTP verification error:", err);
+      console.error("Password reset error:", err);
       const errorResponse = err as {
         response?: { status?: number; data?: { message?: string } };
       };
@@ -152,7 +123,7 @@ const OTPVerification = () => {
       } else {
         setError(
           errorResponse.response?.data?.message ||
-            "OTP verification failed. Please try again."
+            "Password reset failed. Please try again."
         );
       }
     } finally {
@@ -161,22 +132,23 @@ const OTPVerification = () => {
   };
 
   const handleResend = async () => {
+    if (!email) {
+      setError(
+        "Email not found. Please start over from the email verification page."
+      );
+      return;
+    }
+
     setResending(true);
     setError("");
 
     try {
-      // Create new OTP using the new API
-      const response = await otpApi.createOTP({
-        email,
-        otp_type: otpType as
-          | "password_reset"
-          | "email_verification"
-          | "user_verification",
-      });
+      // Request new OTP for password reset
+      const response = await otpApi.requestOTP(email);
 
       if (response.data.success) {
-        setOtpId(response.data.data._id);
         toast.success("OTP resent to your email.");
+        setOtp(Array(6).fill(""));
       } else {
         toast.error(response.data.message || "Failed to resend OTP");
       }
@@ -200,11 +172,14 @@ const OTPVerification = () => {
         {/* Left Side - OTP Form on white background */}
         <div className="w-1/2 bg-white rounded-l-3xl p-12 flex items-center">
           <div className="w-full max-w-md">
-            <h1 className="text-4xl font-bold text-black mb-6">Input otp</h1>
+            <h1 className="text-4xl font-bold text-black mb-6">
+              Reset Password
+            </h1>
             <p className="text-gray-600 mb-8 text-base leading-relaxed">
               Please enter the unique code sent to
               <br />
-              your email for verification.
+              <span className="font-medium">{email}</span> and set your new
+              password.
             </p>
             {error && (
               <div className="mb-4 p-3 bg-red-100 border border-red-300 text-red-700 rounded-lg text-sm">
@@ -212,7 +187,7 @@ const OTPVerification = () => {
               </div>
             )}
             <div className="mb-6">
-              <label className="block text-gray-700 text-sm mb-4">
+              <label className="block text-gray-700 text-sm font-medium mb-4">
                 Enter unique code
               </label>
               <div className="flex space-x-3">
@@ -230,22 +205,76 @@ const OTPVerification = () => {
                 ))}
               </div>
             </div>
-            <div className="mb-8">
+
+            <div className="mb-4">
+              <label className="block text-gray-700 text-sm font-medium mb-2">
+                New Password
+              </label>
+              <div className="relative">
+                <input
+                  type={showPassword ? "text" : "password"}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="Enter new password"
+                  className="w-full px-4 py-3 border-2 border-gray-300 rounded-lg focus:border-blue-500 focus:outline-none pr-10"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword(!showPassword)}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-700"
+                >
+                  {showPassword ? (
+                    <Icon icon="mage:eye-off" className="w-5 h-5" />
+                  ) : (
+                    <Icon icon="mage:eye" className="w-5 h-5" />
+                  )}
+                </button>
+              </div>
+            </div>
+
+            <div className="mb-6">
+              <label className="block text-gray-700 text-sm font-medium mb-2">
+                Confirm Password
+              </label>
+              <div className="relative">
+                <input
+                  type={showConfirmPassword ? "text" : "password"}
+                  value={confirmPassword}
+                  onChange={(e) => setConfirmPassword(e.target.value)}
+                  placeholder="Confirm new password"
+                  className="w-full px-4 py-3 border-2 border-gray-300 rounded-lg focus:border-blue-500 focus:outline-none pr-10"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-700"
+                >
+                  {showConfirmPassword ? (
+                    <Icon icon="mage:eye-off" className="w-5 h-5" />
+                  ) : (
+                    <Icon icon="mage:eye" className="w-5 h-5" />
+                  )}
+                </button>
+              </div>
+            </div>
+
+            <div className="mb-6">
               <button
                 type="button"
                 onClick={handleResend}
                 className="text-[#FBB906] hover:text-yellow-600 text-sm font-medium underline"
                 disabled={resending}
               >
-                {resending ? "Resending..." : "Resend Link"}
+                {resending ? "Resending..." : "Resend Code"}
               </button>
             </div>
+
             <button
               onClick={handleSubmit}
               className="w-full bg-gradient-to-r bg-[#E866B7] text-white py-3 rounded-lg font-medium hover:from-[#E866B7] hover:to-pink-600 transition-all duration-200 disabled:opacity-50 flex items-center justify-center"
               disabled={loading}
             >
-              {loading ? "Verifying..." : "Reset"}
+              {loading ? "Resetting Password..." : "Reset Password"}
             </button>
           </div>
         </div>
@@ -298,9 +327,13 @@ const OTPVerification = () => {
             <p className="text-xs text-gray-500 mt-1">Organized at its Peak</p>
           </div>
 
-          <h1 className="text-2xl font-bold text-gray-900 mb-4">Input otp</h1>
+          <h1 className="text-2xl font-bold text-gray-900 mb-4">
+            Reset Password
+          </h1>
           <p className="text-gray-500 text-sm mb-6">
-            Please enter the unique code sent to your email for verification.
+            Please enter the unique code sent to{" "}
+            <span className="font-medium">{email}</span> and set your new
+            password.
           </p>
         </div>
 
@@ -330,22 +363,76 @@ const OTPVerification = () => {
                 ))}
               </div>
             </div>
-            <div className="mb-8 text-center">
+
+            <div className="mb-4">
+              <label className="block text-gray-700 text-sm font-medium mb-2">
+                New Password
+              </label>
+              <div className="relative">
+                <input
+                  type={showPassword ? "text" : "password"}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="Enter new password"
+                  className="w-full px-4 py-3 border-2 border-gray-300 rounded-lg focus:border-blue-500 focus:outline-none pr-10"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword(!showPassword)}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-700"
+                >
+                  {showPassword ? (
+                    <Icon icon="mage:eye-off" className="w-5 h-5" />
+                  ) : (
+                    <Icon icon="mage:eye" className="w-5 h-5" />
+                  )}
+                </button>
+              </div>
+            </div>
+
+            <div className="mb-4">
+              <label className="block text-gray-700 text-sm font-medium mb-2">
+                Confirm Password
+              </label>
+              <div className="relative">
+                <input
+                  type={showConfirmPassword ? "text" : "password"}
+                  value={confirmPassword}
+                  onChange={(e) => setConfirmPassword(e.target.value)}
+                  placeholder="Confirm new password"
+                  className="w-full px-4 py-3 border-2 border-gray-300 rounded-lg focus:border-blue-500 focus:outline-none pr-10"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-700"
+                >
+                  {showConfirmPassword ? (
+                    <Icon icon="mage:eye-off" className="w-5 h-5" />
+                  ) : (
+                    <Icon icon="mage:eye" className="w-5 h-5" />
+                  )}
+                </button>
+              </div>
+            </div>
+
+            <div className="mb-6 text-center">
               <button
                 type="button"
                 onClick={handleResend}
                 className="text-[#FBB906] hover:text-yellow-700 text-sm font-medium underline"
                 disabled={resending}
               >
-                {resending ? "Resending..." : "Resend Link"}
+                {resending ? "Resending..." : "Resend Code"}
               </button>
             </div>
+
             <button
               onClick={handleSubmit}
               className="w-full bg-pink-400 hover:bg-pink-500 text-white font-semibold py-4 px-6 rounded-xl transition-colors"
               disabled={loading}
             >
-              {loading ? "Verifying..." : "Reset"}
+              {loading ? "Resetting Password..." : "Reset Password"}
             </button>
           </div>
         </div>
@@ -357,21 +444,7 @@ const OTPVerification = () => {
   );
 };
 
-// Loading component
-const LoadingFallback = () => (
-  <div className="min-h-screen flex items-center justify-center bg-white">
-    <div className="text-center">
-      <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-purple-600 mx-auto mb-4"></div>
-      <p className="text-gray-600">Loading verification page...</p>
-    </div>
-  </div>
-);
-
-// Main page component with Suspense wrapper
+// Main page component
 export default function VerifyOTPPage() {
-  return (
-    <Suspense fallback={<LoadingFallback />}>
-      <OTPVerification />
-    </Suspense>
-  );
+  return <OTPVerification />;
 }
