@@ -186,6 +186,7 @@ export interface StaffAccountDetail {
   bank_name: string;
   account_number: string;
   account_name: string;
+  salary_amount?: number;
   createdAt: string;
   updatedAt: string;
 }
@@ -205,6 +206,28 @@ export interface StaffAccountDetailsQuery {
   account_name?: string;
   page?: number;
   limit?: number;
+}
+
+export interface CreateStaffAccountWithSalaryRequest {
+  userId: string;
+  bank_name: string;
+  account_number: string;
+  account_name: string;
+  salary_amount: number;
+}
+
+export interface UpdateStaffSalaryRequest {
+  salary_amount: number;
+}
+
+export interface CreateStaffAccountWithSalaryResponse {
+  message: string;
+  accountDetails: StaffAccountDetail;
+}
+
+export interface UpdateStaffSalaryResponse {
+  message: string;
+  accountDetails: StaffAccountDetail;
 }
 
 // Employee Management API
@@ -393,5 +416,15 @@ export const employeesApi = {
 
     const url = `/staff-account-details${queryParams.toString() ? `?${queryParams.toString()}` : ''}`;
     return api.get<StaffAccountDetailsResponse>(url);
+  },
+
+  // Create staff account details with salary
+  createStaffAccountWithSalary: async (data: CreateStaffAccountWithSalaryRequest) => {
+    return api.post<CreateStaffAccountWithSalaryResponse>('/staff-account-details/with-salary', data);
+  },
+
+  // Update staff salary
+  updateStaffSalary: async (userId: string, data: UpdateStaffSalaryRequest) => {
+    return api.put<UpdateStaffSalaryResponse>(`/staff-account-details/salary/${userId}`, data);
   }
 };

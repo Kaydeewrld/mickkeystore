@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
-import { superAdminProductsApi, Product, ProductSearchParams } from '../api/superAdminProductsApi';
+import { superAdminProductsApi, Product, ProductSearchParams, CreateProduct } from '../api/superAdminProductsApi';
 import { superAdminApi, InventorySalesAnalytics } from '../api/superAdminApi';
 
 // Hook for managing products with search and filtering
@@ -284,7 +284,7 @@ export const useInventoryOperations = () => {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const createProduct = useCallback(async (productData: Partial<Product>) => {
+  const createProduct = useCallback(async (productData: Partial<CreateProduct>) => {
     try {
       setLoading(true);
       setError(null);
@@ -304,7 +304,7 @@ export const useInventoryOperations = () => {
     }
   }, []);
 
-  const updateProduct = useCallback(async (id: string, productData: Partial<Product>) => {
+  const updateProduct = useCallback(async (id: string, productData: Partial<CreateProduct>) => {
     try {
       setLoading(true);
       setError(null);
