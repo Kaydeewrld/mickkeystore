@@ -162,7 +162,9 @@ const ContactsSidebarComponent = ({
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center justify-between gap-2 mb-1">
                       <h3 className="font-medium text-sm text-foreground truncate">
-                        {getChatDisplayName(chat)}
+                        {chat.chatType === "group"
+                          ? chat.name
+                          : getChatDisplayName(chat)}
                       </h3>
                       {chat.lastMessageAt && (
                         <span className="text-xs text-muted-foreground flex-shrink-0">

@@ -893,10 +893,18 @@ export default function ChatArea({
               <Icon icon="mage:menu" className="h-5 w-5" />
             </Button>
             <div className="relative">
-              <Avatar className="h-10 w-10 flex-shrink-0">
+              <Avatar
+                onClick={() => {
+                  setShowSidebar(false);
+                  setShowRightPanel(true);
+                }}
+                className="h-10 w-10 flex-shrink-0"
+              >
                 <AvatarImage src={getChatAvatar() || ""} />
                 <AvatarFallback className="bg-primary/10 text-primary">
-                  {getChatInitials(selectedChat)}
+                  {selectedChat.chatType === "group"
+                    ? selectedChat.name.slice(0, 2)
+                    : getChatInitials(selectedChat)}
                 </AvatarFallback>
               </Avatar>
               {currentUserUnreadCount > 0 && (
@@ -911,7 +919,9 @@ export default function ChatArea({
             <div className="min-w-0">
               <div className="flex items-center gap-2">
                 <h3 className="font-medium text-foreground truncate">
-                  {getChatDisplayName(selectedChat)}
+                  {selectedChat.chatType === "group"
+                    ? selectedChat.name
+                    : getChatDisplayName(selectedChat)}
                 </h3>
                 {currentUserUnreadCount > 0 && (
                   <Badge variant="secondary" className="text-xs">
