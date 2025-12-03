@@ -41,6 +41,7 @@ function TaskManagement() {
   const [selectedStatus, setSelectedStatus] = useState("All Status");
   const [selectedRole, setSelectedRole] = useState("All Roles");
   const [selectedDate, setSelectedDate] = useState("All Dates");
+  const [showOverdueOnly, setShowOverdueOnly] = useState(false);
   const [showStartModal, setShowStartModal] = useState(false);
   const [showUpdateModal, setShowUpdateModal] = useState(false);
   const [showDetailsModal, setShowDetailsModal] = useState(false);
@@ -182,6 +183,15 @@ function TaskManagement() {
     }
   };
 
+  const overdueTasks = tasks.filter(
+    (task) => new Date(task.finish_date) < new Date()
+  );
+
+  // Filter tasks based on overdue filter
+  const displayedTasks = showOverdueOnly
+    ? tasks.filter((task) => new Date(task.finish_date) < new Date())
+    : tasks;
+
   return (
     <div className="space-y-6">
       {/* Header */}
@@ -205,7 +215,13 @@ function TaskManagement() {
 
       {/* Stats Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="bg-card p-4 rounded-lg shadow-sm border border-border">
+        <div
+          onClick={() => {
+            setSelectedStatus("All Status");
+            setShowOverdueOnly(false);
+          }}
+          className="bg-card cursor-pointer p-4 rounded-lg shadow-sm border border-border"
+        >
           <div className="flex justify-between items-center">
             <div>
               <p className="text-sm text-muted-foreground">Total Tasks</p>
@@ -221,7 +237,13 @@ function TaskManagement() {
         </div>
 
         <div className="bg-card p-4 rounded-lg shadow-sm border border-border">
-          <div className="flex justify-between items-center">
+          <div
+            onClick={() => {
+              setSelectedStatus("in process");
+              setShowOverdueOnly(false);
+            }}
+            className="flex cursor-pointer justify-between items-center"
+          >
             <div>
               <p className="text-sm text-muted-foreground">In Progress</p>
 
@@ -236,7 +258,13 @@ function TaskManagement() {
         </div>
 
         <div className="bg-card p-4 rounded-lg shadow-sm border border-border">
-          <div className="flex justify-between items-center">
+          <div
+            onClick={() => {
+              setSelectedStatus("completed");
+              setShowOverdueOnly(false);
+            }}
+            className="flex cursor-pointer justify-between items-center"
+          >
             <div>
               <p className="text-sm text-muted-foreground">Completed</p>
 
@@ -251,14 +279,22 @@ function TaskManagement() {
         </div>
 
         <div className="bg-card p-4 rounded-lg shadow-sm border border-border">
-          <div className="flex justify-between items-center">
+          <div
+            onClick={() => {
+              setShowOverdueOnly(!showOverdueOnly);
+              setSelectedStatus("All Status");
+            }}
+            className="flex cursor-pointer justify-between items-center"
+          >
             <div>
               <p className="text-sm text-muted-foreground">Overdue</p>
 
-              <p className="text-2xl text-foreground font-semibold">{0}</p>
+              <p className="text-2xl text-foreground font-semibold">
+                {overdueTasks.length}
+              </p>
             </div>
             <div className="bg-red-500 text-white px-2 py-1 rounded text-sm font-medium">
-              {0}
+              {overdueTasks.length}
             </div>
           </div>
         </div>
@@ -303,7 +339,10 @@ function TaskManagement() {
 
           <Select
             value={selectedStatus}
-            onValueChange={(value) => setSelectedStatus(value)}
+            onValueChange={(value) => {
+              setSelectedStatus(value);
+              setShowOverdueOnly(false);
+            }}
           >
             <SelectTrigger>
               <SelectValue placeholder="All Status" />
@@ -373,7 +412,7 @@ function TaskManagement() {
             </div>
           </div>
         ) : (
-          tasks.map((task) => (
+          displayedTasks.map((task) => (
             <div
               key={task._id}
               className="bg-card rounded-lg shadow-sm border border-border p-6"
