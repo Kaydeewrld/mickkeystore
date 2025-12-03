@@ -328,7 +328,7 @@ const DashboardPage = () => {
                         <p className="text-2xl font-bold text-white mb-2">
                           {stat.value}
                         </p>
-                        <div className="flex items-center gap-1">
+                        {/* <div className="flex items-center gap-1">
                           <span
                             className={`text-xs font-medium ${
                               stat.changeType === "positive"
@@ -338,7 +338,7 @@ const DashboardPage = () => {
                           >
                             {stat.change}
                           </span>
-                        </div>
+                        </div> */}
                       </div>
                       <div className="flex h-14 w-14 items-center justify-center rounded-xl backdrop-blur-sm flex-shrink-0">
                         <span className={stat.iconColor}>{stat.icon}</span>
