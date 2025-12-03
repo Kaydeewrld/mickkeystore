@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 import { Icon } from "@iconify/react";
 import {
   TaskDetailsModal,
@@ -20,6 +20,7 @@ import {
 } from "@/components/ui/select";
 import { toast } from "sonner";
 import { AxiosError } from "axios";
+import { useEmployees } from "../../hooks/useEmployees";
 
 interface Task {
   id: string;
@@ -36,7 +37,7 @@ interface Task {
 }
 
 function TaskManagement() {
-  const [searchTerm, setSearchTerm] = useState("");
+  const [selectedEmployeeId, setSelectedEmployeeId] = useState<string>("");
   const [selectedStatus, setSelectedStatus] = useState("All Status");
   const [selectedRole, setSelectedRole] = useState("All Roles");
   const [selectedDate, setSelectedDate] = useState("All Dates");
@@ -45,10 +46,14 @@ function TaskManagement() {
   const [showDetailsModal, setShowDetailsModal] = useState(false);
   const [showAddModal, setShowAddModal] = useState(false);
   const [selectedTask, setSelectedTask] = useState<Task | null>(null);
-  const [debouncedSearchTerm, setDebouncedSearchTerm] = useState("");
 
   const { user } = useAuth();
   const { createTask, updateTask, markAsInProcess } = useTaskOperations();
+
+  // Fetch employees for the dropdown
+  const { employees, loading: employeesLoading } = useEmployees({
+    limit: 1000, // Get all employees
+  });
 
   // Single API hook with all parameters - no more dual hook usage
   const {
@@ -57,7 +62,7 @@ function TaskManagement() {
     error,
     refetch: refetchTasks,
   } = useTasks({
-    user: debouncedSearchTerm.trim() || undefined,
+    user: selectedEmployeeId === "All" ? undefined : selectedEmployeeId,
     status:
       selectedStatus !== "All Status"
         ? (selectedStatus.toLowerCase() as "in process" | "completed")
@@ -177,13 +182,6 @@ function TaskManagement() {
     }
   };
 
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      setDebouncedSearchTerm(searchTerm);
-    }, 500);
-    return () => clearTimeout(timer);
-  }, [searchTerm]);
-
   return (
     <div className="space-y-6">
       {/* Header */}
@@ -269,18 +267,30 @@ function TaskManagement() {
       {/* Search and Filters */}
       <div className="bg-card p-4 rounded-lg shadow-sm border border-border">
         <div className="flex flex-wrap gap-4 items-center">
-          <div className="flex-1 min-w-[200px] relative">
-            <Icon
-              icon="mage:search"
-              className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground w-5 h-5"
-            />
-            <input
-              type="text"
-              placeholder="Search tasks, assignees or descriptions..."
-              className="w-full pl-10 text-foreground pr-4 py-2 text-sm border border-input rounded-lg focus:outline-none focus:ring-2 focus:ring-primary bg-card"
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-            />
+          <div className="flex-1 min-w-[200px]">
+            <Select
+              value={selectedEmployeeId}
+              onValueChange={(value) => setSelectedEmployeeId(value)}
+            >
+              <SelectTrigger className="w-full">
+                <SelectValue placeholder="Select employee to filter tasks" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="All">All Employees</SelectItem>
+                {employeesLoading ? (
+                  <SelectItem value="loading" disabled>
+                    Loading employees...
+                  </SelectItem>
+                ) : (
+                  employees.map((employee) => (
+                    <SelectItem key={employee._id} value={employee._id}>
+                      {employee.firstName} {employee.lastName}
+                      {employee.staffId && ` (${employee.staffId})`}
+                    </SelectItem>
+                  ))
+                )}
+              </SelectContent>
+            </Select>
           </div>
 
           <div className="flex items-center gap-2">

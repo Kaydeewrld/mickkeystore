@@ -114,6 +114,7 @@ export function SuperAdminHeader({
   isNotificationActive,
 }: SuperAdminHeaderProps) {
   const [notifications, setNotifications] = useState<Notification[]>([]);
+  const [openDropdown, setOpenDropdown] = useState(false);
   const { user, logout } = useAuth();
   const { selectedBranch, setSelectedBranch, setSelectedBranchId } =
     useBranchStore();
@@ -309,7 +310,7 @@ export function SuperAdminHeader({
           </PopoverContent>
         </Popover>
 
-        <Popover>
+        <Popover open={openDropdown} onOpenChange={setOpenDropdown}>
           <PopoverTrigger asChild>
             <Button
               variant="ghost"
@@ -347,6 +348,7 @@ export function SuperAdminHeader({
                   <Link href={link} key={label}>
                     <button
                       key={label}
+                      onClick={() => setOpenDropdown(false)}
                       className="flex w-full items-center gap-3 rounded-xl px-3 py-3 transition-colors hover:bg-muted/70"
                     >
                       <span
