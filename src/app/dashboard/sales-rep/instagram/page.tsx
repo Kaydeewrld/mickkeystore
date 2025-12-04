@@ -232,7 +232,7 @@ export default function InstagramPage() {
       await sendMessage({
         from: currentUserId,
         to: selectedConversation.id,
-        content: messageInput.trim(),
+        content: ` ${user?.name}: \n ${messageInput.trim()}`,
         labels: ["pending"],
       });
       setMessageInput("");

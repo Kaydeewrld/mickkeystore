@@ -239,7 +239,7 @@ function MessageWithMedia({
 
 export default function WhatsAppPage() {
   const queryClient = useQueryClient();
-  useAuth();
+  const { user } = useAuth();
   const [selectedConversationId, setSelectedConversationId] = useState<
     string | null
   >(null);
@@ -521,7 +521,7 @@ export default function WhatsAppPage() {
           to: selectedConversation.phoneNumber,
           mediaId: uploadResult.mediaId,
           mediaType,
-          caption: messageInput.trim() || undefined,
+          caption: ` ${user?.name}: \n ${messageInput.trim()}` || undefined,
           filename: mediaType === "document" ? selectedFile.name : undefined,
         });
 
@@ -539,7 +539,7 @@ export default function WhatsAppPage() {
       await sendMessage({
         from: currentUserPhone,
         to: selectedConversation.phoneNumber,
-        content: messageInput.trim(),
+        content: ` ${user?.name}: \n ${messageInput.trim()}`,
         labels: ["pending"],
       });
       setMessageInput("");
