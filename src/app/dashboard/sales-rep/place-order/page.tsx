@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Icon } from "@iconify/react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -10,6 +10,7 @@ import { useBranches } from "@/hooks/useBranches";
 import { useAuth } from "@/hooks/useAuth";
 import { useQuery } from "@tanstack/react-query";
 import { superAdminProductsApi } from "@/api/superAdminProductsApi";
+import { useAvailableImeis } from "@/hooks/useAvailableImeis";
 import { toast } from "sonner";
 import {
   Card,
@@ -55,6 +56,12 @@ import { Check, ChevronLeft, Loader2, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { CreateProductSalesRequest } from "@/api/productSalesApi";
 
+// Helper function to generate reference
+const generateReference = (): string => {
+  const numbers = Math.floor(100000 + Math.random() * 900000);
+  return `REF-${numbers}`;
+};
+
 // Form schema
 const placeOrderSchema = z.object({
   customer_name: z.string().min(1, "Customer name is required"),
@@ -80,7 +87,6 @@ const placeOrderSchema = z.object({
       }
     ),
   customer_note: z.string().optional(),
-  loyalty_id: z.string().optional(),
 });
 
 interface SelectedProduct {
@@ -88,6 +94,15 @@ interface SelectedProduct {
   product_name: string;
   quantity: number;
   price?: number;
+  imeiSku?: string[];
+  selectedImeis?: string[]; // Selected IMEIs based on quantity
+  usesImeiTracking?: boolean;
+  availableImeis?: Array<{
+    imei: string;
+    status: string;
+    branch: string;
+    notes?: string;
+  }>;
 }
 
 const steps = [
@@ -123,27 +138,11 @@ export default function PlaceOrder() {
   );
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [productSearchOpen, setProductSearchOpen] = useState(false);
-
-  // Fetch products
-  const { data: productsData } = useQuery({
-    queryKey: ["products", { limit: 100 }],
-    queryFn: () =>
-      superAdminProductsApi.getProducts({
-        limit: 100,
-      }),
-  });
-
-  const products = productsData?.data?.products || [];
-
-  // Get user's branch ID
-  const userBranchId =
-    typeof user?.branchId === "object" &&
-    user?.branchId !== null &&
-    "_id" in user.branchId
-      ? user.branchId._id
-      : typeof user?.branchId === "string"
-      ? user.branchId
-      : "";
+  const [selectedProductForImei, setSelectedProductForImei] = useState<{
+    productId: string;
+    branchId: string;
+    itemIndex: number;
+  } | null>(null);
 
   const form = useForm({
     resolver: zodResolver(placeOrderSchema),
@@ -152,34 +151,69 @@ export default function PlaceOrder() {
       customer_phone_number: "",
       customer_address: "",
       email: "",
-      branch: userBranchId,
+      branch: "",
       sales_type: "sale",
       payment_mode: "cash",
       bank: "",
-      reference: "",
+      reference: generateReference(),
       delivery_fee: "",
       customer_note: "",
-      loyalty_id: "",
     },
   });
 
   const watchedValues = form.watch();
 
+  // Fetch products with branch filter
+  const { data: productsData } = useQuery({
+    queryKey: ["products", { limit: 100, branch: watchedValues.branch }],
+    queryFn: () =>
+      superAdminProductsApi.getProducts({
+        limit: 100,
+        branch: watchedValues.branch,
+      }),
+    enabled: !!watchedValues.branch,
+  });
+
+  const products = productsData?.data?.products || [];
+
+  // Fetch available IMEIs when a product is selected
+  const { availableImeis, loading: imeisLoading } = useAvailableImeis(
+    selectedProductForImei?.productId || null,
+    selectedProductForImei?.branchId || null
+  );
+
   const handleAddProduct = (product: {
     _id: string;
     itemName: string;
     sellingPrice?: number;
+    imeiSku?: string[];
   }) => {
+    const branchId = form.getValues("branch");
+    if (!branchId) {
+      toast.error("Please select a branch first");
+      return;
+    }
+
     const existingProduct = selectedProducts.find(
       (p) => p.product_id === product._id
     );
     if (existingProduct) {
-      setSelectedProducts(
-        selectedProducts.map((p) =>
-          p.product_id === product._id ? { ...p, quantity: p.quantity + 1 } : p
-        )
+      const updatedProducts = selectedProducts.map((p) =>
+        p.product_id === product._id ? { ...p, quantity: p.quantity + 1 } : p
       );
+      setSelectedProducts(updatedProducts);
+
+      // Fetch IMEIs if needed
+      const itemIndex = updatedProducts.findIndex(
+        (p) => p.product_id === product._id
+      );
+      setSelectedProductForImei({
+        productId: product._id,
+        branchId,
+        itemIndex,
+      });
     } else {
+      const newIndex = selectedProducts.length;
       setSelectedProducts([
         ...selectedProducts,
         {
@@ -187,8 +221,16 @@ export default function PlaceOrder() {
           product_name: product.itemName,
           quantity: 1,
           price: product.sellingPrice,
+          imeiSku: product.imeiSku || [],
+          selectedImeis: [],
         },
       ]);
+      // Fetch available IMEIs for this product
+      setSelectedProductForImei({
+        productId: product._id,
+        branchId,
+        itemIndex: newIndex,
+      });
     }
     setProductSearchOpen(false);
   };
@@ -197,6 +239,10 @@ export default function PlaceOrder() {
     setSelectedProducts(
       selectedProducts.filter((p) => p.product_id !== productId)
     );
+    // Clear IMEI selection if it was for this product
+    if (selectedProductForImei?.productId === productId) {
+      setSelectedProductForImei(null);
+    }
   };
 
   const handleUpdateQuantity = (productId: string, quantity: number) => {
@@ -204,12 +250,91 @@ export default function PlaceOrder() {
       handleRemoveProduct(productId);
       return;
     }
+    const updatedProducts = selectedProducts.map((p) =>
+      p.product_id === productId
+        ? {
+            ...p,
+            quantity,
+            // Reset selected IMEIs if quantity changed
+            selectedImeis: p.selectedImeis?.slice(0, quantity) || [],
+          }
+        : p
+    );
+    setSelectedProducts(updatedProducts);
+
+    // If this product needs IMEI selection, update the selection state
+    const item = updatedProducts.find((p) => p.product_id === productId);
+    if (item && selectedProductForImei?.productId === productId) {
+      const branchId = form.getValues("branch");
+      const itemIndex = updatedProducts.findIndex(
+        (p) => p.product_id === productId
+      );
+      setSelectedProductForImei({
+        productId,
+        branchId,
+        itemIndex,
+      });
+    }
+  };
+
+  // Handle IMEI selection
+  const handleSelectImei = (imei: string, itemIndex: number) => {
+    const item = selectedProducts[itemIndex];
+    if (!item) return;
+
+    const currentSelected = item.selectedImeis || [];
+    const isSelected = currentSelected.includes(imei);
+
+    let newSelected: string[];
+    if (isSelected) {
+      // Deselect
+      newSelected = currentSelected.filter((i) => i !== imei);
+    } else {
+      // Select - but only up to quantity
+      if (currentSelected.length >= item.quantity) {
+        toast.error(
+          `You can only select ${item.quantity} IMEI(s) for quantity ${item.quantity}`
+        );
+        return;
+      }
+      newSelected = [...currentSelected, imei];
+    }
+
     setSelectedProducts(
-      selectedProducts.map((p) =>
-        p.product_id === productId ? { ...p, quantity } : p
+      selectedProducts.map((p, idx) =>
+        idx === itemIndex ? { ...p, selectedImeis: newSelected } : p
       )
     );
   };
+
+  // Effect to update available IMEIs when fetched
+  useEffect(() => {
+    if (availableImeis && selectedProductForImei) {
+      const { itemIndex } = selectedProductForImei;
+      setSelectedProducts(
+        selectedProducts.map((item, idx) =>
+          idx === itemIndex
+            ? {
+                ...item,
+                usesImeiTracking: availableImeis.usesImeiTracking,
+                availableImeis: availableImeis.availableImeis,
+              }
+            : item
+        )
+      );
+
+      // If no IMEIs available and product uses IMEI tracking, show error
+      if (
+        availableImeis.usesImeiTracking &&
+        availableImeis.availableImeis.length === 0
+      ) {
+        toast.error(
+          `No available IMEIs for ${availableImeis.productName} in this branch`
+        );
+      }
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [availableImeis]);
 
   const handleContinue = async () => {
     if (currentStep === 1) {
@@ -251,6 +376,7 @@ export default function PlaceOrder() {
       const seller_item = selectedProducts.map((product) => ({
         product_id: product.product_id,
         quantity: product.quantity,
+        imeis: product.selectedImeis || [],
       }));
 
       // Parse delivery fee
@@ -271,13 +397,12 @@ export default function PlaceOrder() {
         seller_item,
         delivery_fee,
         customer_note: values.customer_note || undefined,
-        loyalty_id: values.loyalty_id || undefined,
         bank: values.bank || undefined,
         reference: values.reference || undefined,
         email_receipt,
       };
 
-      const result = await createSale(saleData);
+      const result = await createSale(saleData, (error) => toast.error(error));
 
       if (result) {
         toast.success("Order placed successfully!");
@@ -285,19 +410,25 @@ export default function PlaceOrder() {
         setSelectedProducts([]);
         setCurrentStep(1);
       } else {
-        toast.error("Failed to place order. Please try again.");
       }
     } catch (error) {
       console.error("Error placing order:", error);
-      toast.error("An error occurred while placing the order");
+      const msg =
+        (error as { response?: { data?: { message?: string } } }).response?.data
+          ?.message || "An error occurred while placing the order";
+      toast.error(msg);
     } finally {
       setIsSubmitting(false);
     }
   };
 
   const handleClearForm = () => {
-    form.reset();
+    form.reset({
+      ...form.getValues(),
+      reference: generateReference(),
+    });
     setSelectedProducts([]);
+    setSelectedProductForImei(null);
     setCurrentStep(1);
   };
 
@@ -574,67 +705,195 @@ export default function PlaceOrder() {
                       {/* Selected Products List */}
                       {selectedProducts.length > 0 && (
                         <div className="mt-4 space-y-2">
-                          {selectedProducts.map((product) => (
+                          {selectedProducts.map((product, index) => (
                             <Card key={product.product_id}>
                               <CardContent className="p-3">
-                                <div className="flex items-center justify-between">
-                                  <div className="flex-1">
-                                    <p className="font-medium text-foreground">
-                                      {product.product_name}
-                                    </p>
-                                    {product.price && (
-                                      <p className="text-sm text-muted-foreground">
-                                        ₦{product.price.toLocaleString()} each
+                                <div className="space-y-2">
+                                  <div className="flex items-center justify-between">
+                                    <div className="flex-1">
+                                      <p className="font-medium text-foreground">
+                                        {product.product_name}
                                       </p>
+                                      {product.price && (
+                                        <p className="text-sm text-muted-foreground">
+                                          ₦{product.price.toLocaleString()} each
+                                        </p>
+                                      )}
+                                    </div>
+                                    <div className="flex items-center gap-2">
+                                      <Button
+                                        variant="outline"
+                                        size="icon"
+                                        className="h-8 w-8"
+                                        onClick={() =>
+                                          handleUpdateQuantity(
+                                            product.product_id,
+                                            product.quantity - 1
+                                          )
+                                        }
+                                      >
+                                        <Icon
+                                          icon="mage:minus"
+                                          className="w-4 h-4"
+                                        />
+                                      </Button>
+                                      <span className="w-8 text-center font-medium">
+                                        {product.quantity}
+                                      </span>
+                                      <Button
+                                        variant="outline"
+                                        size="icon"
+                                        className="h-8 w-8"
+                                        onClick={() =>
+                                          handleUpdateQuantity(
+                                            product.product_id,
+                                            product.quantity + 1
+                                          )
+                                        }
+                                      >
+                                        <Icon
+                                          icon="mage:plus"
+                                          className="w-4 h-4"
+                                        />
+                                      </Button>
+                                      <Button
+                                        variant="ghost"
+                                        size="icon"
+                                        className="h-8 w-8 text-destructive hover:text-destructive"
+                                        onClick={() =>
+                                          handleRemoveProduct(
+                                            product.product_id
+                                          )
+                                        }
+                                      >
+                                        <X className="w-4 h-4" />
+                                      </Button>
+                                    </div>
+                                  </div>
+
+                                  {/* IMEI Selection UI */}
+                                  {product.usesImeiTracking && (
+                                    <div className="mt-2">
+                                      <p className="text-xs text-muted-foreground mb-1">
+                                        Select IMEI (
+                                        {product.selectedImeis?.length || 0}/
+                                        {product.quantity} selected):
+                                      </p>
+                                      {imeisLoading &&
+                                      selectedProductForImei?.productId ===
+                                        product.product_id ? (
+                                        <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                                          <Loader2 className="w-3 h-3 animate-spin" />
+                                          Loading available IMEIs...
+                                        </div>
+                                      ) : product.availableImeis &&
+                                        product.availableImeis.length > 0 ? (
+                                        <div className="space-y-2">
+                                          <div className="flex flex-wrap gap-2 max-h-32 overflow-y-auto">
+                                            {product.availableImeis.map(
+                                              (imeiData) => {
+                                                const isSelected =
+                                                  product.selectedImeis?.includes(
+                                                    imeiData.imei
+                                                  ) || false;
+                                                const canSelect =
+                                                  (product.selectedImeis
+                                                    ?.length || 0) <
+                                                  product.quantity;
+                                                return (
+                                                  <button
+                                                    key={imeiData.imei}
+                                                    type="button"
+                                                    onClick={() => {
+                                                      handleSelectImei(
+                                                        imeiData.imei,
+                                                        index
+                                                      );
+                                                    }}
+                                                    disabled={
+                                                      !isSelected && !canSelect
+                                                    }
+                                                    className={cn(
+                                                      "inline-flex items-center gap-1 px-2 py-1 rounded-md text-xs transition-colors",
+                                                      isSelected
+                                                        ? "bg-primary text-primary-foreground"
+                                                        : canSelect
+                                                        ? "bg-muted text-foreground hover:bg-muted/80"
+                                                        : "bg-muted/50 text-muted-foreground cursor-not-allowed opacity-50"
+                                                    )}
+                                                  >
+                                                    <span>{imeiData.imei}</span>
+                                                    {isSelected && (
+                                                      <Check className="w-3 h-3" />
+                                                    )}
+                                                  </button>
+                                                );
+                                              }
+                                            )}
+                                          </div>
+                                          {product.selectedImeis &&
+                                            product.selectedImeis.length >
+                                              0 && (
+                                              <div className="mt-2">
+                                                <p className="text-xs font-medium text-foreground mb-1">
+                                                  Selected IMEIs:
+                                                </p>
+                                                <div className="flex flex-wrap gap-2">
+                                                  {product.selectedImeis.map(
+                                                    (imei) => (
+                                                      <div
+                                                        key={imei}
+                                                        className="inline-flex items-center gap-1 px-2 py-1 bg-primary/10 text-primary rounded-md text-xs"
+                                                      >
+                                                        <span>{imei}</span>
+                                                        <button
+                                                          type="button"
+                                                          onClick={() => {
+                                                            handleSelectImei(
+                                                              imei,
+                                                              index
+                                                            );
+                                                          }}
+                                                          className="hover:bg-primary/20 rounded-full p-0.5 transition-colors"
+                                                          aria-label={`Remove ${imei}`}
+                                                        >
+                                                          <X className="w-3 h-3" />
+                                                        </button>
+                                                      </div>
+                                                    )
+                                                  )}
+                                                </div>
+                                              </div>
+                                            )}
+                                        </div>
+                                      ) : product.usesImeiTracking ? (
+                                        <p className="text-xs text-destructive">
+                                          No available IMEIs for this product in
+                                          the selected branch
+                                        </p>
+                                      ) : null}
+                                    </div>
+                                  )}
+
+                                  {!product.usesImeiTracking &&
+                                    product.imeiSku &&
+                                    product.imeiSku.length > 0 && (
+                                      <div className="mt-2">
+                                        <p className="text-xs text-muted-foreground mb-1">
+                                          IMEI/SKU:
+                                        </p>
+                                        <div className="flex flex-wrap gap-2">
+                                          {product.imeiSku.map((sku) => (
+                                            <div
+                                              key={sku}
+                                              className="inline-flex items-center gap-1 px-2 py-1 bg-primary/10 text-primary rounded-md text-xs"
+                                            >
+                                              <span>{sku}</span>
+                                            </div>
+                                          ))}
+                                        </div>
+                                      </div>
                                     )}
-                                  </div>
-                                  <div className="flex items-center gap-2">
-                                    <Button
-                                      variant="outline"
-                                      size="icon"
-                                      className="h-8 w-8"
-                                      onClick={() =>
-                                        handleUpdateQuantity(
-                                          product.product_id,
-                                          product.quantity - 1
-                                        )
-                                      }
-                                    >
-                                      <Icon
-                                        icon="mage:minus"
-                                        className="w-4 h-4"
-                                      />
-                                    </Button>
-                                    <span className="w-8 text-center font-medium">
-                                      {product.quantity}
-                                    </span>
-                                    <Button
-                                      variant="outline"
-                                      size="icon"
-                                      className="h-8 w-8"
-                                      onClick={() =>
-                                        handleUpdateQuantity(
-                                          product.product_id,
-                                          product.quantity + 1
-                                        )
-                                      }
-                                    >
-                                      <Icon
-                                        icon="mage:plus"
-                                        className="w-4 h-4"
-                                      />
-                                    </Button>
-                                    <Button
-                                      variant="ghost"
-                                      size="icon"
-                                      className="h-8 w-8 text-destructive hover:text-destructive"
-                                      onClick={() =>
-                                        handleRemoveProduct(product.product_id)
-                                      }
-                                    >
-                                      <X className="w-4 h-4" />
-                                    </Button>
-                                  </div>
                                 </div>
                               </CardContent>
                             </Card>
@@ -696,42 +955,39 @@ export default function PlaceOrder() {
                       )}
                     />
 
-                    {watchedValues.payment_mode === "Bank Transfer" && (
-                      <>
-                        <FormField
-                          control={form.control}
-                          name="bank"
-                          render={({ field }) => (
-                            <FormItem>
-                              <FormLabel>Bank</FormLabel>
-                              <FormControl>
-                                <Input
-                                  placeholder="Enter bank name"
-                                  {...field}
-                                />
-                              </FormControl>
-                              <FormMessage />
-                            </FormItem>
-                          )}
-                        />
+                    <FormField
+                      control={form.control}
+                      name="reference"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Reference Number</FormLabel>
+                          <FormControl>
+                            <Input
+                              placeholder="Enter reference number"
+                              {...field}
+                              readOnly
+                              className="bg-muted"
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
 
-                        <FormField
-                          control={form.control}
-                          name="reference"
-                          render={({ field }) => (
-                            <FormItem>
-                              <FormLabel>Reference Number</FormLabel>
-                              <FormControl>
-                                <Input
-                                  placeholder="Enter reference number"
-                                  {...field}
-                                />
-                              </FormControl>
-                              <FormMessage />
-                            </FormItem>
-                          )}
-                        />
-                      </>
+                    {watchedValues.payment_mode === "Bank Transfer" && (
+                      <FormField
+                        control={form.control}
+                        name="bank"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Bank</FormLabel>
+                            <FormControl>
+                              <Input placeholder="Enter bank name" {...field} />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
                     )}
 
                     <Button
@@ -773,20 +1029,6 @@ export default function PlaceOrder() {
                               rows={4}
                               {...field}
                             />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-
-                    <FormField
-                      control={form.control}
-                      name="loyalty_id"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Loyalty ID (Optional)</FormLabel>
-                          <FormControl>
-                            <Input placeholder="Enter loyalty ID" {...field} />
                           </FormControl>
                           <FormMessage />
                         </FormItem>

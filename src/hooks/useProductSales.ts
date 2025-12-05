@@ -17,7 +17,7 @@ export interface UseProductSalesReturn {
   } | null;
   refetch: () => Promise<void>;
   clearError: () => void;
-  createSale: (saleData: CreateProductSalesRequest) => Promise<ProductSales | null>;
+  createSale: (saleData: CreateProductSalesRequest, onError?: (error: string) => void) => Promise<ProductSales | null>;
   updateSale: (id: string, updateData: UpdateProductSalesRequest) => Promise<ProductSales | null>;
   deleteSale: (id: string) => Promise<boolean>;
 }
@@ -87,7 +87,7 @@ export const useProductSales = (params?: UseProductSalesParams): UseProductSales
     setError(null);
   }, []);
 
-  const createSale = useCallback(async (saleData: CreateProductSalesRequest): Promise<ProductSales | null> => {
+  const createSale = useCallback(async (saleData: CreateProductSalesRequest, onError?: (error: string) => void): Promise<ProductSales | null> => {
     try {
       setError(null);
       const response = await productSalesApi.createProductSales(saleData);
@@ -98,11 +98,13 @@ export const useProductSales = (params?: UseProductSalesParams): UseProductSales
         return response.data.data;
       } else {
         setError('Failed to create product sale');
+        onError?.(response.data.message);
         return null;
       }
     } catch (err: unknown) {
       console.error('Error creating product sale:', err);
       setError((err as { response?: { data?: { message?: string } } }).response?.data?.message || 'Failed to create product sale');
+      onError?.((err as { response?: { data?: { message?: string } } }).response?.data?.message || 'Failed to create product sale');
       return null;
     }
   }, []);
