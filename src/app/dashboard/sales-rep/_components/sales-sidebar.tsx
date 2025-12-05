@@ -44,6 +44,11 @@ const SalesSidebar = () => {
   const mainNavigationItems = [
     { name: "Dashboard", href: "/dashboard/sales-rep", icon: "mage:dashboard" },
     {
+      name: "Inventory",
+      href: "/dashboard/sales-rep/inventory",
+      icon: "mage:box",
+    },
+    {
       name: "WhatsApp",
       href: "/dashboard/sales-rep/whatsapp",
       icon: "logos:whatsapp-icon",

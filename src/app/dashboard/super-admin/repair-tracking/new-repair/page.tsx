@@ -505,7 +505,7 @@ export default function RepairRequestForm() {
                   </h2>
                   <FormField
                     control={form.control}
-                    name="price"
+                    name="branch"
                     render={({ field }) => (
                       <FormItem>
                         <Select

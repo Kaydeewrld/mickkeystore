@@ -241,17 +241,6 @@ function NewSalesReceipt() {
   const loyaltyDiscounts: LoyaltyDiscount[] =
     loyaltyDiscountsData?.loyaltyDiscounts || [];
 
-  // Fetch products
-  const { data: productsData } = useQuery({
-    queryKey: ["products", { limit: 100 }],
-    queryFn: () =>
-      superAdminProductsApi.getProducts({
-        limit: 100,
-      }),
-  });
-
-  const products = productsData?.data?.products || [];
-
   // Fetch available IMEIs when a product is selected
   const { availableImeis, loading: imeisLoading } = useAvailableImeis(
     selectedProductForImei?.productId || null,
@@ -276,7 +265,16 @@ function NewSalesReceipt() {
       delivery_status: "Pending",
     },
   });
-
+  // Fetch products
+  const { data: productsData } = useQuery({
+    queryKey: ["products", { limit: 100, branch: form.watch("branch") }],
+    queryFn: () =>
+      superAdminProductsApi.getProducts({
+        limit: 100,
+        branch: form.watch("branch"),
+      }),
+  });
+  const products = productsData?.data?.products || [];
   // Customer creation form
   const customerForm = useForm<CustomerFormValues>({
     resolver: zodResolver(customerFormSchema),

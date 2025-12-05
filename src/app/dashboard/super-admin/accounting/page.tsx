@@ -26,6 +26,7 @@ import { PeriodFilter, PeriodType } from "./_components/period-filter";
 import { ExportButton } from "./_components/export-button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { format } from "date-fns";
+import Link from "next/link";
 
 // Sample data for the chart (keeping for now until we implement chart data formatting)
 const salesData = [
@@ -42,22 +43,31 @@ interface MetricCardProps {
   amount: string;
   icon: React.ReactNode;
   bgColor: string;
+  href: string;
 }
 
-const MetricCard = ({ title, amount, icon, bgColor }: MetricCardProps) => (
-  <div className="bg-card p-6 rounded-lg shadow-sm border border-border">
-    <div className="flex items-center justify-between">
-      <div>
-        <p className="text-sm text-muted-foreground mb-1">{title}</p>
-        <p className="text-2xl font-bold text-foreground">{amount}</p>
-      </div>
-      <div
-        className={`w-12 h-12 ${bgColor} rounded-lg flex items-center justify-center`}
-      >
-        {icon}
+const MetricCard = ({
+  title,
+  amount,
+  icon,
+  bgColor,
+  href,
+}: MetricCardProps) => (
+  <Link href={href}>
+    <div className="bg-card p-6 rounded-lg shadow-sm border border-border">
+      <div className="flex items-center justify-between">
+        <div>
+          <p className="text-sm text-muted-foreground mb-1">{title}</p>
+          <p className="text-2xl font-bold text-foreground">{amount}</p>
+        </div>
+        <div
+          className={`w-12 h-12 ${bgColor} rounded-lg flex items-center justify-center`}
+        >
+          {icon}
+        </div>
       </div>
     </div>
-  </div>
+  </Link>
 );
 
 interface StatusBadgeProps {
@@ -267,6 +277,7 @@ const Dashboard = () => {
               icon={
                 <TrendingUp className="w-6 h-6 text-green-600 dark:text-green-400" />
               }
+              href="/dashboard/super-admin/sales"
             />
             <MetricCard
               title="Expenses"
@@ -275,6 +286,7 @@ const Dashboard = () => {
               icon={
                 <CreditCard className="w-6 h-6 text-red-600 dark:text-red-400" />
               }
+              href="/dashboard/super-admin/accounting"
             />
             <MetricCard
               title="Profit/Loss"
@@ -283,6 +295,7 @@ const Dashboard = () => {
               icon={
                 <BarChart3 className="w-6 h-6 text-blue-600 dark:text-blue-400" />
               }
+              href="/dashboard/super-admin/accounting"
             />
             <MetricCard
               title="Unpaid invoice"
@@ -293,6 +306,7 @@ const Dashboard = () => {
               icon={
                 <FileText className="w-6 h-6 text-yellow-600 dark:text-yellow-400" />
               }
+              href="/dashboard/super-admin/accounting"
             />
           </>
         )}
