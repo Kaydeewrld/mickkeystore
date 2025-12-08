@@ -48,7 +48,7 @@ const ContactsSidebarComponent = ({
     <aside
       className={cn(
         "w-80 border-r border-border bg-card flex flex-col",
-        "fixed lg:sticky lg:top-0 left-0 h-full z-50 lg:z-auto",
+        "fixed lg:sticky lg:top-0 left-0 h-[calc(100vh-100px)] z-50 lg:z-auto overflow-hidden",
         "transition-transform duration-300 ease-in-out",
         showSidebar ? "translate-x-0" : "-translate-x-full lg:translate-x-0"
       )}
@@ -109,7 +109,7 @@ const ContactsSidebarComponent = ({
         </div>
       </div>
 
-      <ScrollArea className="flex-1">
+      <ScrollArea className="flex-1 h-[calc(100vh-270px)] pb-8">
         {chatsLoading ? (
           <div className="p-4 space-y-4">
             {[...Array(5)].map((_, i) => (
@@ -200,13 +200,6 @@ const ContactsSidebarComponent = ({
           </div>
         )}
       </ScrollArea>
-
-      <div className="p-4 border-t border-border flex-shrink-0">
-        <Button variant="ghost" className="w-full justify-start" size="sm">
-          <Icon icon="mage:message" className="h-4 w-4 mr-2" />
-          All Messages
-        </Button>
-      </div>
     </aside>
   );
 };

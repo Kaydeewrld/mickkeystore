@@ -88,7 +88,7 @@ export default function MessagingPage() {
     : [];
 
   return (
-    <div className="flex h-[calc(100vh-4rem)] bg-background">
+    <div className="flex h-[calc(100vh-103px)] bg-background overflow-hidden min-w-0">
       {(showSidebar || showRightPanel) && (
         <div
           className="fixed inset-0 bg-black/50 z-40 lg:hidden"

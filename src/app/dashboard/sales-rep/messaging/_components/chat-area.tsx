@@ -881,7 +881,7 @@ export default function ChatArea({
 
   return (
     <>
-      <div className="flex-1 flex flex-col min-w-0 bg-background">
+      <div className="flex-1 flex flex-col min-w-0 bg-background overflow-hidden">
         <header className="bg-card border-b border-border p-4 flex items-center justify-between flex-shrink-0">
           <div className="flex items-center gap-3 min-w-0">
             <Button
@@ -973,8 +973,8 @@ export default function ChatArea({
           </div>
         </header>
 
-        <ScrollArea className="flex-1 p-4 h-[calc(100vh-270px)]">
-          <div className="space-y-4">
+        <ScrollArea className="flex-1 p-4 h-[calc(100vh-270px)] min-w-0">
+          <div className="space-y-4 min-w-0">
             <div className="text-center text-xs text-muted-foreground py-4">
               {selectedChat.lastMessageAt
                 ? `Last message ${formatChatTime(selectedChat.lastMessageAt)}`
@@ -1018,7 +1018,7 @@ export default function ChatArea({
                     <ContextMenuTrigger asChild>
                       <aside
                         className={cn(
-                          "flex w-full select-none",
+                          "flex w-full select-none min-w-0",
                           isOwnMessage
                             ? "!justify-end ml-auto"
                             : "justify-start"
@@ -1028,7 +1028,9 @@ export default function ChatArea({
                         onTouchMove={handleTouchMove}
                       >
                         <div
-                          className={cn("flex items-start gap-3 max-w-[70%]")}
+                          className={cn(
+                            "flex items-start gap-3 max-w-[70%] min-w-0"
+                          )}
                         >
                           {!isOwnMessage && (
                             <Avatar className="h-8 w-8 flex-shrink-0">
@@ -1072,11 +1074,15 @@ export default function ChatArea({
 
                             <div
                               className={cn(
-                                "rounded-lg p-3 max-w-full sm:max-w-md",
+                                "rounded-lg p-3 max-w-full sm:max-w-md min-w-0 break-words",
                                 isOwnMessage
                                   ? "bg-primary/90 text-primary-foreground ml-auto"
                                   : "bg-muted/70 text-foreground"
                               )}
+                              style={{
+                                overflowWrap: "anywhere",
+                                wordBreak: "break-word",
+                              }}
                             >
                               {/* Attachments */}
                               {message.attachments &&
@@ -1096,12 +1102,12 @@ export default function ChatArea({
                                                   attachment.fileName
                                                 )
                                               }
-                                              className="block w-full rounded-md overflow-hidden hover:opacity-90 transition-opacity"
+                                              className="block w-full max-w-full rounded-md overflow-hidden hover:opacity-90 transition-opacity"
                                             >
                                               <img
                                                 src={attachment.fileUrl}
                                                 alt={attachment.fileName}
-                                                className="max-w-full max-h-64 object-cover rounded-md"
+                                                className="w-full max-w-full max-h-64 object-cover rounded-md"
                                               />
                                             </button>
                                           );
@@ -1118,11 +1124,11 @@ export default function ChatArea({
                                                   attachment.fileName
                                                 )
                                               }
-                                              className="relative block w-full rounded-md overflow-hidden hover:opacity-90 transition-opacity"
+                                              className="relative block w-full max-w-full rounded-md overflow-hidden hover:opacity-90 transition-opacity"
                                             >
                                               <video
                                                 src={attachment.fileUrl}
-                                                className="max-w-full max-h-64 object-cover rounded-md"
+                                                className="w-full max-w-full max-h-64 object-cover rounded-md"
                                               />
                                               <div className="absolute inset-0 flex items-center justify-center bg-black/30">
                                                 <Icon
@@ -1182,7 +1188,13 @@ export default function ChatArea({
                               {/* Text content */}
                               {getMessageText(message) &&
                                 getMessageText(message) !== "Attachment" && (
-                                  <p className="text-sm">
+                                  <p
+                                    className="text-sm break-words whitespace-pre-wrap"
+                                    style={{
+                                      overflowWrap: "anywhere",
+                                      wordBreak: "break-word",
+                                    }}
+                                  >
                                     {getMessageText(message)}
                                   </p>
                                 )}
@@ -1275,7 +1287,7 @@ export default function ChatArea({
           </div>
         )}
 
-        <div className="bg-card border-t border-border p-4 flex-shrink-0 relative">
+        <div className="bg-card border-t border-border p-4 relative min-w-0 overflow-hidden">
           {/* Selected files preview - absolutely positioned */}
           {selectedFiles.length > 0 && (
             <div className="absolute bottom-full left-0 right-0 bg-muted/50 border-t border-border px-4 py-2 z-10">
@@ -1370,7 +1382,7 @@ export default function ChatArea({
             onChange={handleFileSelect}
           />
 
-          <div className="flex items-end gap-3 relative">
+          <div className="flex items-center gap-3 relative min-w-0">
             {/* Audio preview - absolutely positioned above input */}
             {audioBlob && !isRecording && (
               <div className="absolute bottom-full left-0 right-0 bg-background border-2 border-primary/20 px-4 py-3 z-50 flex items-center gap-3 justify-center mb-2 rounded-lg shadow-xl">
@@ -1430,7 +1442,7 @@ export default function ChatArea({
             )}
 
             {/* Text input area */}
-            <div className="flex-1 relative">
+            <div className="flex-1 w-full min-w-0 relative flex-shrink-0 py-2">
               <div className="flex items-center gap-1 absolute left-3 top-1/2 -translate-y-1/2">
                 <button
                   type="button"
@@ -1458,17 +1470,18 @@ export default function ChatArea({
                 disabled={sendingMessage}
                 rows={1}
                 className={cn(
-                  "w-full min-h-[52px] max-h-32 py-3.5 pl-12 pr-4 rounded-2xl resize-none",
+                  "w-full min-w-0 max-w-full min-h-[52px] max-h-16 py-3.5 pl-12 pr-4 rounded-2xl resize-none ",
                   "bg-muted/50 border border-border",
                   "text-foreground placeholder:text-muted-foreground",
-                  "focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary/50",
-                  "disabled:opacity-50 disabled:cursor-not-allowed"
+                  "focus:outline-none focus:ring-0 focus:border-none",
+                  "disabled:opacity-50 disabled:cursor-not-allowed",
+                  "break-words overflow-x-hidden overflow-y-auto"
                 )}
               />
             </div>
 
             {/* Action buttons */}
-            <div className="flex items-center gap-1 pb-1 flex-shrink-0">
+            <div className="flex items-center gap-1 pb-1 !flex-shrink-0">
               {selectedChat?.chatType === "group" &&
               mentionableParticipants.length > 0 ? (
                 <Popover

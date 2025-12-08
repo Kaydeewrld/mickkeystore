@@ -472,8 +472,8 @@ const NewItemForm = () => {
         err
       );
       const errorMessage =
-        (err as { response?: { data?: { message?: string } } }).response?.data
-          ?.message || `Failed to ${isEditMode ? "update" : "create"} product`;
+        (err as { response?: { data?: { error?: string } } }).response?.data
+          ?.error || `Failed to ${isEditMode ? "update" : "create"} product`;
       toast.error(errorMessage);
     } finally {
       setSaveLoading(false);

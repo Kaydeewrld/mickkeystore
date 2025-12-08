@@ -650,7 +650,9 @@ function NewSalesReceipt() {
         delivery_status: values.delivery_status || undefined,
       };
 
-      const result = await createSale(payload);
+      const result = await createSale(payload, (error: string) => {
+        toast.error(error);
+      });
 
       if (result) {
         toast.success("Receipt created successfully!");
@@ -659,12 +661,13 @@ function NewSalesReceipt() {
         setBuyerItems([]);
         setEmailReceipts([]);
         setActiveTab("sale");
-      } else {
-        toast.error("Failed to create receipt");
       }
     } catch (error) {
       console.error("Error creating receipt:", error);
-      toast.error("An error occurred while creating the receipt");
+      const msg =
+        (error as { response?: { data?: { message?: string } } }).response?.data
+          ?.message || "An error occurred while creating the receipt";
+      toast.error(msg);
     } finally {
       setIsSubmitting(false);
     }
