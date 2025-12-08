@@ -94,14 +94,37 @@ export default function OverviewPage() {
     }).format(amount);
   };
 
-  // Generate sales data from inventory sales analytics
+  // Generate sales data from product sales stats
   const salesData = useMemo(() => {
-    const days = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
-    return days.map((day, index) => ({
-      name: day,
-      value: Math.floor(Math.random() * 60000) + 5000, // Placeholder data
+    if (
+      !productSalesStats?.monthlyTrends ||
+      productSalesStats.monthlyTrends.length === 0
+    ) {
+      // If no monthly trends, use top selling products revenue
+      if (
+        productSalesStats?.topSellingProducts &&
+        productSalesStats.topSellingProducts.length > 0
+      ) {
+        return productSalesStats.topSellingProducts
+          .slice(0, 7)
+          .map((product) => ({
+            name:
+              product.product_name.length > 10
+                ? product.product_name.substring(0, 10) + "..."
+                : product.product_name,
+            value: product.revenue || 0,
+          }));
+      }
+      // Fallback: return empty array if no data
+      return [];
+    }
+
+    // Use monthly trends data
+    return productSalesStats.monthlyTrends.slice(0, 7).map((trend) => ({
+      name: trend.month.length > 6 ? trend.month.substring(0, 6) : trend.month,
+      value: trend.revenue || trend.sales || 0,
     }));
-  }, [inventorySalesData]);
+  }, [productSalesStats]);
 
   // Calculate metrics
   const metrics = useMemo(() => {
