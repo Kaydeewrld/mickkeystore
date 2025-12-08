@@ -20,6 +20,7 @@ import {
   HelpCircle,
   CircleHelpIcon,
   LogOutIcon,
+  MessageCircle,
 } from "lucide-react";
 import {
   Sidebar,
@@ -87,6 +88,11 @@ export function AccountingSidebar() {
       name: "Calendar",
       href: "/dashboard/accounting/calendar",
       icon: Calendar,
+    },
+    {
+      name: "Messaging",
+      href: "/dashboard/accounting/messaging",
+      icon: MessageCircle,
     },
   ];
 
