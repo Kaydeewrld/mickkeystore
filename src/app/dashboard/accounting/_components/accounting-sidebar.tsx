@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import Image from "next/image";
@@ -33,24 +33,38 @@ import {
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
+  SidebarMenuSub,
+  SidebarMenuSubItem,
+  SidebarMenuSubButton,
   useSidebar,
 } from "@/components/ui/sidebar";
 import { Button } from "@/components/ui/button";
+import { ChevronDown, ChevronRight } from "lucide-react";
 
 interface NavigationItem {
   name: string;
   href: string;
   icon: LucideIcon;
   isLogout?: boolean;
+  subItems?: { name: string; href: string }[];
 }
 
 export function AccountingSidebar() {
   const pathname = usePathname();
   const { state } = useSidebar();
+  const [expandedMenus, setExpandedMenus] = useState<string[]>([]);
 
   // Check if we're on the messages page to show icon-only sidebar
   const isMessagesPage = pathname === "/dashboard/accounting/messages";
   const isCollapsed = state === "collapsed" || isMessagesPage;
+
+  const toggleMenu = (href: string) => {
+    setExpandedMenus((prev) =>
+      prev.includes(href)
+        ? prev.filter((item) => item !== href)
+        : [...prev, href]
+    );
+  };
 
   const mainNavigationItems: NavigationItem[] = [
     {
@@ -83,7 +97,26 @@ export function AccountingSidebar() {
       icon: Users,
     },
     { name: "Vendor", href: "/dashboard/accounting/vendor", icon: UserCheck },
-    { name: "Reports", href: "/dashboard/accounting/reports", icon: BarChart3 },
+    {
+      name: "Reports",
+      href: "/dashboard/accounting/reports",
+      icon: BarChart3,
+      subItems: [
+        { name: "Overview", href: "/dashboard/accounting/reports" },
+        {
+          name: "Transaction",
+          href: "/dashboard/accounting/reports/transaction",
+        },
+        {
+          name: "Financial",
+          href: "/dashboard/accounting/reports/financial",
+        },
+        {
+          name: "Inventory",
+          href: "/dashboard/accounting/reports/inventory",
+        },
+      ],
+    },
     {
       name: "Calendar",
       href: "/dashboard/accounting/calendar",
@@ -111,10 +144,27 @@ export function AccountingSidebar() {
       pathname === "/dashboard/accounting"
     )
       return true;
+    if (href === "/dashboard/accounting/reports") {
+      // Base reports path should be active for overview
+      return (
+        pathname === "/dashboard/accounting/reports" ||
+        pathname === "/dashboard/accounting/reports/overview"
+      );
+    }
     if (href !== "/dashboard/accounting" && pathname.startsWith(href))
       return true;
     return false;
   };
+
+  // Auto-expand reports menu if on reports page
+  useEffect(() => {
+    if (
+      pathname.startsWith("/dashboard/accounting/reports") &&
+      !expandedMenus.includes("/dashboard/accounting/reports")
+    ) {
+      setExpandedMenus((prev) => [...prev, "/dashboard/accounting/reports"]);
+    }
+  }, [pathname, expandedMenus]);
 
   return (
     <Sidebar
@@ -195,23 +245,72 @@ export function AccountingSidebar() {
               {otherItems.map((item) => {
                 const Icon = item.icon;
                 const active = isActive(item.href);
+                const hasSubItems = item.subItems && item.subItems.length > 0;
+                const isExpanded = expandedMenus.includes(item.href);
+                const isSubItemActive =
+                  hasSubItems &&
+                  item.subItems?.some((subItem) => isActive(subItem.href));
+
                 return (
                   <SidebarMenuItem key={item.name}>
-                    <SidebarMenuButton
-                      asChild
-                      isActive={active}
-                      tooltip={isCollapsed ? item.name : undefined}
-                      className={
-                        active
-                          ? "bg-[#E866B7] text-white hover:bg-[#E866B7] hover:text-white data-[active=true]:bg-[#E866B7] data-[active=true]:text-white"
-                          : "text-foreground hover:bg-muted hover:text-foreground"
-                      }
-                    >
-                      <Link href={item.href}>
-                        <Icon className="w-5 h-5" />
-                        <span className="font-medium">{item.name}</span>
-                      </Link>
-                    </SidebarMenuButton>
+                    {hasSubItems && !isCollapsed ? (
+                      <>
+                        <SidebarMenuButton
+                          onClick={() => toggleMenu(item.href)}
+                          isActive={active || isSubItemActive}
+                          className={
+                            active || isSubItemActive
+                              ? "bg-[#E866B7] text-white hover:bg-[#E866B7] hover:text-white data-[active=true]:bg-[#E866B7] data-[active=true]:text-white"
+                              : "text-foreground hover:bg-muted hover:text-foreground"
+                          }
+                        >
+                          <Icon className="w-5 h-5" />
+                          <span className="font-medium flex-1 text-left">
+                            {item.name}
+                          </span>
+                          {isExpanded ? (
+                            <ChevronDown className="w-4 h-4" />
+                          ) : (
+                            <ChevronRight className="w-4 h-4" />
+                          )}
+                        </SidebarMenuButton>
+                        {isExpanded && (
+                          <SidebarMenuSub>
+                            {item.subItems?.map((subItem) => {
+                              const subActive = isActive(subItem.href);
+                              return (
+                                <SidebarMenuSubItem key={subItem.name}>
+                                  <SidebarMenuSubButton
+                                    asChild
+                                    isActive={subActive}
+                                  >
+                                    <Link href={subItem.href}>
+                                      <span>{subItem.name}</span>
+                                    </Link>
+                                  </SidebarMenuSubButton>
+                                </SidebarMenuSubItem>
+                              );
+                            })}
+                          </SidebarMenuSub>
+                        )}
+                      </>
+                    ) : (
+                      <SidebarMenuButton
+                        asChild
+                        isActive={active}
+                        tooltip={isCollapsed ? item.name : undefined}
+                        className={
+                          active
+                            ? "bg-[#E866B7] text-white hover:bg-[#E866B7] hover:text-white data-[active=true]:bg-[#E866B7] data-[active=true]:text-white"
+                            : "text-foreground hover:bg-muted hover:text-foreground"
+                        }
+                      >
+                        <Link href={item.href}>
+                          <Icon className="w-5 h-5" />
+                          <span className="font-medium">{item.name}</span>
+                        </Link>
+                      </SidebarMenuButton>
+                    )}
                   </SidebarMenuItem>
                 );
               })}

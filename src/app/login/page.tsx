@@ -7,6 +7,18 @@ import Image from "next/image";
 import { otpApi } from "../../api/otpApi";
 import { useAuth } from "../../hooks/useAuth";
 
+type Role =
+  | "Super Admin"
+  | "Admin"
+  | "Staff"
+  | "Accountant"
+  | "Front desk officer"
+  | "Online sales"
+  | "Engineer"
+  | "Office assistant"
+  | "Sales"
+  | "IT";
+
 const LoginPage = () => {
   const router = useRouter();
   const { login } = useAuth();
@@ -102,27 +114,42 @@ const LoginPage = () => {
         }
       } else {
         // Redirect to appropriate dashboard based on user role
-        const userRole = loginData.user?.role || loginData.role;
+        const userRole: Role = loginData.user?.role || loginData.role;
         let dashboardPath = "/dashboard"; // default fallback
 
         switch (userRole) {
+          case "Admin":
+            dashboardPath = "/dashboard/super-admin";
+            break;
           case "Super Admin":
             dashboardPath = "/dashboard/super-admin";
             break;
-          case "Accounting":
+          case "Accountant":
             dashboardPath = "/dashboard/accounting";
             break;
-          case "Front Desk Officer":
+          case "Front desk officer":
             dashboardPath = "/dashboard/front-desk";
             break;
-          case "Online Sales Person":
+          case "Online sales":
             dashboardPath = "/dashboard/sales-rep";
             break;
           case "Engineer":
             dashboardPath = "/dashboard/engineer";
             break;
+          case "Office assistant":
+            dashboardPath = "/dashboard/front-desk";
+            break;
+          case "Sales":
+            dashboardPath = "/dashboard/sales-rep";
+            break;
+          case "IT":
+            dashboardPath = "/dashboard/super-admin";
+            break;
+          case "Staff":
+            dashboardPath = "/dashboard/front-desk";
+            break;
           default:
-            dashboardPath = "/dashboard";
+            dashboardPath = "/dashboard/front-desk";
         }
 
         router.push(`${dashboardPath}`);
