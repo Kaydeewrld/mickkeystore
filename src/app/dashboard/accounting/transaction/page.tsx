@@ -30,13 +30,31 @@ import {
   Legend,
 } from "recharts";
 import { useState, useCallback, useMemo } from "react";
-import { useInvoices } from "../../../../hooks/useInvoices";
+import {
+  useInvoices,
+  useInvoiceOperations,
+} from "../../../../hooks/useInvoices";
 import { accountingApi } from "../../../../api/accountingApi";
 import { branchesApi, Branch } from "../../../../api/branchesApi";
 import { useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { exportData } from "@/utils/exportData";
 import { toast } from "sonner";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+} from "@/components/ui/dialog";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import type { Invoice } from "../../../../api/invoicesApi";
 
 interface DropdownProps {
   isOpen: boolean;
@@ -64,6 +82,11 @@ const TransactionsPage = () => {
   const [selectedStatus, setSelectedStatus] = useState("All Status");
   const [currentPage, setCurrentPage] = useState(1);
   const [transactionsPage, setTransactionsPage] = useState(1);
+  const [selectedInvoice, setSelectedInvoice] = useState<Invoice | null>(null);
+  const [isInvoiceDialogOpen, setIsInvoiceDialogOpen] = useState(false);
+
+  // Invoice operations hook
+  const { updateStatus, loading: updateStatusLoading } = useInvoiceOperations();
 
   // Transactions API state
   const [transactions, setTransactions] = useState<
@@ -186,7 +209,7 @@ const TransactionsPage = () => {
   const chartData = useMemo(() => {
     // Group transactions by date
     const groupedByDate = transactions.reduce((acc, transaction) => {
-      const date = new Date(transaction.date).toLocaleDateString("en-US", {
+      const date = new Date(transaction.date)?.toLocaleDateString("en-US", {
         month: "short",
         day: "numeric",
       });
@@ -418,6 +441,30 @@ const TransactionsPage = () => {
     );
   };
 
+  // Handle invoice status update
+  const handleStatusUpdate = async (
+    invoiceId: string,
+    newStatus: "paid" | "unpaid" | "overdue" | "cancelled"
+  ) => {
+    try {
+      await updateStatus({ id: invoiceId, status: newStatus });
+      toast.success("Invoice status updated successfully");
+    } catch (error) {
+      toast.error(
+        error instanceof Error
+          ? error.message
+          : "Failed to update invoice status"
+      );
+    }
+  };
+
+  // Handle invoice row click
+  const handleInvoiceClick = (invoice: Invoice) => {
+    setSelectedInvoice(invoice);
+    console.log({ invoice });
+    setIsInvoiceDialogOpen(true);
+  };
+
   const handleExport = () => {
     try {
       const dataToExport: Array<Record<string, string | number>> = [];
@@ -428,7 +475,7 @@ const TransactionsPage = () => {
           dataToExport.push({
             Type: "Transaction",
             "Transaction ID": transaction.transaction_id,
-            Date: new Date(transaction.date).toLocaleDateString(),
+            Date: new Date(transaction.date)?.toLocaleDateString(),
             Description: transaction.description || "N/A",
             Category: transaction.category,
             Branch: transaction.branch?.name || "N/A",
@@ -446,8 +493,8 @@ const TransactionsPage = () => {
             "Invoice #": invoice.invoice_receipt,
             "Invoice Date": new Date(
               invoice.date_of_invoice
-            ).toLocaleDateString(),
-            "Due Date": new Date(invoice.due_date).toLocaleDateString(),
+            )?.toLocaleDateString(),
+            "Due Date": new Date(invoice.due_date || "")?.toLocaleDateString(),
             Customer: invoice.customer_name || "N/A",
             "Order ID": "System generated",
             Status: invoice.status,
@@ -737,7 +784,7 @@ const TransactionsPage = () => {
                         <div className="flex items-center gap-2">
                           <Calendar className="w-4 h-4 text-muted-foreground" />
                           <span className="text-sm text-foreground">
-                            {new Date(transaction.date).toLocaleDateString()}
+                            {new Date(transaction.date)?.toLocaleDateString()}
                           </span>
                         </div>
                       </td>
@@ -898,9 +945,10 @@ const TransactionsPage = () => {
                   </tr>
                 ) : invoices && invoices.length > 0 ? (
                   invoices.map((invoice) => (
-                    <div
+                    <tr
                       key={invoice._id}
-                      className="table-row hover:bg-muted/50 transition-colors duration-150  group"
+                      className="hover:bg-muted/50 transition-colors duration-150 group cursor-pointer"
+                      onClick={() => handleInvoiceClick(invoice)}
                     >
                       <td
                         className="px-6 py-4"
@@ -917,7 +965,7 @@ const TransactionsPage = () => {
                           <span className="text-sm text-foreground">
                             {new Date(
                               invoice.date_of_invoice
-                            ).toLocaleDateString()}
+                            )?.toLocaleDateString()}
                           </span>
                         </div>
                       </td>
@@ -930,13 +978,36 @@ const TransactionsPage = () => {
                         System generated
                       </td>
                       <td className="px-6 py-4">
-                        <span
-                          className={`inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium capitalize ${getStatusStyles(
-                            invoice.status
-                          )}`}
+                        <div
+                          onClick={(e: React.MouseEvent) => e.stopPropagation()}
+                          className="inline-block"
                         >
-                          {invoice.status.replace("-", " ")}
-                        </span>
+                          <Select
+                            value={invoice.status}
+                            onValueChange={(
+                              value: "paid" | "unpaid" | "overdue" | "cancelled"
+                            ) => handleStatusUpdate(invoice._id, value)}
+                            disabled={updateStatusLoading}
+                          >
+                            <SelectTrigger
+                              className={`h-auto py-1 px-2.5 rounded-full text-xs font-medium capitalize border-0 shadow-none focus:ring-0 focus:ring-offset-0 ${getStatusStyles(
+                                invoice.status
+                              )}`}
+                            >
+                              <SelectValue>
+                                {invoice.status.replace("-", " ")}
+                              </SelectValue>
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="paid">Paid</SelectItem>
+                              <SelectItem value="unpaid">Unpaid</SelectItem>
+                              <SelectItem value="overdue">Overdue</SelectItem>
+                              <SelectItem value="cancelled">
+                                Cancelled
+                              </SelectItem>
+                            </SelectContent>
+                          </Select>
+                        </div>
                       </td>
                       <td className="px-6 py-4 text-sm text-foreground hidden lg:table-cell">
                         <span className="line-clamp-1">
@@ -946,7 +1017,9 @@ const TransactionsPage = () => {
                       <td className="px-6 py-4 text-sm text-muted-foreground hidden xl:table-cell">
                         <div className="flex items-center gap-2">
                           <Calendar className="w-4 h-4 text-muted-foreground" />
-                          {new Date(invoice.due_date).toLocaleDateString()}
+                          {new Date(
+                            invoice.due_date || ""
+                          )?.toLocaleDateString()}
                         </div>
                       </td>
                       <td className="px-6 py-4 text-right">
@@ -954,13 +1027,13 @@ const TransactionsPage = () => {
                           ₦
                           {(
                             invoice.sub_total + (invoice.delivery_fee || 0)
-                          ).toLocaleString()}
+                          )?.toLocaleString()}
                         </span>
                       </td>
                       <td className="px-6 py-4 text-sm text-foreground hidden lg:table-cell">
                         {invoice.branch?.name || "—"}
                       </td>
-                    </div>
+                    </tr>
                   ))
                 ) : (
                   <tr>
@@ -1008,6 +1081,291 @@ const TransactionsPage = () => {
           )}
         </div>
       </div>
+
+      {/* Invoice Details Dialog */}
+      <Dialog open={isInvoiceDialogOpen} onOpenChange={setIsInvoiceDialogOpen}>
+        <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Invoice Details</DialogTitle>
+            <DialogDescription>
+              View complete invoice information
+            </DialogDescription>
+          </DialogHeader>
+          {selectedInvoice && (
+            <div className="space-y-6 py-4">
+              {/* Header Section */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div className="space-y-2">
+                  <h3 className="text-sm font-semibold text-muted-foreground uppercase">
+                    Invoice Information
+                  </h3>
+                  <div className="space-y-2">
+                    <div className="flex justify-between">
+                      <span className="text-sm text-muted-foreground">
+                        Invoice Number:
+                      </span>
+                      <span className="text-sm font-medium text-foreground">
+                        {selectedInvoice.invoice_receipt}
+                      </span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-sm text-muted-foreground">
+                        Invoice Date:
+                      </span>
+                      <span className="text-sm font-medium text-foreground">
+                        {new Date(
+                          selectedInvoice.date_of_invoice
+                        )?.toLocaleDateString() || "—"}
+                      </span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-sm text-muted-foreground">
+                        Due Date:
+                      </span>
+                      <span className="text-sm font-medium text-foreground">
+                        {new Date(
+                          selectedInvoice.due_date
+                        )?.toLocaleDateString()}
+                      </span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-sm text-muted-foreground">
+                        Status:
+                      </span>
+                      <span
+                        className={`inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium capitalize ${getStatusStyles(
+                          selectedInvoice.status
+                        )}`}
+                      >
+                        {selectedInvoice.status.replace("-", " ")}
+                      </span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-sm text-muted-foreground">
+                        Invoice Type:
+                      </span>
+                      <span className="text-sm font-medium text-foreground capitalize">
+                        {selectedInvoice.invoice_type}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="space-y-2">
+                  <h3 className="text-sm font-semibold text-muted-foreground uppercase">
+                    Customer Information
+                  </h3>
+                  <div className="space-y-2">
+                    <div className="flex justify-between">
+                      <span className="text-sm text-muted-foreground">
+                        Customer Name:
+                      </span>
+                      <span className="text-sm font-medium text-foreground">
+                        {selectedInvoice.customer_name || "—"}
+                      </span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-sm text-muted-foreground">
+                        Customer Number:
+                      </span>
+                      <span className="text-sm font-medium text-foreground">
+                        {selectedInvoice.customer_number || "—"}
+                      </span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-sm text-muted-foreground">
+                        Branch:
+                      </span>
+                      <span className="text-sm font-medium text-foreground">
+                        {selectedInvoice.branch?.name || "—"}
+                      </span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-sm text-muted-foreground">
+                        Sales Person:
+                      </span>
+                      <span className="text-sm font-medium text-foreground">
+                        {selectedInvoice.sales_person?.username ||
+                          selectedInvoice.sales_person?.email ||
+                          "—"}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Items Section */}
+              <div className="space-y-2">
+                <h3 className="text-sm font-semibold text-muted-foreground uppercase">
+                  Invoice Items
+                </h3>
+                <div className="border border-border rounded-lg overflow-hidden">
+                  <table className="w-full">
+                    <thead className="bg-muted">
+                      <tr>
+                        <th className="px-4 py-3 text-left text-xs font-semibold text-muted-foreground uppercase">
+                          Product
+                        </th>
+                        <th className="px-4 py-3 text-right text-xs font-semibold text-muted-foreground uppercase">
+                          Quantity
+                        </th>
+                        <th className="px-4 py-3 text-right text-xs font-semibold text-muted-foreground uppercase">
+                          Unit Price
+                        </th>
+                        <th className="px-4 py-3 text-right text-xs font-semibold text-muted-foreground uppercase">
+                          Total
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-border">
+                      {selectedInvoice.invoice_items &&
+                      selectedInvoice.invoice_items.length > 0 ? (
+                        selectedInvoice.invoice_items.map((item, index) => (
+                          <tr key={index}>
+                            <td className="px-4 py-3 text-sm text-foreground">
+                              {typeof item.product_id === "object"
+                                ? item.product_id.name
+                                : "Product"}
+                            </td>
+                            <td className="px-4 py-3 text-sm text-foreground text-right">
+                              {item.quantity}
+                            </td>
+                            <td className="px-4 py-3 text-sm text-foreground text-right">
+                              ₦
+                              {typeof item.product_id === "object"
+                                ? item.product_id.sellingPrice?.toLocaleString()
+                                : "0"}
+                            </td>
+                            <td className="px-4 py-3 text-sm font-medium text-foreground text-right">
+                              ₦
+                              {typeof item.product_id === "object"
+                                ? (
+                                    item.quantity *
+                                    (item.product_id?.sellingPrice || 0)
+                                  )?.toLocaleString()
+                                : "0"}
+                            </td>
+                          </tr>
+                        ))
+                      ) : (
+                        <tr>
+                          <td
+                            colSpan={4}
+                            className="px-4 py-8 text-center text-sm text-muted-foreground"
+                          >
+                            No items found
+                          </td>
+                        </tr>
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+
+              {/* Payment Information */}
+              <div className="space-y-2">
+                <h3 className="text-sm font-semibold text-muted-foreground uppercase">
+                  Payment Information
+                </h3>
+                <div className="bg-muted/50 rounded-lg p-4 space-y-3">
+                  <div className="flex justify-between items-center">
+                    <span className="text-sm text-muted-foreground">
+                      Sub Total:
+                    </span>
+                    <span className="text-sm font-medium text-foreground">
+                      ₦{selectedInvoice.sub_total?.toLocaleString()}
+                    </span>
+                  </div>
+                  {selectedInvoice.delivery_fee > 0 && (
+                    <div className="flex justify-between items-center">
+                      <span className="text-sm text-muted-foreground">
+                        Delivery Fee:
+                      </span>
+                      <span className="text-sm font-medium text-foreground">
+                        ₦{selectedInvoice.delivery_fee?.toLocaleString()}
+                      </span>
+                    </div>
+                  )}
+                  <div className="border-t border-border pt-3 flex justify-between items-center">
+                    <span className="text-base font-semibold text-foreground">
+                      Total:
+                    </span>
+                    <span className="text-base font-bold text-foreground">
+                      ₦
+                      {(
+                        selectedInvoice.sub_total +
+                        (selectedInvoice.delivery_fee || 0)
+                      )?.toLocaleString()}
+                    </span>
+                  </div>
+                  <div className="flex justify-between items-center pt-2 border-t border-border">
+                    <span className="text-sm text-muted-foreground">
+                      Payment Type:
+                    </span>
+                    <span className="text-sm font-medium text-foreground capitalize">
+                      {selectedInvoice.payment_type || "—"}
+                    </span>
+                  </div>
+                  {selectedInvoice.bank && (
+                    <div className="flex justify-between items-center">
+                      <span className="text-sm text-muted-foreground">
+                        Bank:
+                      </span>
+                      <span className="text-sm font-medium text-foreground">
+                        {selectedInvoice.bank}
+                      </span>
+                    </div>
+                  )}
+                  {selectedInvoice.reference && (
+                    <div className="flex justify-between items-center">
+                      <span className="text-sm text-muted-foreground">
+                        Reference:
+                      </span>
+                      <span className="text-sm font-medium text-foreground">
+                        {selectedInvoice.reference}
+                      </span>
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {/* Customer Note */}
+              {selectedInvoice.customer_note && (
+                <div className="space-y-2">
+                  <h3 className="text-sm font-semibold text-muted-foreground uppercase">
+                    Customer Note
+                  </h3>
+                  <div className="bg-muted/50 rounded-lg p-4">
+                    <p className="text-sm text-foreground">
+                      {selectedInvoice.customer_note}
+                    </p>
+                  </div>
+                </div>
+              )}
+
+              {/* Timestamps */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-4 border-t border-border">
+                <div className="flex justify-between">
+                  <span className="text-xs text-muted-foreground">
+                    Created At:
+                  </span>
+                  <span className="text-xs text-foreground">
+                    {new Date(selectedInvoice.createdAt)?.toLocaleString()}
+                  </span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-xs text-muted-foreground">
+                    Last Updated:
+                  </span>
+                  <span className="text-xs text-foreground">
+                    {new Date(selectedInvoice.updatedAt)?.toLocaleString()}
+                  </span>
+                </div>
+              </div>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };

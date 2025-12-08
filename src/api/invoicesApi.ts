@@ -6,6 +6,7 @@ export interface InvoiceItem {
     _id: string;
     name: string;
     price: number;
+    sellingPrice?: number;
   };
   quantity: number;
 }
