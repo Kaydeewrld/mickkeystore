@@ -44,6 +44,11 @@ const navItems = [
     label: "Calendar",
     href: "/dashboard/engineer/calendar",
   },
+  {
+    icon: "tabler:messages",
+    label: "Messaging",
+    href: "/dashboard/engineer/messaging",
+  },
 ];
 
 const preferenceItems = [
