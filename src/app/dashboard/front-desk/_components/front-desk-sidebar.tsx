@@ -71,6 +71,11 @@ export function FrontDeskSidebar() {
       icon: ChartNoAxesCombined,
     },
     {
+      name: "Customers",
+      href: "/dashboard/front-desk/customers",
+      icon: Users,
+    },
+    {
       name: "Inventory",
       href: "/dashboard/front-desk/inventory",
       icon: Calculator,

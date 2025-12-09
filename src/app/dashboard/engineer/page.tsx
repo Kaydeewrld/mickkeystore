@@ -534,6 +534,7 @@ interface OverviewMetric {
   helper?: string;
   icon: string;
   accent?: string;
+  link?: string;
 }
 
 const OverviewMetricCard = ({ metric }: { metric: OverviewMetric }) => (
@@ -677,6 +678,7 @@ export default function RepairDashboard() {
         value: stats?.overview?.repairsToday ?? 0,
         helper: "Tickets received today",
         icon: "mage:calendar",
+        link: "/dashboard/engineer/repairs",
       },
       {
         key: "activeRepairsToday",
@@ -684,6 +686,7 @@ export default function RepairDashboard() {
         value: stats?.overview?.activeRepairsToday ?? 0,
         helper: "Repairs currently in progress",
         icon: "mage:activity",
+        link: "/dashboard/engineer/repairs",
       },
       {
         key: "completedJobs",
@@ -691,6 +694,7 @@ export default function RepairDashboard() {
         value: stats?.overview?.completedJobs ?? 0,
         helper: "Jobs closed this week",
         icon: "mage:check-circle",
+        link: "/dashboard/engineer/repairs",
       },
       {
         key: "awaitingParts",
@@ -698,6 +702,7 @@ export default function RepairDashboard() {
         value: stats?.overview?.awaitingParts ?? 0,
         helper: "Pending part approvals",
         icon: "mage:box",
+        link: "/dashboard/engineer/parts",
       },
     ],
     [stats]
@@ -773,7 +778,9 @@ export default function RepairDashboard() {
               </Card>
             ))
           : overviewMetrics.map((metric) => (
-              <OverviewMetricCard key={metric.key} metric={metric} />
+              <Link href={metric.link || "#"} key={metric.key}>
+                <OverviewMetricCard key={metric.key} metric={metric} />
+              </Link>
             ))}
       </div>
 
