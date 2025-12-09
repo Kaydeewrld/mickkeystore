@@ -60,6 +60,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import Link from "next/link";
 
 const VendorsDashboard = () => {
   const [showNewSupplierModal, setShowNewSupplierModal] = useState(false);
@@ -334,47 +335,51 @@ const VendorsDashboard = () => {
         </div>
       ) : stats ? (
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          <Card className="bg-gradient-to-br from-blue-500 to-cyan-500 text-white">
-            <CardContent className="p-6">
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-sm text-white/90 mb-1">Total Vendors</p>
-                  <p className="text-3xl font-bold">{stats.total_vendors}</p>
+          <Link href="/dashboard/accounting/reports/overview">
+            <Card className="bg-gradient-to-br from-blue-500 to-cyan-500 text-white">
+              <CardContent className="p-6">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="text-sm text-white/90 mb-1">Total Vendors</p>
+                    <p className="text-3xl font-bold">{stats.total_vendors}</p>
+                  </div>
+                  <Users className="w-12 h-12 text-white/80" />
                 </div>
-                <Users className="w-12 h-12 text-white/80" />
-              </div>
-            </CardContent>
-          </Card>
-
-          <Card className="bg-gradient-to-br from-emerald-500 to-green-500 text-white">
-            <CardContent className="p-6">
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-sm text-white/90 mb-1">
-                    Total Buying Value
-                  </p>
-                  <p className="text-3xl font-bold">
-                    {formatCurrency(stats.total_buying_value)}
-                  </p>
+              </CardContent>
+            </Card>
+          </Link>
+          <Link href="/dashboard/accounting/reports/overview">
+            <Card className="bg-gradient-to-br from-emerald-500 to-green-500 text-white">
+              <CardContent className="p-6">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="text-sm text-white/90 mb-1">
+                      Total Buying Value
+                    </p>
+                    <p className="text-3xl font-bold">
+                      {formatCurrency(stats.total_buying_value)}
+                    </p>
+                  </div>
+                  <DollarSign className="w-12 h-12 text-white/80" />
                 </div>
-                <DollarSign className="w-12 h-12 text-white/80" />
-              </div>
-            </CardContent>
-          </Card>
-
-          <Card className="bg-gradient-to-br from-amber-500 to-orange-500 text-white">
-            <CardContent className="p-6">
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-sm text-white/90 mb-1">Vendor Types</p>
-                  <p className="text-3xl font-bold">
-                    {stats.vendors_by_type.length}
-                  </p>
+              </CardContent>
+            </Card>
+          </Link>
+          <Link href="/dashboard/accounting/reports/overview">
+            <Card className="bg-gradient-to-br from-amber-500 to-orange-500 text-white">
+              <CardContent className="p-6">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="text-sm text-white/90 mb-1">Vendor Types</p>
+                    <p className="text-3xl font-bold">
+                      {stats.vendors_by_type.length}
+                    </p>
+                  </div>
+                  <TrendingUp className="w-12 h-12 text-white/80" />
                 </div>
-                <TrendingUp className="w-12 h-12 text-white/80" />
-              </div>
-            </CardContent>
-          </Card>
+              </CardContent>
+            </Card>
+          </Link>
         </div>
       ) : null}
 
