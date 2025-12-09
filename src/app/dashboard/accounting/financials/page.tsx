@@ -62,6 +62,7 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "sonner";
 import { exportData } from "@/utils/exportData";
+import Link from "next/link";
 
 // Transaction interface
 interface Transaction {
@@ -573,176 +574,204 @@ const FinancialOverview = () => {
       {/* Key Metrics Cards - Colorful */}
       <div className="flex flex-wrap gap-4">
         {/* Total Revenue */}
-        <Card className="border-0 shadow-lg bg-gradient-to-br from-emerald-500 to-green-600 min-w-[210px] flex-1">
-          <CardContent className="py-6">
-            <div className="flex items-center justify-between mb-4">
-              <div className="p-2 bg-white/20 rounded-lg backdrop-blur-sm">
-                <DollarSign className="w-5 h-5 text-white" />
+        <Link
+          href="/dashboard/accounting/reports/financial"
+          className="min-w-[210px] flex-1"
+        >
+          <Card className="border-0 shadow-lg bg-gradient-to-br from-emerald-500 to-green-600">
+            <CardContent className="py-6">
+              <div className="flex items-center justify-between mb-4">
+                <div className="p-2 bg-white/20 rounded-lg backdrop-blur-sm">
+                  <DollarSign className="w-5 h-5 text-white" />
+                </div>
+                <span className="text-xs font-medium text-white/80 uppercase tracking-wide">
+                  Revenue
+                </span>
               </div>
-              <span className="text-xs font-medium text-white/80 uppercase tracking-wide">
-                Revenue
-              </span>
-            </div>
-            <div className="space-y-2">
-              <p className="text-2xl font-bold text-white">
-                ₦{financialData?.revenue?.total?.toLocaleString() || "0"}
-              </p>
-              <div className="flex items-center gap-1 text-xs text-white/90">
-                <TrendingUp className="w-3 h-3" />
-                <span>Current period</span>
+              <div className="space-y-2">
+                <p className="text-2xl font-bold text-white">
+                  ₦{financialData?.revenue?.total?.toLocaleString() || "0"}
+                </p>
+                <div className="flex items-center gap-1 text-xs text-white/90">
+                  <TrendingUp className="w-3 h-3" />
+                  <span>Current period</span>
+                </div>
               </div>
-            </div>
-          </CardContent>
-        </Card>
+            </CardContent>
+          </Card>
+        </Link>
 
         {/* Total Expenses */}
-        <Card className="border-0 shadow-lg bg-gradient-to-br from-amber-500 to-orange-600 min-w-[210px] flex-1">
-          <CardContent className="p-6">
-            <div className="flex items-center justify-between mb-4">
-              <div className="p-2 bg-white/20 rounded-lg backdrop-blur-sm">
-                <ArrowDownRight className="w-5 h-5 text-white" />
+        <Link
+          href="/dashboard/accounting/reports/financial"
+          className="min-w-[210px] flex-1"
+        >
+          <Card className="border-0 shadow-lg bg-gradient-to-br from-amber-500 to-orange-600 ">
+            <CardContent className="p-6">
+              <div className="flex items-center justify-between mb-4">
+                <div className="p-2 bg-white/20 rounded-lg backdrop-blur-sm">
+                  <ArrowDownRight className="w-5 h-5 text-white" />
+                </div>
+                <span className="text-xs font-medium text-white/80 uppercase tracking-wide">
+                  Expenses
+                </span>
               </div>
-              <span className="text-xs font-medium text-white/80 uppercase tracking-wide">
-                Expenses
-              </span>
-            </div>
-            <div className="space-y-2">
-              <p className="text-2xl font-bold text-white">
-                ₦{financialData?.expenses?.total?.toLocaleString() || "0"}
-              </p>
-              <div className="flex items-center gap-1 text-xs text-white/90">
-                <span>Current period</span>
+              <div className="space-y-2">
+                <p className="text-2xl font-bold text-white">
+                  ₦{financialData?.expenses?.total?.toLocaleString() || "0"}
+                </p>
+                <div className="flex items-center gap-1 text-xs text-white/90">
+                  <span>Current period</span>
+                </div>
               </div>
-            </div>
-          </CardContent>
-        </Card>
+            </CardContent>
+          </Card>
+        </Link>
 
         {/* Net Profit */}
-        <Card
-          className={`border-0 shadow-lg min-w-[210px] flex-1 ${
-            (financialData?.revenue?.total || 0) -
-              (financialData?.expenses?.total || 0) >=
-            0
-              ? "bg-gradient-to-br from-blue-500 to-cyan-600"
-              : "bg-gradient-to-br from-red-500 to-rose-600"
-          }`}
+        <Link
+          href="/dashboard/accounting/reports/financial"
+          className="min-w-[210px] flex-1"
         >
-          <CardContent className="p-6">
-            <div className="flex items-center justify-between mb-4">
-              <div className="p-2 bg-white/20 rounded-lg backdrop-blur-sm">
-                <TrendingUp className="w-5 h-5 text-white" />
+          <Card
+            className={`border-0 shadow-lg  ${
+              (financialData?.revenue?.total || 0) -
+                (financialData?.expenses?.total || 0) >=
+              0
+                ? "bg-gradient-to-br from-blue-500 to-cyan-600"
+                : "bg-gradient-to-br from-red-500 to-rose-600"
+            }`}
+          >
+            <CardContent className="p-6">
+              <div className="flex items-center justify-between mb-4">
+                <div className="p-2 bg-white/20 rounded-lg backdrop-blur-sm">
+                  <TrendingUp className="w-5 h-5 text-white" />
+                </div>
+                <span className="text-xs font-medium text-white/80 uppercase tracking-wide">
+                  Net Profit
+                </span>
               </div>
-              <span className="text-xs font-medium text-white/80 uppercase tracking-wide">
-                Net Profit
-              </span>
-            </div>
-            <div className="space-y-2">
-              <p className="text-2xl font-bold text-white">
-                ₦
-                {(
-                  (financialData?.revenue?.total || 0) -
-                  (financialData?.expenses?.total || 0)
-                )?.toLocaleString() || "0"}
-              </p>
-              <div className="flex items-center gap-1 text-xs text-white/90">
-                {(financialData?.revenue?.total || 0) -
-                  (financialData?.expenses?.total || 0) >=
-                0 ? (
-                  <ArrowUpRight className="w-3 h-3" />
-                ) : (
-                  <ArrowDownRight className="w-3 h-3" />
-                )}
-                <span>Current period</span>
+              <div className="space-y-2">
+                <p className="text-2xl font-bold text-white">
+                  ₦
+                  {(
+                    (financialData?.revenue?.total || 0) -
+                    (financialData?.expenses?.total || 0)
+                  )?.toLocaleString() || "0"}
+                </p>
+                <div className="flex items-center gap-1 text-xs text-white/90">
+                  {(financialData?.revenue?.total || 0) -
+                    (financialData?.expenses?.total || 0) >=
+                  0 ? (
+                    <ArrowUpRight className="w-3 h-3" />
+                  ) : (
+                    <ArrowDownRight className="w-3 h-3" />
+                  )}
+                  <span>Current period</span>
+                </div>
               </div>
-            </div>
-          </CardContent>
-        </Card>
-
+            </CardContent>
+          </Card>
+        </Link>
         {/* Profit Margin */}
-        <Card className="border-0 shadow-lg bg-gradient-to-br from-purple-500 to-indigo-600 min-w-[210px] flex-1">
-          <CardContent className="p-6">
-            <div className="flex items-center justify-between mb-4">
-              <div className="p-2 bg-white/20 rounded-lg backdrop-blur-sm">
-                <BarChart3 className="w-5 h-5 text-white" />
-              </div>
-              <span className="text-xs font-medium text-white/80 uppercase tracking-wide">
-                Profit Margin
-              </span>
-            </div>
-            <div className="space-y-2">
-              <p className="text-2xl font-bold text-white">
-                {profitMargin.toFixed(1)}%
-              </p>
-              <div className="flex items-center gap-1 text-xs text-white/90">
-                <span>Current period</span>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* Net Inflow */}
-        <Card
-          className={`border-0 shadow-lg min-w-[210px] flex-1 ${
-            netProfit >= 0
-              ? "bg-gradient-to-br from-teal-500 to-cyan-600"
-              : "bg-gradient-to-br from-red-500 to-pink-600"
-          }`}
+        <Link
+          href="/dashboard/accounting/reports/financial"
+          className="min-w-[210px] flex-1"
         >
-          <CardContent className="p-6">
-            <div className="flex items-center justify-between mb-4">
-              <div className="p-2 bg-white/20 rounded-lg backdrop-blur-sm">
-                <Activity className="w-5 h-5 text-white" />
+          <Card className="border-0 shadow-lg bg-gradient-to-br from-purple-500 to-indigo-600">
+            <CardContent className="p-6">
+              <div className="flex items-center justify-between mb-4">
+                <div className="p-2 bg-white/20 rounded-lg backdrop-blur-sm">
+                  <BarChart3 className="w-5 h-5 text-white" />
+                </div>
+                <span className="text-xs font-medium text-white/80 uppercase tracking-wide">
+                  Profit Margin
+                </span>
               </div>
-              <span className="text-xs font-medium text-white/80 uppercase tracking-wide">
-                Net Inflow
-              </span>
-            </div>
-            <div className="space-y-2">
-              <p className="text-2xl font-bold text-white">
-                ₦{netProfit?.toLocaleString() || "0"}
-              </p>
-              <div className="flex items-center gap-1 text-xs text-white/90">
-                {netProfit >= 0 ? (
-                  <ArrowUpRight className="w-3 h-3" />
-                ) : (
-                  <ArrowDownRight className="w-3 h-3" />
-                )}
-                <span>From transactions</span>
+              <div className="space-y-2">
+                <p className="text-2xl font-bold text-white">
+                  {profitMargin.toFixed(1)}%
+                </p>
+                <div className="flex items-center gap-1 text-xs text-white/90">
+                  <span>Current period</span>
+                </div>
               </div>
-            </div>
-          </CardContent>
-        </Card>
-
+            </CardContent>
+          </Card>
+        </Link>
+        {/* Net Inflow */}
+        <Link
+          href="/dashboard/accounting/reports/financial"
+          className="min-w-[210px] flex-1"
+        >
+          <Card
+            className={`border-0 shadow-lg  ${
+              netProfit >= 0
+                ? "bg-gradient-to-br from-teal-500 to-cyan-600"
+                : "bg-gradient-to-br from-red-500 to-pink-600"
+            }`}
+          >
+            <CardContent className="p-6">
+              <div className="flex items-center justify-between mb-4">
+                <div className="p-2 bg-white/20 rounded-lg backdrop-blur-sm">
+                  <Activity className="w-5 h-5 text-white" />
+                </div>
+                <span className="text-xs font-medium text-white/80 uppercase tracking-wide">
+                  Net Inflow
+                </span>
+              </div>
+              <div className="space-y-2">
+                <p className="text-2xl font-bold text-white">
+                  ₦{netProfit?.toLocaleString() || "0"}
+                </p>
+                <div className="flex items-center gap-1 text-xs text-white/90">
+                  {netProfit >= 0 ? (
+                    <ArrowUpRight className="w-3 h-3" />
+                  ) : (
+                    <ArrowDownRight className="w-3 h-3" />
+                  )}
+                  <span>From transactions</span>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        </Link>
         {/* Closing Balance */}
-        <Card className="border-0 shadow-lg bg-gradient-to-br from-slate-600 to-gray-700 min-w-[210px] flex-1">
-          <CardContent className="p-6">
-            <div className="flex items-center justify-between mb-4">
-              <div className="p-2 bg-white/20 rounded-lg backdrop-blur-sm">
-                <DollarSign className="w-5 h-5 text-white" />
+        <Link
+          href="/dashboard/accounting/reports/financial"
+          className="min-w-[210px] flex-1"
+        >
+          <Card className="border-0 shadow-lg bg-gradient-to-br from-slate-600 to-gray-700 ">
+            <CardContent className="p-6">
+              <div className="flex items-center justify-between mb-4">
+                <div className="p-2 bg-white/20 rounded-lg backdrop-blur-sm">
+                  <DollarSign className="w-5 h-5 text-white" />
+                </div>
+                <span className="text-xs font-medium text-white/80 uppercase tracking-wide">
+                  Closing Balance
+                </span>
               </div>
-              <span className="text-xs font-medium text-white/80 uppercase tracking-wide">
-                Closing Balance
-              </span>
-            </div>
-            <div className="space-y-2">
-              <p className="text-2xl font-bold text-white">
-                ₦
-                {(
-                  (financialData?.revenue?.total || 0) -
-                  (financialData?.expenses?.total || 0)
-                )?.toLocaleString() || "0"}
-              </p>
-              <div className="flex items-center gap-1 text-xs text-white/90">
-                <span>Current period</span>
+              <div className="space-y-2">
+                <p className="text-2xl font-bold text-white">
+                  ₦
+                  {(
+                    (financialData?.revenue?.total || 0) -
+                    (financialData?.expenses?.total || 0)
+                  )?.toLocaleString() || "0"}
+                </p>
+                <div className="flex items-center gap-1 text-xs text-white/90">
+                  <span>Current period</span>
+                </div>
               </div>
-            </div>
-          </CardContent>
-        </Card>
+            </CardContent>
+          </Card>
+        </Link>
       </div>
 
       {/* Charts Section - Side by Side */}
       <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
         {/* Income vs Expenses Chart */}
+
         <Card>
           <CardContent className="p-6">
             <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
