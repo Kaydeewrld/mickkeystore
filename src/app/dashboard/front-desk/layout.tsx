@@ -50,7 +50,9 @@ function FrontDeskLayout({ children }: FrontDeskLayoutProps) {
 
 export default function SalesLayout({ children }: FrontDeskLayoutProps) {
   return (
-    <ProtectedRoute requiredRoles={["Front desk officer", "Super Admin"]}>
+    <ProtectedRoute
+      requiredRoles={["Front desk officer", "Super Admin", "Office assistant"]}
+    >
       <FrontDeskLayout>{children}</FrontDeskLayout>
     </ProtectedRoute>
   );

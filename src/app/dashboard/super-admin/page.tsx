@@ -285,7 +285,7 @@ const DashboardPage = () => {
   }
 
   return (
-    <ProtectedRoute requiredRoles={["admin", "Super Admin"]}>
+    <ProtectedRoute requiredRoles={["admin", "Super Admin", "IT"]}>
       {loading && !analyticsData ? (
         <DashboardSkeleton />
       ) : (
