@@ -347,7 +347,7 @@ const AccountingInventoryPage = () => {
               <SelectContent>
                 <SelectItem value="All Branches">All Branches</SelectItem>
                 {branches.map((branch) => (
-                  <SelectItem key={branch._id} value={branch.name}>
+                  <SelectItem key={branch._id} value={branch._id}>
                     {branch.name}
                   </SelectItem>
                 ))}
