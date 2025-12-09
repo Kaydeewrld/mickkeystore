@@ -61,7 +61,9 @@ export default function SalesLayout({ children }: SalesLayoutProps) {
     : "Sales Rep";
 
   return (
-    <ProtectedRoute requiredRoles={["Sales", "Online sales", "Super Admin"]}>
+    <ProtectedRoute
+      requiredRoles={["Sales", "Online sales", "Super Admin", "Admin", "IT"]}
+    >
       <SidebarProvider className="bg-transparent font-nunito">
         <SalesSidebar />
         <SidebarInset className="flex flex-col overflow-hidden">

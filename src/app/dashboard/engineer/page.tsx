@@ -732,269 +732,265 @@ export default function RepairDashboard() {
   };
 
   return (
-    <ProtectedRoute requiredRoles={["Engineer", "Super Admin"]}>
-      <div className="p-4 lg:p-6 bg-background min-h-screen space-y-6">
-        <div className="flex flex-col gap-2">
-          <div className="flex flex-wrap items-center gap-3">
-            <div>
-              <h1 className="text-2xl lg:text-3xl font-semibold text-foreground">
-                Hi {user?.firstName || "Engineer"}, welcome back 👋
-              </h1>
-              <p className="text-muted-foreground">
-                Track, prioritize, and close your assigned repair jobs in
-                real-time.
-              </p>
-            </div>
-            <Badge className="bg-green-500/90 text-white text-xs px-3 py-1 rounded-full">
-              Online
-            </Badge>
+    <div className="p-4 lg:p-6 bg-background min-h-screen space-y-6">
+      <div className="flex flex-col gap-2">
+        <div className="flex flex-wrap items-center gap-3">
+          <div>
+            <h1 className="text-2xl lg:text-3xl font-semibold text-foreground">
+              Hi {user?.firstName || "Engineer"}, welcome back 👋
+            </h1>
+            <p className="text-muted-foreground">
+              Track, prioritize, and close your assigned repair jobs in
+              real-time.
+            </p>
           </div>
-          {statsError && (
-            <div className="flex items-center gap-2 text-sm text-destructive">
-              <AlertCircle className="w-4 h-4" />
-              <span>
-                Failed to load statistics – showing latest cached values.
-              </span>
+          <Badge className="bg-green-500/90 text-white text-xs px-3 py-1 rounded-full">
+            Online
+          </Badge>
+        </div>
+        {statsError && (
+          <div className="flex items-center gap-2 text-sm text-destructive">
+            <AlertCircle className="w-4 h-4" />
+            <span>
+              Failed to load statistics – showing latest cached values.
+            </span>
+          </div>
+        )}
+      </div>
+
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+        {statsLoading
+          ? Array.from({ length: 4 }).map((_, index) => (
+              <Card
+                key={`metric-skeleton-${index}`}
+                className="border border-border bg-card"
+              >
+                <CardContent className="p-4 space-y-3">
+                  <Skeleton className="h-4 w-24" />
+                  <Skeleton className="h-8 w-20" />
+                  <Skeleton className="h-4 w-32" />
+                </CardContent>
+              </Card>
+            ))
+          : overviewMetrics.map((metric) => (
+              <OverviewMetricCard key={metric.key} metric={metric} />
+            ))}
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <BreakdownChartCard
+          title="Status Breakdown"
+          description="Current distribution of your repair tickets."
+          data={statusChartData}
+          isLoading={statsLoading}
+          emptyMessage="No status data available."
+        />
+        <BreakdownChartCard
+          title="Priority Breakdown"
+          description="How repairs are prioritized across your queue."
+          data={priorityChartData}
+          isLoading={statsLoading}
+          emptyMessage="No priority data available."
+        />
+      </div>
+
+      {/* Filters */}
+      <Card className="border border-border bg-card shadow-sm">
+        <CardHeader className="space-y-4">
+          <div className="flex flex-col lg:flex-row gap-4">
+            <div className="flex-1 relative">
+              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground w-5 h-5" />
+              <Input
+                type="text"
+                placeholder="Search by ticket ID, device, customer, or IMEI..."
+                className="w-full pl-10 pr-4 text-sm"
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+              />
             </div>
-          )}
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-          {statsLoading
-            ? Array.from({ length: 4 }).map((_, index) => (
-                <Card
-                  key={`metric-skeleton-${index}`}
-                  className="border border-border bg-card"
-                >
-                  <CardContent className="p-4 space-y-3">
-                    <Skeleton className="h-4 w-24" />
-                    <Skeleton className="h-8 w-20" />
-                    <Skeleton className="h-4 w-32" />
-                  </CardContent>
-                </Card>
-              ))
-            : overviewMetrics.map((metric) => (
-                <OverviewMetricCard key={metric.key} metric={metric} />
-              ))}
-        </div>
-
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-          <BreakdownChartCard
-            title="Status Breakdown"
-            description="Current distribution of your repair tickets."
-            data={statusChartData}
-            isLoading={statsLoading}
-            emptyMessage="No status data available."
-          />
-          <BreakdownChartCard
-            title="Priority Breakdown"
-            description="How repairs are prioritized across your queue."
-            data={priorityChartData}
-            isLoading={statsLoading}
-            emptyMessage="No priority data available."
-          />
-        </div>
-
-        {/* Filters */}
-        <Card className="border border-border bg-card shadow-sm">
-          <CardHeader className="space-y-4">
-            <div className="flex flex-col lg:flex-row gap-4">
-              <div className="flex-1 relative">
-                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground w-5 h-5" />
-                <Input
-                  type="text"
-                  placeholder="Search by ticket ID, device, customer, or IMEI..."
-                  className="w-full pl-10 pr-4 text-sm"
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                />
-              </div>
-              <div className="flex flex-wrap items-center gap-2">
-                <Button
-                  variant="outline"
-                  className="flex items-center gap-2 text-sm"
-                >
-                  <Filter className="w-4 h-4" />
-                  Filters
-                </Button>
-                <Select
-                  value={statusFilter}
-                  onValueChange={(value) =>
-                    setStatusFilter(value as StatusType | "All Status")
-                  }
-                >
-                  <SelectTrigger className="w-[170px]">
-                    <SelectValue placeholder="Status" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {statusFilterOptions.map((option) => (
-                      <SelectItem key={option.value} value={option.value}>
-                        {option.label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-                <Select
-                  value={priorityFilter}
-                  onValueChange={(value) =>
-                    setPriorityFilter(value as PriorityType | "All Priority")
-                  }
-                >
-                  <SelectTrigger className="w-[170px]">
-                    <SelectValue placeholder="Priority" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {priorityFilterOptions.map((option) => (
-                      <SelectItem key={option.value} value={option.value}>
-                        {option.label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <Button
+                variant="outline"
+                className="flex items-center gap-2 text-sm"
+              >
+                <Filter className="w-4 h-4" />
+                Filters
+              </Button>
+              <Select
+                value={statusFilter}
+                onValueChange={(value) =>
+                  setStatusFilter(value as StatusType | "All Status")
+                }
+              >
+                <SelectTrigger className="w-[170px]">
+                  <SelectValue placeholder="Status" />
+                </SelectTrigger>
+                <SelectContent>
+                  {statusFilterOptions.map((option) => (
+                    <SelectItem key={option.value} value={option.value}>
+                      {option.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <Select
+                value={priorityFilter}
+                onValueChange={(value) =>
+                  setPriorityFilter(value as PriorityType | "All Priority")
+                }
+              >
+                <SelectTrigger className="w-[170px]">
+                  <SelectValue placeholder="Priority" />
+                </SelectTrigger>
+                <SelectContent>
+                  {priorityFilterOptions.map((option) => (
+                    <SelectItem key={option.value} value={option.value}>
+                      {option.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </div>
-          </CardHeader>
+          </div>
+        </CardHeader>
 
-          <CardContent className="p-0">
-            {/* Repairs List */}
-            {repairsLoading ? (
-              <div className="p-10 text-center">
-                <Loader2 className="w-8 h-8 animate-spin mx-auto text-muted-foreground mb-4" />
-                <p className="text-muted-foreground">Loading repairs...</p>
-              </div>
-            ) : repairsError ? (
-              <div className="p-8 text-center space-y-4">
-                <AlertCircle className="w-8 h-8 mx-auto text-destructive" />
-                <div>
-                  <p className="text-destructive font-medium">
-                    Failed to load repairs
-                  </p>
-                  <p className="text-sm text-muted-foreground">
-                    There was a problem while contacting the server. Please try
-                    again.
-                  </p>
-                </div>
-                <Button
-                  onClick={() => refetchRepairs()}
-                  className="bg-[#E866B7] hover:bg-[#D840A3] text-white"
-                >
-                  Retry
-                </Button>
-              </div>
-            ) : repairs.length === 0 ? (
-              <div className="p-10 text-center space-y-2">
-                <Icon
-                  icon="mage:smartphone"
-                  className="w-12 h-12 mx-auto text-muted-foreground"
-                />
-                <p className="text-foreground font-medium">No repairs found</p>
+        <CardContent className="p-0">
+          {/* Repairs List */}
+          {repairsLoading ? (
+            <div className="p-10 text-center">
+              <Loader2 className="w-8 h-8 animate-spin mx-auto text-muted-foreground mb-4" />
+              <p className="text-muted-foreground">Loading repairs...</p>
+            </div>
+          ) : repairsError ? (
+            <div className="p-8 text-center space-y-4">
+              <AlertCircle className="w-8 h-8 mx-auto text-destructive" />
+              <div>
+                <p className="text-destructive font-medium">
+                  Failed to load repairs
+                </p>
                 <p className="text-sm text-muted-foreground">
-                  Try adjusting your filters or search terms
+                  There was a problem while contacting the server. Please try
+                  again.
                 </p>
               </div>
-            ) : (
-              <div className="divide-y divide-border">
-                {repairs.map((repair: ApiRepair, index: number) => (
-                  <div
-                    key={repair._id || index}
-                    className="p-4 hover:bg-muted/40 transition-colors"
-                  >
-                    <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-                      <div className="flex items-center gap-4 flex-1 min-w-0">
-                        <div className="w-12 h-12 bg-primary/10 text-primary rounded-xl flex items-center justify-center">
-                          <Icon icon="mage:smartphone" className="w-6 h-6" />
+              <Button
+                onClick={() => refetchRepairs()}
+                className="bg-[#E866B7] hover:bg-[#D840A3] text-white"
+              >
+                Retry
+              </Button>
+            </div>
+          ) : repairs.length === 0 ? (
+            <div className="p-10 text-center space-y-2">
+              <Icon
+                icon="mage:smartphone"
+                className="w-12 h-12 mx-auto text-muted-foreground"
+              />
+              <p className="text-foreground font-medium">No repairs found</p>
+              <p className="text-sm text-muted-foreground">
+                Try adjusting your filters or search terms
+              </p>
+            </div>
+          ) : (
+            <div className="divide-y divide-border">
+              {repairs.map((repair: ApiRepair, index: number) => (
+                <div
+                  key={repair._id || index}
+                  className="p-4 hover:bg-muted/40 transition-colors"
+                >
+                  <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+                    <div className="flex items-center gap-4 flex-1 min-w-0">
+                      <div className="w-12 h-12 bg-primary/10 text-primary rounded-xl flex items-center justify-center">
+                        <Icon icon="mage:smartphone" className="w-6 h-6" />
+                      </div>
+                      <div className="flex-1 min-w-0 grid grid-cols-1 lg:grid-cols-4 gap-4">
+                        <div>
+                          <p className="text-xs text-muted-foreground uppercase tracking-wide">
+                            Ticket ID
+                          </p>
+                          <p className="font-semibold text-foreground">
+                            {repair.ticketId}
+                          </p>
+                          <p className="text-xs text-muted-foreground">
+                            {new Date(repair.createdAt).toLocaleDateString()}
+                          </p>
                         </div>
-                        <div className="flex-1 min-w-0 grid grid-cols-1 lg:grid-cols-4 gap-4">
-                          <div>
-                            <p className="text-xs text-muted-foreground uppercase tracking-wide">
-                              Ticket ID
-                            </p>
-                            <p className="font-semibold text-foreground">
-                              {repair.ticketId}
-                            </p>
-                            <p className="text-xs text-muted-foreground">
-                              {new Date(repair.createdAt).toLocaleDateString()}
-                            </p>
-                          </div>
-                          <div>
-                            <p className="text-xs text-muted-foreground uppercase tracking-wide">
-                              Device
-                            </p>
-                            <p className="font-medium text-foreground">
-                              {repair.device}
-                            </p>
-                            <p className="text-xs text-muted-foreground">
-                              IMEI: {repair.imei || "N/A"}
-                            </p>
-                          </div>
-                          <div>
-                            <p className="text-xs text-muted-foreground uppercase tracking-wide">
-                              Customer
-                            </p>
-                            <p className="font-medium text-foreground">
-                              {repair.customerName}
-                            </p>
-                            <p className="text-xs text-muted-foreground">
-                              {repair.customerPhoneNumber}
-                            </p>
-                          </div>
-                          <div className="min-w-0">
-                            <p className="text-xs text-muted-foreground uppercase tracking-wide">
-                              Reported Issue
-                            </p>
-                            <p className="text-sm text-muted-foreground line-clamp-2">
-                              {repair.issueReported || "No issue provided"}
-                            </p>
-                          </div>
+                        <div>
+                          <p className="text-xs text-muted-foreground uppercase tracking-wide">
+                            Device
+                          </p>
+                          <p className="font-medium text-foreground">
+                            {repair.device}
+                          </p>
+                          <p className="text-xs text-muted-foreground">
+                            IMEI: {repair.imei || "N/A"}
+                          </p>
+                        </div>
+                        <div>
+                          <p className="text-xs text-muted-foreground uppercase tracking-wide">
+                            Customer
+                          </p>
+                          <p className="font-medium text-foreground">
+                            {repair.customerName}
+                          </p>
+                          <p className="text-xs text-muted-foreground">
+                            {repair.customerPhoneNumber}
+                          </p>
+                        </div>
+                        <div className="min-w-0">
+                          <p className="text-xs text-muted-foreground uppercase tracking-wide">
+                            Reported Issue
+                          </p>
+                          <p className="text-sm text-muted-foreground line-clamp-2">
+                            {repair.issueReported || "No issue provided"}
+                          </p>
                         </div>
                       </div>
-                      <div className="flex items-center gap-2">
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <Badge
+                        className={cn(
+                          "px-3 py-1 text-xs rounded-full border",
+                          STATUS_BADGE_VARIANTS[repair.status as StatusType] ??
+                            "bg-muted text-muted-foreground border-border"
+                        )}
+                      >
+                        {repair.status}
+                      </Badge>
+                      {repair.priorityLevel && (
                         <Badge
                           className={cn(
-                            "px-3 py-1 text-xs rounded-full border",
-                            STATUS_BADGE_VARIANTS[
-                              repair.status as StatusType
+                            "px-3 py-1 text-xs rounded-full border capitalize",
+                            PRIORITY_BADGE_VARIANTS[
+                              repair.priorityLevel as PriorityType
                             ] ?? "bg-muted text-muted-foreground border-border"
                           )}
                         >
-                          {repair.status}
+                          {repair.priorityLevel}
                         </Badge>
-                        {repair.priorityLevel && (
-                          <Badge
-                            className={cn(
-                              "px-3 py-1 text-xs rounded-full border capitalize",
-                              PRIORITY_BADGE_VARIANTS[
-                                repair.priorityLevel as PriorityType
-                              ] ??
-                                "bg-muted text-muted-foreground border-border"
-                            )}
-                          >
-                            {repair.priorityLevel}
-                          </Badge>
-                        )}
-                        <Button
-                          variant="outline"
-                          onClick={() => handleViewDetails(repair)}
-                          className="text-sm"
-                        >
-                          View Details
-                        </Button>
-                      </div>
+                      )}
+                      <Button
+                        variant="outline"
+                        onClick={() => handleViewDetails(repair)}
+                        className="text-sm"
+                      >
+                        View Details
+                      </Button>
                     </div>
                   </div>
-                ))}
-              </div>
-            )}
-          </CardContent>
-        </Card>
+                </div>
+              ))}
+            </div>
+          )}
+        </CardContent>
+      </Card>
 
-        {/* Modal */}
-        <RepairDetailModal
-          isOpen={isModalOpen}
-          onClose={() => setIsModalOpen(false)}
-          repair={selectedRepair}
-        />
-      </div>
-    </ProtectedRoute>
+      {/* Modal */}
+      <RepairDetailModal
+        isOpen={isModalOpen}
+        onClose={() => setIsModalOpen(false)}
+        repair={selectedRepair}
+      />
+    </div>
   );
 }

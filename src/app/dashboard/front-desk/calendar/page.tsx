@@ -506,11 +506,7 @@ const CalendarPage = () => {
 };
 
 const CalendarPageWithAuth = () => {
-  return (
-    <ProtectedRoute requiredRoles={["Front Desk", "Super Admin", "Admin"]}>
-      <CalendarPage />
-    </ProtectedRoute>
-  );
+  return <CalendarPage />;
 };
 
 export default CalendarPageWithAuth;

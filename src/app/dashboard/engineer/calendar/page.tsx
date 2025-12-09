@@ -398,13 +398,17 @@ const CalendarPage = () => {
 
             <div className="space-y-3 mb-6">
               <div>
-                <span className="text-sm font-medium text-muted-foreground">Date:</span>
+                <span className="text-sm font-medium text-muted-foreground">
+                  Date:
+                </span>
                 <p className="text-foreground">
                   {new Date(selectedEvent.date).toLocaleDateString()}
                 </p>
               </div>
               <div>
-                <span className="text-sm font-medium text-muted-foreground">Time:</span>
+                <span className="text-sm font-medium text-muted-foreground">
+                  Time:
+                </span>
                 <p className="text-foreground">{selectedEvent.time}</p>
               </div>
               <div>
@@ -502,11 +506,7 @@ const CalendarPage = () => {
 };
 
 const CalendarPageWithAuth = () => {
-  return (
-    <ProtectedRoute requiredRoles={["Super Admin", "Admin"]}>
-      <CalendarPage />
-    </ProtectedRoute>
-  );
+  return <CalendarPage />;
 };
 
 export default CalendarPageWithAuth;

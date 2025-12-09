@@ -2,6 +2,7 @@ import React from "react";
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
 import { EngineerSidebar } from "./_components/engineer-sidebar";
 import { EngineerHeader } from "./_components/engineer-header";
+import ProtectedRoute from "@/components/ProtectedRoute";
 
 interface EngineerLayoutProps {
   children: React.ReactNode;
@@ -9,12 +10,14 @@ interface EngineerLayoutProps {
 
 export default function EngineerLayout({ children }: EngineerLayoutProps) {
   return (
-    <SidebarProvider className="bg-background font-nunito">
-      <EngineerSidebar />
-      <SidebarInset className="relative overflow-auto max-h-svh">
-        <EngineerHeader />
-        <main className="overflow-x-hidden p-4 sm:p-6">{children}</main>
-      </SidebarInset>
-    </SidebarProvider>
+    <ProtectedRoute requiredRoles={["Engineer", "Super Admin", "Admin", "IT"]}>
+      <SidebarProvider className="bg-background font-nunito">
+        <EngineerSidebar />
+        <SidebarInset className="relative overflow-auto max-h-svh">
+          <EngineerHeader />
+          <main className="overflow-x-hidden p-4 sm:p-6">{children}</main>
+        </SidebarInset>
+      </SidebarProvider>
+    </ProtectedRoute>
   );
 }
