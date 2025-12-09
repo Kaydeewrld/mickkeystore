@@ -387,91 +387,97 @@ const AccountingInventoryPage = () => {
       ) : analytics ? (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           {/* Total Sales */}
-          <Card className="border-0 shadow-lg bg-gradient-to-br from-blue-500 to-cyan-600">
-            <CardContent className="p-6">
-              <div className="flex items-center justify-between mb-4">
-                <div className="p-2 bg-white/20 rounded-lg backdrop-blur-sm">
-                  <ShoppingCart className="w-5 h-5 text-white" />
+          <Link href="/dashboard/accounting/reports/inventory">
+            <Card className="border-0 shadow-lg bg-gradient-to-br from-blue-500 to-cyan-600">
+              <CardContent className="p-6">
+                <div className="flex items-center justify-between mb-4">
+                  <div className="p-2 bg-white/20 rounded-lg backdrop-blur-sm">
+                    <ShoppingCart className="w-5 h-5 text-white" />
+                  </div>
+                  <span className="text-xs font-medium text-white/80 uppercase tracking-wide">
+                    Total Sales
+                  </span>
                 </div>
-                <span className="text-xs font-medium text-white/80 uppercase tracking-wide">
-                  Total Sales
-                </span>
-              </div>
-              <div className="space-y-2">
-                <p className="text-2xl font-bold text-white">
-                  {analytics.salesOverview.onlineSalesRep +
-                    analytics.salesOverview.walkInCustomers}{" "}
-                  Products
-                </p>
-                <div className="flex items-center gap-1 text-xs text-white/90">
-                  <TrendingUp className="w-3 h-3" />
-                  <span>Last 7 days</span>
+                <div className="space-y-2">
+                  <p className="text-2xl font-bold text-white">
+                    {analytics.salesOverview.onlineSalesRep +
+                      analytics.salesOverview.walkInCustomers}{" "}
+                    Products
+                  </p>
+                  <div className="flex items-center gap-1 text-xs text-white/90">
+                    <TrendingUp className="w-3 h-3" />
+                    <span>Last 7 days</span>
+                  </div>
                 </div>
-              </div>
-            </CardContent>
-          </Card>
+              </CardContent>
+            </Card>
+          </Link>
 
           {/* Total Products */}
-          <Card className="border-0 shadow-lg bg-gradient-to-br from-emerald-500 to-green-600">
-            <CardContent className="p-6">
-              <div className="flex items-center justify-between mb-4">
-                <div className="p-2 bg-white/20 rounded-lg backdrop-blur-sm">
-                  <Package className="w-5 h-5 text-white" />
+          <Link href="/dashboard/accounting/reports/inventory">
+            <Card className="border-0 shadow-lg bg-gradient-to-br from-emerald-500 to-green-600">
+              <CardContent className="p-6">
+                <div className="flex items-center justify-between mb-4">
+                  <div className="p-2 bg-white/20 rounded-lg backdrop-blur-sm">
+                    <Package className="w-5 h-5 text-white" />
+                  </div>
+                  <span className="text-xs font-medium text-white/80 uppercase tracking-wide">
+                    Total Products
+                  </span>
                 </div>
-                <span className="text-xs font-medium text-white/80 uppercase tracking-wide">
-                  Total Products
-                </span>
-              </div>
-              <div className="space-y-2">
-                <p className="text-2xl font-bold text-white">
-                  {analytics.inventory.totalStock}
-                </p>
-                <p className="text-xs text-white/90">
-                  {formatPrice(analytics.inventory.totalStockValue)} TIC
-                </p>
-              </div>
-            </CardContent>
-          </Card>
-
+                <div className="space-y-2">
+                  <p className="text-2xl font-bold text-white">
+                    {analytics.inventory.totalStock}
+                  </p>
+                  <p className="text-xs text-white/90">
+                    {formatPrice(analytics.inventory.totalStockValue)} TIC
+                  </p>
+                </div>
+              </CardContent>
+            </Card>
+          </Link>
           {/* Low Stock Alert */}
-          <Card className="border-0 shadow-lg bg-gradient-to-br from-amber-500 to-orange-600">
-            <CardContent className="p-6">
-              <div className="flex items-center justify-between mb-4">
-                <div className="p-2 bg-white/20 rounded-lg backdrop-blur-sm">
-                  <AlertTriangle className="w-5 h-5 text-white" />
+          <Link href="/dashboard/accounting/reports/inventory">
+            <Card className="border-0 shadow-lg bg-gradient-to-br from-amber-500 to-orange-600">
+              <CardContent className="p-6">
+                <div className="flex items-center justify-between mb-4">
+                  <div className="p-2 bg-white/20 rounded-lg backdrop-blur-sm">
+                    <AlertTriangle className="w-5 h-5 text-white" />
+                  </div>
+                  <span className="text-xs font-medium text-white/80 uppercase tracking-wide">
+                    Low Stock
+                  </span>
                 </div>
-                <span className="text-xs font-medium text-white/80 uppercase tracking-wide">
-                  Low Stock
-                </span>
-              </div>
-              <div className="space-y-2">
-                <p className="text-2xl font-bold text-white">
-                  {analytics.inventory.lowStockAlert.count}
-                </p>
-                <p className="text-xs text-white/90">Items need attention</p>
-              </div>
-            </CardContent>
-          </Card>
-
+                <div className="space-y-2">
+                  <p className="text-2xl font-bold text-white">
+                    {analytics.inventory.lowStockAlert.count}
+                  </p>
+                  <p className="text-xs text-white/90">Items need attention</p>
+                </div>
+              </CardContent>
+            </Card>
+          </Link>
           {/* Total Stock Value */}
-          <Card className="border-0 shadow-lg bg-gradient-to-br from-purple-500 to-indigo-600">
-            <CardContent className="p-6">
-              <div className="flex items-center justify-between mb-4">
-                <div className="p-2 bg-white/20 rounded-lg backdrop-blur-sm">
-                  <DollarSign className="w-5 h-5 text-white" />
+          <Link href="/dashboard/accounting/reports/inventory">
+            <Card className="border-0 shadow-lg bg-gradient-to-br from-purple-500 to-indigo-600">
+              <CardContent className="p-6">
+                <div className="flex items-center justify-between mb-4">
+                  <div className="p-2 bg-white/20 rounded-lg backdrop-blur-sm">
+                    <DollarSign className="w-5 h-5 text-white" />
+                  </div>
+                  <span className="text-xs font-medium text-white/80 uppercase tracking-wide">
+                    Stock Value
+                  </span>
                 </div>
-                <span className="text-xs font-medium text-white/80 uppercase tracking-wide">
-                  Stock Value
-                </span>
-              </div>
-              <div className="space-y-2">
-                <p className="text-2xl font-bold text-white">
-                  {formatPrice(analytics.inventory.totalStockValue)}
-                </p>
-                <p className="text-xs text-white/90">Total inventory cost</p>
-              </div>
-            </CardContent>
-          </Card>
+                <div className="space-y-2">
+                  <p className="text-2xl font-bold text-white">
+                    {formatPrice(analytics.inventory.totalStockValue)}
+                  </p>
+                  <p className="text-xs text-white/90">Total inventory cost</p>
+                </div>
+              </CardContent>
+            </Card>
+          </Link>
         </div>
       ) : null}
 
@@ -758,8 +764,8 @@ const AccountingInventoryPage = () => {
                               totalQuantity === 0
                                 ? "text-red-600 dark:text-red-400"
                                 : totalQuantity < 5
-                                ? "text-yellow-600 dark:text-yellow-400"
-                                : "text-emerald-600 dark:text-emerald-400"
+                                  ? "text-yellow-600 dark:text-yellow-400"
+                                  : "text-emerald-600 dark:text-emerald-400"
                             }`}
                           >
                             {totalQuantity}{" "}
@@ -775,8 +781,8 @@ const AccountingInventoryPage = () => {
                               stockStatus.status === "In Stock"
                                 ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-400"
                                 : stockStatus.status === "Low Stock"
-                                ? "bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-400"
-                                : "bg-red-100 text-red-700 dark:bg-red-950 dark:text-red-400"
+                                  ? "bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-400"
+                                  : "bg-red-100 text-red-700 dark:bg-red-950 dark:text-red-400"
                             }`}
                           >
                             {stockStatus.status}
