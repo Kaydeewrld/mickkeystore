@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense } from "react";
+import { Suspense, useState } from "react";
 import { MetricCards } from "./metric-cards";
 import { ProductDetails } from "./product-details";
 import { SalesOverview } from "./sales-overview";
@@ -80,9 +80,11 @@ function PurchaseAndTransferSection() {
     retry: 1,
   });
 
+  const [branchId, setBranchId] = useState<string>("");
   const { products, loading } = useProducts({
     limit: 100,
     page: 1,
+    branch: branchId,
   });
 
   return (
@@ -92,11 +94,13 @@ function PurchaseAndTransferSection() {
       </Suspense>
 
       <Suspense fallback={<Skeleton className="h-96" />}>
-        {loading ? (
-          <Skeleton className="h-96" />
-        ) : (
-          <StockTransfer branches={branches} products={products || []} />
-        )}
+        <StockTransfer
+          branches={branches}
+          products={products || []}
+          branchId={branchId}
+          setBranchId={setBranchId}
+          loading={loading}
+        />
       </Suspense>
     </div>
   );

@@ -59,6 +59,7 @@ import type { Customer } from "@/api/customersApi";
 export default function NewInvoice() {
   const router = useRouter();
   const [formData, setFormData] = useState({
+    customerNote: "",
     customerName: "",
     customerNumber: "",
     customerEmail: "",
@@ -136,6 +137,7 @@ export default function NewInvoice() {
     limit: 20,
     sortBy: "createdAt",
     sortOrder: "desc",
+    branch: formData.branch,
   });
 
   const employees: Employee[] =
@@ -155,8 +157,6 @@ export default function NewInvoice() {
       totalAmount: 0,
     },
   ]);
-
-  const [customerNote, setCustomerNote] = useState("");
 
   // Calculate totals dynamically
   const subTotal = items.reduce(
@@ -251,6 +251,7 @@ export default function NewInvoice() {
     try {
       // Prepare invoice data
       const invoiceData = {
+        invoice_receipt: formData.invoiceReceipt,
         customer_name: formData.customerName,
         customer_number: formData.customerNumber,
         date_of_invoice: formData.dateOfInvoice,
@@ -263,7 +264,7 @@ export default function NewInvoice() {
             product_id: item.product_id,
             quantity: item.quantity,
           })),
-        customer_note: customerNote,
+        customer_note: formData.customerNote,
         sub_total: subTotal,
         delivery_fee: deliveryFee,
         payment_type: formData.paymentType as "pos" | "cash" | "bank transfer",
@@ -615,7 +616,7 @@ export default function NewInvoice() {
       }
 
       // Customer Note
-      if (customerNote.trim()) {
+      if (formData.customerNote.trim()) {
         checkPageBreak(20);
         yPos += 5;
         doc.setFont("helvetica", "bold");
@@ -624,7 +625,7 @@ export default function NewInvoice() {
 
         doc.setFont("helvetica", "normal");
         const noteLines = doc.splitTextToSize(
-          customerNote,
+          formData.customerNote,
           pageWidth - 2 * margin
         );
         noteLines.forEach((line: string) => {
@@ -1117,7 +1118,7 @@ export default function NewInvoice() {
                                                         <span className="font-medium">
                                                           {product.itemName}
                                                         </span>
-                                                        <div className="flex items-center gap-2 text-xs text-white">
+                                                        <div className="flex items-center gap-2 text-xs hover:text-white text-gray-600">
                                                           <span>
                                                             SKU:{" "}
                                                             {product.imeiSku
@@ -1237,8 +1238,10 @@ export default function NewInvoice() {
                 id="customer-note"
                 rows={4}
                 placeholder="Enter any additional notes for the customer..."
-                value={customerNote}
-                onChange={(e) => setCustomerNote(e.target.value)}
+                value={formData.customerNote}
+                onChange={(e) =>
+                  handleInputChange("customerNote", e.target.value)
+                }
               />
             </div>
 
@@ -1310,7 +1313,7 @@ export default function NewInvoice() {
                         }
                       />
                     </div>
-                    <div className="space-y-2">
+                    {/* <div className="space-y-2">
                       <Label
                         htmlFor="additional-notes"
                         className="text-sm font-medium"
@@ -1321,12 +1324,12 @@ export default function NewInvoice() {
                         id="additional-notes"
                         type="text"
                         placeholder="Any additional notes"
-                        value={formData.reference}
+                        value={formData.customerNote}
                         onChange={(e) =>
-                          handleInputChange("reference", e.target.value)
+                          handleInputChange("customerNote", e.target.value)
                         }
                       />
-                    </div>
+                    </div> */}
                   </div>
                 </CardContent>
               </Card>

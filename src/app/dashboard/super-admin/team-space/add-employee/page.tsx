@@ -1200,9 +1200,7 @@ const AddEmployeePage = () => {
         </div>
       }
     >
-      <ProtectedRoute requiredRoles={["Super Admin", "Admin"]}>
-        <AddNewEmployee />
-      </ProtectedRoute>
+      <AddNewEmployee />
     </Suspense>
   );
 };

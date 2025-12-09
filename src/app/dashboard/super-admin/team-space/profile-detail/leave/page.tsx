@@ -325,11 +325,9 @@ const LeaveTableLoadingFallback = () => (
 
 const LeavePage = () => {
   return (
-    <ProtectedRoute requiredRoles={["Super Admin", "Admin", "Staff"]}>
-      <Suspense fallback={<LeaveTableLoadingFallback />}>
-        <LeaveTableContent />
-      </Suspense>
-    </ProtectedRoute>
+    <Suspense fallback={<LeaveTableLoadingFallback />}>
+      <LeaveTableContent />
+    </Suspense>
   );
 };
 

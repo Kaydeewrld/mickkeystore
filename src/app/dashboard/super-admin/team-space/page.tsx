@@ -467,11 +467,7 @@ const EmployeeManagementMain = () => {
 };
 
 const EmployeeManagementPage = () => {
-  return (
-    <ProtectedRoute requiredRoles={["Super Admin", "Admin"]}>
-      <EmployeeManagementMain />
-    </ProtectedRoute>
-  );
+  return <EmployeeManagementMain />;
 };
 
 export default EmployeeManagementPage;

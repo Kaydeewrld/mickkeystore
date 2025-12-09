@@ -23,9 +23,18 @@ import { toast } from "sonner";
 interface StockTransferProps {
   branches: Branch[];
   products: Product[];
+  branchId: string;
+  setBranchId: (branchId: string) => void;
+  loading: boolean;
 }
 
-export function StockTransfer({ branches, products }: StockTransferProps) {
+export function StockTransfer({
+  branches,
+  products,
+  branchId,
+  setBranchId,
+  loading,
+}: StockTransferProps) {
   const [transferForm, setTransferForm] = useState({
     productId: "",
     fromBranchId: "",
@@ -120,6 +129,36 @@ export function StockTransfer({ branches, products }: StockTransferProps) {
         <div className="grid grid-cols-2 gap-4">
           <div>
             <label className="block text-sm font-medium text-foreground mb-2">
+              From Branch
+            </label>
+            <div className="relative">
+              <Select
+                value={transferForm.fromBranchId}
+                onValueChange={(value) => {
+                  setBranchId(value);
+                  setTransferForm({
+                    ...transferForm,
+                    fromBranchId: value,
+                  });
+                }}
+                disabled={loading}
+              >
+                <SelectTrigger className="w-full px-3 py-2 border text-foreground border-border rounded-md focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-transparent appearance-none bg-background">
+                  <SelectValue placeholder="Select from branch" />
+                </SelectTrigger>
+                <SelectContent>
+                  {branches.map((branch) => (
+                    <SelectItem key={branch._id} value={branch._id}>
+                      {branch.name} - {branch.state}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <ChevronDown className="absolute right-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-muted-foreground pointer-events-none" />
+            </div>
+          </div>
+          <div>
+            <label className="block text-sm font-medium text-foreground mb-2">
               Product
             </label>
             <div className="relative">
@@ -131,6 +170,7 @@ export function StockTransfer({ branches, products }: StockTransferProps) {
                     productId: value,
                   })
                 }
+                disabled={loading}
               >
                 <SelectTrigger className="w-full px-3 py-2 border text-foreground border-border rounded-md focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-transparent appearance-none bg-background">
                   <SelectValue placeholder="Select product" />
@@ -139,34 +179,6 @@ export function StockTransfer({ branches, products }: StockTransferProps) {
                   {products.map((product) => (
                     <SelectItem key={product._id} value={product._id}>
                       {product.itemName} (Qty: {product.quantity})
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              <ChevronDown className="absolute right-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-muted-foreground pointer-events-none" />
-            </div>
-          </div>
-          <div>
-            <label className="block text-sm font-medium text-foreground mb-2">
-              From Branch
-            </label>
-            <div className="relative">
-              <Select
-                value={transferForm.fromBranchId}
-                onValueChange={(value) =>
-                  setTransferForm({
-                    ...transferForm,
-                    fromBranchId: value,
-                  })
-                }
-              >
-                <SelectTrigger className="w-full px-3 py-2 border text-foreground border-border rounded-md focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-transparent appearance-none bg-background">
-                  <SelectValue placeholder="Select from branch" />
-                </SelectTrigger>
-                <SelectContent>
-                  {branches.map((branch) => (
-                    <SelectItem key={branch._id} value={branch._id}>
-                      {branch.name} - {branch.state}
                     </SelectItem>
                   ))}
                 </SelectContent>

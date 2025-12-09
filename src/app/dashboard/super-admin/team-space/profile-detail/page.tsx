@@ -427,11 +427,7 @@ const EmployeePage = () => {
 };
 
 const EmployeeProfilePage = () => {
-  return (
-    <ProtectedRoute requiredRoles={["Super Admin", "Admin", "Staff"]}>
-      <EmployeePage />
-    </ProtectedRoute>
-  );
+  return <EmployeePage />;
 };
 
 export default EmployeeProfilePage;

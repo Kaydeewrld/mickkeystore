@@ -188,7 +188,7 @@ const RepairTrackingPage = () => {
   };
 
   return (
-    <ProtectedRoute requiredRoles={["admin", "Super Admin"]}>
+    <div>
       <div className="space-y-6">
         {/* Header */}
         <div className="mb-6">
@@ -223,7 +223,10 @@ const RepairTrackingPage = () => {
                 <Popover>
                   <PopoverTrigger asChild>
                     <button className="flex items-center gap-2 text-sm text-muted-foreground border border-input rounded px-3 py-1.5 hover:bg-muted">
-                      <Icon icon="mage:calendar" className="w-4 h-4 text-muted-foreground" />
+                      <Icon
+                        icon="mage:calendar"
+                        className="w-4 h-4 text-muted-foreground"
+                      />
                       {dateFilter ? format(dateFilter, "PPP") : "Select date"}
                     </button>
                   </PopoverTrigger>
@@ -276,7 +279,10 @@ const RepairTrackingPage = () => {
                       className="w-[200px] justify-between text-sm text-muted-foreground border border-input rounded px-2 py-1 h-auto"
                     >
                       {selectedEngineerName || "Select engineer..."}
-                      <Icon icon="mage:chevron-up-down" className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                      <Icon
+                        icon="mage:chevron-up-down"
+                        className="ml-2 h-4 w-4 shrink-0 opacity-50"
+                      />
                     </Button>
                   </PopoverTrigger>
                   <PopoverContent className="w-[200px] p-0" align="start">
@@ -374,7 +380,10 @@ const RepairTrackingPage = () => {
                   <tr>
                     <td colSpan={8} className="px-4 py-8 text-center">
                       <div className="flex items-center justify-center">
-                        <Icon icon="mage:loader" className="w-6 h-6 animate-spin mr-2" />
+                        <Icon
+                          icon="mage:loader"
+                          className="w-6 h-6 animate-spin mr-2"
+                        />
                         <span className="text-muted-foreground">
                           Loading repairs...
                         </span>
@@ -494,7 +503,10 @@ const RepairTrackingPage = () => {
                   <tr>
                     <td colSpan={4} className="px-4 py-8 text-center">
                       <div className="flex items-center justify-center">
-                        <Icon icon="mage:loader" className="w-4 h-4 animate-spin mr-2" />
+                        <Icon
+                          icon="mage:loader"
+                          className="w-4 h-4 animate-spin mr-2"
+                        />
                         <span className="text-muted-foreground">
                           Loading activity logs...
                         </span>
@@ -845,7 +857,7 @@ const RepairTrackingPage = () => {
           </div>
         )}
       </div>
-    </ProtectedRoute>
+    </div>
   );
 };
 

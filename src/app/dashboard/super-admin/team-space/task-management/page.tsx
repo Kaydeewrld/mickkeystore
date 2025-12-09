@@ -587,11 +587,7 @@ function TaskManagement() {
 }
 
 const TaskManagementPage = () => {
-  return (
-    <ProtectedRoute requiredRoles={["Super Admin", "Admin"]}>
-      <TaskManagement />
-    </ProtectedRoute>
-  );
+  return <TaskManagement />;
 };
 
 export default TaskManagementPage;

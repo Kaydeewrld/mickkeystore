@@ -23,6 +23,7 @@ import { SuperAdminHeader } from "@/app/dashboard/_components/super-admin-header
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/useAuth";
 import { toast } from "sonner";
+import ProtectedRoute from "@/components/ProtectedRoute";
 
 interface SubRoute {
   label: string;
@@ -218,95 +219,173 @@ export default function DashboardLayout({
   };
 
   return (
-    <SidebarProvider
-      open={!shouldCollapseToIcons}
-      onOpenChange={(open) => {
-        if (isOnMessagesRoute) {
-          setIsManuallyCollapsed(!open);
-        } else {
-          setSidebarOpen(open);
-        }
-      }}
-      className="bg-transparent font-nunito"
-    >
-      <Sidebar
-        side="left"
-        collapsible="icon"
-        className="border-r border-sidebar-border "
+    <ProtectedRoute requiredRoles={["Super Admin", "IT", "Admin"]}>
+      <SidebarProvider
+        open={!shouldCollapseToIcons}
+        onOpenChange={(open) => {
+          if (isOnMessagesRoute) {
+            setIsManuallyCollapsed(!open);
+          } else {
+            setSidebarOpen(open);
+          }
+        }}
+        className="bg-transparent font-nunito"
       >
-        <SidebarHeader className="">
-          <div className="flex items-center justify-between px-2 ">
-            <div className="flex items-center overflow-hidden">
-              {shouldCollapseToIcons ? (
-                <Image
-                  src="/logo-short.png"
-                  alt="MickkyStore Logo"
-                  width={180}
-                  height={40}
-                  className="h-8 object-contain"
-                />
-              ) : (
-                <Image
-                  src="/logo.png"
-                  alt="MickkyStore Logo"
-                  width={180}
-                  height={40}
-                  className="h-8 object-contain"
-                />
-              )}
-            </div>
-            {isOnMessagesRoute && (
-              <button
-                className="hidden lg:block p-1 hover:bg-muted rounded transition-colors"
-                onClick={toggleSidebarCollapse}
-                aria-label={
-                  shouldCollapseToIcons ? "Expand sidebar" : "Collapse sidebar"
-                }
-              >
+        <Sidebar
+          side="left"
+          collapsible="icon"
+          className="border-r border-sidebar-border "
+        >
+          <SidebarHeader className="">
+            <div className="flex items-center justify-between px-2 ">
+              <div className="flex items-center overflow-hidden">
                 {shouldCollapseToIcons ? (
-                  <Icon
-                    icon="mage:chevron-right"
-                    className="w-4 h-4 text-sidebar-foreground"
+                  <Image
+                    src="/logo-short.png"
+                    alt="MickkyStore Logo"
+                    width={180}
+                    height={40}
+                    className="h-8 object-contain"
                   />
                 ) : (
-                  <Icon
-                    icon="mage:chevron-left"
-                    className="w-4 h-4 text-sidebar-foreground"
+                  <Image
+                    src="/logo.png"
+                    alt="MickkyStore Logo"
+                    width={180}
+                    height={40}
+                    className="h-8 object-contain"
                   />
                 )}
-              </button>
-            )}
-          </div>
-        </SidebarHeader>
+              </div>
+              {isOnMessagesRoute && (
+                <button
+                  className="hidden lg:block p-1 hover:bg-muted rounded transition-colors"
+                  onClick={toggleSidebarCollapse}
+                  aria-label={
+                    shouldCollapseToIcons
+                      ? "Expand sidebar"
+                      : "Collapse sidebar"
+                  }
+                >
+                  {shouldCollapseToIcons ? (
+                    <Icon
+                      icon="mage:chevron-right"
+                      className="w-4 h-4 text-sidebar-foreground"
+                    />
+                  ) : (
+                    <Icon
+                      icon="mage:chevron-left"
+                      className="w-4 h-4 text-sidebar-foreground"
+                    />
+                  )}
+                </button>
+              )}
+            </div>
+          </SidebarHeader>
 
-        <SidebarContent>
-          <SidebarGroup>
-            {!shouldCollapseToIcons && (
-              <SidebarGroupLabel>Home</SidebarGroupLabel>
-            )}
-            <SidebarGroupContent>
-              <SidebarMenu className="gap-[22px]">
-                {navItems.map((item, index) => {
-                  const isActive = isActiveRoute(item.href);
-                  const hasSubRoutes =
-                    item.subRoutes && item.subRoutes.length > 0;
-                  // Only use the expandedMenus state - user controls expansion/collapse
-                  const isExpanded = isMenuExpanded(item.href);
+          <SidebarContent>
+            <SidebarGroup>
+              {!shouldCollapseToIcons && (
+                <SidebarGroupLabel>Home</SidebarGroupLabel>
+              )}
+              <SidebarGroupContent>
+                <SidebarMenu className="gap-[22px]">
+                  {navItems.map((item, index) => {
+                    const isActive = isActiveRoute(item.href);
+                    const hasSubRoutes =
+                      item.subRoutes && item.subRoutes.length > 0;
+                    // Only use the expandedMenus state - user controls expansion/collapse
+                    const isExpanded = isMenuExpanded(item.href);
 
-                  return (
-                    <React.Fragment key={item.href}>
-                      {index === 4 && !shouldCollapseToIcons && (
-                        <SidebarGroupLabel className="mt-2">
-                          Others
-                        </SidebarGroupLabel>
-                      )}
-                      <SidebarMenuItem>
-                        {hasSubRoutes ? (
-                          // Parent menu with sub-routes
-                          <div className="w-full ">
+                    return (
+                      <React.Fragment key={item.href}>
+                        {index === 4 && !shouldCollapseToIcons && (
+                          <SidebarGroupLabel className="mt-2">
+                            Others
+                          </SidebarGroupLabel>
+                        )}
+                        <SidebarMenuItem>
+                          {hasSubRoutes ? (
+                            // Parent menu with sub-routes
+                            <div className="w-full ">
+                              <SidebarMenuButton
+                                onClick={() => toggleMenu(item.href)}
+                                isActive={isActive && !isExpanded}
+                                tooltip={
+                                  shouldCollapseToIcons ? item.label : undefined
+                                }
+                                className={
+                                  isActive
+                                    ? "gradient-primary text-white hover:bg-gradient-primary hover:text-white data-[active=true]:gradient-primary data-[active=true]:text-white"
+                                    : "text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
+                                }
+                              >
+                                <Icon icon={item.icon} className="w-5 h-5" />
+                                <span className="flex-1">{item.label}</span>
+                                {!shouldCollapseToIcons && (
+                                  <Icon
+                                    icon={
+                                      isExpanded
+                                        ? "mage:chevron-up"
+                                        : "mage:chevron-down"
+                                    }
+                                    className="w-4 h-4 ml-auto transition-transform"
+                                  />
+                                )}
+                              </SidebarMenuButton>
+
+                              {/* Sub-routes with tree connector design */}
+                              {isExpanded && !shouldCollapseToIcons && (
+                                <div className="ml-3 mt-1 space-y-2">
+                                  {item.subRoutes?.map((subRoute, subIndex) => {
+                                    const isSubActive = isActiveSubRoute(
+                                      subRoute.href
+                                    );
+                                    const isLast =
+                                      subIndex ===
+                                      (item.subRoutes?.length || 0) - 1;
+
+                                    return (
+                                      <div
+                                        key={subRoute.href}
+                                        className="relative flex items-stretch"
+                                      >
+                                        {/* Vertical line connector */}
+                                        <div className="relative flex flex-col items-center w-5">
+                                          {/* Vertical line - extends from top, stops at horizontal for last item */}
+                                          <div
+                                            className={`absolute left-1/2 -translate-x-1/2 w-[2px] bg-primary/40 ${
+                                              isLast
+                                                ? "top-0 h-[14px]"
+                                                : "top-0 bottom-0"
+                                            }`}
+                                          />
+                                          {/* Horizontal line connector */}
+                                          <div className="absolute left-1/2 top-[14px] w-[10px] h-[2px] bg-primary/40" />
+                                        </div>
+
+                                        {/* Sub-route link */}
+                                        <Link
+                                          href={subRoute.href}
+                                          className={`flex-1 py-2 px-3 text-sm rounded-md transition-colors ${
+                                            isSubActive
+                                              ? "bg-primary/10 text-primary font-medium"
+                                              : "text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
+                                          }`}
+                                        >
+                                          {subRoute.label}
+                                        </Link>
+                                      </div>
+                                    );
+                                  })}
+                                </div>
+                              )}
+                            </div>
+                          ) : (
+                            // Regular menu item without sub-routes
                             <SidebarMenuButton
-                              onClick={() => toggleMenu(item.href)}
-                              isActive={isActive && !isExpanded}
+                              asChild
+                              isActive={isActive}
                               tooltip={
                                 shouldCollapseToIcons ? item.label : undefined
                               }
@@ -316,155 +395,82 @@ export default function DashboardLayout({
                                   : "text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
                               }
                             >
-                              <Icon icon={item.icon} className="w-5 h-5" />
-                              <span className="flex-1">{item.label}</span>
-                              {!shouldCollapseToIcons && (
-                                <Icon
-                                  icon={
-                                    isExpanded
-                                      ? "mage:chevron-up"
-                                      : "mage:chevron-down"
-                                  }
-                                  className="w-4 h-4 ml-auto transition-transform"
-                                />
-                              )}
+                              <Link href={item.href}>
+                                <Icon icon={item.icon} className="w-5 h-5" />
+                                <span>{item.label}</span>
+                              </Link>
                             </SidebarMenuButton>
-
-                            {/* Sub-routes with tree connector design */}
-                            {isExpanded && !shouldCollapseToIcons && (
-                              <div className="ml-3 mt-1 space-y-2">
-                                {item.subRoutes?.map((subRoute, subIndex) => {
-                                  const isSubActive = isActiveSubRoute(
-                                    subRoute.href
-                                  );
-                                  const isLast =
-                                    subIndex ===
-                                    (item.subRoutes?.length || 0) - 1;
-
-                                  return (
-                                    <div
-                                      key={subRoute.href}
-                                      className="relative flex items-stretch"
-                                    >
-                                      {/* Vertical line connector */}
-                                      <div className="relative flex flex-col items-center w-5">
-                                        {/* Vertical line - extends from top, stops at horizontal for last item */}
-                                        <div
-                                          className={`absolute left-1/2 -translate-x-1/2 w-[2px] bg-primary/40 ${
-                                            isLast
-                                              ? "top-0 h-[14px]"
-                                              : "top-0 bottom-0"
-                                          }`}
-                                        />
-                                        {/* Horizontal line connector */}
-                                        <div className="absolute left-1/2 top-[14px] w-[10px] h-[2px] bg-primary/40" />
-                                      </div>
-
-                                      {/* Sub-route link */}
-                                      <Link
-                                        href={subRoute.href}
-                                        className={`flex-1 py-2 px-3 text-sm rounded-md transition-colors ${
-                                          isSubActive
-                                            ? "bg-primary/10 text-primary font-medium"
-                                            : "text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
-                                        }`}
-                                      >
-                                        {subRoute.label}
-                                      </Link>
-                                    </div>
-                                  );
-                                })}
-                              </div>
-                            )}
-                          </div>
-                        ) : (
-                          // Regular menu item without sub-routes
-                          <SidebarMenuButton
-                            asChild
-                            isActive={isActive}
-                            tooltip={
-                              shouldCollapseToIcons ? item.label : undefined
-                            }
-                            className={
-                              isActive
-                                ? "gradient-primary text-white hover:bg-gradient-primary hover:text-white data-[active=true]:gradient-primary data-[active=true]:text-white"
-                                : "text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
-                            }
-                          >
-                            <Link href={item.href}>
-                              <Icon icon={item.icon} className="w-5 h-5" />
-                              <span>{item.label}</span>
-                            </Link>
-                          </SidebarMenuButton>
-                        )}
-                      </SidebarMenuItem>
-                    </React.Fragment>
-                  );
-                })}
-              </SidebarMenu>
-            </SidebarGroupContent>
-          </SidebarGroup>
-        </SidebarContent>
-
-        <SidebarFooter className="py-4 !rounded-br-3xl">
-          <SidebarGroup className="">
-            {!shouldCollapseToIcons && (
-              <SidebarGroupContent>
-                <aside className="bg-muted/50 dark:bg-muted rounded-[8px] px-[15px] py-[11px] border border-border">
-                  <div className="flex items-center gap-2 mb-2">
-                    <Icon
-                      icon="mage:help-circle"
-                      className="w-5 h-5 text-primary"
-                    />
-                    <p className="font-inter font-bold text-foreground">
-                      Need Help
-                    </p>
-                  </div>
-
-                  <p className="font-inter font-normal text-sm text-muted-foreground mb-5">
-                    You can message the IT head for issues, or create a ticket.
-                  </p>
-
-                  <Link href="mailto:mickkystoreventures@gmail.com">
-                    <Button className="w-full gradient-primary text-white">
-                      Contact Support
-                    </Button>
-                  </Link>
-                </aside>
-
-                <button
-                  onClick={handleLogout}
-                  className="flex items-center gap-2.5 text-sm mt-14 text-destructive bg-muted/50 dark:bg-muted py-3 px-4 rounded-[8px] border border-border cursor-pointer hover:bg-muted transition-colors w-full"
-                >
-                  <Icon icon="solar:logout-broken" className="w-5 h-5" />
-                  <p className="font-inter font-medium">Log Out</p>
-                </button>
+                          )}
+                        </SidebarMenuItem>
+                      </React.Fragment>
+                    );
+                  })}
+                </SidebarMenu>
               </SidebarGroupContent>
-            )}
-          </SidebarGroup>
-        </SidebarFooter>
-      </Sidebar>
-      <SidebarInset className="relative overflow-auto max-h-svh">
-        {/* Main Content Area */}
-        <div
-          className={`${isOnMessagesRoute ? "h-screen overflow-hidden" : ""}`}
-        >
+            </SidebarGroup>
+          </SidebarContent>
+
+          <SidebarFooter className="py-4 !rounded-br-3xl">
+            <SidebarGroup className="">
+              {!shouldCollapseToIcons && (
+                <SidebarGroupContent>
+                  <aside className="bg-muted/50 dark:bg-muted rounded-[8px] px-[15px] py-[11px] border border-border">
+                    <div className="flex items-center gap-2 mb-2">
+                      <Icon
+                        icon="mage:help-circle"
+                        className="w-5 h-5 text-primary"
+                      />
+                      <p className="font-inter font-bold text-foreground">
+                        Need Help
+                      </p>
+                    </div>
+
+                    <p className="font-inter font-normal text-sm text-muted-foreground mb-5">
+                      You can message the IT head for issues, or create a
+                      ticket.
+                    </p>
+
+                    <Link href="mailto:mickkystoreventures@gmail.com">
+                      <Button className="w-full gradient-primary text-white">
+                        Contact Support
+                      </Button>
+                    </Link>
+                  </aside>
+
+                  <button
+                    onClick={handleLogout}
+                    className="flex items-center gap-2.5 text-sm mt-14 text-destructive bg-muted/50 dark:bg-muted py-3 px-4 rounded-[8px] border border-border cursor-pointer hover:bg-muted transition-colors w-full"
+                  >
+                    <Icon icon="solar:logout-broken" className="w-5 h-5" />
+                    <p className="font-inter font-medium">Log Out</p>
+                  </button>
+                </SidebarGroupContent>
+              )}
+            </SidebarGroup>
+          </SidebarFooter>
+        </Sidebar>
+        <SidebarInset className="relative overflow-auto max-h-svh">
+          {/* Main Content Area */}
           <div
-            className={`${
-              isOnMessagesRoute ? "relative" : "sticky top-0 z-30"
-            }`}
+            className={`${isOnMessagesRoute ? "h-screen overflow-hidden" : ""}`}
           >
-            <SuperAdminHeader isNotificationActive={isNotificationActive} />
+            <div
+              className={`${
+                isOnMessagesRoute ? "relative" : "sticky top-0 z-30"
+              }`}
+            >
+              <SuperAdminHeader isNotificationActive={isNotificationActive} />
+            </div>
+            <main
+              className={`overflow-x-hidden ${
+                isOnMessagesRoute ? "p-0 h-full overflow-hidden" : "p-4 sm:p-6"
+              }`}
+            >
+              {children}
+            </main>
           </div>
-          <main
-            className={`overflow-x-hidden ${
-              isOnMessagesRoute ? "p-0 h-full overflow-hidden" : "p-4 sm:p-6"
-            }`}
-          >
-            {children}
-          </main>
-        </div>
-      </SidebarInset>
-    </SidebarProvider>
+        </SidebarInset>
+      </SidebarProvider>
+    </ProtectedRoute>
   );
 }

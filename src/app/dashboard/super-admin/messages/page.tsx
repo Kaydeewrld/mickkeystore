@@ -1010,11 +1010,7 @@ const DeliveryChatApp = () => {
 };
 
 const MessagesPage = () => {
-  return (
-    <ProtectedRoute requiredRoles={["Super Admin", "Admin"]}>
-      <DeliveryChatApp />
-    </ProtectedRoute>
-  );
+  return <DeliveryChatApp />;
 };
 
 export default MessagesPage;

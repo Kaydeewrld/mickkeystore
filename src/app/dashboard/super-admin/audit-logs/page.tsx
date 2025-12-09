@@ -551,11 +551,7 @@ const AuditLogsPage = () => {
 };
 
 const ProtectedAuditLogsPage = () => {
-  return (
-    <ProtectedRoute requiredRoles={["Super Admin", "Admin"]}>
-      <AuditLogsPage />
-    </ProtectedRoute>
-  );
+  return <AuditLogsPage />;
 };
 
 export default ProtectedAuditLogsPage;

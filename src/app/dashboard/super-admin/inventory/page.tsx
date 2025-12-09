@@ -28,10 +28,8 @@ function InventoryPageSkeleton() {
 
 export default function InventoryPage() {
   return (
-    <ProtectedRoute requiredRoles={["admin", "Super Admin"]}>
-      <Suspense fallback={<InventoryPageSkeleton />}>
-        <InventoryContainer />
-      </Suspense>
-    </ProtectedRoute>
+    <Suspense fallback={<InventoryPageSkeleton />}>
+      <InventoryContainer />
+    </Suspense>
   );
 }

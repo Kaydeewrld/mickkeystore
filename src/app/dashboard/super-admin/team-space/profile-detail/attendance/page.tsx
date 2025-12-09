@@ -351,11 +351,9 @@ const AttendanceTableLoadingFallback = () => (
 
 const AttendancePage = () => {
   return (
-    <ProtectedRoute requiredRoles={["Super Admin", "Admin", "Staff"]}>
-      <Suspense fallback={<AttendanceTableLoadingFallback />}>
-        <AttendanceTableContent />
-      </Suspense>
-    </ProtectedRoute>
+    <Suspense fallback={<AttendanceTableLoadingFallback />}>
+      <AttendanceTableContent />
+    </Suspense>
   );
 };
 

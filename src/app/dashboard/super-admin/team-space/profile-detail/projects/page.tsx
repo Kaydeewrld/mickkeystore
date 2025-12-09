@@ -1,6 +1,6 @@
-'use client';
-import React, { Suspense } from 'react';
-import ProtectedRoute from '../../../../../../components/ProtectedRoute';
+"use client";
+import React, { Suspense } from "react";
+import ProtectedRoute from "../../../../../../components/ProtectedRoute";
 
 const projectsData = [
   {
@@ -8,29 +8,29 @@ const projectsData = [
     jobName: "Design Website",
     startDate: "Feb 01, 2025",
     finishDate: "Apr 05, 2025",
-    status: "Completed"
+    status: "Completed",
   },
   {
     srNo: 2,
     jobName: "New Month Flyer",
     startDate: "Feb 01, 2025",
     finishDate: "Feb 01, 2025",
-    status: "Completed"
+    status: "Completed",
   },
   {
     srNo: 3,
     jobName: "Promotion Flyer",
     startDate: "April 05, 2025",
     finishDate: "March 05, 2025",
-    status: "In Process"
+    status: "In Process",
   },
   {
     srNo: 4,
     jobName: "Project Launch",
     startDate: "Jan 12, 2025",
     finishDate: "Jan 12, 2025",
-    status: "In Process"
-  }
+    status: "In Process",
+  },
 ];
 
 function ProjectsTableContent() {
@@ -41,7 +41,7 @@ function ProjectsTableContent() {
         <div className="px-6 py-4 border-b border-border">
           <h3 className="text-lg font-semibold text-foreground">Projects</h3>
         </div>
-        
+
         <div className="overflow-x-auto">
           <table className="w-full">
             {/* Table Header */}
@@ -64,7 +64,7 @@ function ProjectsTableContent() {
                 </th>
               </tr>
             </thead>
-            
+
             {/* Table Body */}
             <tbody className="divide-y divide-border">
               {projectsData.map((project, index) => (
@@ -82,11 +82,13 @@ function ProjectsTableContent() {
                     {project.finishDate}
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap">
-                    <span className={`inline-flex px-3 py-1 text-xs font-medium rounded-sm ${
-                      project.status === 'Completed' 
-                        ? 'bg-green-500 text-white' 
-                        : 'bg-yellow-500 text-white'
-                    }`}>
+                    <span
+                      className={`inline-flex px-3 py-1 text-xs font-medium rounded-sm ${
+                        project.status === "Completed"
+                          ? "bg-green-500 text-white"
+                          : "bg-yellow-500 text-white"
+                      }`}
+                    >
                       {project.status}
                     </span>
                   </td>
@@ -111,11 +113,9 @@ const ProjectsTableLoadingFallback = () => (
 
 const ProjectsPage = () => {
   return (
-    <ProtectedRoute requiredRoles={['Super Admin', 'Admin', 'Staff']}>
-      <Suspense fallback={<ProjectsTableLoadingFallback />}>
-        <ProjectsTableContent />
-      </Suspense>
-    </ProtectedRoute>
+    <Suspense fallback={<ProjectsTableLoadingFallback />}>
+      <ProjectsTableContent />
+    </Suspense>
   );
 };
 

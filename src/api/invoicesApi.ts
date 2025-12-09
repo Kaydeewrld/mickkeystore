@@ -42,6 +42,7 @@ export interface Invoice {
 }
 
 export interface CreateInvoiceRequest {
+  invoice_receipt: string;
   customer_name: string;
   customer_number: string;
   date_of_invoice: string;

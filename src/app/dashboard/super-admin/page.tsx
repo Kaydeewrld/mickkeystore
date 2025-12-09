@@ -285,7 +285,7 @@ const DashboardPage = () => {
   }
 
   return (
-    <ProtectedRoute requiredRoles={["admin", "Super Admin", "IT"]}>
+    <div>
       {loading && !analyticsData ? (
         <DashboardSkeleton />
       ) : (
@@ -799,7 +799,7 @@ const DashboardPage = () => {
           </Card>
         </div>
       )}
-    </ProtectedRoute>
+    </div>
   );
 };
 
