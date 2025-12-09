@@ -208,18 +208,21 @@ const TransactionsPage = () => {
   // Prepare chart data from transactions
   const chartData = useMemo(() => {
     // Group transactions by date
-    const groupedByDate = transactions.reduce((acc, transaction) => {
-      const date = new Date(transaction.date)?.toLocaleDateString("en-US", {
-        month: "short",
-        day: "numeric",
-      });
-      if (!acc[date]) {
-        acc[date] = { date, amount: 0, count: 0 };
-      }
-      acc[date].amount += transaction.amount || 0;
-      acc[date].count += 1;
-      return acc;
-    }, {} as Record<string, { date: string; amount: number; count: number }>);
+    const groupedByDate = transactions.reduce(
+      (acc, transaction) => {
+        const date = new Date(transaction.date)?.toLocaleDateString("en-US", {
+          month: "short",
+          day: "numeric",
+        });
+        if (!acc[date]) {
+          acc[date] = { date, amount: 0, count: 0 };
+        }
+        acc[date].amount += transaction.amount || 0;
+        acc[date].count += 1;
+        return acc;
+      },
+      {} as Record<string, { date: string; amount: number; count: number }>
+    );
 
     // Convert to array and sort by date
     const data = Object.values(groupedByDate)
@@ -570,17 +573,19 @@ const TransactionsPage = () => {
               <span className="text-xs font-semibold text-white">+22%</span>
             </div> */}
           </div>
-          <div className="space-y-2">
-            <p className="text-3xl font-bold text-white">
-              {metrics.totalTransactions.toLocaleString()}
-            </p>
-            <p className="text-sm font-medium text-white/90">
-              Total Transactions
-            </p>
-            <div className="flex items-center gap-2 text-xs text-white/80">
-              <span>{metrics.paidTransactions} paid</span>
+          <Link href="/dashboard/accounting/reports/transactions">
+            <div className="space-y-2">
+              <p className="text-3xl font-bold text-white">
+                {metrics.totalTransactions.toLocaleString()}
+              </p>
+              <p className="text-sm font-medium text-white/90">
+                Total Transactions
+              </p>
+              <div className="flex items-center gap-2 text-xs text-white/80">
+                <span>{metrics.paidTransactions} paid</span>
+              </div>
             </div>
-          </div>
+          </Link>
         </div>
 
         {/* Total Invoices - Blue */}
@@ -590,15 +595,19 @@ const TransactionsPage = () => {
               <FileText className="w-6 h-6 text-white" />
             </div>
           </div>
-          <div className="space-y-2">
-            <p className="text-3xl font-bold text-white">
-              {metrics.totalInvoices.toLocaleString()}
-            </p>
-            <p className="text-sm font-medium text-white/90">Total Invoices</p>
-            <div className="flex items-center gap-2 text-xs text-white/80">
-              <span>{metrics.unpaidInvoices} unpaid</span>
+          <Link href="/dashboard/accounting/reports/financial">
+            <div className="space-y-2">
+              <p className="text-3xl font-bold text-white">
+                {metrics.totalInvoices.toLocaleString()}
+              </p>
+              <p className="text-sm font-medium text-white/90">
+                Total Invoices
+              </p>
+              <div className="flex items-center gap-2 text-xs text-white/80">
+                <span>{metrics.unpaidInvoices} unpaid</span>
+              </div>
             </div>
-          </div>
+          </Link>
         </div>
 
         {/* Transaction Revenue - Green */}
@@ -608,17 +617,19 @@ const TransactionsPage = () => {
               <DollarSign className="w-6 h-6 text-white" />
             </div>
           </div>
-          <div className="space-y-2">
-            <p className="text-3xl font-bold text-white">
-              ₦{metrics.totalTransactionAmount.toLocaleString()}
-            </p>
-            <p className="text-sm font-medium text-white/90">
-              Transaction Revenue
-            </p>
-            <div className="flex items-center gap-2 text-xs text-white/80">
-              <span>All time</span>
+          <Link href="/dashboard/accounting/reports/financial">
+            <div className="space-y-2">
+              <p className="text-3xl font-bold text-white">
+                ₦{metrics.totalTransactionAmount.toLocaleString()}
+              </p>
+              <p className="text-sm font-medium text-white/90">
+                Transaction Revenue
+              </p>
+              <div className="flex items-center gap-2 text-xs text-white/80">
+                <span>All time</span>
+              </div>
             </div>
-          </div>
+          </Link>
         </div>
 
         {/* Invoice Revenue - Purple */}
@@ -628,15 +639,19 @@ const TransactionsPage = () => {
               <ShoppingCart className="w-6 h-6 text-white" />
             </div>
           </div>
-          <div className="space-y-2">
-            <p className="text-3xl font-bold text-white">
-              ₦{metrics.totalInvoiceAmount.toLocaleString()}
-            </p>
-            <p className="text-sm font-medium text-white/90">Invoice Revenue</p>
-            <div className="flex items-center gap-2 text-xs text-white/80">
-              <span>All time</span>
+          <Link href="/dashboard/accounting/reports/financial">
+            <div className="space-y-2">
+              <p className="text-3xl font-bold text-white">
+                ₦{metrics.totalInvoiceAmount.toLocaleString()}
+              </p>
+              <p className="text-sm font-medium text-white/90">
+                Invoice Revenue
+              </p>
+              <div className="flex items-center gap-2 text-xs text-white/80">
+                <span>All time</span>
+              </div>
             </div>
-          </div>
+          </Link>
         </div>
       </div>
 

@@ -21,6 +21,9 @@ import {
   SelectItem,
   SelectContent,
 } from "@/components/ui/select";
+import { Button } from "@/components/ui/button";
+import { Icon } from "@iconify/react";
+import { toast } from "sonner";
 
 // Helper function to calculate total amount for a sale
 const calculateSaleAmount = (sale: {
@@ -85,6 +88,7 @@ export default function AccountingDashboard() {
     error: salesError,
     pagination,
     clearError: clearSalesError,
+    deleteSale,
   } = useProductSales({
     page: currentPage,
     limit: 10,
@@ -93,6 +97,16 @@ export default function AccountingDashboard() {
     sales_type: selectedSalesType || undefined,
     payment_mode: selectedPaymentMode || undefined,
   });
+
+  const handleDeleteSale = async (id: string) => {
+    try {
+      await deleteSale(id);
+      toast.success("Sale deleted successfully");
+    } catch (error) {
+      toast.error("Failed to delete sale");
+      console.error("Error deleting sale:", error);
+    }
+  };
 
   // Handle search with debouncing
   useEffect(() => {
@@ -312,6 +326,9 @@ export default function AccountingDashboard() {
                 <th className="text-left p-4 font-medium text-sm text-muted-foreground min-w-[120px]">
                   Salesperson
                 </th>
+                <th className="text-left p-4 font-medium text-sm text-muted-foreground min-w-[120px]">
+                  Actions
+                </th>
               </tr>
             </thead>
             <tbody>
@@ -392,6 +409,20 @@ export default function AccountingDashboard() {
                       </td>
                       <td className="p-4 text-xs text-foreground">
                         {sale.sales_person?.name || "N/A"}
+                      </td>
+                      <td>
+                        <Button
+                          variant="destructive"
+                          size="sm"
+                          onClick={() => handleDeleteSale(sale._id || "")}
+                          disabled={salesLoading}
+                        >
+                          {salesLoading ? (
+                            <Loader2 className="w-4 h-4 animate-spin" />
+                          ) : (
+                            <Icon icon="mage:trash" className="w-4 h-4" />
+                          )}
+                        </Button>
                       </td>
                     </tr>
                   );
