@@ -82,6 +82,11 @@ const SalesSidebar = () => {
       icon: "mage:calendar",
     },
     {
+      name: "Tasks",
+      href: "/dashboard/sales-rep/task-management",
+      icon: "mage:clipboard",
+    },
+    {
       name: "In-House Messages",
       href: "/dashboard/sales-rep/messaging",
       icon: "mage:message",
@@ -238,8 +243,8 @@ const SalesSidebar = () => {
                         item.isDestructive
                           ? "text-destructive hover:bg-destructive/10 hover:text-destructive"
                           : active
-                          ? "gradient-primary text-white hover:bg-gradient-primary hover:text-white data-[active=true]:gradient-primary data-[active=true]:text-white"
-                          : "text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
+                            ? "gradient-primary text-white hover:bg-gradient-primary hover:text-white data-[active=true]:gradient-primary data-[active=true]:text-white"
+                            : "text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
                       }
                     >
                       <Link href={item.href}>

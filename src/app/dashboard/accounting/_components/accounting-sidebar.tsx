@@ -21,6 +21,7 @@ import {
   CircleHelpIcon,
   LogOutIcon,
   MessageCircle,
+  ClipboardList,
 } from "lucide-react";
 import {
   Sidebar,
@@ -121,6 +122,11 @@ export function AccountingSidebar() {
       name: "Calendar",
       href: "/dashboard/accounting/calendar",
       icon: Calendar,
+    },
+    {
+      name: "Tasks",
+      href: "/dashboard/accounting/task-management",
+      icon: ClipboardList,
     },
     {
       name: "Messaging",

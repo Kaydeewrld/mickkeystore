@@ -87,6 +87,7 @@ export interface ProductSales {
   customer_address: string;
   address?: Address;
   loyalty_id?: string;
+  counter_balance?: number;
   branch: {
     balance: number;
     _id: string;

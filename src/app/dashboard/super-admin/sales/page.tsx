@@ -283,6 +283,9 @@ export default function AccountingDashboard() {
                   />
                 </th>
                 <th className="text-left p-4 font-medium text-sm text-muted-foreground min-w-[100px]">
+                  Product
+                </th>
+                <th className="text-left p-4 font-medium text-sm text-muted-foreground min-w-[100px]">
                   Receipt date#
                 </th>
                 <th className="text-left p-4 font-medium text-sm text-muted-foreground min-w-[120px]">
@@ -302,6 +305,9 @@ export default function AccountingDashboard() {
                 </th>
                 <th className="text-left p-4 font-medium text-sm text-muted-foreground min-w-[120px]">
                   Amount
+                </th>
+                <th className="text-left p-4 font-medium text-sm text-muted-foreground min-w-[120px]">
+                  Counter Balance
                 </th>
                 <th className="text-left p-4 font-medium text-sm text-muted-foreground min-w-[120px]">
                   Salesperson
@@ -344,13 +350,18 @@ export default function AccountingDashboard() {
                         />
                       </td>
                       <td className="p-4 text-xs text-foreground">
+                        {sale.seller_item
+                          ?.map((item) => item.product_id?.itemName)
+                          .join(", ") || "N/A"}
+                      </td>
+                      <td className="p-4 text-xs text-foreground">
                         {saleDate}
                       </td>
                       <td className="p-4 text-xs text-foreground">
                         {sale.payment_mode}
                       </td>
                       <td className="p-4 text-xs text-foreground">
-                        {sale.sales_receipt || "N/A"}
+                        {sale.reference || "N/A"}
                       </td>
                       <td className="p-4">
                         <span
@@ -358,10 +369,10 @@ export default function AccountingDashboard() {
                             sale.delivery_status === "Delivered"
                               ? "text-green-700 bg-green-100 dark:text-green-400 dark:bg-green-950"
                               : sale.delivery_status === "In Transit"
-                              ? "text-yellow-700 bg-yellow-100 dark:text-yellow-400 dark:bg-yellow-950"
-                              : sale.delivery_status === "Pending"
-                              ? "text-orange-700 bg-orange-100 dark:text-orange-400 dark:bg-orange-950"
-                              : "text-red-700 bg-red-100 dark:text-red-400 dark:bg-red-950"
+                                ? "text-yellow-700 bg-yellow-100 dark:text-yellow-400 dark:bg-yellow-950"
+                                : sale.delivery_status === "Pending"
+                                  ? "text-orange-700 bg-orange-100 dark:text-orange-400 dark:bg-orange-950"
+                                  : "text-red-700 bg-red-100 dark:text-red-400 dark:bg-red-950"
                           }`}
                         >
                           {sale.delivery_status || "Pending"}
@@ -374,7 +385,10 @@ export default function AccountingDashboard() {
                         {branchName}
                       </td>
                       <td className="p-4 text-xs text-foreground">
-                        ₦{sale.total}
+                        ₦{saleAmount.toLocaleString()}
+                      </td>
+                      <td className="p-4 text-xs text-foreground">
+                        ₦{sale.counter_balance || 0}
                       </td>
                       <td className="p-4 text-xs text-foreground">
                         {sale.sales_person?.name || "N/A"}

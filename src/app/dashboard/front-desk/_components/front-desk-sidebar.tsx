@@ -16,6 +16,7 @@ import {
   Users,
   LogOut,
   LucideIcon,
+  ClipboardList,
 } from "lucide-react";
 import {
   Sidebar,
@@ -91,6 +92,11 @@ export function FrontDeskSidebar() {
       name: "Calendar",
       href: "/dashboard/front-desk/calendar",
       icon: Calendar,
+    },
+    {
+      name: "Tasks",
+      href: "/dashboard/front-desk/task-management",
+      icon: ClipboardList,
     },
     {
       name: "Messages",

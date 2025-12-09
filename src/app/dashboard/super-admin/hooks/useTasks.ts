@@ -8,6 +8,9 @@ import {
   TaskSearchParams,
   TaskStats,
 } from '../../../../api/tasksApi';
+import { toast } from 'sonner';
+import { AnalyticsErrorResponse } from '@/api/crossMessagingAnalyticsApi';
+import { AxiosError } from 'axios';
 
 // Hook for fetching all tasks with filtering and pagination
 export const useTasks = (params?: TaskSearchParams) => {
@@ -72,7 +75,7 @@ export const useMyTasks = (params?: { status?: 'in process' | 'completed'; task_
   const error = queryError ? (queryError as Error).message : null;
 
   return { 
-    tasks: tasks || [], 
+    tasks: tasks as Task[] || [], 
     loading, 
     error, 
     refetch 
@@ -84,7 +87,7 @@ export const useTasksByUser = (userId: string, params?: { status?: 'in process' 
   const stableParams = useMemo(() => JSON.stringify(params), [params]);
 
   const {
-    data: tasks,
+    data : tasks,
     isLoading: loading,
     error: queryError,
     refetch,
@@ -93,11 +96,11 @@ export const useTasksByUser = (userId: string, params?: { status?: 'in process' 
     queryFn: async () => {
       if (!userId) throw new Error('User ID is required');
       const response = await tasksApi.getTasksByUser(userId, params);
-      if (response.data.success) {
-        return response.data.data;
-      } else {
-        throw new Error(response.data.message || 'Failed to fetch user tasks');
-      }
+        return response.data.data as Task[];
+    },
+    onError: (error) => {
+      console.error('Error fetching user tasks:', error);
+      toast.error(((error as AxiosError).response?.data as { error: string }).error || 'Failed to fetch user tasks');
     },
     enabled: !!userId,
     staleTime: 1000 * 60 * 5,
