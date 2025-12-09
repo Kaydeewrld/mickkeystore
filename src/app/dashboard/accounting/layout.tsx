@@ -84,7 +84,9 @@ function SidebarLayout({ children }: SidebarLayoutProps) {
 
 export default function AccountingLayout({ children }: SidebarLayoutProps) {
   return (
-    <ProtectedRoute requiredRoles={["Accountant", "Super Admin", "Admin"]}>
+    <ProtectedRoute
+      requiredRoles={["Accountant", "Super Admin", "Admin", "IT"]}
+    >
       <SidebarLayout>{children}</SidebarLayout>
     </ProtectedRoute>
   );
