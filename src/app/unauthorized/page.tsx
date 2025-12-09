@@ -1,9 +1,9 @@
-'use client';
+"use client";
 
-import React from 'react';
-import { useRouter } from 'next/navigation';
-import { Shield, ArrowLeft, Home } from 'lucide-react';
-import { useAuth } from '../../hooks/useAuth';
+import React from "react";
+import { useRouter } from "next/navigation";
+import { Shield, ArrowLeft, Home } from "lucide-react";
+import { useAuth } from "../../hooks/useAuth";
 
 const UnauthorizedPage = () => {
   const router = useRouter();
@@ -14,12 +14,12 @@ const UnauthorizedPage = () => {
   };
 
   const handleGoHome = () => {
-    router.push('/login');
+    router.push("/login");
   };
 
   const handleLogout = () => {
     logout();
-    router.push('/login');
+    router.push("/login");
   };
 
   return (
@@ -31,20 +31,18 @@ const UnauthorizedPage = () => {
         </div>
 
         {/* Title */}
-        <h1 className="text-2xl font-bold text-gray-900 mb-4">
-          Access Denied
-        </h1>
+        <h1 className="text-2xl font-bold text-gray-900 mb-4">Access Denied</h1>
 
         {/* Message */}
         <p className="text-gray-600 mb-4">
-          You don&apos;t have permission to access this page. 
+          You don&apos;t have permission to access this page.
           {user && (
             <span className="block mt-2 text-sm">
-              Your current role: <span className="font-medium">{user.role}</span>
+              Your current department:{" "}
+              <span className="font-medium">{user.department}</span>
             </span>
           )}
         </p>
-
 
         {/* Actions */}
         <div className="space-y-3">

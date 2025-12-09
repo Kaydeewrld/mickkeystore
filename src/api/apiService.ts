@@ -213,7 +213,7 @@ export const authService = {
   // Get user's role for authorization
   getUserRole: (): string | null => {
     const userData = authService.getUserData();
-    return (userData as { role?: string })?.role || null;
+    return (userData as { department?: string })?.department || null;
   },
   
   // Check if user has specific role

@@ -1101,7 +1101,7 @@ const Dashboard = () => {
 
 const AccountingDashboard = () => {
   return (
-    <ProtectedRoute requiredRoles={["Accounting", "Super Admin", "Admin"]}>
+    <ProtectedRoute requiredRoles={["Accountant", "Super Admin", "Admin"]}>
       <Dashboard />
     </ProtectedRoute>
   );

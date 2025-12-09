@@ -32,6 +32,7 @@ import {
 } from "@/components/ui/popover";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import SalesSidebar from "./_components/sales-sidebar";
+import ProtectedRoute from "@/components/ProtectedRoute";
 
 interface NavigationItem {
   name: string;
@@ -60,14 +61,15 @@ export default function SalesLayout({ children }: SalesLayoutProps) {
     : "Sales Rep";
 
   return (
-    <SidebarProvider className="bg-transparent font-nunito">
-      <SalesSidebar />
-      <SidebarInset className="flex flex-col overflow-hidden">
-        {/* Desktop Header */}
-        <header className="hidden lg:flex items-center justify-between px-8 py-4 border-b border-border bg-card flex-shrink-0">
-          <div className="flex items-center gap-4 flex-1 max-w-md">
-            <SidebarTrigger className="lg:flex" />
-            {/* <div className="relative flex-1">
+    <ProtectedRoute requiredRoles={["Sales", "Online sales", "Super Admin"]}>
+      <SidebarProvider className="bg-transparent font-nunito">
+        <SalesSidebar />
+        <SidebarInset className="flex flex-col overflow-hidden">
+          {/* Desktop Header */}
+          <header className="hidden lg:flex items-center justify-between px-8 py-4 border-b border-border bg-card flex-shrink-0">
+            <div className="flex items-center gap-4 flex-1 max-w-md">
+              <SidebarTrigger className="lg:flex" />
+              {/* <div className="relative flex-1">
               <Icon
                 icon="mage:search"
                 className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground"
@@ -78,102 +80,103 @@ export default function SalesLayout({ children }: SalesLayoutProps) {
                 className="pl-10 w-full"
               />
             </div> */}
-          </div>
+            </div>
 
-          <div className="flex items-center gap-4">
-            {/* Notification */}
-            <Button variant="ghost" size="icon" className="relative">
-              <Icon icon="mage:bell" className="w-5 h-5" />
-              <span className="absolute -top-1 -right-1 h-3 w-3 bg-destructive rounded-full"></span>
-            </Button>
+            <div className="flex items-center gap-4">
+              {/* Notification */}
+              <Button variant="ghost" size="icon" className="relative">
+                <Icon icon="mage:bell" className="w-5 h-5" />
+                <span className="absolute -top-1 -right-1 h-3 w-3 bg-destructive rounded-full"></span>
+              </Button>
 
-            {/* Mode Toggle */}
-            <ModeToggle />
+              {/* Mode Toggle */}
+              <ModeToggle />
 
-            {/* User Menu */}
-            <Popover>
-              <PopoverTrigger asChild>
-                <Button
-                  variant="ghost"
-                  className="flex items-center gap-3 hover:bg-transparent px-0 py-0 h-auto"
-                >
-                  <Avatar className="h-8 w-8">
-                    <AvatarFallback>
-                      {userName
-                        .split(" ")
-                        .map((n) => n[0])
-                        .join("")
-                        .toUpperCase()
-                        .slice(0, 2)}
-                    </AvatarFallback>
-                  </Avatar>
-                  <div className="flex flex-col items-start">
-                    <span className="text-sm font-medium text-foreground">
-                      {userName}
-                    </span>
-                    <span className="text-xs text-muted-foreground">
-                      {userRole}
-                    </span>
+              {/* User Menu */}
+              <Popover>
+                <PopoverTrigger asChild>
+                  <Button
+                    variant="ghost"
+                    className="flex items-center gap-3 hover:bg-transparent px-0 py-0 h-auto"
+                  >
+                    <Avatar className="h-8 w-8">
+                      <AvatarFallback>
+                        {userName
+                          .split(" ")
+                          .map((n) => n[0])
+                          .join("")
+                          .toUpperCase()
+                          .slice(0, 2)}
+                      </AvatarFallback>
+                    </Avatar>
+                    <div className="flex flex-col items-start">
+                      <span className="text-sm font-medium text-foreground">
+                        {userName}
+                      </span>
+                      <span className="text-xs text-muted-foreground">
+                        {userRole}
+                      </span>
+                    </div>
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent className="w-56 p-2" align="end">
+                  <div className="space-y-1">
+                    <Button
+                      variant="ghost"
+                      className="w-full justify-start text-sm"
+                      asChild
+                    >
+                      <Link href="/sales/settings">Settings</Link>
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      className="w-full justify-start text-sm text-destructive hover:text-destructive hover:bg-destructive/10"
+                      asChild
+                    >
+                      <Link href="/logout">Log Out</Link>
+                    </Button>
                   </div>
-                </Button>
-              </PopoverTrigger>
-              <PopoverContent className="w-56 p-2" align="end">
-                <div className="space-y-1">
-                  <Button
-                    variant="ghost"
-                    className="w-full justify-start text-sm"
-                    asChild
-                  >
-                    <Link href="/sales/settings">Settings</Link>
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    className="w-full justify-start text-sm text-destructive hover:text-destructive hover:bg-destructive/10"
-                    asChild
-                  >
-                    <Link href="/logout">Log Out</Link>
-                  </Button>
-                </div>
-              </PopoverContent>
-            </Popover>
-          </div>
-        </header>
+                </PopoverContent>
+              </Popover>
+            </div>
+          </header>
 
-        {/* Mobile Header */}
-        <header className="lg:hidden sticky top-0 z-50 flex items-center justify-between px-4 py-3 border-b border-border bg-card">
-          <div className="flex items-center gap-3">
-            <SidebarTrigger />
-            <Image
-              src="/logo.png"
-              alt="MickkyStore Logo"
-              width={140}
-              height={32}
-              className="h-8 object-contain dark:invert dark:brightness-0 dark:contrast-100"
-            />
-          </div>
-          <div className="flex items-center gap-2">
-            <Button variant="ghost" size="icon" className="relative">
-              <Icon icon="mage:bell" className="w-5 h-5" />
-              <span className="absolute -top-1 -right-1 h-3 w-3 bg-destructive rounded-full"></span>
-            </Button>
-            <Avatar className="h-8 w-8">
-              <AvatarFallback>
-                {userName
-                  .split(" ")
-                  .map((n) => n[0])
-                  .join("")
-                  .toUpperCase()
-                  .slice(0, 2)}
-              </AvatarFallback>
-            </Avatar>
-          </div>
-        </header>
+          {/* Mobile Header */}
+          <header className="lg:hidden sticky top-0 z-50 flex items-center justify-between px-4 py-3 border-b border-border bg-card">
+            <div className="flex items-center gap-3">
+              <SidebarTrigger />
+              <Image
+                src="/logo.png"
+                alt="MickkyStore Logo"
+                width={140}
+                height={32}
+                className="h-8 object-contain dark:invert dark:brightness-0 dark:contrast-100"
+              />
+            </div>
+            <div className="flex items-center gap-2">
+              <Button variant="ghost" size="icon" className="relative">
+                <Icon icon="mage:bell" className="w-5 h-5" />
+                <span className="absolute -top-1 -right-1 h-3 w-3 bg-destructive rounded-full"></span>
+              </Button>
+              <Avatar className="h-8 w-8">
+                <AvatarFallback>
+                  {userName
+                    .split(" ")
+                    .map((n) => n[0])
+                    .join("")
+                    .toUpperCase()
+                    .slice(0, 2)}
+                </AvatarFallback>
+              </Avatar>
+            </div>
+          </header>
 
-        {/* Main Content */}
-        <main className="flex-1 overflow-y-auto p-2 lg:p-4 bg-background">
-          {children}
-        </main>
-      </SidebarInset>
-    </SidebarProvider>
+          {/* Main Content */}
+          <main className="flex-1 overflow-y-auto p-2 lg:p-4 bg-background">
+            {children}
+          </main>
+        </SidebarInset>
+      </SidebarProvider>
+    </ProtectedRoute>
   );
 }

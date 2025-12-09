@@ -11,6 +11,7 @@ import {
 } from "@/components/ui/sidebar";
 import { FrontDeskSidebar } from "./_components/front-desk-sidebar";
 import { FrontDeskHeader } from "./_components/front-desk-header";
+import ProtectedRoute from "@/components/ProtectedRoute";
 
 interface FrontDeskLayoutProps {
   children: React.ReactNode;
@@ -48,5 +49,9 @@ function FrontDeskLayout({ children }: FrontDeskLayoutProps) {
 }
 
 export default function SalesLayout({ children }: FrontDeskLayoutProps) {
-  return <FrontDeskLayout>{children}</FrontDeskLayout>;
+  return (
+    <ProtectedRoute requiredRoles={["Front desk officer", "Super Admin"]}>
+      <FrontDeskLayout>{children}</FrontDeskLayout>
+    </ProtectedRoute>
+  );
 }

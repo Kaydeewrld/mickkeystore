@@ -9,15 +9,13 @@ import { useAuth } from "../../hooks/useAuth";
 
 type Role =
   | "Super Admin"
-  | "Admin"
-  | "Staff"
+  | "IT"
   | "Accountant"
   | "Front desk officer"
   | "Online sales"
   | "Engineer"
   | "Office assistant"
-  | "Sales"
-  | "IT";
+  | "Sales";
 
 const LoginPage = () => {
   const router = useRouter();
@@ -114,13 +112,13 @@ const LoginPage = () => {
         }
       } else {
         // Redirect to appropriate dashboard based on user role
-        const userRole: Role = loginData.user?.role || loginData.role;
+        const userRole: Role = loginData.parsed_role || loginData.department;
         let dashboardPath = "/dashboard"; // default fallback
 
         switch (userRole) {
-          case "Admin":
-            dashboardPath = "/dashboard/super-admin";
-            break;
+          // case "Admin":
+          //   dashboardPath = "/dashboard/super-admin";
+          //   break;
           case "Super Admin":
             dashboardPath = "/dashboard/super-admin";
             break;
@@ -145,9 +143,9 @@ const LoginPage = () => {
           case "IT":
             dashboardPath = "/dashboard/super-admin";
             break;
-          case "Staff":
-            dashboardPath = "/dashboard/front-desk";
-            break;
+          // case "Staff":
+          //   dashboardPath = "/dashboard/front-desk";
+          //   break;
           default:
             dashboardPath = "/dashboard/front-desk";
         }

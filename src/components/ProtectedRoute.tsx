@@ -1,9 +1,9 @@
-'use client';
+"use client";
 
-import { useEffect } from 'react';
-import { useRouter } from 'next/navigation';
-import { useAuth } from '../hooks/useAuth';
-import { Loader2 } from 'lucide-react';
+import { useEffect } from "react";
+import { useRouter } from "next/navigation";
+import { useAuth } from "../hooks/useAuth";
+import { Loader2 } from "lucide-react";
 
 interface ProtectedRouteProps {
   children: React.ReactNode;
@@ -14,7 +14,7 @@ interface ProtectedRouteProps {
 const ProtectedRoute: React.FC<ProtectedRouteProps> = ({
   children,
   requiredRoles = [],
-  fallbackPath = '/login'
+  fallbackPath = "/login",
 }) => {
   const { isAuthenticated, isLoading, hasAnyRole } = useAuth();
   const router = useRouter();
@@ -28,11 +28,20 @@ const ProtectedRoute: React.FC<ProtectedRouteProps> = ({
 
       // Check role-based access
       if (requiredRoles.length > 0 && !hasAnyRole(requiredRoles)) {
-        router.push('/unauthorized');
+        router.push("/unauthorized");
         return;
       }
     }
-  }, [isAuthenticated, isLoading, requiredRoles, hasAnyRole, router, fallbackPath]);
+
+    console.log({ requiredRoles });
+  }, [
+    isAuthenticated,
+    isLoading,
+    requiredRoles,
+    hasAnyRole,
+    router,
+    fallbackPath,
+  ]);
 
   // Show loading spinner while checking authentication
   if (isLoading) {
@@ -46,9 +55,11 @@ const ProtectedRoute: React.FC<ProtectedRouteProps> = ({
     );
   }
 
-
   // Don't render children if not authenticated or doesn't have required role
-  if (!isAuthenticated || (requiredRoles.length > 0 && !hasAnyRole(requiredRoles))) {
+  if (
+    !isAuthenticated ||
+    (requiredRoles.length > 0 && !hasAnyRole(requiredRoles))
+  ) {
     return null;
   }
 
