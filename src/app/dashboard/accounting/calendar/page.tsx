@@ -15,7 +15,7 @@ import {
   useUpcomingEvents,
   useEventOperations,
 } from "../../super-admin/hooks/useEvents";
-import ProtectedRoute from "../../../../components/ProtectedRoute";
+
 import { useRouter } from "next/navigation";
 import {
   AlertDialog,

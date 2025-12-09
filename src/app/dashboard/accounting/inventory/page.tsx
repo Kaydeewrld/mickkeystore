@@ -827,11 +827,7 @@ const AccountingInventoryPage = () => {
 };
 
 const AccountingInventory = () => {
-  return (
-    <ProtectedRoute requiredRoles={["Accounting", "Super Admin", "Admin"]}>
-      <AccountingInventoryPage />
-    </ProtectedRoute>
-  );
+  return <AccountingInventoryPage />;
 };
 
 export default AccountingInventory;

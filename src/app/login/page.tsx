@@ -112,7 +112,7 @@ const LoginPage = () => {
         }
       } else {
         // Redirect to appropriate dashboard based on user role
-        const userRole: Role = loginData.parsed_role || loginData.department;
+        const userRole: Role = loginData.user.department;
         let dashboardPath = "/dashboard"; // default fallback
 
         switch (userRole) {
