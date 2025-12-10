@@ -27,6 +27,7 @@ import {
   SelectItem,
   SelectTrigger,
 } from "@/components/ui/select";
+import { Button } from "@/components/ui/button";
 
 const AccountingDashboard = () => {
   const [showNewCustomerModal, setShowNewCustomerModal] = useState(false);
@@ -355,6 +356,11 @@ const AccountingDashboard = () => {
             ⌘ K
           </span>
         </div>
+
+        <Button onClick={() => setShowNewCustomerModal(true)}>
+          <Plus className="w-4 h-4" />
+          New Customer
+        </Button>
       </div>
 
       {/* Customers Section */}
