@@ -87,6 +87,7 @@ const placeOrderSchema = z.object({
       }
     ),
   customer_note: z.string().optional(),
+  counter_balance: z.string().optional(),
 });
 
 interface SelectedProduct {
@@ -158,6 +159,7 @@ export default function PlaceOrder() {
       reference: generateReference(),
       delivery_fee: "",
       customer_note: "",
+      counter_balance: "",
     },
   });
 
@@ -400,6 +402,9 @@ export default function PlaceOrder() {
         bank: values.bank || undefined,
         reference: values.reference || undefined,
         email_receipt,
+        counter_balance: values.counter_balance
+          ? Number(values.counter_balance)
+          : undefined,
       };
 
       const result = await createSale(saleData, (error) => toast.error(error));
@@ -491,8 +496,8 @@ export default function PlaceOrder() {
                       step.number === currentStep
                         ? "bg-[#E866B7] text-white"
                         : step.number < currentStep
-                        ? "bg-green-500 text-white"
-                        : "bg-muted text-muted-foreground"
+                          ? "bg-green-500 text-white"
+                          : "bg-muted text-muted-foreground"
                     )}
                   >
                     {step.number}
@@ -818,8 +823,8 @@ export default function PlaceOrder() {
                                                       isSelected
                                                         ? "bg-primary text-primary-foreground"
                                                         : canSelect
-                                                        ? "bg-muted text-foreground hover:bg-muted/80"
-                                                        : "bg-muted/50 text-muted-foreground cursor-not-allowed opacity-50"
+                                                          ? "bg-muted text-foreground hover:bg-muted/80"
+                                                          : "bg-muted/50 text-muted-foreground cursor-not-allowed opacity-50"
                                                     )}
                                                   >
                                                     <span>{imeiData.imei}</span>
@@ -902,58 +907,77 @@ export default function PlaceOrder() {
                       )}
                     </div>
 
-                    <FormField
-                      control={form.control}
-                      name="sales_type"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Sales Type</FormLabel>
-                          <Select
-                            onValueChange={field.onChange}
-                            value={field.value}
-                          >
-                            <FormControl>
-                              <SelectTrigger>
-                                <SelectValue placeholder="Select sales type" />
-                              </SelectTrigger>
-                            </FormControl>
-                            <SelectContent>
-                              <SelectItem value="sale">Sale</SelectItem>
-                              <SelectItem value="swap">Swap</SelectItem>
-                            </SelectContent>
-                          </Select>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                      <FormField
+                        control={form.control}
+                        name="sales_type"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Sales Type</FormLabel>
+                            <Select
+                              onValueChange={field.onChange}
+                              value={field.value}
+                            >
+                              <FormControl>
+                                <SelectTrigger>
+                                  <SelectValue placeholder="Select sales type" />
+                                </SelectTrigger>
+                              </FormControl>
+                              <SelectContent>
+                                <SelectItem value="sale">Sale</SelectItem>
+                                <SelectItem value="swap">Swap</SelectItem>
+                              </SelectContent>
+                            </Select>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
 
-                    <FormField
-                      control={form.control}
-                      name="payment_mode"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Payment Mode</FormLabel>
-                          <Select
-                            onValueChange={field.onChange}
-                            value={field.value}
-                          >
+                      <FormField
+                        control={form.control}
+                        name="payment_mode"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Payment Mode</FormLabel>
+                            <Select
+                              onValueChange={field.onChange}
+                              value={field.value}
+                            >
+                              <FormControl>
+                                <SelectTrigger>
+                                  <SelectValue placeholder="Select payment mode" />
+                                </SelectTrigger>
+                              </FormControl>
+                              <SelectContent>
+                                <SelectItem value="cash">Cash</SelectItem>
+                                <SelectItem value="POS">POS</SelectItem>
+                                <SelectItem value="Bank Transfer">
+                                  Bank Transfer
+                                </SelectItem>
+                              </SelectContent>
+                            </Select>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+
+                      <FormField
+                        control={form.control}
+                        name="counter_balance"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Counter Balance</FormLabel>
                             <FormControl>
-                              <SelectTrigger>
-                                <SelectValue placeholder="Select payment mode" />
-                              </SelectTrigger>
+                              <Input
+                                placeholder="Enter counter balance"
+                                {...field}
+                              />
                             </FormControl>
-                            <SelectContent>
-                              <SelectItem value="cash">Cash</SelectItem>
-                              <SelectItem value="POS">POS</SelectItem>
-                              <SelectItem value="Bank Transfer">
-                                Bank Transfer
-                              </SelectItem>
-                            </SelectContent>
-                          </Select>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                    </div>
 
                     <FormField
                       control={form.control}

@@ -64,6 +64,7 @@ import {
 // Form schema
 const receiptFormSchema = z.object({
   customer_name: z.string().min(1, "Customer name is required"),
+  counter_balance: z.string().optional(),
   customer_phone_number: z.string().min(1, "Phone number is required"),
   customer_address: z.string().min(1, "Customer address is required"),
   loyalty_id: z.string().optional(),
@@ -241,6 +242,17 @@ function NewSalesReceipt() {
   const loyaltyDiscounts: LoyaltyDiscount[] =
     loyaltyDiscountsData?.loyaltyDiscounts || [];
 
+  // Fetch products
+  const { data: productsData } = useQuery({
+    queryKey: ["products", { limit: 100 }],
+    queryFn: () =>
+      superAdminProductsApi.getProducts({
+        limit: 100,
+      }),
+  });
+
+  const products = productsData?.data?.products || [];
+
   // Fetch available IMEIs when a product is selected
   const { availableImeis, loading: imeisLoading } = useAvailableImeis(
     selectedProductForImei?.productId || null,
@@ -263,18 +275,10 @@ function NewSalesReceipt() {
       delivery_fee: "",
       points: "",
       delivery_status: "Pending",
+      counter_balance: "",
     },
   });
-  // Fetch products
-  const { data: productsData } = useQuery({
-    queryKey: ["products", { limit: 100, branch: form.watch("branch") }],
-    queryFn: () =>
-      superAdminProductsApi.getProducts({
-        limit: 100,
-        branch: form.watch("branch"),
-      }),
-  });
-  const products = productsData?.data?.products || [];
+
   // Customer creation form
   const customerForm = useForm<CustomerFormValues>({
     resolver: zodResolver(customerFormSchema),
@@ -558,7 +562,304 @@ function NewSalesReceipt() {
     setEmailReceipts(emailReceipts.filter((e) => e.id !== id));
   };
 
-  const handleSubmit = async (values: ReceiptFormValues) => {
+  // Print receipt function
+  const printReceipt = (values: ReceiptFormValues) => {
+    const selectedBranch = branches.find((b) => b._id === values.branch);
+    const printWindow = window.open("", "_blank");
+    if (!printWindow) {
+      toast.error("Please allow popups to print the receipt");
+      return;
+    }
+
+    const formatCurrency = (amount: number) => {
+      return new Intl.NumberFormat("en-NG", {
+        style: "currency",
+        currency: "NGN",
+        minimumFractionDigits: 0,
+      }).format(amount);
+    };
+
+    const printContent = `
+      <!DOCTYPE html>
+      <html>
+        <head>
+          <title>Sales Receipt - ${values.reference}</title>
+          <style>
+            @media print {
+              @page {
+                size: A4;
+                margin: 20mm;
+              }
+              body {
+                margin: 0;
+                padding: 0;
+              }
+            }
+            body {
+              font-family: Arial, sans-serif;
+              max-width: 800px;
+              margin: 0 auto;
+              padding: 20px;
+              color: #000;
+            }
+            .header {
+              text-align: center;
+              border-bottom: 2px solid #000;
+              padding-bottom: 20px;
+              margin-bottom: 20px;
+            }
+            .header h1 {
+              margin: 0;
+              font-size: 24px;
+              font-weight: bold;
+            }
+            .receipt-info {
+              display: flex;
+              justify-content: space-between;
+              margin-bottom: 20px;
+              font-size: 12px;
+            }
+            .section {
+              margin-bottom: 20px;
+            }
+            .section-title {
+              font-weight: bold;
+              font-size: 14px;
+              margin-bottom: 10px;
+              border-bottom: 1px solid #ccc;
+              padding-bottom: 5px;
+            }
+            .customer-info, .payment-info {
+              font-size: 12px;
+              line-height: 1.6;
+            }
+            table {
+              width: 100%;
+              border-collapse: collapse;
+              margin-bottom: 20px;
+              font-size: 12px;
+            }
+            th, td {
+              border: 1px solid #ddd;
+              padding: 8px;
+              text-align: left;
+            }
+            th {
+              background-color: #f5f5f5;
+              font-weight: bold;
+            }
+            .text-right {
+              text-align: right;
+            }
+            .totals {
+              margin-top: 20px;
+              border-top: 2px solid #000;
+              padding-top: 10px;
+            }
+            .total-row {
+              display: flex;
+              justify-content: space-between;
+              margin-bottom: 5px;
+              font-size: 14px;
+            }
+            .total-final {
+              font-weight: bold;
+              font-size: 16px;
+              margin-top: 10px;
+              padding-top: 10px;
+              border-top: 1px solid #000;
+            }
+            .footer {
+              margin-top: 30px;
+              text-align: center;
+              font-size: 10px;
+              color: #666;
+            }
+            .note {
+              margin-top: 20px;
+              padding: 10px;
+              background-color: #f9f9f9;
+              border-left: 3px solid #000;
+              font-size: 12px;
+            }
+          </style>
+        </head>
+        <body>
+          <div class="header">
+            <h1>SALES RECEIPT</h1>
+          </div>
+          
+          <div class="receipt-info">
+            <div>
+              <strong>Receipt #:</strong> ${values.reference}
+            </div>
+            <div>
+              <strong>Date:</strong> ${new Date().toLocaleDateString("en-NG", {
+                year: "numeric",
+                month: "long",
+                day: "numeric",
+              })}
+            </div>
+          </div>
+
+          <div class="section">
+            <div class="section-title">Customer Information</div>
+            <div class="customer-info">
+              <div><strong>Name:</strong> ${values.customer_name}</div>
+              <div><strong>Phone:</strong> ${values.customer_phone_number}</div>
+              <div><strong>Address:</strong> ${values.customer_address}</div>
+              ${
+                selectedBranch
+                  ? `<div><strong>Branch:</strong> ${selectedBranch.name}</div>`
+                  : ""
+              }
+            </div>
+          </div>
+
+          <div class="section">
+            <div class="section-title">Items</div>
+            <table>
+              <thead>
+                <tr>
+                  <th>Item</th>
+                  <th>Quantity</th>
+                  <th class="text-right">Unit Price</th>
+                  <th class="text-right">Total</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${sellerItems
+                  .map(
+                    (item) => `
+                  <tr>
+                    <td>${item.product_name}</td>
+                    <td>${item.quantity}</td>
+                    <td class="text-right">${formatCurrency(
+                      item.price || 0
+                    )}</td>
+                    <td class="text-right">${formatCurrency(
+                      (item.price || 0) * item.quantity
+                    )}</td>
+                  </tr>
+                  ${
+                    item.selectedImeis && item.selectedImeis.length > 0
+                      ? `<tr><td colspan="4" style="font-size: 10px; color: #666;">IMEI/SKU: ${item.selectedImeis.join(
+                          ", "
+                        )}</td></tr>`
+                      : ""
+                  }
+                `
+                  )
+                  .join("")}
+              </tbody>
+            </table>
+          </div>
+
+          ${
+            activeTab === "swap" && buyerItems.length > 0
+              ? `
+          <div class="section">
+            <div class="section-title">Swap Items (Received)</div>
+            <table>
+              <thead>
+                <tr>
+                  <th>Item</th>
+                  <th>Quantity</th>
+                  <th class="text-right">Value</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${buyerItems
+                  .map(
+                    (item) => `
+                  <tr>
+                    <td>${item.itemName}</td>
+                    <td>${item.quantity}</td>
+                    <td class="text-right">${formatCurrency(
+                      item.sellingPrice || 0
+                    )}</td>
+                  </tr>
+                `
+                  )
+                  .join("")}
+              </tbody>
+            </table>
+          </div>
+          `
+              : ""
+          }
+
+          <div class="totals">
+            <div class="total-row">
+              <span>Subtotal:</span>
+              <span>${formatCurrency(subTotal)}</span>
+            </div>
+            ${
+              deliveryFee > 0
+                ? `
+            <div class="total-row">
+              <span>Delivery Fee:</span>
+              <span>${formatCurrency(deliveryFee)}</span>
+            </div>
+            `
+                : ""
+            }
+            <div class="total-row total-final">
+              <span><strong>Total:</strong></span>
+              <span><strong>${formatCurrency(total)}</strong></span>
+            </div>
+          </div>
+
+          <div class="section">
+            <div class="section-title">Payment Information</div>
+            <div class="payment-info">
+              <div><strong>Payment Mode:</strong> ${values.payment_mode}</div>
+              ${
+                values.bank
+                  ? `<div><strong>Bank:</strong> ${values.bank}</div>`
+                  : ""
+              }
+              ${
+                values.reference
+                  ? `<div><strong>Reference:</strong> ${values.reference}</div>`
+                  : ""
+              }
+            </div>
+          </div>
+
+          ${
+            values.customer_note
+              ? `
+          <div class="note">
+            <strong>Note:</strong> ${values.customer_note}
+          </div>
+          `
+              : ""
+          }
+
+          <div class="footer">
+            <p>Thank you for your business!</p>
+            <p>Generated on ${new Date().toLocaleString("en-NG")}</p>
+          </div>
+        </body>
+      </html>
+    `;
+
+    printWindow.document.write(printContent);
+    printWindow.document.close();
+
+    // Wait for content to load, then print
+    setTimeout(() => {
+      printWindow.print();
+      // Close window after printing (optional)
+      // printWindow.close();
+    }, 250);
+  };
+
+  const handleSubmit = async (
+    values: ReceiptFormValues,
+    shouldPrint?: boolean
+  ) => {
     try {
       setIsSubmitting(true);
 
@@ -646,23 +947,37 @@ function NewSalesReceipt() {
             : undefined,
         points: values.points ? Number(values.points) : undefined,
         delivery_status: values.delivery_status || undefined,
+        counter_balance: values.counter_balance
+          ? Number(values.counter_balance)
+          : undefined,
       };
 
-      const result = await createSale(payload);
+      const result = await createSale(payload, (error: string) => {
+        toast.error(error);
+      });
 
       if (result) {
         toast.success("Receipt created successfully!");
+
+        // Print receipt if requested
+        if (shouldPrint) {
+          setTimeout(() => {
+            printReceipt(values);
+          }, 500);
+        }
+
         form.reset();
         setSellerItems([]);
         setBuyerItems([]);
         setEmailReceipts([]);
         setActiveTab("sale");
-      } else {
-        toast.error("Failed to create receipt");
       }
     } catch (error) {
       console.error("Error creating receipt:", error);
-      toast.error("An error occurred while creating the receipt");
+      const msg =
+        (error as { response?: { data?: { message?: string } } }).response?.data
+          ?.message || "An error occurred while creating the receipt";
+      toast.error(msg);
     } finally {
       setIsSubmitting(false);
     }
@@ -687,6 +1002,11 @@ function NewSalesReceipt() {
 
   const total = subTotal + deliveryFee;
 
+  // Wrapper for regular form submission (without printing)
+  const handleFormSubmit = async (values: ReceiptFormValues) => {
+    await handleSubmit(values, false);
+  };
+
   return (
     <div className="space-y-6 p-4 lg:p-6 bg-background min-h-screen">
       {/* Header */}
@@ -700,7 +1020,10 @@ function NewSalesReceipt() {
       </div>
 
       <Form {...form}>
-        <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-6">
+        <form
+          onSubmit={form.handleSubmit(handleFormSubmit)}
+          className="space-y-6"
+        >
           <Card>
             <CardContent className="p-6 space-y-6">
               {/* Customer Information */}
@@ -1076,8 +1399,8 @@ function NewSalesReceipt() {
                                                 isSelected
                                                   ? "bg-primary text-primary-foreground"
                                                   : canSelect
-                                                  ? "bg-muted text-foreground hover:bg-muted/80"
-                                                  : "bg-muted/50 text-muted-foreground cursor-not-allowed opacity-50"
+                                                    ? "bg-muted text-foreground hover:bg-muted/80"
+                                                    : "bg-muted/50 text-muted-foreground cursor-not-allowed opacity-50"
                                               )}
                                             >
                                               <span>{imeiData.imei}</span>
@@ -1529,24 +1852,40 @@ function NewSalesReceipt() {
                 )}
               </div>
 
-              {/* Customer Note */}
-              <FormField
-                control={form.control}
-                name="customer_note"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Customer Note</FormLabel>
-                    <FormControl>
-                      <Textarea
-                        placeholder="Add a note for your customer..."
-                        rows={4}
-                        {...field}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <FormField
+                  control={form.control}
+                  name="counter_balance"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Counter Balance</FormLabel>
+                      <FormControl>
+                        <Input placeholder="Enter counter balance" {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                {/* Customer Note */}
+                <FormField
+                  control={form.control}
+                  name="customer_note"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Customer Note</FormLabel>
+                      <FormControl>
+                        <Textarea
+                          placeholder="Add a note for your customer..."
+                          rows={4}
+                          {...field}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
 
               {/* Payment Details */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -1781,12 +2120,23 @@ function NewSalesReceipt() {
                 <Button
                   type="button"
                   variant="outline"
-                  onClick={() => {
-                    // Handle print logic here
-                    form.handleSubmit(handleSubmit)();
+                  disabled={isSubmitting}
+                  onClick={async () => {
+                    const isValid = await form.trigger();
+                    if (isValid) {
+                      const values = form.getValues();
+                      await handleSubmit(values, true);
+                    }
                   }}
                 >
-                  Save and Print
+                  {isSubmitting ? (
+                    <>
+                      <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                      Saving...
+                    </>
+                  ) : (
+                    "Save and Print"
+                  )}
                 </Button>
               </div>
             </CardContent>

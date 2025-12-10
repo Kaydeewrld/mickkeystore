@@ -64,6 +64,7 @@ import {
 // Form schema
 const receiptFormSchema = z.object({
   customer_name: z.string().min(1, "Customer name is required"),
+  counter_balance: z.string().optional(),
   customer_phone_number: z.string().min(1, "Phone number is required"),
   customer_address: z.string().min(1, "Customer address is required"),
   loyalty_id: z.string().optional(),
@@ -274,6 +275,7 @@ function NewSalesReceipt() {
       delivery_fee: "",
       points: "",
       delivery_status: "Pending",
+      counter_balance: "",
     },
   });
 
@@ -945,6 +947,9 @@ function NewSalesReceipt() {
             : undefined,
         points: values.points ? Number(values.points) : undefined,
         delivery_status: values.delivery_status || undefined,
+        counter_balance: values.counter_balance
+          ? Number(values.counter_balance)
+          : undefined,
       };
 
       const result = await createSale(payload, (error: string) => {
@@ -1394,8 +1399,8 @@ function NewSalesReceipt() {
                                                 isSelected
                                                   ? "bg-primary text-primary-foreground"
                                                   : canSelect
-                                                  ? "bg-muted text-foreground hover:bg-muted/80"
-                                                  : "bg-muted/50 text-muted-foreground cursor-not-allowed opacity-50"
+                                                    ? "bg-muted text-foreground hover:bg-muted/80"
+                                                    : "bg-muted/50 text-muted-foreground cursor-not-allowed opacity-50"
                                               )}
                                             >
                                               <span>{imeiData.imei}</span>
@@ -1847,24 +1852,40 @@ function NewSalesReceipt() {
                 )}
               </div>
 
-              {/* Customer Note */}
-              <FormField
-                control={form.control}
-                name="customer_note"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Customer Note</FormLabel>
-                    <FormControl>
-                      <Textarea
-                        placeholder="Add a note for your customer..."
-                        rows={4}
-                        {...field}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <FormField
+                  control={form.control}
+                  name="counter_balance"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Counter Balance</FormLabel>
+                      <FormControl>
+                        <Input placeholder="Enter counter balance" {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                {/* Customer Note */}
+                <FormField
+                  control={form.control}
+                  name="customer_note"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Customer Note</FormLabel>
+                      <FormControl>
+                        <Textarea
+                          placeholder="Add a note for your customer..."
+                          rows={4}
+                          {...field}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
 
               {/* Payment Details */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
