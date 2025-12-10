@@ -52,7 +52,7 @@ const ProductDetailsContent = () => {
   const productId = searchParams?.get("id");
   const [activeTab, setActiveTab] = useState("Overview");
 
-  const tabs = ["Overview", "Purchases", "History"];
+  const tabs = ["Overview", "History"];
 
   // Fetch product data
   const { product, loading, error } = useProduct(productId);
