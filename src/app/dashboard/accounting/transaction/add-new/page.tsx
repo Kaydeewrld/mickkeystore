@@ -638,38 +638,6 @@ const AddTransactionPage = () => {
             />
           </div>
 
-          {/* Request Approval Section */}
-          <div className="bg-card rounded-lg border border-border p-6">
-            <div className="mb-6">
-              <h2 className="text-lg font-semibold text-foreground mb-1">
-                Approval Information
-              </h2>
-              <p className="text-sm text-muted-foreground">
-                Approver details for this transaction
-              </p>
-            </div>
-
-            <FormField
-              control={form.control}
-              name="approver"
-              render={({ field }) => (
-                <FormItem className="md:w-1/2">
-                  <FormLabel className="text-sm font-medium text-foreground">
-                    Approver <span className="text-destructive">*</span>
-                  </FormLabel>
-                  <FormControl>
-                    <Input
-                      {...field}
-                      readOnly
-                      className="bg-muted cursor-not-allowed"
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-          </div>
-
           {/* Submit Button */}
           <div className="flex items-center justify-end gap-4">
             <Button
