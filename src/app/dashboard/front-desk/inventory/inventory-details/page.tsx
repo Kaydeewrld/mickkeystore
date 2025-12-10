@@ -3,11 +3,49 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import React, { useState, Suspense } from "react";
-import { Edit, AlertCircle } from "lucide-react";
-import Image from "next/image";
+import {
+  Edit,
+  AlertCircle,
+  CheckCircle2,
+  XCircle,
+  Package,
+  Building2,
+  Calendar,
+  DollarSign,
+  TrendingUp,
+  ShoppingCart,
+  User,
+  CreditCard,
+  Receipt,
+} from "lucide-react";
 import { format } from "date-fns";
 import { useProduct } from "@/hooks/useProduct";
 import { ProductDetailsSkeleton } from "@/app/dashboard/accounting/inventory/inventory-details/_components/product-details-skeleton";
+import { useProductSalesHistory } from "@/app/dashboard/super-admin/hooks";
+import { useBranches } from "@/hooks/useBranches";
+import { Badge } from "@/components/ui/badge";
+import { Skeleton } from "@/components/ui/skeleton";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import {
+  ChartContainer,
+  ChartTooltip,
+  ChartTooltipContent,
+} from "@/components/ui/chart";
+import { LineChart, Line, XAxis, YAxis, CartesianGrid } from "recharts";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 
 const ProductDetailsContent = () => {
   const searchParams = useSearchParams();
@@ -18,15 +56,42 @@ const ProductDetailsContent = () => {
 
   // Fetch product data
   const { product, loading, error } = useProduct(productId);
+  const {
+    history,
+    loading: historyLoading,
+    error: historyError,
+  } = useProductSalesHistory(productId ?? "", {
+    page: 1,
+    limit: 100,
+  });
 
-  // Helper functions
+  // Fetch branches for branch name lookup
+  const { branches } = useBranches({
+    status: "Active",
+    limit: 100,
+  });
+
+  // Get branch name by ID
+  const getBranchName = (branchId: string) => {
+    const branch = branches.find((b) => b._id === branchId);
+    return branch?.name || branchId;
+  };
+
   const formatDate = (dateString?: string) => {
     if (!dateString) return "N/A";
     try {
-      return format(new Date(dateString), "MM/dd/yy");
+      return format(new Date(dateString), "MMM dd, yyyy");
     } catch {
       return dateString;
     }
+  };
+
+  const formatCurrency = (amount: number) => {
+    return new Intl.NumberFormat("en-NG", {
+      style: "currency",
+      currency: "NGN",
+      minimumFractionDigits: 0,
+    }).format(amount);
   };
 
   // Calculate stock totals
@@ -79,6 +144,23 @@ const ProductDetailsContent = () => {
   // Split IMEI/SKU by comma for display
   const imeiSkuList =
     product.imeiSku.length > 0 ? product.imeiSku?.map((sku) => sku.trim()) : [];
+  const getMonthName = (month: number) => {
+    const months = [
+      "Jan",
+      "Feb",
+      "Mar",
+      "Apr",
+      "May",
+      "Jun",
+      "Jul",
+      "Aug",
+      "Sep",
+      "Oct",
+      "Nov",
+      "Dec",
+    ];
+    return months[month - 1] || "";
+  };
 
   const renderTabContent = () => {
     switch (activeTab) {
@@ -229,11 +311,414 @@ const ProductDetailsContent = () => {
         );
 
       case "History":
+        // Prepare monthly trends data for chart
+        const monthlyTrendsData =
+          history?.monthlyTrends?.map((trend) => ({
+            month: `${getMonthName(trend._id.month)} ${trend._id.year}`,
+            revenue: trend.revenue,
+            quantity: trend.quantity,
+            salesCount: trend.salesCount,
+          })) || [];
+
+        // Chart configuration
+        const chartConfig = {
+          revenue: {
+            label: "Revenue",
+            color: "hsl(var(--chart-1))",
+          },
+          quantity: {
+            label: "Quantity",
+            color: "hsl(var(--chart-2))",
+          },
+        };
+
         return (
-          <div className="text-center py-8 lg:py-12">
-            <p className="text-muted-foreground text-sm lg:text-base">
-              History of this particular product
-            </p>
+          <div className="space-y-6">
+            {/* Summary Cards - Using summary data from API */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              <Card className="bg-gradient-to-br from-blue-500 to-cyan-500 border-0">
+                <CardContent className="p-4">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <p className="text-sm font-medium text-white/90 mb-1">
+                        Total Sales
+                      </p>
+                      {historyLoading ? (
+                        <Skeleton className="h-6 w-16 bg-white/20" />
+                      ) : (
+                        <p className="text-2xl font-bold text-white">
+                          {history?.summary?.totalSales || 0}
+                        </p>
+                      )}
+                      <p className="text-xs text-white/70 mt-1">Transactions</p>
+                    </div>
+                    <ShoppingCart className="w-8 h-8 text-white/80" />
+                  </div>
+                </CardContent>
+              </Card>
+
+              <Card className="bg-gradient-to-br from-green-500 to-emerald-500 border-0">
+                <CardContent className="p-4">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <p className="text-sm font-medium text-white/90 mb-1">
+                        Total Revenue
+                      </p>
+                      {historyLoading ? (
+                        <Skeleton className="h-6 w-24 bg-white/20" />
+                      ) : (
+                        <p className="text-2xl font-bold text-white">
+                          {history?.summary?.totalRevenue
+                            ? formatCurrency(history.summary.totalRevenue)
+                            : formatCurrency(0)}
+                        </p>
+                      )}
+                      <p className="text-xs text-white/70 mt-1">Total income</p>
+                    </div>
+                    <DollarSign className="w-8 h-8 text-white/80" />
+                  </div>
+                </CardContent>
+              </Card>
+
+              <Card className="bg-gradient-to-br from-purple-500 to-pink-500 border-0">
+                <CardContent className="p-4">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <p className="text-sm font-medium text-white/90 mb-1">
+                        Total Quantity
+                      </p>
+                      {historyLoading ? (
+                        <Skeleton className="h-6 w-16 bg-white/20" />
+                      ) : (
+                        <p className="text-2xl font-bold text-white">
+                          {history?.summary?.totalQuantity || 0}
+                        </p>
+                      )}
+                      <p className="text-xs text-white/70 mt-1">Units sold</p>
+                    </div>
+                    <Package className="w-8 h-8 text-white/80" />
+                  </div>
+                </CardContent>
+              </Card>
+
+              <Card className="bg-gradient-to-br from-amber-500 to-orange-500 border-0">
+                <CardContent className="p-4">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <p className="text-sm font-medium text-white/90 mb-1">
+                        Average Price
+                      </p>
+                      {historyLoading ? (
+                        <Skeleton className="h-6 w-24 bg-white/20" />
+                      ) : (
+                        <p className="text-2xl font-bold text-white">
+                          {history?.summary?.averagePrice
+                            ? formatCurrency(history.summary.averagePrice)
+                            : formatCurrency(0)}
+                        </p>
+                      )}
+                      <p className="text-xs text-white/70 mt-1">Per unit</p>
+                    </div>
+                    <TrendingUp className="w-8 h-8 text-white/80" />
+                  </div>
+                </CardContent>
+              </Card>
+            </div>
+
+            {/* Monthly Trends Chart */}
+            {monthlyTrendsData.length > 0 && (
+              <Card>
+                <CardHeader>
+                  <CardTitle className="text-lg font-semibold text-foreground">
+                    Monthly Sales Trends
+                  </CardTitle>
+                  <CardDescription>
+                    Revenue and quantity sold over time
+                  </CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <div className="h-80">
+                    {historyLoading ? (
+                      <Skeleton className="h-full w-full" />
+                    ) : (
+                      <ChartContainer
+                        config={chartConfig}
+                        className="h-full w-full"
+                      >
+                        <LineChart data={monthlyTrendsData}>
+                          <CartesianGrid
+                            strokeDasharray="3 3"
+                            className="stroke-border"
+                            vertical={false}
+                          />
+                          <XAxis
+                            dataKey="month"
+                            axisLine={false}
+                            tickLine={false}
+                            tick={{
+                              fontSize: 12,
+                              fill: "hsl(var(--muted-foreground))",
+                            }}
+                          />
+                          <YAxis
+                            yAxisId="left"
+                            axisLine={false}
+                            tickLine={false}
+                            tick={{
+                              fontSize: 12,
+                              fill: "hsl(var(--muted-foreground))",
+                            }}
+                            tickFormatter={(value: number) =>
+                              `₦${(value / 1000).toFixed(0)}K`
+                            }
+                          />
+                          <YAxis
+                            yAxisId="right"
+                            orientation="right"
+                            axisLine={false}
+                            tickLine={false}
+                            tick={{
+                              fontSize: 12,
+                              fill: "hsl(var(--muted-foreground))",
+                            }}
+                          />
+                          <ChartTooltip
+                            content={<ChartTooltipContent />}
+                            formatter={(value: unknown, name: string) => {
+                              if (name === "revenue") {
+                                return [
+                                  formatCurrency(Number(value)),
+                                  "Revenue",
+                                ];
+                              }
+                              return [
+                                String(value),
+                                name === "quantity" ? "Quantity" : "Sales",
+                              ];
+                            }}
+                          />
+                          <Line
+                            yAxisId="left"
+                            type="monotone"
+                            dataKey="revenue"
+                            stroke="var(--color-revenue)"
+                            strokeWidth={2.5}
+                            dot={false}
+                            activeDot={{ r: 5 }}
+                          />
+                          <Line
+                            yAxisId="right"
+                            type="monotone"
+                            dataKey="quantity"
+                            stroke="var(--color-quantity)"
+                            strokeWidth={2.5}
+                            dot={false}
+                            activeDot={{ r: 5 }}
+                          />
+                        </LineChart>
+                      </ChartContainer>
+                    )}
+                  </div>
+                </CardContent>
+              </Card>
+            )}
+
+            {/* Sales History Table */}
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-lg font-semibold text-foreground">
+                  Sales History
+                </CardTitle>
+                <CardDescription>
+                  Detailed transaction history for this product
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="p-0">
+                {historyLoading ? (
+                  <div className="p-6 space-y-3">
+                    {[1, 2, 3].map((i) => (
+                      <Skeleton key={i} className="h-20 w-full" />
+                    ))}
+                  </div>
+                ) : historyError ? (
+                  <div className="p-6">
+                    <div className="bg-destructive/10 border border-destructive/20 rounded-lg p-4">
+                      <div className="flex items-center gap-2 text-destructive">
+                        <AlertCircle className="w-4 h-4" />
+                        <p className="text-sm">
+                          {historyError || "Failed to load sales history"}
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                ) : !history?.sales || history.sales.length === 0 ? (
+                  <div className="p-12 text-center">
+                    <Package className="w-12 h-12 mx-auto text-muted-foreground mb-3" />
+                    <p className="text-muted-foreground text-sm">
+                      No sales history available
+                    </p>
+                    <p className="text-muted-foreground text-xs mt-1">
+                      This product hasn&apos;t been sold yet
+                    </p>
+                  </div>
+                ) : (
+                  <div className="overflow-x-auto">
+                    <Table>
+                      <TableHeader>
+                        <TableRow className="bg-muted/50">
+                          <TableHead className="font-semibold">
+                            Receipt
+                          </TableHead>
+                          <TableHead className="font-semibold">Date</TableHead>
+                          <TableHead className="font-semibold">
+                            Customer
+                          </TableHead>
+                          <TableHead className="font-semibold">
+                            Branch
+                          </TableHead>
+                          <TableHead className="font-semibold">
+                            Sales Person
+                          </TableHead>
+                          <TableHead className="font-semibold">
+                            Quantity
+                          </TableHead>
+                          <TableHead className="font-semibold">
+                            Subtotal
+                          </TableHead>
+                          <TableHead className="font-semibold">
+                            Delivery
+                          </TableHead>
+                          <TableHead className="font-semibold">Total</TableHead>
+                          <TableHead className="font-semibold">
+                            Payment
+                          </TableHead>
+                          <TableHead className="font-semibold">
+                            Status
+                          </TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {history.sales.map((sale) => (
+                          <TableRow
+                            key={sale._id}
+                            className="hover:bg-muted/30 transition-colors"
+                          >
+                            <TableCell>
+                              <div className="flex items-center gap-2">
+                                <Receipt className="w-4 h-4 text-muted-foreground" />
+                                <Link
+                                  href={`/dashboard/front-desk/sales/receipt-details?id=${sale._id}`}
+                                  className="text-blue-500 hover:underline text-sm font-mono"
+                                >
+                                  {sale.sales_receipt ||
+                                    sale._id.slice(-8).toUpperCase()}
+                                </Link>
+                              </div>
+                            </TableCell>
+                            <TableCell>
+                              <div className="flex items-center gap-2">
+                                <Calendar className="w-4 h-4 text-muted-foreground" />
+                                <span className="text-sm text-foreground">
+                                  {formatDate(sale.date_of_receipt)}
+                                </span>
+                              </div>
+                            </TableCell>
+                            <TableCell>
+                              <div className="flex items-center gap-2">
+                                <User className="w-4 h-4 text-muted-foreground" />
+                                <div>
+                                  <p className="text-sm font-medium text-foreground">
+                                    {sale.customer_name}
+                                  </p>
+                                  <p className="text-xs text-muted-foreground">
+                                    {sale.customer_phone_number}
+                                  </p>
+                                </div>
+                              </div>
+                            </TableCell>
+                            <TableCell>
+                              <div className="flex items-center gap-2">
+                                <Building2 className="w-4 h-4 text-muted-foreground" />
+                                <span className="text-sm text-foreground">
+                                  {typeof sale.branch === "object"
+                                    ? sale.branch.name
+                                    : getBranchName(sale.branch)}
+                                </span>
+                              </div>
+                            </TableCell>
+                            <TableCell>
+                              <div className="flex items-center gap-2">
+                                <User className="w-4 h-4 text-muted-foreground" />
+                                <span className="text-sm text-foreground">
+                                  {typeof sale.sales_person === "object"
+                                    ? sale.sales_person.name
+                                    : "N/A"}
+                                </span>
+                              </div>
+                            </TableCell>
+                            <TableCell>
+                              <span className="text-sm font-medium text-foreground">
+                                {sale.seller_item?.reduce(
+                                  (sum, item) => sum + item.quantity,
+                                  0
+                                ) || 0}
+                              </span>
+                            </TableCell>
+                            <TableCell>
+                              <span className="text-sm font-medium text-foreground">
+                                {formatCurrency(sale.sub_total || 0)}
+                              </span>
+                            </TableCell>
+                            <TableCell>
+                              <span className="text-sm text-muted-foreground">
+                                {sale.delivery_fee
+                                  ? formatCurrency(sale.delivery_fee)
+                                  : "—"}
+                              </span>
+                            </TableCell>
+                            <TableCell>
+                              <span className="text-sm font-semibold text-foreground">
+                                {formatCurrency(sale.total || 0)}
+                              </span>
+                            </TableCell>
+                            <TableCell>
+                              <Badge
+                                variant="outline"
+                                className="flex items-center gap-1 w-fit"
+                              >
+                                <CreditCard className="w-3 h-3" />
+                                {sale.payment_mode?.charAt(0).toUpperCase() +
+                                  sale.payment_mode?.slice(1) || "N/A"}
+                              </Badge>
+                            </TableCell>
+                            <TableCell>
+                              <Badge
+                                variant={
+                                  sale.status === "paid"
+                                    ? "default"
+                                    : sale.status === "unpaid"
+                                      ? "destructive"
+                                      : "secondary"
+                                }
+                                className="flex items-center gap-1 w-fit"
+                              >
+                                {sale.status === "paid" ? (
+                                  <CheckCircle2 className="w-3 h-3" />
+                                ) : (
+                                  <XCircle className="w-3 h-3" />
+                                )}
+                                {sale.status?.charAt(0).toUpperCase() +
+                                  sale.status?.slice(1) || "N/A"}
+                              </Badge>
+                            </TableCell>
+                          </TableRow>
+                        ))}
+                      </TableBody>
+                    </Table>
+                  </div>
+                )}
+              </CardContent>
+            </Card>
           </div>
         );
 
@@ -250,16 +735,18 @@ const ProductDetailsContent = () => {
           {/* Product Header */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between mb-4 lg:mb-2 gap-3 lg:gap-4 p-4">
             <h2 className="text-lg lg:text-xl font-semibold text-foreground">
-              {product.itemName}
+              {product?.itemName || "Product Details"}
             </h2>
             <div className="flex items-center gap-2 lg:gap-3 w-full sm:w-auto">
-              <Link
-                href={`/dashboard/accounting/inventory/add-product?id=${product._id}`}
-                className="bg-[#E866B7] text-white px-4 py-2.5 rounded-lg font-medium text-sm flex items-center justify-center gap-2 hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200"
-              >
-                <Edit className="w-4 h-4" />
-                Edit Stock
-              </Link>
+              {product && (
+                <Link
+                  href={`/dashboard/accounting/inventory/add-product?id=${product._id}`}
+                  className="bg-[#E866B7] text-white px-4 py-2.5 rounded-lg font-medium text-sm flex items-center justify-center gap-2 hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200"
+                >
+                  <Edit className="w-4 h-4" />
+                  Edit Stock
+                </Link>
+              )}
               <button className="flex-1 sm:flex-none bg-muted hover:bg-muted/70 text-muted-foreground px-3 lg:px-4 py-2.5 rounded-lg transition-colors text-sm">
                 Download
               </button>
@@ -272,10 +759,10 @@ const ProductDetailsContent = () => {
                 <button
                   key={tab}
                   onClick={() => setActiveTab(tab)}
-                  className={`py-3 lg:py-4 px-1 border-b-2 font-medium text-sm transition-colors whitespace-nowrap ${
+                  className={`py-4 px-2 border-b-2 font-medium text-sm transition-colors ${
                     activeTab === tab
-                      ? "border-yellow-400 text-foreground"
-                      : "border-transparent text-muted-foreground hover:text-muted-foreground hover:border-border"
+                      ? "border-[#E866B7] text-[#E866B7]"
+                      : "border-transparent text-muted-foreground hover:text-foreground"
                   }`}
                 >
                   {tab}
@@ -283,84 +770,18 @@ const ProductDetailsContent = () => {
               ))}
             </nav>
           </div>
-
           {/* Tab Content */}
-          <div className="flex flex-col xl:flex-row">
-            {/* Main Content Area */}
-            <div className="flex-1 p-4 lg:p-6 min-w-0">
-              {renderTabContent()}
-            </div>
-
-            {/* Right Sidebar */}
-            <div className="w-full xl:w-80 p-4 lg:p-6">
-              {/* Product Image */}
-              <div className="border-2 border-dashed border-border rounded-lg p-3 lg:p-4 mb-4 lg:mb-6 bg-card">
-                <div className="flex items-center justify-center">
-                  {product.productImages && product.productImages.length > 0 ? (
-                    <Image
-                      src={product.productImages[0]}
-                      alt={product.itemName}
-                      width={80}
-                      height={80}
-                      className="object-contain lg:w-[120px] lg:h-[120px]"
-                    />
-                  ) : (
-                    <div className="w-20 h-20 lg:w-[120px] lg:h-[120px] bg-muted rounded flex items-center justify-center">
-                      <span className="text-muted-foreground text-xs">
-                        No Image
-                      </span>
-                    </div>
-                  )}
-                </div>
-              </div>
-
-              {/* Stock Information */}
-              <div className="space-y-3 lg:space-y-4">
-                <div className="flex items-center justify-between">
-                  <span className="text-muted-foreground text-sm lg:text-base">
-                    Opening Stock
-                  </span>
-                  <span className="text-green-500 font-semibold text-sm lg:text-base">
-                    {totalOpeningStock}
-                  </span>
-                </div>
-
-                <div className="flex items-center justify-between">
-                  <span className="text-muted-foreground text-sm lg:text-base">
-                    {activeTab === "Overview"
-                      ? "Closing Stock"
-                      : activeTab === "Purchases"
-                      ? "Remaining Stock"
-                      : "Remaining Stock"}
-                  </span>
-                  <span className="text-blue-500 font-semibold text-sm lg:text-base">
-                    {totalClosingStock}
-                  </span>
-                </div>
-
-                <div className="flex items-center justify-between">
-                  <span className="text-muted-foreground text-sm lg:text-base">
-                    {activeTab === "Overview" ? "Pending" : "On the way"}
-                  </span>
-                  <span className="text-pink-500 font-semibold text-sm lg:text-base">
-                    {pendingStock}
-                  </span>
-                </div>
-              </div>
-            </div>
-          </div>
+          <div className="p-4 lg:p-6">{renderTabContent()}</div>
         </div>
       </div>
     </div>
   );
 };
 
-const ProductDetailsPage = () => {
+export default function ProductDetailsPage() {
   return (
     <Suspense fallback={<ProductDetailsSkeleton />}>
       <ProductDetailsContent />
     </Suspense>
   );
-};
-
-export default ProductDetailsPage;
+}

@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, UseQueryOptions } from '@tanstack/react-query';
 import { 
   superAdminProductsApi, 
   Product, 
@@ -434,35 +434,70 @@ export const useProductSale = (id: string) => {
 
 // Hook for getting product sales history
 export const useProductSalesHistory = (productId: string, params?: ProductSalesHistoryParams) => {
-  const [history, setHistory] = useState<ProductSalesHistoryResponse['data'] | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-
-  const fetchHistory = useCallback(async () => {
-    if (!productId) return;
+  // Create a stable reference for params to prevent infinite loops
+  const stableParams = useMemo(() => {
+    if (!params) return undefined;
     
-    try {
-      setLoading(true);
-      setError(null);
-      const response = await superAdminProductsApi.getProductSalesHistory(productId, params);
-      setHistory(response.data.data);
-    } catch (err: unknown) {
-      setError((err as { message?: string }).message || 'Failed to fetch sales history');
-      setHistory(null);
-    } finally {
-      setLoading(false);
-    }
-  }, [productId, params]);
+    const cleanParams: ProductSalesHistoryParams = {};
+    if (params.page !== undefined) cleanParams.page = params.page;
+    if (params.limit !== undefined) cleanParams.limit = params.limit;
+    if (params.start_date !== undefined) cleanParams.start_date = params.start_date;
+    if (params.end_date !== undefined) cleanParams.end_date = params.end_date;
+    if (params.branch !== undefined) cleanParams.branch = params.branch;
+    if (params.sales_type !== undefined) cleanParams.sales_type = params.sales_type;
+    if (params.payment_mode !== undefined) cleanParams.payment_mode = params.payment_mode;
+    
+    return cleanParams;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [
+    params?.page,
+    params?.limit,
+    params?.start_date,
+    params?.end_date,
+    params?.branch,
+    params?.sales_type,
+    params?.payment_mode
+  ]);
 
-  useEffect(() => {
-    fetchHistory();
-  }, [fetchHistory]);
+  const {
+    data: history,
+    isLoading: loading,
+    error: queryError,
+    refetch
+  } = useQuery({
+    queryKey: ['product-sales-history', productId, stableParams] as const,
+    queryFn: async () => {
+      if (!productId) return null;
+      const response = await superAdminProductsApi.getProductSalesHistory(productId, stableParams);
+      return response.data.data;
+    },
+    enabled: !!productId,
+    staleTime: 1000 * 60 * 2, // 2 minutes
+    retry: 2,
+  } as UseQueryOptions<ProductSalesHistoryResponse['data'] | null, Error>);
+
+  // Convert error to string format for backward compatibility
+  const error = useMemo(() => {
+    if (!queryError) return null;
+    
+    if (queryError instanceof Error) {
+      return queryError.message;
+    }
+    
+    // Handle Axios errors
+    const axiosError = queryError as {
+      response?: { data?: { message?: string } };
+    };
+    return (
+      axiosError.response?.data?.message || 'Failed to fetch sales history'
+    );
+  }, [queryError]);
 
   return {
-    history,
+    history: history ?? null,
     loading,
     error,
-    refetch: fetchHistory
+    refetch
   };
 };
 

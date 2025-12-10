@@ -35,14 +35,14 @@ function SidebarLayout({ children }: SidebarLayoutProps) {
 
   return (
     <SidebarProvider open={sidebarOpen} onOpenChange={setSidebarOpen}>
-      <div className="flex min-h-screen w-full bg-muted/40">
+      <div className="flex min-h-screen w-full max-w-full overflow-x-hidden bg-muted/40">
         {/* Sidebar */}
         <AccountingSidebar />
 
         {/* Main Content Area */}
-        <SidebarInset className="flex flex-col">
+        <SidebarInset className="flex min-w-0 flex-col">
           {/* Mobile Header */}
-          <header className="sticky top-0 z-50 flex items-center gap-3 border-b border-border bg-background px-4 py-3 md:hidden">
+          <header className="sticky top-0 z-50 flex min-w-0 items-center gap-3 border-b border-border bg-background px-4 py-3 md:hidden">
             <SidebarTrigger className="p-2 hover:bg-muted rounded-md">
               <Menu className="w-5 h-5 text-muted-foreground" />
             </SidebarTrigger>
@@ -59,7 +59,7 @@ function SidebarLayout({ children }: SidebarLayoutProps) {
           <AccountingHeader />
 
           {/* Main Content */}
-          <main className="flex-1 overflow-y-auto p-4 lg:p-8 bg-background">
+          <main className="flex-1 min-w-0 overflow-y-auto overflow-x-hidden p-4 lg:p-8 bg-background">
             {children}
           </main>
 

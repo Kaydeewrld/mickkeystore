@@ -106,22 +106,24 @@ export function AccountingHeader() {
   const pageInfo = React.useMemo(() => getPageInfo(pathname), [pathname]);
 
   return (
-    <div className="hidden md:block sticky top-0 z-40 bg-background border-b border-border px-4 lg:px-8 py-4 font-nunito-sans">
+    <div className="hidden md:block sticky top-0 z-40 bg-background border-b border-border px-4 lg:px-8 py-4 font-nunito-sans min-w-0">
       <div className="flex flex-col gap-4">
         {/* Title and Last Update */}
-        <div className="flex items-start justify-between">
-          <div className="flex items-center gap-3">
+        <div className="flex min-w-0 items-start justify-between gap-4">
+          <div className="flex min-w-0 items-center gap-3 flex-1">
             <SidebarTrigger />
-            <div>
-              <h1 className="text-2xl font-semibold text-foreground">
+            <div className="min-w-0 flex-1">
+              <h1 className="text-2xl font-semibold text-foreground truncate">
                 {pageInfo.title}
               </h1>
-              <p className="text-sm text-muted-foreground mt-1">
+              <p className="text-sm text-muted-foreground mt-1 truncate">
                 {pageInfo.description}
               </p>
             </div>
           </div>
-          <ModeToggle />
+          <div className="flex-shrink-0">
+            <ModeToggle />
+          </div>
         </div>
       </div>
     </div>

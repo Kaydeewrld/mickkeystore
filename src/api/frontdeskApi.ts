@@ -117,6 +117,10 @@ export const frontdeskApi = {
     transfer_reason: string;
     quantity: number;
   }) => api.post('/product-transfers', data),
+
+  // GET /analytics/dashboard/widgets - Get dashboard widgets data
+  getDashboardWidgets: (params?: { branch?: string }) =>
+    api.get('/analytics/dashboard/widgets', { params }),
 };
 
 export default frontdeskApi;

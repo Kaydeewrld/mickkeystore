@@ -449,20 +449,22 @@ export default function DashboardLayout({
             </SidebarGroup>
           </SidebarFooter>
         </Sidebar>
-        <SidebarInset className="relative overflow-auto max-h-svh">
+        <SidebarInset className="relative min-w-0 overflow-auto max-h-svh max-w-full">
           {/* Main Content Area */}
           <div
-            className={`${isOnMessagesRoute ? "h-screen overflow-hidden" : ""}`}
+            className={`min-w-0 max-w-full ${
+              isOnMessagesRoute ? "h-screen overflow-hidden" : ""
+            }`}
           >
             <div
-              className={`${
+              className={`min-w-0 ${
                 isOnMessagesRoute ? "relative" : "sticky top-0 z-30"
               }`}
             >
               <SuperAdminHeader isNotificationActive={isNotificationActive} />
             </div>
             <main
-              className={`overflow-x-hidden ${
+              className={`min-w-0 overflow-x-hidden ${
                 isOnMessagesRoute ? "p-0 h-full overflow-hidden" : "p-4 sm:p-6"
               }`}
             >

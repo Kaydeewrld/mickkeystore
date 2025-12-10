@@ -205,8 +205,8 @@ export function SuperAdminHeader({
   }, [displayName]);
 
   return (
-    <header className="bg-background/80 dark:bg-background/95 backdrop-blur-2xl border-b border-border px-4 sm:px-6 py-3 flex items-center justify-between gap-3">
-      <div className="flex items-center gap-2 text-muted-foreground">
+    <header className="bg-background/80 dark:bg-background/95 backdrop-blur-2xl border-b border-border px-4 sm:px-6 py-3 flex min-w-0 items-center justify-between gap-3">
+      <div className="flex min-w-0 items-center gap-2 text-muted-foreground">
         <SidebarTrigger className="mr-1" />
 
         <span className="text-sm font-medium text-foreground">{pageTitle}</span>

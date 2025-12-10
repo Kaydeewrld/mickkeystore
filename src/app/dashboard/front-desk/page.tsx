@@ -54,6 +54,8 @@ import { useRouter } from "next/navigation";
 import { exportData } from "@/utils/exportData";
 import { productSalesApi } from "@/api";
 import { ProductSales, UpdateProductSalesRequest } from "@/api/productSalesApi";
+import { useDashboardWidgets } from "@/hooks/useDashboardWidgets";
+import { useAuth } from "@/hooks/useAuth";
 
 type Activity = {
   id: number | string;
@@ -135,6 +137,20 @@ export default function DashboardMain(): React.ReactElement {
   const [repairs, setRepairs] = useState<RepairTicket[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const router = useRouter();
+  const { user } = useAuth();
+
+  // Get branch ID - handle both string and object types
+  const branchId =
+    typeof user?.branchId === "string"
+      ? user.branchId
+      : typeof user?.branchId === "object" && user?.branchId !== null
+        ? (user.branchId as { _id?: string })._id
+        : undefined;
+
+  // Fetch dashboard widgets data
+  const { data: widgetsData, loading: widgetsLoading } = useDashboardWidgets({
+    branch: branchId,
+  });
 
   useEffect(() => {
     let isMounted = true;
@@ -171,7 +187,7 @@ export default function DashboardMain(): React.ReactElement {
 
         const unread = unreadRes.data as { count?: number } | number;
         const unreadNumber =
-          typeof unread === "number" ? unread : unread?.count ?? 0;
+          typeof unread === "number" ? unread : (unread?.count ?? 0);
 
         const logs = normalizeArray<ActivityLogApi>(activityRes.data);
         const mappedActivities: Activity[] = logs.map(
@@ -477,9 +493,15 @@ export default function DashboardMain(): React.ReactElement {
                   <p className="text-sm text-white/90 mb-1">
                     Today&apos;s Sales
                   </p>
-                  <p className="text-3xl font-bold">₦60,000</p>
+                  {widgetsLoading ? (
+                    <Skeleton className="h-8 w-24 bg-card/20" />
+                  ) : (
+                    <p className="text-3xl font-bold wrap-break-word max-w-[150px]">
+                      {widgetsData?.todaySales?.formatted || "₦0"}
+                    </p>
+                  )}
                 </div>
-                <div className="w-12 h-12 bg-card/20 rounded-full flex items-center justify-center">
+                <div className="w-12 h-12 bg-card/20 flex-shrink-0 rounded-full flex items-center justify-center">
                   <DollarSign className="w-6 h-6 text-white" />
                 </div>
               </div>
@@ -501,13 +523,16 @@ export default function DashboardMain(): React.ReactElement {
               <div className="flex items-center justify-between">
                 <div>
                   <p className="text-sm text-white/90 mb-1">Ongoing Repairs</p>
-                  {loading ? (
+                  {widgetsLoading || loading ? (
                     <Skeleton className="h-8 w-16 bg-card/20" />
                   ) : (
-                    <p className="text-3xl font-bold">{ongoingRepairsCount}</p>
+                    <p className="text-3xl font-bold wrap-break-word">
+                      {widgetsData?.ongoingRepairs?.count ??
+                        ongoingRepairsCount}
+                    </p>
                   )}
                 </div>
-                <div className="w-12 h-12 bg-card/20 rounded-full flex items-center justify-center">
+                <div className="w-12 h-12 flex-shrink-0 bg-card/20 rounded-full flex items-center justify-center">
                   <Wrench className="w-6 h-6 text-white" />
                 </div>
               </div>
@@ -529,13 +554,14 @@ export default function DashboardMain(): React.ReactElement {
               <div className="flex items-center justify-between">
                 <div>
                   <p className="text-sm text-white/90 mb-1">Pending Approval</p>
-                  {loading ? (
+                  {widgetsLoading || loading ? (
                     <Skeleton className="h-8 w-16 bg-card/20" />
                   ) : (
                     <div className="flex items-center gap-2">
                       <div className="w-2 h-2 bg-card rounded-full"></div>
                       <p className="text-3xl font-bold">
-                        {pendingApprovalCount}
+                        {widgetsData?.pendingApproval?.count ??
+                          pendingApprovalCount}
                       </p>
                     </div>
                   )}
@@ -564,10 +590,19 @@ export default function DashboardMain(): React.ReactElement {
                   <p className="text-sm text-white/90 mb-1">
                     Stock Transferred
                   </p>
-                  <p className="text-3xl font-bold">5</p>
-                  <p className="text-xs text-white/70 mt-1">
-                    2 pending approval
-                  </p>
+                  {widgetsLoading ? (
+                    <Skeleton className="h-8 w-16 bg-card/20 mb-2" />
+                  ) : (
+                    <>
+                      <p className="text-3xl font-bold">
+                        {widgetsData?.stockTransferred?.total ?? 0}
+                      </p>
+                      <p className="text-xs text-white/70 mt-1">
+                        {widgetsData?.stockTransferred?.pendingApproval ?? 0}{" "}
+                        pending approval
+                      </p>
+                    </>
+                  )}
                 </div>
                 <div className="w-12 h-12 bg-card/20 rounded-full flex items-center justify-center">
                   <Package className="w-6 h-6 text-white" />
@@ -691,10 +726,10 @@ export default function DashboardMain(): React.ReactElement {
                     activity.color === "text-green-500"
                       ? "bg-green-100"
                       : activity.color === "text-pink-500"
-                      ? "bg-pink-100"
-                      : activity.color === "text-red-500"
-                      ? "bg-red-100"
-                      : "bg-blue-100";
+                        ? "bg-pink-100"
+                        : activity.color === "text-red-500"
+                          ? "bg-red-100"
+                          : "bg-blue-100";
                   return (
                     <div
                       key={activity.id}

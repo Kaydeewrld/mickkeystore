@@ -52,6 +52,7 @@ import { toast } from "sonner";
 
 // Zod schema for product form validation
 const productFormSchema = z.object({
+  sellingPrice: z.string().min(1, "Selling price is required"),
   itemName: z.string().min(1, "Item name is required"),
   category: z.string().min(1, "Category is required"),
   quantity: z
@@ -174,6 +175,7 @@ const NewItemForm = () => {
       imeiSku: [""],
       productUnits: [],
       costPrice: "",
+      sellingPrice: "",
       profit: "",
       tax: "7.5",
       sellingTax: "",
@@ -368,14 +370,14 @@ const NewItemForm = () => {
 
   // Watch cost price and profit for selling price calculation
   const costPrice = form.watch("costPrice");
-  const profit = form.watch("profit");
+  const sellingPrice = form.watch("sellingPrice");
 
   // Calculate selling price
-  const sellingPrice = useMemo(() => {
+  const profitPrice = useMemo(() => {
     const costPriceNum = parseFloat(costPrice) || 0;
-    const profitNum = parseFloat(profit) || 0;
-    return costPriceNum + profitNum;
-  }, [costPrice, profit]);
+    const sellingPriceNum = parseFloat(sellingPrice) || 0;
+    return sellingPriceNum - costPriceNum;
+  }, [costPrice, sellingPrice]);
 
   const handleCancel = () => {
     setShowCancelModal(true);
@@ -493,11 +495,11 @@ const NewItemForm = () => {
   }
 
   return (
-    <div className="space-y-6 pb-8">
+    <div className="space-y-6 pb-8 p-4 lg:p-8">
       {/* Page Header */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-bold text-foreground">
+          <h1 className="text-xl sm:text-2xl font-bold text-foreground">
             {isEditMode ? "Edit Product" : "Add New Product"}
           </h1>
           <p className="text-sm text-muted-foreground mt-1">
@@ -846,6 +848,8 @@ const NewItemForm = () => {
                             type="number"
                             placeholder="Enter profit amount"
                             {...field}
+                            value={profitPrice.toString()}
+                            readOnly
                           />
                         </FormControl>
                         <FormDescription>
@@ -943,25 +947,26 @@ const NewItemForm = () => {
                   <h3 className="text-lg font-semibold text-foreground">
                     Sales Details
                   </h3>
-
-                  <FormItem>
-                    <FormLabel className="text-sm font-medium text-foreground">
-                      Selling Price (Auto-calculated)
-                    </FormLabel>
-                    <FormControl>
-                      <Input
-                        value={`₦${sellingPrice.toLocaleString("en-US", {
-                          minimumFractionDigits: 2,
-                          maximumFractionDigits: 2,
-                        })}`}
-                        readOnly
-                        className="bg-muted text-muted-foreground"
-                      />
-                    </FormControl>
-                    <FormDescription>
-                      Calculated from cost price + profit
-                    </FormDescription>
-                  </FormItem>
+                  <FormField
+                    control={form.control}
+                    name="sellingPrice"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel className="text-sm font-medium text-foreground">
+                          Selling Price{" "}
+                          <span className="text-destructive">*</span>
+                        </FormLabel>
+                        <FormControl>
+                          <Input
+                            type="number"
+                            placeholder="Enter selling price"
+                            {...field}
+                            className="text-muted-foreground"
+                          />
+                        </FormControl>
+                      </FormItem>
+                    )}
+                  />
 
                   <FormField
                     control={form.control}
@@ -1180,8 +1185,8 @@ const NewItemForm = () => {
                       {isEditMode && productLoading
                         ? "Loading..."
                         : isEditMode
-                        ? "Updating..."
-                        : "Saving..."}
+                          ? "Updating..."
+                          : "Saving..."}
                     </>
                   ) : isEditMode ? (
                     "Update Product"

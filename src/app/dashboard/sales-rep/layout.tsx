@@ -66,10 +66,10 @@ export default function SalesLayout({ children }: SalesLayoutProps) {
     >
       <SidebarProvider className="bg-transparent font-nunito">
         <SalesSidebar />
-        <SidebarInset className="flex flex-col overflow-hidden">
+        <SidebarInset className="flex min-w-0 flex-col overflow-hidden max-w-full">
           {/* Desktop Header */}
-          <header className="hidden lg:flex items-center justify-between px-8 py-4 border-b border-border bg-card flex-shrink-0">
-            <div className="flex items-center gap-4 flex-1 max-w-md">
+          <header className="hidden lg:flex min-w-0 items-center justify-between px-8 py-4 border-b border-border bg-card flex-shrink-0">
+            <div className="flex min-w-0 items-center gap-4 flex-1 max-w-md">
               <SidebarTrigger className="lg:flex" />
               {/* <div className="relative flex-1">
               <Icon
@@ -84,7 +84,7 @@ export default function SalesLayout({ children }: SalesLayoutProps) {
             </div> */}
             </div>
 
-            <div className="flex items-center gap-4">
+            <div className="flex flex-shrink-0 items-center gap-4">
               {/* Notification */}
               <Button variant="ghost" size="icon" className="relative">
                 <Icon icon="mage:bell" className="w-5 h-5" />
@@ -174,7 +174,7 @@ export default function SalesLayout({ children }: SalesLayoutProps) {
           </header>
 
           {/* Main Content */}
-          <main className="flex-1 overflow-y-auto p-2 lg:p-4 bg-background">
+          <main className="flex-1 min-w-0 overflow-y-auto overflow-x-hidden p-2 lg:p-4 bg-background">
             {children}
           </main>
         </SidebarInset>

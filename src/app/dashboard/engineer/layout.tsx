@@ -13,9 +13,11 @@ export default function EngineerLayout({ children }: EngineerLayoutProps) {
     <ProtectedRoute requiredRoles={["Engineer", "Super Admin", "Admin", "IT"]}>
       <SidebarProvider className="bg-background font-nunito">
         <EngineerSidebar />
-        <SidebarInset className="relative overflow-auto max-h-svh">
+        <SidebarInset className="relative min-w-0 overflow-auto max-h-svh max-w-full">
           <EngineerHeader />
-          <main className="overflow-x-hidden p-4 sm:p-6">{children}</main>
+          <main className="min-w-0 overflow-x-hidden p-4 sm:p-6">
+            {children}
+          </main>
         </SidebarInset>
       </SidebarProvider>
     </ProtectedRoute>

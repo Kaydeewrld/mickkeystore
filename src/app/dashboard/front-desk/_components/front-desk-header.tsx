@@ -30,20 +30,20 @@ export function FrontDeskHeader() {
     : "Front desk officer";
 
   return (
-    <header className="sticky top-0 z-40 hidden border-b border-border bg-background/95 px-8 py-4 backdrop-blur md:block">
-      <div className="flex items-center justify-between">
+    <header className="sticky top-0 z-40 hidden min-w-0 border-b border-border bg-background/95 px-8 py-4 backdrop-blur md:block">
+      <div className="flex min-w-0 items-center justify-between gap-4">
         {/* Left side - Greeting */}
-        <div>
-          <h1 className="text-2xl font-semibold text-foreground">
+        <div className="min-w-0 flex-1">
+          <h1 className="text-2xl font-semibold text-foreground truncate">
             Hello {isLoading ? "..." : userName}
           </h1>
-          <p className="mt-1 text-sm text-muted-foreground">
+          <p className="mt-1 text-sm text-muted-foreground truncate">
             Monitor all sales, repairs and orders
           </p>
         </div>
 
         {/* Right side - Notifications and User */}
-        <div className="flex items-center space-x-4">
+        <div className="flex flex-shrink-0 items-center space-x-4">
           {/* Notification Bell */}
           <Button
             variant="ghost"

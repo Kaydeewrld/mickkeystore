@@ -176,8 +176,53 @@ export interface AdvancedSearchParams {
 
 // Product Sales Types
 export interface ProductSaleItem {
-  product_id: string;
+  product_id: string | {
+    _id: string;
+    itemName: string;
+    quantity: number;
+    productImages: string[];
+    category: {
+      _id: string;
+      name: string;
+      description: string;
+      createdAt: string;
+      updatedAt: string;
+      __v: number;
+    };
+    imeiSku: string[];
+    costPrice: number;
+    purchaseDescription: string;
+    tax: number;
+    profit: string;
+    sellingPrice: number;
+    sellingTax: number;
+    purchaseSource: string;
+    productUnits: Array<{
+      imei: string;
+      status: string;
+      branch: string;
+      saleId: string;
+      returnId: string | null;
+      soldAt: string;
+      returnedAt: string | null;
+      notes: string;
+    }>;
+    stockLocation: Array<{
+      branch: string;
+      openingQuantity: number;
+      closingQuantity: number;
+      _id: string;
+    }>;
+    createdBy: string;
+    createdAt: string;
+    updatedAt: string;
+    __v: number;
+    sellingDescription: string;
+    vendor: string;
+  };
   quantity: number;
+  imeis: string[];
+  _id: string;
 }
 
 export interface Address {
@@ -188,25 +233,68 @@ export interface Address {
 }
 
 export interface ProductSale {
-  _id?: string;
+  _id: string;
   customer_name: string;
   customer_phone_number: string;
   customer_address: string;
-  address: Address;
-  loyalty_id: string;
-  branch: string;
+  loyalty_id: string | null;
+  branch: {
+    balance: number;
+    _id: string;
+    name: string;
+    address: string;
+    state: string;
+    country: string;
+    zipCode: string;
+    __v: number;
+  };
+  sales_person: {
+    _id: string;
+    firstName: string;
+    lastName: string;
+    name: string;
+    staffId: string;
+    email: string;
+    phoneNumber: string;
+    dateOfBirth: string;
+    maritalStatus: string;
+    gender: string;
+    nationality: string;
+    address: string;
+    city: string;
+    state: string;
+    zipCode: string;
+    department: string;
+    role: string;
+    jobTitle: string;
+    status: string;
+    workMode: string;
+    isVerified: boolean;
+    resumptionDate: string;
+    expectedWorkingDays: string[];
+    branchId: string;
+    needsPasswordChange: boolean;
+    __v: number;
+  };
   sales_type: 'sale' | 'swap';
   seller_item: ProductSaleItem[];
-  buyer_item?: ProductSaleItem[];
-  customer_note?: string;
-  delivery_fee?: number;
+  buyer_item: ProductSaleItem[];
+  delivery_fee: number;
+  counter_balance: number;
+  discount: number;
+  sub_total: number;
+  total: number;
   payment_mode: 'Bank Transfer' | 'POS' | 'cash';
-  bank?: string;
   reference: string;
-  email_receipt?: string[];
+  email_receipt: string[];
   delivery_status: string;
-  created_at?: string;
-  updated_at?: string;
+  status: string;
+  swap_id: string | null;
+  date_of_receipt: string;
+  createdAt: string;
+  updatedAt: string;
+  sales_receipt: string;
+  __v: number;
 }
 
 export interface ProductSalesResponse {
@@ -228,16 +316,13 @@ export interface ProductSalesHistoryResponse {
     product: {
       _id: string;
       itemName: string;
-      category: {
-        _id: string;
-        name: string;
-        description: string;
-      };
+      category: string; // Category is a string ID, not an object
       costPrice: number;
       sellingPrice: number;
     };
     sales: ProductSale[];
     summary: {
+      _id: string | null;
       totalQuantity: number;
       totalRevenue: number;
       averagePrice: number;

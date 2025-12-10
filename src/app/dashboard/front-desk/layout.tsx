@@ -1,13 +1,11 @@
 "use client";
 
 import React from "react";
-import Image from "next/image";
 import { Menu } from "lucide-react";
 import {
   SidebarProvider,
   SidebarInset,
   SidebarTrigger,
-  useSidebar,
 } from "@/components/ui/sidebar";
 import { FrontDeskSidebar } from "./_components/front-desk-sidebar";
 import { FrontDeskHeader } from "./_components/front-desk-header";
@@ -22,12 +20,12 @@ function FrontDeskLayout({ children }: FrontDeskLayoutProps) {
 
   return (
     <SidebarProvider open={sidebarOpen} onOpenChange={setSidebarOpen}>
-      <div className="flex min-h-screen w-full bg-background text-foreground">
+      <div className="flex min-h-screen w-full max-w-full overflow-x-hidden bg-background text-foreground">
         {/* Sidebar */}
         <FrontDeskSidebar />
 
         {/* Main Content Area */}
-        <SidebarInset className="flex flex-col bg-background">
+        <SidebarInset className="flex min-w-0 flex-col bg-background">
           {/* Mobile Header */}
           <header className="sticky top-0 z-30 flex items-center gap-3 bg-background/95 px-4 py-3 backdrop-blur md:hidden">
             <SidebarTrigger className="p-2 rounded-md border border-border text-muted-foreground hover:bg-muted">
@@ -39,7 +37,7 @@ function FrontDeskLayout({ children }: FrontDeskLayoutProps) {
           <FrontDeskHeader />
 
           {/* Main Content */}
-          <main className="flex-1 overflow-y-auto bg-background ">
+          <main className="flex-1 min-w-0 overflow-y-auto overflow-x-hidden bg-background">
             {children}
           </main>
         </SidebarInset>

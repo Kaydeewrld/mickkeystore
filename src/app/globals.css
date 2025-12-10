@@ -224,7 +224,9 @@
   .card-shadow {
     @apply shadow-[0_4px_4px_rgba(0,0,0,0.25)];
   }
- 
+ html, body {
+  @apply max-w-full
+ }
 }
 
 /* @layer utilities {
