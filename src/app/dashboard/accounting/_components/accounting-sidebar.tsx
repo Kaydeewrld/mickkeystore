@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import Image from "next/image";
 import {
   LayoutDashboard,
@@ -41,6 +41,8 @@ import {
 } from "@/components/ui/sidebar";
 import { Button } from "@/components/ui/button";
 import { ChevronDown, ChevronRight } from "lucide-react";
+import { useAuth } from "@/hooks/useAuth";
+import { toast } from "sonner";
 
 interface NavigationItem {
   name: string;
@@ -65,6 +67,20 @@ export function AccountingSidebar() {
         ? prev.filter((item) => item !== href)
         : [...prev, href]
     );
+  };
+
+  const router = useRouter();
+  const { logout } = useAuth();
+
+  const handleLogout = () => {
+    try {
+      logout();
+      toast.success("Logged out successfully");
+      router.push("/login");
+    } catch (error) {
+      console.error("Error during logout:", error);
+      toast.error("Failed to log out");
+    }
   };
 
   const mainNavigationItems: NavigationItem[] = [
@@ -349,10 +365,45 @@ export function AccountingSidebar() {
                 </Link>
               </aside>
 
-              <aside className="flex items-center gap-2.5 text-sm mt-14 text-destructive bg-muted py-3 px-4 rounded-[8px] cursor-pointer hover:bg-muted/80 transition-colors">
-                <LogOutIcon />
-                <p className="font-inter font-medium">Log Out</p>
-              </aside>
+              <SidebarMenu className="gap-1">
+                {bottomItems.map((item) => {
+                  const Icon = item.icon;
+                  const active = isActive(item.href);
+                  if (item.isLogout) {
+                    return (
+                      <SidebarMenuItem key={item.name}>
+                        <SidebarMenuButton
+                          onClick={handleLogout}
+                          tooltip={isCollapsed ? item.name : undefined}
+                          className="text-destructive hover:bg-destructive/10 hover:text-destructive"
+                        >
+                          <Icon className="w-5 h-5" />
+                          <span className="font-medium">{item.name}</span>
+                        </SidebarMenuButton>
+                      </SidebarMenuItem>
+                    );
+                  }
+                  return (
+                    <SidebarMenuItem key={item.name}>
+                      <SidebarMenuButton
+                        asChild
+                        isActive={active}
+                        tooltip={isCollapsed ? item.name : undefined}
+                        className={
+                          active
+                            ? "gradient-primary text-primary-foreground hover:bg-gradient-primary hover:text-primary-foreground data-[active=true]:gradient-primary data-[active=true]:text-primary-foreground"
+                            : "text-muted-foreground hover:bg-muted hover:text-foreground"
+                        }
+                      >
+                        <Link href={item.href}>
+                          <Icon className="w-5 h-5" />
+                          <span className="font-medium">{item.name}</span>
+                        </Link>
+                      </SidebarMenuButton>
+                    </SidebarMenuItem>
+                  );
+                })}
+              </SidebarMenu>
             </SidebarGroupContent>
           )}
         </SidebarGroup>
