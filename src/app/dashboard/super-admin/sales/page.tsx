@@ -11,6 +11,7 @@ import {
   AlertCircle,
   X,
   Eye,
+  Download,
 } from "lucide-react";
 import { useProductSales } from "../../../../hooks/useProductSales";
 import { useBranches } from "../../../../hooks/useBranches";
@@ -26,6 +27,50 @@ import { Icon } from "@iconify/react";
 import { toast } from "sonner";
 import { SalesDetailDialog } from "@/components/sales/sales-detail-dialog";
 import { ProductSales } from "@/api/productSalesApi";
+import { exportData } from "@/utils/exportData";
+
+// Helper function to calculate total amount for a sale
+const calculateSaleAmount = (sale: {
+  seller_item?: { price?: number; quantity: number }[];
+  buyer_item?: { price?: number; quantity: number }[];
+  delivery_fee?: number;
+}): number => {
+  let total = 0;
+
+  // Calculate seller items total (what customer is selling to us)
+  if (sale.seller_item && sale.seller_item.length > 0) {
+    total += sale.seller_item.reduce(
+      (sum: number, item: { price?: number; quantity: number }) =>
+        sum + (item.price || 0) * item.quantity,
+      0
+    );
+  }
+
+  // Calculate buyer items total (what customer is buying from us)
+  if (sale.buyer_item && sale.buyer_item.length > 0) {
+    total += sale.buyer_item.reduce(
+      (sum: number, item: { price?: number; quantity: number }) =>
+        sum + (item.price || 0) * item.quantity,
+      0
+    );
+  }
+
+  // Add delivery fee if applicable
+  if (sale.delivery_fee) {
+    total += sale.delivery_fee;
+  }
+
+  return total;
+};
+
+// Helper function to get branch name
+const getBranchName = (
+  branchId: string,
+  branches: { _id: string; name: string }[]
+): string => {
+  const branch = branches.find((b) => b._id === branchId);
+  return branch ? branch.name : "Unknown Branch";
+};
 
 export default function AccountingDashboard() {
   const [selectedReceipts, setSelectedReceipts] = useState<string[]>([]);
@@ -113,6 +158,85 @@ export default function AccountingDashboard() {
     );
   };
 
+  const handleExport = () => {
+    try {
+      const dataToExport: Array<Record<string, string | number>> = [];
+
+      // Export Sales Data
+      if (sales && sales.length > 0) {
+        sales.forEach((sale) => {
+          const saleAmount = calculateSaleAmount(sale);
+          const branchName = sale.branch?.name || "Unknown Branch";
+          const saleDate = sale.createdAt
+            ? new Date(sale.createdAt).toLocaleDateString()
+            : "N/A";
+
+          // Calculate seller items summary
+          const sellerItemsSummary =
+            sale.seller_item && sale.seller_item.length > 0
+              ? sale.seller_item
+                  .map(
+                    (item) => `${item.quantity}x ${item.product_id || "Item"}`
+                  )
+                  .join("; ")
+              : "N/A";
+
+          // Calculate buyer items summary
+          const buyerItemsSummary =
+            sale.buyer_item && sale.buyer_item.length > 0
+              ? sale.buyer_item
+                  .map(
+                    (item) => `${item.quantity}x ${item.product_id || "Item"}`
+                  )
+                  .join("; ")
+              : "N/A";
+
+          dataToExport.push({
+            "Receipt Date": saleDate,
+            "Receipt Number": sale.reference || "N/A",
+            "Payment Mode": sale.payment_mode || "N/A",
+            Status: sale.delivery_status || "Pending",
+            "Customer Name": sale.customer_name || "N/A",
+            "Customer Phone": sale.customer_phone_number || "N/A",
+            "Customer Address": sale.customer_address || "N/A",
+            Branch: branchName,
+            "Sales Type": sale.sales_type || "N/A",
+            "Seller Items": sellerItemsSummary,
+            "Buyer Items": buyerItemsSummary,
+            "Delivery Fee": `₦${(sale.delivery_fee || 0).toLocaleString()}`,
+            Amount: `₦${saleAmount.toLocaleString()}`,
+            "Loyalty ID": sale.loyalty_id || "N/A",
+            Bank: sale.bank || "N/A",
+            Reference: sale.reference || "N/A",
+            "Email Receipt": Array.isArray(sale.email_receipt)
+              ? sale.email_receipt.join(", ")
+              : sale.email_receipt || "N/A",
+            Points: sale.points || 0,
+          });
+        });
+      }
+
+      if (dataToExport.length === 0) {
+        toast.info("No sales data available to export.");
+        return;
+      }
+
+      exportData(dataToExport, {
+        filename: `sales-report-${
+          selectedBranch
+            ? getBranchName(selectedBranch, branches)
+            : "all-branches"
+        }-${new Date().toISOString().split("T")[0]}`,
+        format: "csv",
+      });
+
+      toast.success("Sales data exported successfully!");
+    } catch (error) {
+      console.error("Error exporting sales data:", error);
+      toast.error("Failed to export sales data.");
+    }
+  };
+
   return (
     <div className="space-y-6 font-inter">
       {/* Controls */}
@@ -135,13 +259,32 @@ export default function AccountingDashboard() {
         {/* Right Controls */}
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 w-full sm:w-auto">
           <Link
-            href="/dashboard/super-admin/sales/new-invoice"
+            href="/dashboard/accounting/transaction/new-invoice"
             className="bg-[#E866B7] text-white px-4 py-2.5 rounded-lg font-medium text-sm flex items-center justify-center gap-2 hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200"
           >
             <Plus className="w-4 h-4" />
             New Invoice
           </Link>
+          <button
+            onClick={handleExport}
+            disabled={salesLoading}
+            className="px-4 py-2 border border-border text-foreground rounded-lg hover:bg-muted transition-colors flex items-center justify-center gap-2 text-sm disabled:opacity-50 disabled:cursor-not-allowed"
+          >
+            <Download className="h-4 w-4" />
+            Download Report
+          </button>
         </div>
+      </div>
+
+      {/* Right Controls */}
+      <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 w-full sm:w-auto">
+        <Link
+          href="/dashboard/super-admin/sales/new-invoice"
+          className="bg-[#E866B7] text-white px-4 py-2.5 rounded-lg font-medium text-sm flex items-center justify-center gap-2 hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200"
+        >
+          <Plus className="w-4 h-4" />
+          New Invoice
+        </Link>
       </div>
 
       {/* Error Messages */}
