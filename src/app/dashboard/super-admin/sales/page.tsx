@@ -5,12 +5,12 @@ import React, { useState, useEffect } from "react";
 import {
   Search,
   Plus,
-  Download,
   ChevronLeft,
   ChevronRight,
   Loader2,
   AlertCircle,
   X,
+  Eye,
 } from "lucide-react";
 import { useProductSales } from "../../../../hooks/useProductSales";
 import { useBranches } from "../../../../hooks/useBranches";
@@ -24,49 +24,8 @@ import {
 import { Button } from "@/components/ui/button";
 import { Icon } from "@iconify/react";
 import { toast } from "sonner";
-
-// Helper function to calculate total amount for a sale
-const calculateSaleAmount = (sale: {
-  seller_item?: { price?: number; quantity: number }[];
-  buyer_item?: { price?: number; quantity: number }[];
-  delivery_fee?: number;
-}): number => {
-  let total = 0;
-
-  // Calculate seller items total (what customer is selling to us)
-  if (sale.seller_item && sale.seller_item.length > 0) {
-    total += sale.seller_item.reduce(
-      (sum: number, item: { price?: number; quantity: number }) =>
-        sum + (item.price || 0) * item.quantity,
-      0
-    );
-  }
-
-  // Calculate buyer items total (what customer is buying from us)
-  if (sale.buyer_item && sale.buyer_item.length > 0) {
-    total += sale.buyer_item.reduce(
-      (sum: number, item: { price?: number; quantity: number }) =>
-        sum + (item.price || 0) * item.quantity,
-      0
-    );
-  }
-
-  // Add delivery fee if applicable
-  if (sale.delivery_fee) {
-    total += sale.delivery_fee;
-  }
-
-  return total;
-};
-
-// Helper function to get branch name
-const getBranchName = (
-  branchId: string,
-  branches: { _id: string; name: string }[]
-): string => {
-  const branch = branches.find((b) => b._id === branchId);
-  return branch ? branch.name : "Unknown Branch";
-};
+import { SalesDetailDialog } from "@/components/sales/sales-detail-dialog";
+import { ProductSales } from "@/api/productSalesApi";
 
 export default function AccountingDashboard() {
   const [selectedReceipts, setSelectedReceipts] = useState<string[]>([]);
@@ -79,6 +38,8 @@ export default function AccountingDashboard() {
   const [selectedPaymentMode, setSelectedPaymentMode] = useState<
     "Bank Transfer" | "POS" | "cash" | ""
   >("");
+  const [selectedSale, setSelectedSale] = useState<ProductSales | null>(null);
+  const [isDialogOpen, setIsDialogOpen] = useState(false);
 
   // API hooks
   const { branches, loading: branchesLoading } = useBranches();
@@ -285,17 +246,6 @@ export default function AccountingDashboard() {
           <table className="w-full">
             <thead className="bg-muted border-b border-border">
               <tr>
-                <th className="w-12 p-4">
-                  <input
-                    type="checkbox"
-                    checked={
-                      selectedReceipts.length === sales.length &&
-                      sales.length > 0
-                    }
-                    onChange={toggleAll}
-                    className="rounded border-border text-pink-600 focus:ring-pink-500"
-                  />
-                </th>
                 <th className="text-left p-4 font-medium text-sm text-muted-foreground min-w-[100px]">
                   Product
                 </th>
@@ -358,14 +308,6 @@ export default function AccountingDashboard() {
                         index % 2 === 0 ? "bg-background" : "bg-muted/30"
                       }`}
                     >
-                      <td className="p-4">
-                        <input
-                          type="checkbox"
-                          checked={selectedReceipts.includes(sale._id || "")}
-                          onChange={() => toggleReceipt(sale._id || "")}
-                          className="rounded border-border text-pink-600 focus:ring-pink-500"
-                        />
-                      </td>
                       <td className="p-4 text-xs text-foreground">
                         {sale.seller_item
                           ?.map((item) => item.product_id?.itemName)
@@ -411,18 +353,32 @@ export default function AccountingDashboard() {
                         {sale.sales_person?.name || "N/A"}
                       </td>
                       <td>
-                        <Button
-                          variant="destructive"
-                          size="sm"
-                          onClick={() => handleDeleteSale(sale._id || "")}
-                          disabled={salesLoading}
-                        >
-                          {salesLoading ? (
-                            <Loader2 className="w-4 h-4 animate-spin" />
-                          ) : (
-                            <Icon icon="mage:trash" className="w-4 h-4" />
-                          )}
-                        </Button>
+                        <div className="flex items-center gap-2">
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => {
+                              setSelectedSale(sale);
+                              setIsDialogOpen(true);
+                            }}
+                            disabled={salesLoading}
+                            className="hover:bg-primary/10"
+                          >
+                            <Eye className="w-4 h-4" />
+                          </Button>
+                          <Button
+                            variant="destructive"
+                            size="sm"
+                            onClick={() => handleDeleteSale(sale._id || "")}
+                            disabled={salesLoading}
+                          >
+                            {salesLoading ? (
+                              <Loader2 className="w-4 h-4 animate-spin" />
+                            ) : (
+                              <Icon icon="mage:trash" className="w-4 h-4" />
+                            )}
+                          </Button>
+                        </div>
                       </td>
                     </tr>
                   );
@@ -469,6 +425,13 @@ export default function AccountingDashboard() {
           </div>
         )}
       </div>
+
+      {/* Sales Detail Dialog */}
+      <SalesDetailDialog
+        sale={selectedSale}
+        open={isDialogOpen}
+        onOpenChange={setIsDialogOpen}
+      />
     </div>
   );
 }

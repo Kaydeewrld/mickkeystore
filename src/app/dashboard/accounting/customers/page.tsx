@@ -10,6 +10,7 @@ import {
   X,
   Loader2,
   AlertCircle,
+  Trash2,
   CheckCircle,
 } from "lucide-react";
 import { useCustomers } from "../../../../hooks/useCustomers";
@@ -27,12 +28,22 @@ import {
   SelectItem,
   SelectTrigger,
 } from "@/components/ui/select";
+import { Button } from "@/components/ui/button";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 
 const AccountingDashboard = () => {
   const [showNewCustomerModal, setShowNewCustomerModal] = useState(false);
   const [customerType, setCustomerType] = useState("Business");
   const [searchQuery, setSearchQuery] = useState("");
-  const [showSuccessMessage, setShowSuccessMessage] = useState(false);
   const [selectedBranchId, setselectedBranchId] = useState("");
   const [formData, setFormData] = useState({
     firstName: "",
@@ -61,8 +72,14 @@ const AccountingDashboard = () => {
     createLoading,
     searchCustomers,
     createCustomer,
+    deleteCustomer,
     clearError,
   } = useCustomers();
+
+  const [deletingCustomerId, setDeletingCustomerId] = useState<string | null>(
+    null
+  );
+  const [customerToDelete, setCustomerToDelete] = useState<string | null>(null);
 
   // Handle search with debouncing
   useEffect(() => {
@@ -198,29 +215,30 @@ const AccountingDashboard = () => {
       profile_image: formData.profile_image || undefined,
     };
 
-    const success = await createCustomer(customerData);
+    try {
+      const success = await createCustomer(customerData);
 
-    if (success) {
-      setShowNewCustomerModal(false);
-      setFormData({
-        firstName: "",
-        lastName: "",
-        address: "",
-        email: "",
-        contactNumber: "",
-        type: "Business",
-        branch: selectedBranchId,
-        profile_image: "",
-      });
-      setProfileImagePreview(null);
-      setCustomerType("Business");
-      if (fileInputRef.current) {
-        fileInputRef.current.value = "";
+      if (success) {
+        setShowNewCustomerModal(false);
+        setFormData({
+          firstName: "",
+          lastName: "",
+          address: "",
+          email: "",
+          contactNumber: "",
+          type: "Business",
+          branch: selectedBranchId,
+          profile_image: "",
+        });
+        setProfileImagePreview(null);
+        setCustomerType("Business");
+        if (fileInputRef.current) {
+          fileInputRef.current.value = "";
+        }
+        toast.success("Customer added successfully");
       }
-
-      // Show success message
-      setShowSuccessMessage(true);
-      setTimeout(() => setShowSuccessMessage(false), 3000);
+    } catch (error) {
+      toast.error((error as Error).message || "Failed to add customer");
     }
   };
 
@@ -242,6 +260,36 @@ const AccountingDashboard = () => {
     if (fileInputRef.current) {
       fileInputRef.current.value = "";
     }
+  };
+
+  const handleDeleteClick = (id: string, e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setCustomerToDelete(id);
+  };
+
+  const handleConfirmDelete = async () => {
+    if (!customerToDelete) return;
+
+    setDeletingCustomerId(customerToDelete);
+    try {
+      const success = await deleteCustomer(customerToDelete);
+      if (success) {
+        toast.success("Customer deleted successfully");
+        setCustomerToDelete(null);
+      } else {
+        toast.error("Failed to delete customer");
+      }
+    } catch (error) {
+      toast.error("Failed to delete customer");
+      console.error("Error deleting customer:", error);
+    } finally {
+      setDeletingCustomerId(null);
+    }
+  };
+
+  const handleCancelDelete = () => {
+    setCustomerToDelete(null);
   };
 
   const handleExport = () => {
@@ -324,18 +372,6 @@ const AccountingDashboard = () => {
         </div>
       )}
 
-      {/* Success Message */}
-      {showSuccessMessage && (
-        <div className="bg-emerald-50 dark:bg-emerald-950 border border-emerald-200 dark:border-emerald-800 rounded-lg p-4 mb-6">
-          <div className="flex items-center">
-            <CheckCircle className="w-5 h-5 text-emerald-500 mr-2" />
-            <p className="text-emerald-800 dark:text-emerald-200 font-medium">
-              Customer added successfully!
-            </p>
-          </div>
-        </div>
-      )}
-
       {/* Controls */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
         {/* Search */}
@@ -383,14 +419,14 @@ const AccountingDashboard = () => {
             >
               New Customer
             </button>
-            <button className="border border-border hover:bg-muted px-4 py-2 text-muted-foreground rounded-lg flex items-center gap-2 transition-colors">
+            <button className="border border-border hover:bg-muted px-4 py-2 text-muted-foreground rounded-lg flex items-center gap-2 transition-colors cursor-pointer">
               <Filter className="h-4 w-4" />
               Filters
             </button>
             <button
               onClick={handleExport}
               disabled={loading || searchLoading}
-              className="border border-border hover:bg-muted px-4 py-2 text-muted-foreground rounded-lg flex items-center gap-2 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+              className="border border-border hover:bg-muted px-4 py-2 text-muted-foreground rounded-lg flex items-center gap-2 transition-colors disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
             >
               <Download className="h-4 w-4" />
               Download all
@@ -430,13 +466,16 @@ const AccountingDashboard = () => {
                 <th className="text-left p-4 text-sm font-medium text-muted-foreground">
                   Unpaid
                 </th>
+                <th className="text-left p-4 text-sm font-medium text-muted-foreground">
+                  Actions
+                </th>
               </tr>
             </thead>
             <tbody>
               {customers.length === 0 ? (
                 <tr>
                   <td
-                    colSpan={9}
+                    colSpan={10}
                     className="p-8 text-center text-muted-foreground"
                   >
                     <div className="flex flex-col items-center">
@@ -459,11 +498,12 @@ const AccountingDashboard = () => {
                   const firstName = nameParts[0] || "";
                   const lastName = nameParts.slice(1).join(" ") || "";
 
+                  const isDeleting = deletingCustomerId === customer._id;
+
                   return (
-                    <Link
+                    <tr
                       key={customer._id}
-                      href={`/dashboard/accounting/customers/${customer._id}`}
-                      className="table-row border-b border-border hover:bg-muted/50"
+                      className="border-b border-border hover:bg-muted/50"
                     >
                       <td className="p-4">
                         <input
@@ -471,8 +511,13 @@ const AccountingDashboard = () => {
                           className="rounded border-border"
                         />
                       </td>
-                      <td className="p-4 text-blue-600 dark:text-blue-400 text-sm font-medium">
-                        {firstName}
+                      <td className="p-4">
+                        <Link
+                          href={`/dashboard/front-desk/customers/${customer._id}`}
+                          className="text-blue-600 dark:text-blue-400 text-sm font-medium hover:underline"
+                        >
+                          {firstName}
+                        </Link>
                       </td>
                       <td className="p-4 text-sm text-foreground">
                         {lastName}
@@ -500,17 +545,32 @@ const AccountingDashboard = () => {
                       </td>
                       <td className="p-4 text-sm text-teal-600 dark:text-teal-400 font-medium">
                         NGN{" "}
-                        {customer.financialSummary.paidAmount.toLocaleString()}
+                        {customer.financialSummary?.paidAmount?.toLocaleString()}
                         {/* This would come from customer analytics API */}
                       </td>
                       <td className="p-4 text-sm font-medium">
                         <span className="text-foreground">
                           NGN{" "}
-                          {customer.financialSummary.unpaidAmount.toLocaleString()}
+                          {customer.financialSummary?.unpaidAmount?.toLocaleString()}
                           {/* This would come from customer analytics API */}
                         </span>
                       </td>
-                    </Link>
+                      <td className="p-4">
+                        <Button
+                          variant="destructive"
+                          size="sm"
+                          onClick={(e) => handleDeleteClick(customer._id, e)}
+                          disabled={isDeleting || loading}
+                          className="hover:bg-destructive/90"
+                        >
+                          {isDeleting ? (
+                            <Loader2 className="w-4 h-4 animate-spin" />
+                          ) : (
+                            <Trash2 className="w-4 h-4" />
+                          )}
+                        </Button>
+                      </td>
+                    </tr>
                   );
                 })
               )}
@@ -788,6 +848,45 @@ const AccountingDashboard = () => {
           </div>
         </div>
       )}
+
+      {/* Delete Confirmation Dialog */}
+      <AlertDialog
+        open={customerToDelete !== null}
+        onOpenChange={(open) => {
+          if (!open) {
+            handleCancelDelete();
+          }
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete Customer</AlertDialogTitle>
+            <AlertDialogDescription>
+              Are you sure you want to delete this customer? This action cannot
+              be undone and will permanently remove all customer data.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel onClick={handleCancelDelete}>
+              Cancel
+            </AlertDialogCancel>
+            <AlertDialogAction
+              onClick={handleConfirmDelete}
+              disabled={deletingCustomerId !== null}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            >
+              {deletingCustomerId ? (
+                <>
+                  <Loader2 className="w-4 h-4 animate-spin mr-2" />
+                  Deleting...
+                </>
+              ) : (
+                "Delete"
+              )}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 };

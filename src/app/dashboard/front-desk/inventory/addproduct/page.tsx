@@ -110,7 +110,7 @@ const productFormSchema = z.object({
   purchaseDescription: z.string().min(1, "Purchase description is required"),
   salesDescription: z.string().min(1, "Sales description is required"),
   supplier: z.string().min(1, "Supplier is required"),
-  purchaseSource: z.string().optional(),
+  purchaseSource: z.string().min(1, "Purchase source is required"),
   stockLocations: z
     .array(
       z.object({
@@ -177,7 +177,7 @@ const NewItemForm = () => {
       costPrice: "",
       sellingPrice: "",
       profit: "",
-      tax: "7.5",
+      tax: "0",
       sellingTax: "",
       purchaseDescription: "",
       salesDescription: "",
@@ -399,9 +399,7 @@ const NewItemForm = () => {
 
       // Calculate selling price
       const costPrice = parseFloat(data.costPrice);
-      const profit = parseFloat(data.profit) || 0;
-      const calculatedSellingPrice = costPrice + profit;
-      const taxValue = parseFloat(data.tax);
+      const profit = String(profitPrice) || 0;
       const sellingTaxValue = data.sellingTax
         ? parseFloat(data.sellingTax)
         : undefined;
@@ -428,12 +426,12 @@ const NewItemForm = () => {
             notes: unit.notes || "",
           })), // Filter out incomplete units and ensure notes is a string
         costPrice: costPrice,
-        sellingPrice: calculatedSellingPrice,
+        sellingPrice: parseFloat(data.sellingPrice),
         purchaseDescription: data.purchaseDescription,
         sellingDescription: data.salesDescription,
-        tax: taxValue,
+        tax: parseFloat(data.tax),
         sellingTax: sellingTaxValue,
-        profit: data.profit,
+        profit: String(profit),
         vendor: selectedVendor?._id || data.supplier, // Now a string (ID) instead of object
         purchaseSource: data.purchaseSource || "",
         stockLocation: data.stockLocations.map((location) => ({

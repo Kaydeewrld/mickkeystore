@@ -15,7 +15,7 @@ const ProductDetailsContent = () => {
   const productId = searchParams?.get("id");
   const [activeTab, setActiveTab] = useState("Overview");
 
-  const tabs = ["Overview", "Purchases", "History"];
+  const tabs = ["Overview", "History"];
 
   // Fetch product data
   const { product, loading, error } = useProduct(productId);
@@ -536,8 +536,8 @@ const ProductDetailsContent = () => {
                     {activeTab === "Overview"
                       ? "Closing Stock"
                       : activeTab === "Purchases"
-                      ? "Remaining Stock"
-                      : "Remaining Stock"}
+                        ? "Remaining Stock"
+                        : "Remaining Stock"}
                   </span>
                   <span className="text-blue-500 dark:text-blue-400 font-semibold text-sm lg:text-base">
                     {totalClosingStock}

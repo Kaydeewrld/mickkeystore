@@ -9,6 +9,8 @@ import {
   Users,
   DollarSign,
   TrendingUp,
+  Trash2,
+  Loader2,
 } from "lucide-react";
 import { useVendors, useVendorStats } from "../../../../hooks/useVendors";
 import {
@@ -60,6 +62,16 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import Link from "next/link";
 
 const VendorsDashboard = () => {
@@ -70,6 +82,8 @@ const VendorsDashboard = () => {
   const [productFilter, setProductFilter] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
   const [debouncedSearch, setDebouncedSearch] = useState("");
+  const [vendorToDelete, setVendorToDelete] = useState<string | null>(null);
+  const [deletingVendorId, setDeletingVendorId] = useState<string | null>(null);
 
   const [formData, setFormData] = useState({
     vendorName: "",
@@ -100,6 +114,7 @@ const VendorsDashboard = () => {
     error: vendorsError,
     pagination,
     createVendor,
+    deleteVendor,
   } = useVendors({
     page: currentPage,
     limit: 10,
@@ -132,7 +147,7 @@ const VendorsDashboard = () => {
         buying_price: parseFloat(formData.buyingPrice) || 0,
         phone_number: formData.contactNumber,
         email: formData.email,
-        type: formData.type.toLowerCase().replace(" ", "_") as
+        type: formData.type.toLowerCase() as
           | "not taking return"
           | "taking return",
       };
@@ -146,7 +161,7 @@ const VendorsDashboard = () => {
         buyingPrice: "",
         contactNumber: "",
         email: "",
-        type: "Not taking return",
+        type: "not taking return",
       });
       toast.success("Vendor created successfully!");
     } catch (error) {
@@ -166,6 +181,32 @@ const VendorsDashboard = () => {
       email: "",
       type: "Not taking return",
     });
+  };
+
+  const handleDeleteClick = (id: string, e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setVendorToDelete(id);
+  };
+
+  const handleConfirmDelete = async () => {
+    if (!vendorToDelete) return;
+
+    setDeletingVendorId(vendorToDelete);
+    try {
+      await deleteVendor(vendorToDelete);
+      toast.success("Vendor deleted successfully");
+      setVendorToDelete(null);
+    } catch (error) {
+      toast.error("Failed to delete vendor");
+      console.error("Error deleting vendor:", error);
+    } finally {
+      setDeletingVendorId(null);
+    }
+  };
+
+  const handleCancelDelete = () => {
+    setVendorToDelete(null);
   };
 
   // Format currency
@@ -570,12 +611,13 @@ const VendorsDashboard = () => {
                   <TableHead className="px-6">Email</TableHead>
                   <TableHead className="px-6">Type</TableHead>
                   <TableHead className="px-6">Quantity</TableHead>
+                  <TableHead className="px-6">Actions</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {vendorsLoading ? (
                   <TableRow>
-                    <TableCell colSpan={6} className="px-6">
+                    <TableCell colSpan={7} className="px-6">
                       <div className="flex items-center justify-center py-8">
                         <Skeleton className="h-4 w-full" />
                       </div>
@@ -584,52 +626,68 @@ const VendorsDashboard = () => {
                 ) : vendorsError ? (
                   <TableRow>
                     <TableCell
-                      colSpan={6}
+                      colSpan={7}
                       className="px-6 text-center text-destructive py-8"
                     >
                       Error loading vendors: {vendorsError}
                     </TableCell>
                   </TableRow>
                 ) : vendors && vendors.length > 0 ? (
-                  vendors.map((vendor) => (
-                    <TableRow
-                      key={vendor._id}
-                      className="hover:bg-muted/50 cursor-pointer"
-                    >
-                      <TableCell className="px-6 text-sm text-foreground font-medium">
-                        {vendor.name}
-                      </TableCell>
-                      <TableCell className="px-6 text-sm text-muted-foreground">
-                        {vendor.products.length > 0
-                          ? vendor.products.join(", ")
-                          : "No products"}
-                      </TableCell>
-                      <TableCell className="px-6 text-sm text-muted-foreground">
-                        {vendor.phone_number}
-                      </TableCell>
-                      <TableCell className="px-6 text-sm text-muted-foreground">
-                        {vendor.email}
-                      </TableCell>
-                      <TableCell className="px-6">
-                        {vendor.type === "taking return" ? (
-                          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800 dark:bg-green-950 dark:text-green-400">
-                            Taking Return
-                          </span>
-                        ) : (
-                          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-400">
-                            Not Taking Return
-                          </span>
-                        )}
-                      </TableCell>
-                      <TableCell className="px-6 text-sm text-foreground font-medium">
-                        {vendor.quantity}
-                      </TableCell>
-                    </TableRow>
-                  ))
+                  vendors.map((vendor) => {
+                    const isDeleting = deletingVendorId === vendor._id;
+
+                    return (
+                      <TableRow key={vendor._id} className="hover:bg-muted/50">
+                        <TableCell className="px-6 text-sm text-foreground font-medium">
+                          {vendor.name}
+                        </TableCell>
+                        <TableCell className="px-6 text-sm text-muted-foreground">
+                          {vendor.products.length > 0
+                            ? vendor.products.join(", ")
+                            : "No products"}
+                        </TableCell>
+                        <TableCell className="px-6 text-sm text-muted-foreground">
+                          {vendor.phone_number}
+                        </TableCell>
+                        <TableCell className="px-6 text-sm text-muted-foreground">
+                          {vendor.email}
+                        </TableCell>
+                        <TableCell className="px-6">
+                          {vendor.type === "taking return" ? (
+                            <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800 dark:bg-green-950 dark:text-green-400">
+                              Taking Return
+                            </span>
+                          ) : (
+                            <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-400">
+                              Not Taking Return
+                            </span>
+                          )}
+                        </TableCell>
+                        <TableCell className="px-6 text-sm text-foreground font-medium">
+                          {vendor.quantity}
+                        </TableCell>
+                        <TableCell className="px-6">
+                          <Button
+                            variant="destructive"
+                            size="sm"
+                            onClick={(e) => handleDeleteClick(vendor._id, e)}
+                            disabled={isDeleting || vendorsLoading}
+                            className="hover:bg-destructive/90"
+                          >
+                            {isDeleting ? (
+                              <Loader2 className="w-4 h-4 animate-spin" />
+                            ) : (
+                              <Trash2 className="w-4 h-4" />
+                            )}
+                          </Button>
+                        </TableCell>
+                      </TableRow>
+                    );
+                  })
                 ) : (
                   <TableRow>
                     <TableCell
-                      colSpan={6}
+                      colSpan={7}
                       className="px-6 text-center text-muted-foreground py-8"
                     >
                       No vendors found
@@ -780,14 +838,14 @@ const VendorsDashboard = () => {
                 <div className="flex flex-col gap-2">
                   <button
                     onClick={() => {
-                      setSupplierType("Not taking return");
+                      setSupplierType("not taking return");
                       setFormData((prev) => ({
                         ...prev,
-                        type: "Not taking return",
+                        type: "not taking return",
                       }));
                     }}
                     className={`px-4 py-2 rounded-lg border text-sm font-medium text-left transition-colors ${
-                      supplierType === "Not taking return"
+                      supplierType === "not taking return"
                         ? "border-primary bg-primary/10 text-primary"
                         : "border-border text-muted-foreground hover:bg-muted"
                     }`}
@@ -796,14 +854,14 @@ const VendorsDashboard = () => {
                   </button>
                   <button
                     onClick={() => {
-                      setSupplierType("Taking return");
+                      setSupplierType("taking return");
                       setFormData((prev) => ({
                         ...prev,
-                        type: "Taking return",
+                        type: "taking return",
                       }));
                     }}
                     className={`px-4 py-2 rounded-lg border text-sm font-medium text-left transition-colors ${
-                      supplierType === "Taking return"
+                      supplierType === "taking return"
                         ? "border-primary bg-primary/10 text-primary"
                         : "border-border text-muted-foreground hover:bg-muted"
                     }`}
@@ -828,6 +886,45 @@ const VendorsDashboard = () => {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      {/* Delete Confirmation Dialog */}
+      <AlertDialog
+        open={vendorToDelete !== null}
+        onOpenChange={(open) => {
+          if (!open) {
+            handleCancelDelete();
+          }
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete Vendor</AlertDialogTitle>
+            <AlertDialogDescription>
+              Are you sure you want to delete this vendor? This action cannot be
+              undone and will permanently remove all vendor data.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel onClick={handleCancelDelete}>
+              Cancel
+            </AlertDialogCancel>
+            <AlertDialogAction
+              onClick={handleConfirmDelete}
+              disabled={deletingVendorId !== null}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            >
+              {deletingVendorId ? (
+                <>
+                  <Loader2 className="w-4 h-4 animate-spin mr-2" />
+                  Deleting...
+                </>
+              ) : (
+                "Delete"
+              )}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 };

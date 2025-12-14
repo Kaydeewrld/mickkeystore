@@ -2,7 +2,6 @@
 
 import { Suspense } from "react";
 import { InventoryContainer } from "./_components/inventory-container";
-import ProtectedRoute from "../../../../components/ProtectedRoute";
 import { Skeleton } from "@/components/ui/skeleton";
 
 // Loading skeleton for the entire page

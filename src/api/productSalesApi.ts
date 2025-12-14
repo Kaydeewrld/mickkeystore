@@ -105,6 +105,9 @@ export interface ProductSales {
   delivery_fee?: number;
   payment_mode: 'Bank Transfer' | 'POS' | 'cash';
   bank?: string;
+  discount?: number;
+  swap_id?: string;
+  date_of_receipt?: string;
   "sales_person": {
     "_id": string;
     firstName: string;
