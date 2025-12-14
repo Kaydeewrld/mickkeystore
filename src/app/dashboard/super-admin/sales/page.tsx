@@ -276,17 +276,6 @@ export default function AccountingDashboard() {
         </div>
       </div>
 
-      {/* Right Controls */}
-      <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 w-full sm:w-auto">
-        <Link
-          href="/dashboard/super-admin/sales/new-invoice"
-          className="bg-[#E866B7] text-white px-4 py-2.5 rounded-lg font-medium text-sm flex items-center justify-center gap-2 hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200"
-        >
-          <Plus className="w-4 h-4" />
-          New Invoice
-        </Link>
-      </div>
-
       {/* Error Messages */}
       {salesError && (
         <div className="bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 rounded-lg p-4">
@@ -377,10 +366,6 @@ export default function AccountingDashboard() {
                 <SelectItem value="Bank Transfer">Bank Transfer</SelectItem>
               </SelectContent>
             </Select>
-
-            <button className="flex items-center gap-2 border border-border hover:bg-muted text-foreground px-4 py-2 rounded-lg transition-colors">
-              Download all
-            </button>
           </div>
         </div>
 
