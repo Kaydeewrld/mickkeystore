@@ -12,7 +12,11 @@ import {
   X,
   Eye,
   Download,
+  Calendar,
+  Filter,
 } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { useProductSales } from "../../../../hooks/useProductSales";
 import { useBranches } from "../../../../hooks/useBranches";
 import {
@@ -83,6 +87,8 @@ export default function AccountingDashboard() {
   const [selectedPaymentMode, setSelectedPaymentMode] = useState<
     "Bank Transfer" | "POS" | "cash" | ""
   >("");
+  const [startDate, setStartDate] = useState("");
+  const [endDate, setEndDate] = useState("");
   const [selectedSale, setSelectedSale] = useState<ProductSales | null>(null);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
 
@@ -102,6 +108,8 @@ export default function AccountingDashboard() {
     branch: selectedBranch || undefined,
     sales_type: selectedSalesType || undefined,
     payment_mode: selectedPaymentMode || undefined,
+    start_date: startDate || undefined,
+    end_date: endDate || undefined,
   });
 
   const handleDeleteSale = async (id: string) => {
@@ -117,7 +125,7 @@ export default function AccountingDashboard() {
   // Handle search with debouncing
   useEffect(() => {
     const timer = setTimeout(() => {
-      setCurrentPage(1); // Reset to first page when searching
+      setCurrentPage(1);
     }, 500);
 
     return () => clearTimeout(timer);
@@ -132,16 +140,39 @@ export default function AccountingDashboard() {
   const handleFilterChange = (filterType: string, value: string) => {
     switch (filterType) {
       case "branch":
-        setSelectedBranch(value);
+        setSelectedBranch(value === "All Branches" ? "" : value);
         break;
       case "sales_type":
-        setSelectedSalesType(value as "sale" | "swap" | "");
+        setSelectedSalesType(
+          value === "All Types" ? "" : (value as "sale" | "swap" | "")
+        );
         break;
       case "payment_mode":
-        setSelectedPaymentMode(value as "Bank Transfer" | "POS" | "cash" | "");
+        setSelectedPaymentMode(
+          value === "All Payment Modes"
+            ? ""
+            : (value as "Bank Transfer" | "POS" | "cash" | "")
+        );
         break;
     }
-    setCurrentPage(1); // Reset to first page when filtering
+    setCurrentPage(1);
+  };
+
+  // Handle date changes
+  const handleDateChange = (type: "start" | "end", value: string) => {
+    if (type === "start") {
+      setStartDate(value);
+    } else {
+      setEndDate(value);
+    }
+    setCurrentPage(1);
+  };
+
+  // Clear date filters
+  const clearDateFilters = () => {
+    setStartDate("");
+    setEndDate("");
+    setCurrentPage(1);
   };
 
   const toggleReceipt = (id: string) => {
@@ -302,70 +333,150 @@ export default function AccountingDashboard() {
       {/* Products Section */}
       <div className="bg-card rounded-lg shadow-sm border border-border">
         {/* Products Header */}
-        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 p-6 border-b border-border">
-          <h2 className="text-xl font-semibold text-foreground">Products</h2>
-
-          <div className="flex flex-wrap gap-3">
+        <div className="p-6 border-b border-border">
+          <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-6 mb-6">
+            <div>
+              <h2 className="text-2xl font-bold text-foreground mb-1">Sales</h2>
+              <p className="text-sm text-muted-foreground">
+                View and manage all sales transactions
+              </p>
+            </div>
             <Link
               href="/dashboard/super-admin/sales/new-receipt"
-              className="bg-[#FBB906] hover:bg-yellow-500 text-white px-4 py-2 rounded-lg font-medium transition-colors"
+              className="bg-[#FBB906] hover:bg-yellow-500 text-white px-5 py-2.5 rounded-lg font-medium transition-colors flex items-center gap-2 shadow-sm hover:shadow-md"
             >
+              <Plus className="w-4 h-4" />
               New Receipt
             </Link>
+          </div>
 
-            {/* Branch Filter */}
-            <Select
-              value={selectedBranch}
-              onValueChange={(value) => handleFilterChange("branch", value)}
-              disabled={branchesLoading}
-            >
-              <SelectTrigger>
-                <SelectValue placeholder="Select a branch" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="All Branches">All Branches</SelectItem>
-                {branches.map((branch: { _id: string; name: string }) => (
-                  <SelectItem key={branch._id} value={branch._id}>
-                    {branch.name}
+          {/* Filters Section */}
+          <div className="space-y-4">
+            {/* First Row: Search and Quick Filters */}
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+              {/* Search */}
+              <div className="relative">
+                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground w-4 h-4" />
+                <Input
+                  type="text"
+                  placeholder="Search sales..."
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                  className="pl-10"
+                />
+              </div>
+
+              {/* Branch Filter */}
+              <Select
+                value={selectedBranch || "All Branches"}
+                onValueChange={(value) => handleFilterChange("branch", value)}
+                disabled={branchesLoading}
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder="Select branch" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="All Branches">All Branches</SelectItem>
+                  {branches.map((branch: { _id: string; name: string }) => (
+                    <SelectItem key={branch._id} value={branch._id}>
+                      {branch.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+
+              {/* Sales Type Filter */}
+              <Select
+                value={selectedSalesType || "All Types"}
+                onValueChange={(value) =>
+                  handleFilterChange("sales_type", value)
+                }
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder="Sales type" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="All Types">All Types</SelectItem>
+                  <SelectItem value="sale">Sale</SelectItem>
+                  <SelectItem value="swap">Swap</SelectItem>
+                </SelectContent>
+              </Select>
+
+              {/* Payment Mode Filter */}
+              <Select
+                value={selectedPaymentMode || "All Payment Modes"}
+                onValueChange={(value) =>
+                  handleFilterChange("payment_mode", value)
+                }
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder="Payment mode" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="All Payment Modes">
+                    All Payment Modes
                   </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+                  <SelectItem value="cash">Cash</SelectItem>
+                  <SelectItem value="POS">POS</SelectItem>
+                  <SelectItem value="Bank Transfer">Bank Transfer</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
 
-            {/* Sales Type Filter */}
-            <Select
-              value={selectedSalesType}
-              onValueChange={(value) => handleFilterChange("sales_type", value)}
-            >
-              <SelectTrigger>
-                <SelectValue placeholder="Select a sales type" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="All Types">All Types</SelectItem>
-                <SelectItem value="sale">Sale</SelectItem>
-                <SelectItem value="swap">Swap</SelectItem>
-              </SelectContent>
-            </Select>
-
-            {/* Payment Mode Filter */}
-            <Select
-              value={selectedPaymentMode}
-              onValueChange={(value) =>
-                handleFilterChange("payment_mode", value)
-              }
-            >
-              <SelectTrigger>
-                <SelectValue placeholder="Select a payment mode" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="All Payment Modes">
-                  All Payment Modes
-                </SelectItem>
-                <SelectItem value="cash">Cash</SelectItem>
-                <SelectItem value="POS">POS</SelectItem>
-                <SelectItem value="Bank Transfer">Bank Transfer</SelectItem>
-              </SelectContent>
-            </Select>
+            {/* Second Row: Date Filters */}
+            <div className="flex flex-col sm:flex-row items-start sm:items-end gap-4 p-4 bg-muted/30 rounded-lg border border-border">
+              <div className="flex items-center gap-2 text-sm font-medium text-foreground">
+                <Calendar className="w-4 h-4 text-muted-foreground" />
+                Date Range
+              </div>
+              <div className="flex-1 grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label
+                    htmlFor="start-date"
+                    className="text-xs text-muted-foreground"
+                  >
+                    Start Date
+                  </Label>
+                  <Input
+                    id="start-date"
+                    type="date"
+                    value={startDate}
+                    onChange={(e) => handleDateChange("start", e.target.value)}
+                    className="w-full"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label
+                    htmlFor="end-date"
+                    className="text-xs text-muted-foreground"
+                  >
+                    End Date
+                  </Label>
+                  <div className="flex gap-2">
+                    <Input
+                      id="end-date"
+                      type="date"
+                      value={endDate}
+                      onChange={(e) => handleDateChange("end", e.target.value)}
+                      min={startDate || undefined}
+                      className="flex-1"
+                    />
+                    {(startDate || endDate) && (
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        onClick={clearDateFilters}
+                        className="h-10 w-10"
+                        title="Clear date filters"
+                      >
+                        <X className="w-4 h-4" />
+                      </Button>
+                    )}
+                  </div>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
 
@@ -456,10 +567,10 @@ export default function AccountingDashboard() {
                             sale.delivery_status === "Delivered"
                               ? "text-green-700 bg-green-100 dark:text-green-400 dark:bg-green-950"
                               : sale.delivery_status === "In Transit"
-                                ? "text-yellow-700 bg-yellow-100 dark:text-yellow-400 dark:bg-yellow-950"
-                                : sale.delivery_status === "Pending"
-                                  ? "text-orange-700 bg-orange-100 dark:text-orange-400 dark:bg-orange-950"
-                                  : "text-red-700 bg-red-100 dark:text-red-400 dark:bg-red-950"
+                              ? "text-yellow-700 bg-yellow-100 dark:text-yellow-400 dark:bg-yellow-950"
+                              : sale.delivery_status === "Pending"
+                              ? "text-orange-700 bg-orange-100 dark:text-orange-400 dark:bg-orange-950"
+                              : "text-red-700 bg-red-100 dark:text-red-400 dark:bg-red-950"
                           }`}
                         >
                           {sale.delivery_status || "Pending"}
