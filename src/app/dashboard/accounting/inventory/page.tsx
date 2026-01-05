@@ -400,9 +400,10 @@ const AccountingInventoryPage = () => {
                 </div>
                 <div className="space-y-2">
                   <p className="text-2xl font-bold text-white">
-                    {analytics.salesOverview.onlineSalesRep +
-                      analytics.salesOverview.walkInCustomers}{" "}
-                    Products
+                    {formatPrice(
+                      analytics.unpaidItems.sales.total +
+                        analytics.unpaidItems.invoices.total
+                    )}{" "}
                   </p>
                   <div className="flex items-center gap-1 text-xs text-white/90">
                     <TrendingUp className="w-3 h-3" />
@@ -764,8 +765,8 @@ const AccountingInventoryPage = () => {
                               totalQuantity === 0
                                 ? "text-red-600 dark:text-red-400"
                                 : totalQuantity < 5
-                                  ? "text-yellow-600 dark:text-yellow-400"
-                                  : "text-emerald-600 dark:text-emerald-400"
+                                ? "text-yellow-600 dark:text-yellow-400"
+                                : "text-emerald-600 dark:text-emerald-400"
                             }`}
                           >
                             {totalQuantity}{" "}
@@ -781,8 +782,8 @@ const AccountingInventoryPage = () => {
                               stockStatus.status === "In Stock"
                                 ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-400"
                                 : stockStatus.status === "Low Stock"
-                                  ? "bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-400"
-                                  : "bg-red-100 text-red-700 dark:bg-red-950 dark:text-red-400"
+                                ? "bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-400"
+                                : "bg-red-100 text-red-700 dark:bg-red-950 dark:text-red-400"
                             }`}
                           >
                             {stockStatus.status}

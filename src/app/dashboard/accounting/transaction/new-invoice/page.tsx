@@ -55,6 +55,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import type { Customer } from "@/api/customersApi";
+import { CreateCustomerModal } from "@/components/customers/CreateCustomerModal";
 
 export default function NewInvoice() {
   const router = useRouter();
@@ -109,8 +110,13 @@ export default function NewInvoice() {
     staleTime: 2 * 60 * 1000,
   });
 
-  const { customers, loading: customersLoading } = useCustomers();
+  const {
+    customers,
+    loading: customersLoading,
+    searchCustomers,
+  } = useCustomers();
   const [customerComboboxOpen, setCustomerComboboxOpen] = useState(false);
+  const [createCustomerModalOpen, setCreateCustomerModalOpen] = useState(false);
 
   // Product search states
   const [productSearchQuery, setProductSearchQuery] = useState<string>("");
@@ -312,6 +318,22 @@ export default function NewInvoice() {
       customerEmail: customer.email || "",
     }));
     setCustomerComboboxOpen(false);
+  };
+
+  // Handle new customer creation
+  const handleCustomerCreated = (customer: {
+    name: string;
+    phoneNumber: string;
+    email: string;
+  }) => {
+    setFormData((prev) => ({
+      ...prev,
+      customerName: customer.name,
+      customerNumber: customer.phoneNumber,
+      customerEmail: customer.email,
+    }));
+    setCustomerComboboxOpen(false);
+    toast.success("Customer created and selected!");
   };
 
   // Handle product selection from combobox
@@ -673,10 +695,25 @@ export default function NewInvoice() {
             {/* Customer Information */}
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6">
               <div className="space-y-2">
-                <Label htmlFor="customer-name" className="text-sm font-medium">
-                  Customer&apos;s Name{" "}
-                  <span className="text-destructive">*</span>
-                </Label>
+                <div className="flex items-center justify-between">
+                  <Label
+                    htmlFor="customer-name"
+                    className="text-sm font-medium"
+                  >
+                    Customer&apos;s Name{" "}
+                    <span className="text-destructive">*</span>
+                  </Label>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setCreateCustomerModalOpen(true)}
+                    className="text-xs"
+                  >
+                    <UserPlus className="h-3 w-3 mr-1" />
+                    New Customer
+                  </Button>
+                </div>
                 <Popover
                   open={customerComboboxOpen}
                   onOpenChange={setCustomerComboboxOpen}
@@ -747,9 +784,22 @@ export default function NewInvoice() {
                                 )
                             ).length === 0 ? (
                               <CommandEmpty>
-                                <div className="py-6 text-center text-sm text-muted-foreground">
-                                  No customer found. You can type to add
-                                  manually.
+                                <div className="py-6 text-center">
+                                  <p className="text-sm text-muted-foreground mb-2">
+                                    No customer found.
+                                  </p>
+                                  <Button
+                                    type="button"
+                                    variant="outline"
+                                    size="sm"
+                                    onClick={() => {
+                                      setCustomerComboboxOpen(false);
+                                      setCreateCustomerModalOpen(true);
+                                    }}
+                                  >
+                                    <UserPlus className="h-3 w-3 mr-1" />
+                                    Create New Customer
+                                  </Button>
                                 </div>
                               </CommandEmpty>
                             ) : (
@@ -1463,6 +1513,14 @@ export default function NewInvoice() {
           </CardContent>
         </Card>
       </div>
+
+      {/* Create Customer Modal */}
+      <CreateCustomerModal
+        open={createCustomerModalOpen}
+        onOpenChange={setCreateCustomerModalOpen}
+        onCustomerCreated={handleCustomerCreated}
+        defaultBranchId={formData.branch}
+      />
     </div>
   );
 }

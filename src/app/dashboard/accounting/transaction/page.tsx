@@ -208,21 +208,18 @@ const TransactionsPage = () => {
   // Prepare chart data from transactions
   const chartData = useMemo(() => {
     // Group transactions by date
-    const groupedByDate = transactions.reduce(
-      (acc, transaction) => {
-        const date = new Date(transaction.date)?.toLocaleDateString("en-US", {
-          month: "short",
-          day: "numeric",
-        });
-        if (!acc[date]) {
-          acc[date] = { date, amount: 0, count: 0 };
-        }
-        acc[date].amount += transaction.amount || 0;
-        acc[date].count += 1;
-        return acc;
-      },
-      {} as Record<string, { date: string; amount: number; count: number }>
-    );
+    const groupedByDate = transactions.reduce((acc, transaction) => {
+      const date = new Date(transaction.date)?.toLocaleDateString("en-US", {
+        month: "short",
+        day: "numeric",
+      });
+      if (!acc[date]) {
+        acc[date] = { date, amount: 0, count: 0 };
+      }
+      acc[date].amount += transaction.amount || 0;
+      acc[date].count += 1;
+      return acc;
+    }, {} as Record<string, { date: string; amount: number; count: number }>);
 
     // Convert to array and sort by date
     const data = Object.values(groupedByDate)
@@ -901,12 +898,6 @@ const TransactionsPage = () => {
             <table className="w-full">
               <thead className="bg-muted border-b border-border">
                 <tr>
-                  <th className="px-6 py-4 w-12">
-                    <input
-                      type="checkbox"
-                      className="w-4 h-4 rounded border-border text-primary focus:ring-primary cursor-pointer"
-                    />
-                  </th>
                   <th className="px-6 py-4 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider">
                     Invoice Date
                   </th>
@@ -965,15 +956,6 @@ const TransactionsPage = () => {
                       className="hover:bg-muted/50 transition-colors duration-150 group cursor-pointer"
                       onClick={() => handleInvoiceClick(invoice)}
                     >
-                      <td
-                        className="px-6 py-4"
-                        onClick={(e: React.MouseEvent) => e.stopPropagation()}
-                      >
-                        <input
-                          type="checkbox"
-                          className="w-4 h-4 rounded border-border text-primary focus:ring-primary cursor-pointer"
-                        />
-                      </td>
                       <td className="px-6 py-4">
                         <div className="flex items-center gap-2">
                           <Calendar className="w-4 h-4 text-muted-foreground" />

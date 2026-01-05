@@ -146,6 +146,11 @@ export interface LowStockProduct {
   _id: string;
   itemName: string;
   quantity: number;
+  imeiSku: string[];
+  costPrice: number;
+  sellingPrice: number;
+  profit: number;
+  tax: number;
   category: {
     _id: string;
     name: string;
@@ -352,19 +357,7 @@ export interface InventorySalesAnalytics {
     totalStock: number;
     lowStockAlert: {
       count: number;
-      products: Array<{
-        _id: string;
-        itemName: string;
-        quantity: number;
-        category: {
-          _id: string;
-          name: string;
-        };
-        vendor: {
-          _id: string;
-          name: string;
-        };
-      }>;
+      products: LowStockProduct[];
     };
     totalStockValue: number;
   };

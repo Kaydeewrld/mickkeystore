@@ -60,6 +60,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { CreateCustomerModal } from "@/components/customers/CreateCustomerModal";
 
 // Form schema
 const receiptFormSchema = z.object({
@@ -209,6 +210,9 @@ function NewSalesReceipt() {
   const [customerSearchQuery, setCustomerSearchQuery] = useState("");
   const [newCustomerDialogOpen, setNewCustomerDialogOpen] = useState(false);
 
+  const [customerComboboxOpen, setCustomerComboboxOpen] = useState(false);
+  const [createCustomerModalOpen, setCreateCustomerModalOpen] = useState(false);
+
   // Fetch customer by ID if customerId is in URL
   const { customer: selectedCustomer, loading: customerLoading } =
     useCustomer(customerId);
@@ -258,6 +262,26 @@ function NewSalesReceipt() {
     selectedProductForImei?.productId || null,
     selectedProductForImei?.branchId || null
   );
+
+  // Handle new customer creation
+  const handleCustomerCreated = (customer: {
+    name: string;
+    phoneNumber: string;
+    email: string;
+    address: string;
+  }) => {
+    form.setValue("customer_name", customer.name);
+    form.setValue("customer_phone_number", customer.phoneNumber);
+    form.setValue("customer_address", customer.address || "");
+    if (customer.email) {
+      setEmailReceipts([
+        ...emailReceipts,
+        { id: Date.now().toString(), email: customer.email },
+      ]);
+    }
+    setCustomerComboboxOpen(false);
+    toast.success("Customer created and selected!");
+  };
 
   const form = useForm<ReceiptFormValues>({
     resolver: zodResolver(receiptFormSchema),
@@ -1116,14 +1140,12 @@ function NewSalesReceipt() {
                               <Button
                                 type="button"
                                 variant="outline"
-                                className="w-full"
-                                onClick={() => {
-                                  setCustomerSearchOpen(false);
-                                  setNewCustomerDialogOpen(true);
-                                }}
+                                size="sm"
+                                onClick={() => setCreateCustomerModalOpen(true)}
+                                className="text-xs"
                               >
-                                <UserPlus className="mr-2 h-4 w-4" />
-                                Add New Customer
+                                <UserPlus className="h-3 w-3 mr-1" />
+                                New Customer
                               </Button>
                             </div>
                           </Command>
@@ -1399,8 +1421,8 @@ function NewSalesReceipt() {
                                                 isSelected
                                                   ? "bg-primary text-primary-foreground"
                                                   : canSelect
-                                                    ? "bg-muted text-foreground hover:bg-muted/80"
-                                                    : "bg-muted/50 text-muted-foreground cursor-not-allowed opacity-50"
+                                                  ? "bg-muted text-foreground hover:bg-muted/80"
+                                                  : "bg-muted/50 text-muted-foreground cursor-not-allowed opacity-50"
                                               )}
                                             >
                                               <span>{imeiData.imei}</span>
@@ -2288,6 +2310,14 @@ function NewSalesReceipt() {
           </Form>
         </DialogContent>
       </Dialog>
+
+      {/* Create Customer Modal */}
+      <CreateCustomerModal
+        open={createCustomerModalOpen}
+        onOpenChange={setCreateCustomerModalOpen}
+        onCustomerCreated={handleCustomerCreated}
+        defaultBranchId={form.getValues("branch")}
+      />
     </div>
   );
 }

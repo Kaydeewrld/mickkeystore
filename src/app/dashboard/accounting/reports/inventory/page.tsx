@@ -8,6 +8,13 @@ import {
   AlertTriangle,
   DollarSign,
 } from "lucide-react";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { useInventorySalesAnalytics } from "../../../../../hooks/useInventorySalesAnalytics";
 import { useReportsFilterStore } from "../../../../../stores/reports-filter-store";
 import { Button } from "@/components/ui/button";
@@ -67,6 +74,7 @@ interface LowStockProductFromAPI {
 export default function InventoryReportPage() {
   const [currentPage, setCurrentPage] = useState(1);
   const [selectedProducts, setSelectedProducts] = useState<string[]>([]);
+  const [isLowStockModalOpen, setIsLowStockModalOpen] = useState(false);
   const itemsPerPage = 10;
 
   // Get filters from Zustand store
@@ -189,7 +197,10 @@ export default function InventoryReportPage() {
         </Card>
 
         {/* Low Stock Alert */}
-        <Card className="bg-gradient-to-br from-rose-500 to-pink-500 text-white">
+        <Card
+          className="bg-gradient-to-br from-rose-500 to-pink-500 text-white cursor-pointer hover:opacity-90 transition-opacity"
+          onClick={() => setIsLowStockModalOpen(true)}
+        >
           <CardContent className="p-6">
             <div className="flex items-center justify-between">
               <div>
@@ -429,6 +440,105 @@ export default function InventoryReportPage() {
           )}
         </CardContent>
       </Card>
+
+      {/* Low Stock Products Modal */}
+      <Dialog open={isLowStockModalOpen} onOpenChange={setIsLowStockModalOpen}>
+        <DialogContent className="max-w-2xl max-h-[80vh] flex flex-col">
+          <DialogHeader>
+            <DialogTitle className="text-2xl font-bold flex items-center gap-2">
+              <AlertTriangle className="w-6 h-6 text-rose-500" />
+              Low Stock Products
+            </DialogTitle>
+            <DialogDescription>
+              {inventorySalesData?.inventory?.lowStockAlert?.count || 0} product
+              {inventorySalesData?.inventory?.lowStockAlert?.count !== 1
+                ? "s"
+                : ""}{" "}
+              with low stock levels
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="flex-1 overflow-y-auto mt-4 pr-2">
+            {inventorySalesLoading ? (
+              <div className="flex flex-col items-center justify-center py-12">
+                <Loader2 className="w-8 h-8 animate-spin text-primary mb-4" />
+                <span className="text-sm text-muted-foreground">
+                  Loading products...
+                </span>
+              </div>
+            ) : inventorySalesData?.inventory?.lowStockAlert?.products &&
+              inventorySalesData.inventory.lowStockAlert.products.length > 0 ? (
+              <div className="space-y-4">
+                {inventorySalesData.inventory.lowStockAlert.products.map(
+                  (product: LowStockProductFromAPI) => (
+                    <div
+                      key={product._id}
+                      className="border rounded-lg p-4 hover:bg-muted/50 transition-colors"
+                    >
+                      <div className="flex items-start justify-between gap-4">
+                        <div className="flex-1 min-w-0">
+                          <h3 className="font-semibold text-base mb-2 truncate">
+                            {product.itemName}
+                          </h3>
+                          <div className="space-y-2 text-sm">
+                            <div className="flex items-center gap-2">
+                              <span className="text-muted-foreground">
+                                Category:
+                              </span>
+                              <Badge variant="outline" className="text-xs">
+                                {product.category?.name || "Uncategorized"}
+                              </Badge>
+                            </div>
+                            <div className="flex items-center gap-2">
+                              <span className="text-muted-foreground">
+                                Quantity:
+                              </span>
+                              <span
+                                className={`font-semibold ${
+                                  product.quantity === 0
+                                    ? "text-red-600 dark:text-red-400"
+                                    : "text-orange-600 dark:text-orange-400"
+                                }`}
+                              >
+                                {product.quantity}
+                              </span>
+                            </div>
+                            <div className="grid grid-cols-2 gap-4 mt-3 pt-3 border-t">
+                              <div>
+                                <span className="text-muted-foreground text-xs">
+                                  Cost Price
+                                </span>
+                                <p className="font-medium">
+                                  {formatCurrency(product.costPrice || 0)}
+                                </p>
+                              </div>
+                              <div>
+                                <span className="text-muted-foreground text-xs">
+                                  Selling Price
+                                </span>
+                                <p className="font-medium text-blue-600 dark:text-blue-400">
+                                  {formatCurrency(product.sellingPrice || 0)}
+                                </p>
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  )
+                )}
+              </div>
+            ) : (
+              <div className="flex flex-col items-center justify-center py-12">
+                <Package className="w-16 h-16 text-muted-foreground/30 mb-4" />
+                <span className="text-sm text-muted-foreground font-medium">
+                  No low stock products found
+                </span>
+              </div>
+            )}
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

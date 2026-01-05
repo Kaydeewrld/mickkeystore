@@ -1,10 +1,25 @@
 "use client";
 
-import React, { useState, useEffect, useMemo, Suspense } from "react";
+import React, {
+  useState,
+  useEffect,
+  useMemo,
+  Suspense,
+  useCallback,
+} from "react";
 import { useForm, useFieldArray } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { AlertTriangle, Loader2, Plus, X } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
+import {
+  AlertTriangle,
+  Loader2,
+  Plus,
+  X,
+  Search,
+  Check,
+  UserPlus,
+} from "lucide-react";
 import { useBranches } from "../../../../../hooks/useBranches";
 import {
   superAdminProductsApi,
@@ -15,6 +30,7 @@ import {
 import { vendorsApi, Vendor } from "../../../../../api/vendorsApi";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useProduct } from "@/hooks/useProduct";
+import { CreateVendorModal } from "@/components/vendors/CreateVendorModal";
 import {
   Card,
   CardContent,
@@ -48,11 +64,28 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
+import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
 
 // Zod schema for product form validation
 const productFormSchema = z.object({
-  sellingPrice: z.string().min(1, "Selling price is required"),
+  sellingPrice: z
+    .string()
+    .min(1, "Selling price is required")
+    .refine(
+      (val) => {
+        const numValue = val.replace(/,/g, "");
+        return !isNaN(Number(numValue)) && Number(numValue) > 0;
+      },
+      {
+        message: "Selling price must be a positive number",
+      }
+    ),
   itemName: z.string().min(1, "Item name is required"),
   category: z.string().min(1, "Category is required"),
   quantity: z
@@ -60,7 +93,7 @@ const productFormSchema = z.object({
     .refine((val) => val === "" || (!isNaN(Number(val)) && Number(val) >= 0), {
       message: "Quantity must be a valid number",
     }),
-  imeiSku: z.array(z.string()).optional(), // Keep for backward compatibility during transition
+  imeiSku: z.array(z.string()).optional(),
   productUnits: z
     .array(
       z.object({
@@ -74,9 +107,15 @@ const productFormSchema = z.object({
   costPrice: z
     .string()
     .min(1, "Cost price is required")
-    .refine((val) => !isNaN(Number(val)) && Number(val) > 0, {
-      message: "Cost price must be a positive number",
-    }),
+    .refine(
+      (val) => {
+        const numValue = val.replace(/,/g, "");
+        return !isNaN(Number(numValue)) && Number(numValue) > 0;
+      },
+      {
+        message: "Cost price must be a positive number",
+      }
+    ),
   profit: z
     .string()
     .refine((val) => val === "" || (!isNaN(Number(val)) && Number(val) >= 0), {
@@ -107,8 +146,8 @@ const productFormSchema = z.object({
         message: "Selling tax must be a number between 0 and 100",
       }
     ),
-  purchaseDescription: z.string().min(1, "Purchase description is required"),
-  salesDescription: z.string().min(1, "Sales description is required"),
+  purchaseDescription: z.string().optional(),
+  salesDescription: z.string().optional(),
   supplier: z.string().min(1, "Supplier is required"),
   purchaseSource: z.string().min(1, "Purchase source is required"),
   stockLocations: z
@@ -134,11 +173,41 @@ const productFormSchema = z.object({
 
 type ProductFormData = z.infer<typeof productFormSchema>;
 
+// Helper function to format number with commas
+const formatNumberWithCommas = (value: string): string => {
+  const numericValue = value.replace(/[^\d.]/g, "");
+  if (!numericValue || numericValue === ".") return "";
+
+  const parts = numericValue.split(".");
+  const integerPart = parts[0] || "";
+  const decimalPart = parts[1] ? `.${parts[1]}` : "";
+
+  const formattedInteger = integerPart
+    ? new Intl.NumberFormat("en-NG").format(parseFloat(integerPart) || 0)
+    : "";
+
+  return formattedInteger + decimalPart;
+};
+
+// Helper function to remove commas from a string
+const removeCommas = (value: string): string => {
+  return value.replace(/,/g, "");
+};
+
 const NewItemForm = () => {
   const [showCancelModal, setShowCancelModal] = useState(false);
   const searchParams = useSearchParams();
   const productId = searchParams?.get("id");
   const isEditMode = !!productId;
+
+  // Product search state
+  const [searchQuery, setSearchQuery] = useState("");
+  const [searchResults, setSearchResults] = useState<Product[]>([]);
+  const [isSearching, setIsSearching] = useState(false);
+  const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
+  const [isSearchOpen, setIsSearchOpen] = useState(false);
+  const [searchDebounceTimer, setSearchDebounceTimer] =
+    useState<NodeJS.Timeout | null>(null);
 
   const {
     branches,
@@ -148,19 +217,57 @@ const NewItemForm = () => {
 
   const router = useRouter();
 
-  // Fetch product if editing
+  // Fetch product if editing via URL param
   const { product: existingProduct, loading: productLoading } =
     useProduct(productId);
 
-  // Categories state
-  const [categories, setCategories] = useState<Category[]>([]);
-  const [categoriesLoading, setCategoriesLoading] = useState(true);
-  const [categoriesError, setCategoriesError] = useState<string | null>(null);
+  // Vendor modal state
+  const [createVendorModalOpen, setCreateVendorModalOpen] = useState(false);
 
-  // Vendors state
-  const [vendors, setVendors] = useState<Vendor[]>([]);
-  const [vendorsLoading, setVendorsLoading] = useState(true);
-  const [vendorsError, setVendorsError] = useState<string | null>(null);
+  // Fetch categories using useQuery
+  const {
+    data: categoriesData,
+    isLoading: categoriesLoading,
+    error: categoriesErrorQuery,
+  } = useQuery({
+    queryKey: ["categories"] as const,
+    queryFn: async () => {
+      const response = await superAdminProductsApi.getCategories();
+      return response.data.categories || [];
+    },
+    staleTime: 1000 * 60 * 5, // 5 minutes
+    cacheTime: 1000 * 60 * 10, // 10 minutes
+  });
+
+  const categories = categoriesData || [];
+  const categoriesError = categoriesErrorQuery
+    ? categoriesErrorQuery instanceof Error
+      ? categoriesErrorQuery.message
+      : String(categoriesErrorQuery)
+    : null;
+
+  // Fetch vendors using useQuery
+  const {
+    data: vendorsData,
+    isLoading: vendorsLoading,
+    error: vendorsErrorQuery,
+    refetch: refetchVendors,
+  } = useQuery({
+    queryKey: ["vendors"] as const,
+    queryFn: async () => {
+      const response = await vendorsApi.getVendors();
+      return response.data.data || [];
+    },
+    staleTime: 1000 * 60 * 5, // 5 minutes
+    cacheTime: 1000 * 60 * 10, // 10 minutes
+  });
+
+  const vendors = vendorsData || [];
+  const vendorsError = vendorsErrorQuery
+    ? vendorsErrorQuery instanceof Error
+      ? vendorsErrorQuery.message
+      : String(vendorsErrorQuery)
+    : null;
 
   // Form submission state
   const [saveLoading, setSaveLoading] = useState(false);
@@ -193,18 +300,65 @@ const NewItemForm = () => {
     },
   });
 
-  // Prefill form when product is loaded (edit mode)
-  useEffect(() => {
-    if (existingProduct && isEditMode && !productLoading) {
-      // Calculate profit from selling price and cost price
-      const profitValue =
-        existingProduct.sellingPrice - existingProduct.costPrice;
+  // Search products function
+  const searchProducts = useCallback(async (query: string) => {
+    if (!query || query.trim().length < 2) {
+      setSearchResults([]);
+      setIsSearching(false);
+      return;
+    }
 
-      // Map stock locations
+    try {
+      setIsSearching(true);
+      const response = await superAdminProductsApi.getProducts({
+        search: query.trim(),
+        limit: 10,
+        page: 1,
+      });
+
+      if (response.data.products) {
+        setSearchResults(response.data.products);
+      } else {
+        setSearchResults([]);
+      }
+    } catch (err) {
+      console.error("Error searching products:", err);
+      setSearchResults([]);
+    } finally {
+      setIsSearching(false);
+    }
+  }, []);
+
+  // Debounced search
+  useEffect(() => {
+    if (searchDebounceTimer) {
+      clearTimeout(searchDebounceTimer);
+    }
+
+    if (searchQuery.trim().length >= 2) {
+      const timer = setTimeout(() => {
+        searchProducts(searchQuery);
+      }, 300);
+      setSearchDebounceTimer(timer);
+    } else {
+      setSearchResults([]);
+    }
+
+    return () => {
+      if (searchDebounceTimer) {
+        clearTimeout(searchDebounceTimer);
+      }
+    };
+  }, [searchQuery, searchProducts]);
+
+  // Load product data into form
+  const loadProductIntoForm = useCallback(
+    (product: Product) => {
+      const profitValue = product.sellingPrice - product.costPrice;
+
       const stockLocations =
-        existingProduct.stockLocation &&
-        existingProduct.stockLocation.length > 0
-          ? existingProduct.stockLocation.map((loc) => ({
+        product.stockLocation && product.stockLocation.length > 0
+          ? product.stockLocation.map((loc) => ({
               branchId: loc.branch?._id || "",
               openingStock: loc.openingQuantity?.toString() || "0",
               closingStock: loc.closingQuantity?.toString() || "0",
@@ -217,19 +371,16 @@ const NewItemForm = () => {
               },
             ];
 
-      // Handle IMEI/SKU - use existing values or create array based on quantity
-      const quantityNum = existingProduct.quantity || 0;
+      const quantityNum = product.quantity || 0;
       let imeiSkuArray: string[] = [];
-      if (existingProduct.imeiSku && existingProduct.imeiSku.length > 0) {
-        imeiSkuArray = existingProduct.imeiSku;
+      if (product.imeiSku && product.imeiSku.length > 0) {
+        imeiSkuArray = product.imeiSku;
       } else if (quantityNum > 0) {
-        // If no IMEI/SKU but quantity exists, create empty array of that length
         imeiSkuArray = Array(quantityNum).fill("");
       } else {
         imeiSkuArray = [""];
       }
 
-      // Handle productUnits - if product has productUnits, use them; otherwise create from imeiSku
       let productUnitsArray: Array<{
         imei: string;
         status: string;
@@ -237,39 +388,85 @@ const NewItemForm = () => {
         notes?: string;
       }> = [];
 
-      // If product has productUnits in the future API response, use them
-      // For now, create productUnits from imeiSku if available
-      if (existingProduct.imeiSku && existingProduct.imeiSku.length > 0) {
-        productUnitsArray = existingProduct.imeiSku.map((imei) => ({
+      if (product.productUnits && product.productUnits.length > 0) {
+        productUnitsArray = product.productUnits.map((unit) => ({
+          imei: unit.imei,
+          status: unit.status,
+          branch:
+            typeof unit.branch === "string"
+              ? unit.branch
+              : unit.branch?._id || "",
+          notes: unit.notes || "",
+        }));
+      } else if (product.imeiSku && product.imeiSku.length > 0) {
+        productUnitsArray = product.imeiSku.map((imei) => ({
           imei: imei,
-          status: "available", // Default status
-          branch: stockLocations[0]?.branchId || "", // Use first branch as default
+          status: "available",
+          branch: stockLocations[0]?.branchId || "",
           notes: "",
         }));
       }
 
-      // Reset form with existing product data
       form.reset({
-        itemName: existingProduct.itemName || "",
-        category: existingProduct.category?._id || "",
+        itemName: product.itemName || "",
+        category: product.category?._id || "",
         quantity: quantityNum.toString() || "",
         imeiSku: imeiSkuArray,
         productUnits: productUnitsArray,
-        costPrice: existingProduct.costPrice?.toString() || "",
-        profit: profitValue?.toString() || "",
-        tax: existingProduct.tax?.toString() || "7.5",
+        costPrice: formatNumberWithCommas(product.costPrice?.toString() || ""),
+        sellingPrice: formatNumberWithCommas(
+          product.sellingPrice?.toString() || ""
+        ),
+        profit: formatNumberWithCommas(profitValue?.toString() || ""),
+        tax: product.tax?.toString() || "7.5",
         sellingTax:
           (
-            existingProduct as Product & { sellingTax?: number }
+            product as Product & { sellingTax?: number }
           ).sellingTax?.toString() || "",
-        purchaseDescription: existingProduct.purchaseDescription || "",
-        salesDescription: existingProduct.sellingDescription || "",
-        supplier: existingProduct.vendor?.name || "",
+        purchaseDescription: product.purchaseDescription || "",
+        salesDescription: product.sellingDescription || "",
+        supplier: product.vendor?.name || "",
         purchaseSource:
-          (existingProduct as Product & { purchaseSource?: string })
-            .purchaseSource || "",
+          (product as Product & { purchaseSource?: string }).purchaseSource ||
+          "",
         stockLocations: stockLocations,
       });
+
+      setSelectedProduct(product);
+      setIsSearchOpen(false);
+      setSearchQuery(product.itemName);
+    },
+    [form]
+  );
+
+  // Handle product selection from search
+  const handleProductSelect = (product: Product) => {
+    loadProductIntoForm(product);
+    toast.success(`Loaded "${product.itemName}" for editing`);
+  };
+
+  // Handle search input change
+  const handleSearchChange = (value: string) => {
+    setSearchQuery(value);
+    form.setValue("itemName", value);
+
+    // Clear selected product if user is typing a new name
+    if (selectedProduct && value !== selectedProduct.itemName) {
+      setSelectedProduct(null);
+    }
+
+    if (value.trim().length >= 2) {
+      setIsSearchOpen(true);
+    } else {
+      setIsSearchOpen(false);
+    }
+  };
+
+  // Prefill form when product is loaded via URL (edit mode)
+  useEffect(() => {
+    if (existingProduct && isEditMode && !productLoading) {
+      loadProductIntoForm(existingProduct);
+      setSearchQuery(existingProduct.itemName);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [existingProduct, isEditMode, productLoading]);
@@ -296,15 +493,29 @@ const NewItemForm = () => {
 
   const quantity = form.watch("quantity");
   const imeiSku = form.watch("imeiSku") || [""];
+  const itemName = form.watch("itemName");
+  const stockLocations = form.watch("stockLocations") || [];
 
-  // Update IMEI fields when quantity changes (only in create mode, not edit mode)
+  // Sync search query with form itemName
   useEffect(() => {
-    // Don't auto-update IMEI fields in edit mode - let user manage them manually
-    if (isEditMode) return;
+    if (itemName && itemName !== searchQuery && !selectedProduct) {
+      setSearchQuery(itemName);
+    }
+  }, [itemName, searchQuery, selectedProduct]);
+
+  // Update IMEI fields and Product Units when quantity changes (only in create mode, not edit mode)
+  useEffect(() => {
+    if (selectedProduct) return;
+    if (!quantity || quantity === "") return;
 
     const quantityNum = parseInt(quantity) || 0;
     const currentImeiCount = imeiSku.length;
+    const currentProductUnitsCount = productUnitFields.length;
 
+    // Get default branch from first stock location
+    const defaultBranch = stockLocations[0]?.branchId || "";
+
+    // Update IMEI/SKU array
     if (quantityNum > currentImeiCount) {
       const newImeiFields = [...imeiSku];
       for (let i = currentImeiCount; i < quantityNum; i++) {
@@ -317,56 +528,45 @@ const NewItemForm = () => {
     } else if (quantityNum === 0) {
       form.setValue("imeiSku", [""]);
     }
+
+    // Update Product Units array - only sync when quantity changes
+    if (quantityNum > currentProductUnitsCount) {
+      // Add new product units
+      const unitsToAdd = quantityNum - currentProductUnitsCount;
+      for (let i = 0; i < unitsToAdd; i++) {
+        appendProductUnit({
+          imei: "",
+          status: "available",
+          branch: defaultBranch,
+          notes: "",
+        });
+      }
+    } else if (quantityNum < currentProductUnitsCount && quantityNum > 0) {
+      // Remove excess product units (remove from the end)
+      const unitsToRemove = currentProductUnitsCount - quantityNum;
+      for (let i = 0; i < unitsToRemove; i++) {
+        removeProductUnit(currentProductUnitsCount - 1 - i);
+      }
+    } else if (quantityNum === 0) {
+      // Clear all product units
+      const currentCount = productUnitFields.length;
+      for (let i = currentCount - 1; i >= 0; i--) {
+        removeProductUnit(i);
+      }
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [quantity, isEditMode]);
+  }, [quantity, selectedProduct]);
 
-  // Fetch categories on component mount
-  useEffect(() => {
-    const fetchCategories = async () => {
-      try {
-        setCategoriesLoading(true);
-        setCategoriesError(null);
-        const response = await superAdminProductsApi.getCategories();
-        if (response.data.categories) {
-          setCategories(response.data.categories);
-        }
-      } catch (err: unknown) {
-        console.error("Error fetching categories:", err);
-        setCategoriesError(
-          (err as { response?: { data?: { message?: string } } }).response?.data
-            ?.message || "Failed to load categories"
-        );
-      } finally {
-        setCategoriesLoading(false);
-      }
-    };
+  // Handle vendor creation
+  const handleVendorCreated = (vendor: { name: string; _id: string }) => {
+    // Refresh vendors list
+    refetchVendors();
 
-    fetchCategories();
-  }, []);
+    // Set the newly created vendor as selected
+    form.setValue("supplier", vendor.name);
 
-  // Fetch vendors on component mount
-  useEffect(() => {
-    const fetchVendors = async () => {
-      try {
-        setVendorsLoading(true);
-        setVendorsError(null);
-        const response = await vendorsApi.getVendors();
-        if (response.data.success && response.data.data) {
-          setVendors(response.data.data);
-        }
-      } catch (err: unknown) {
-        console.error("Error fetching vendors:", err);
-        setVendorsError(
-          (err as { response?: { data?: { message?: string } } }).response?.data
-            ?.message || "Failed to load vendors"
-        );
-      } finally {
-        setVendorsLoading(false);
-      }
-    };
-
-    fetchVendors();
-  }, []);
+    toast.success(`Vendor "${vendor.name}" created and selected!`);
+  };
 
   // Watch cost price and profit for selling price calculation
   const costPrice = form.watch("costPrice");
@@ -374,8 +574,8 @@ const NewItemForm = () => {
 
   // Calculate selling price
   const profitPrice = useMemo(() => {
-    const costPriceNum = parseFloat(costPrice) || 0;
-    const sellingPriceNum = parseFloat(sellingPrice) || 0;
+    const costPriceNum = parseFloat(removeCommas(costPrice || "")) || 0;
+    const sellingPriceNum = parseFloat(removeCommas(sellingPrice || "")) || 0;
     return sellingPriceNum - costPriceNum;
   }, [costPrice, sellingPrice]);
 
@@ -385,6 +585,8 @@ const NewItemForm = () => {
 
   const handleLeaveAndDiscard = () => {
     form.reset();
+    setSelectedProduct(null);
+    setSearchQuery("");
     setShowCancelModal(false);
   };
 
@@ -398,8 +600,8 @@ const NewItemForm = () => {
       );
 
       // Calculate selling price
-      const costPrice = parseFloat(data.costPrice);
-      const profit = String(profitPrice) || 0;
+      const costPrice = parseFloat(removeCommas(data.costPrice));
+      const profit = removeCommas(String(profitPrice)) || 0;
       const sellingTaxValue = data.sellingTax
         ? parseFloat(data.sellingTax)
         : undefined;
@@ -413,10 +615,10 @@ const NewItemForm = () => {
       // Build product data according to new API structure
       const productData = {
         itemName: data.itemName,
-        category: data.category, // Now a string (ID) instead of object
+        category: data.category,
         quantity: parseInt(data.quantity) || 0,
-        productImages: [], // Empty array for now, can be extended later
-        imeiSku: imeiSkuArray, // Keep for backward compatibility
+        productImages: [],
+        imeiSku: imeiSkuArray,
         productUnits: (data.productUnits || [])
           .filter((unit) => unit.imei && unit.status && unit.branch)
           .map((unit) => ({
@@ -424,27 +626,28 @@ const NewItemForm = () => {
             status: unit.status,
             branch: unit.branch,
             notes: unit.notes || "",
-          })), // Filter out incomplete units and ensure notes is a string
+          })),
         costPrice: costPrice,
-        sellingPrice: parseFloat(data.sellingPrice),
+        sellingPrice: parseFloat(removeCommas(data.sellingPrice)),
         purchaseDescription: data.purchaseDescription,
         sellingDescription: data.salesDescription,
         tax: parseFloat(data.tax),
         sellingTax: sellingTaxValue,
-        profit: String(profit),
-        vendor: selectedVendor?._id || data.supplier, // Now a string (ID) instead of object
+        profit: removeCommas(String(profit)),
+        vendor: selectedVendor?._id || data.supplier,
         purchaseSource: data.purchaseSource || "",
         stockLocation: data.stockLocations.map((location) => ({
-          branch: location.branchId, // Now a string (ID) instead of object
+          branch: location.branchId,
           openingQuantity: parseInt(location.openingStock) || 0,
           closingQuantity: parseInt(location.closingStock) || 0,
         })),
       };
 
-      if (isEditMode && productId) {
-        // Update existing product - cast to Partial<CreateProduct> since API accepts CreateProduct format
+      if (selectedProduct || (isEditMode && productId)) {
+        // Update existing product
+        const productIdToUpdate = selectedProduct?._id || productId;
         const response = await superAdminProductsApi.updateProduct(
-          productId,
+          productIdToUpdate!,
           productData as Partial<CreateProduct>
         );
 
@@ -461,6 +664,8 @@ const NewItemForm = () => {
         if (response.data.product) {
           toast.success("Product created successfully!");
           form.reset();
+          setSelectedProduct(null);
+          setSearchQuery("");
           setTimeout(() => {
             router.push("/dashboard/accounting/inventory");
           }, 1500);
@@ -468,12 +673,17 @@ const NewItemForm = () => {
       }
     } catch (err: unknown) {
       console.error(
-        `Error ${isEditMode ? "updating" : "creating"} product:`,
+        `Error ${
+          selectedProduct || isEditMode ? "updating" : "creating"
+        } product:`,
         err
       );
       const errorMessage =
         (err as { response?: { data?: { message?: string } } }).response?.data
-          ?.message || `Failed to ${isEditMode ? "update" : "create"} product`;
+          ?.message ||
+        `Failed to ${
+          selectedProduct || isEditMode ? "update" : "create"
+        } product`;
       toast.error(errorMessage);
     } finally {
       setSaveLoading(false);
@@ -492,26 +702,152 @@ const NewItemForm = () => {
     );
   }
 
+  const isUpdating = !!selectedProduct || (isEditMode && productId);
+
   return (
     <div className="space-y-6 pb-8 p-4 lg:p-8">
       {/* Page Header */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
           <h1 className="text-xl sm:text-2xl font-bold text-foreground">
-            {isEditMode ? "Edit Product" : "Add New Product"}
+            {isUpdating ? "Update Product" : "Create New Product"}
           </h1>
           <p className="text-sm text-muted-foreground mt-1">
-            {isEditMode
+            {isUpdating
               ? "Update product information in your inventory"
-              : "Create a new product entry in your inventory"}
+              : "Search for an existing product or create a new one"}
           </p>
         </div>
+        {selectedProduct && (
+          <Badge variant="secondary" className="text-sm">
+            <Check className="w-3 h-3 mr-1" />
+            Editing: {selectedProduct.itemName}
+          </Badge>
+        )}
       </div>
 
       {/* Main Form */}
       <Form {...form}>
         <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-          {/* New Item Section */}
+          {/* Product Search Section */}
+          <Card>
+            <CardContent className="p-6">
+              <div className="mb-4">
+                <CardTitle className="text-lg font-semibold text-foreground mb-1">
+                  Product Search
+                </CardTitle>
+                <CardDescription>
+                  Start typing to search for existing products or create a new
+                  one
+                </CardDescription>
+              </div>
+
+              <FormField
+                control={form.control}
+                name="itemName"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel className="text-sm font-medium text-foreground">
+                      Product Name <span className="text-destructive">*</span>
+                    </FormLabel>
+                    <FormControl>
+                      <Popover
+                        open={isSearchOpen && searchResults.length > 0}
+                        onOpenChange={setIsSearchOpen}
+                      >
+                        <PopoverTrigger asChild>
+                          <div className="relative">
+                            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground w-4 h-4" />
+                            <Input
+                              placeholder="Type product name to search or create new..."
+                              {...field}
+                              className="pl-10"
+                              value={searchQuery}
+                              onChange={(e) => {
+                                handleSearchChange(e.target.value);
+                              }}
+                              onFocus={() => {
+                                if (
+                                  searchQuery.trim().length >= 2 &&
+                                  searchResults.length > 0
+                                ) {
+                                  setIsSearchOpen(true);
+                                }
+                              }}
+                            />
+                            {isSearching && (
+                              <Loader2 className="absolute right-3 top-1/2 transform -translate-y-1/2 w-4 h-4 animate-spin text-muted-foreground" />
+                            )}
+                          </div>
+                        </PopoverTrigger>
+                        <PopoverContent
+                          className="w-[var(--radix-popover-trigger-width)] p-0"
+                          align="start"
+                        >
+                          <div className="max-h-[300px] overflow-y-auto">
+                            {isSearching ? (
+                              <div className="flex items-center justify-center py-8">
+                                <Loader2 className="w-5 h-5 animate-spin text-muted-foreground mr-2" />
+                                <span className="text-sm text-muted-foreground">
+                                  Searching...
+                                </span>
+                              </div>
+                            ) : searchResults.length > 0 ? (
+                              <div className="p-2">
+                                <div className="text-xs text-muted-foreground px-2 py-1.5 font-medium">
+                                  Select a product to edit:
+                                </div>
+                                {searchResults.map((product) => (
+                                  <button
+                                    key={product._id}
+                                    type="button"
+                                    onClick={() => handleProductSelect(product)}
+                                    className="w-full text-left px-3 py-2.5 rounded-md hover:bg-accent transition-colors flex items-center justify-between group"
+                                  >
+                                    <div className="flex-1 min-w-0">
+                                      <div className="font-medium text-sm text-foreground truncate">
+                                        {product.itemName}
+                                      </div>
+                                      <div className="text-xs text-muted-foreground mt-0.5">
+                                        {product.category?.name ||
+                                          "Uncategorized"}{" "}
+                                        • ₦
+                                        {formatNumberWithCommas(
+                                          product.sellingPrice?.toString() ||
+                                            "0"
+                                        )}
+                                      </div>
+                                    </div>
+                                    <Check className="w-4 h-4 text-primary opacity-0 group-hover:opacity-100 transition-opacity" />
+                                  </button>
+                                ))}
+                              </div>
+                            ) : searchQuery.trim().length >= 2 ? (
+                              <div className="p-4 text-center">
+                                <p className="text-sm text-muted-foreground">
+                                  No products found. Continue typing to create a
+                                  new product.
+                                </p>
+                              </div>
+                            ) : null}
+                          </div>
+                        </PopoverContent>
+                      </Popover>
+                    </FormControl>
+                    <FormMessage />
+                    {selectedProduct && (
+                      <FormDescription className="text-xs text-green-600 dark:text-green-400">
+                        ✓ Product loaded. You can modify any field and save to
+                        update.
+                      </FormDescription>
+                    )}
+                  </FormItem>
+                )}
+              />
+            </CardContent>
+          </Card>
+
+          {/* Product Information Section */}
           <Card>
             <CardContent className="p-6">
               <div className="mb-6">
@@ -526,22 +862,6 @@ const NewItemForm = () => {
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                 {/* Left Column: Item Details */}
                 <div className="space-y-6">
-                  <FormField
-                    control={form.control}
-                    name="itemName"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel className="text-sm font-medium text-foreground">
-                          Item Name <span className="text-destructive">*</span>
-                        </FormLabel>
-                        <FormControl>
-                          <Input placeholder="Enter item name" {...field} />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-
                   <FormField
                     control={form.control}
                     name="category"
@@ -825,6 +1145,13 @@ const NewItemForm = () => {
                               placeholder="0.00"
                               {...field}
                               className="pl-8"
+                              onChange={(e) => {
+                                const formatted = formatNumberWithCommas(
+                                  e.target.value
+                                );
+                                field.onChange(formatted);
+                              }}
+                              value={field.value}
                             />
                           </div>
                         </FormControl>
@@ -891,7 +1218,6 @@ const NewItemForm = () => {
                       <FormItem>
                         <FormLabel className="text-sm font-medium text-foreground">
                           Purchase Description{" "}
-                          <span className="text-destructive">*</span>
                         </FormLabel>
                         <FormControl>
                           <Textarea
@@ -956,10 +1282,16 @@ const NewItemForm = () => {
                         </FormLabel>
                         <FormControl>
                           <Input
-                            type="number"
                             placeholder="Enter selling price"
                             {...field}
                             className="text-muted-foreground"
+                            onChange={(e) => {
+                              const formatted = formatNumberWithCommas(
+                                e.target.value
+                              );
+                              field.onChange(formatted);
+                            }}
+                            value={field.value}
                           />
                         </FormControl>
                       </FormItem>
@@ -971,27 +1303,63 @@ const NewItemForm = () => {
                     name="supplier"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel className="text-sm font-medium text-foreground">
-                          Supplier <span className="text-destructive">*</span>
-                        </FormLabel>
-                        <Select
-                          onValueChange={field.onChange}
-                          value={field.value}
-                          disabled={vendorsLoading}
-                        >
-                          <FormControl>
-                            <SelectTrigger>
-                              <SelectValue placeholder="Select supplier" />
-                            </SelectTrigger>
-                          </FormControl>
-                          <SelectContent>
-                            {vendors.map((vendor) => (
-                              <SelectItem key={vendor._id} value={vendor.name}>
-                                {vendor.name}
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
+                        <div className="flex items-center justify-between">
+                          <FormLabel className="text-sm font-medium text-foreground">
+                            Supplier <span className="text-destructive">*</span>
+                          </FormLabel>
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            onClick={() => setCreateVendorModalOpen(true)}
+                            className="text-xs"
+                          >
+                            <UserPlus className="h-3 w-3 mr-1" />
+                            New Supplier
+                          </Button>
+                        </div>
+                        <FormControl>
+                          <Select
+                            onValueChange={field.onChange}
+                            value={field.value}
+                            disabled={vendorsLoading}
+                          >
+                            <FormControl>
+                              <SelectTrigger>
+                                <SelectValue placeholder="Select supplier" />
+                              </SelectTrigger>
+                            </FormControl>
+                            <SelectContent>
+                              {vendors.length === 0 && !vendorsLoading ? (
+                                <div className="py-6 text-center">
+                                  <p className="text-sm text-muted-foreground mb-2">
+                                    No suppliers found.
+                                  </p>
+                                  <Button
+                                    type="button"
+                                    variant="outline"
+                                    size="sm"
+                                    onClick={() =>
+                                      setCreateVendorModalOpen(true)
+                                    }
+                                  >
+                                    <UserPlus className="h-3 w-3 mr-1" />
+                                    Create New Supplier
+                                  </Button>
+                                </div>
+                              ) : (
+                                vendors.map((vendor) => (
+                                  <SelectItem
+                                    key={vendor._id}
+                                    value={vendor.name}
+                                  >
+                                    {vendor.name}
+                                  </SelectItem>
+                                ))
+                              )}
+                            </SelectContent>
+                          </Select>
+                        </FormControl>
                         <FormMessage />
                         {vendorsError && (
                           <p className="text-xs text-destructive mt-1">
@@ -1009,7 +1377,6 @@ const NewItemForm = () => {
                       <FormItem>
                         <FormLabel className="text-sm font-medium text-foreground">
                           Sales Description{" "}
-                          <span className="text-destructive">*</span>
                         </FormLabel>
                         <FormControl>
                           <Textarea
@@ -1182,14 +1549,14 @@ const NewItemForm = () => {
                       <Loader2 className="w-4 h-4 mr-2 animate-spin" />
                       {isEditMode && productLoading
                         ? "Loading..."
-                        : isEditMode
-                          ? "Updating..."
-                          : "Saving..."}
+                        : isUpdating
+                        ? "Updating..."
+                        : "Saving..."}
                     </>
-                  ) : isEditMode ? (
+                  ) : isUpdating ? (
                     "Update Product"
                   ) : (
-                    "Save Product"
+                    "Create Product"
                   )}
                 </Button>
                 <Button
@@ -1236,6 +1603,13 @@ const NewItemForm = () => {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      {/* Create Vendor Modal */}
+      <CreateVendorModal
+        open={createVendorModalOpen}
+        onOpenChange={setCreateVendorModalOpen}
+        onVendorCreated={handleVendorCreated}
+      />
     </div>
   );
 };

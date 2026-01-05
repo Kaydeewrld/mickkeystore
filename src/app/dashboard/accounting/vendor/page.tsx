@@ -87,8 +87,8 @@ const VendorsDashboard = () => {
 
   const [formData, setFormData] = useState({
     vendorName: "",
-    product: "",
-    quantity: "",
+    // product: "",
+    // quantity: "",
     buyingPrice: "",
     contactNumber: "",
     email: "",
@@ -142,8 +142,8 @@ const VendorsDashboard = () => {
     try {
       const vendorData = {
         name: formData.vendorName,
-        products: [formData.product],
-        quantity: parseInt(formData.quantity) || 0,
+        // products: [formData.product],
+        // quantity: parseInt(formData.quantity) || 0,
         buying_price: parseFloat(formData.buyingPrice) || 0,
         phone_number: formData.contactNumber,
         email: formData.email,
@@ -156,8 +156,8 @@ const VendorsDashboard = () => {
       setShowNewSupplierModal(false);
       setFormData({
         vendorName: "",
-        product: "",
-        quantity: "",
+        // product: "",
+        // quantity: "",
         buyingPrice: "",
         contactNumber: "",
         email: "",
@@ -174,8 +174,8 @@ const VendorsDashboard = () => {
     setShowNewSupplierModal(false);
     setFormData({
       vendorName: "",
-      product: "",
-      quantity: "",
+      // product: "",
+      // quantity: "",
       buyingPrice: "",
       contactNumber: "",
       email: "",
@@ -376,7 +376,7 @@ const VendorsDashboard = () => {
         </div>
       ) : stats ? (
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          <Link href="/dashboard/accounting/reports/overview">
+          <Link href="#vendors">
             <Card className="bg-gradient-to-br from-blue-500 to-cyan-500 text-white">
               <CardContent className="p-6">
                 <div className="flex items-center justify-between">
@@ -389,7 +389,7 @@ const VendorsDashboard = () => {
               </CardContent>
             </Card>
           </Link>
-          <Link href="/dashboard/accounting/reports/overview">
+          <Link href="#vendors">
             <Card className="bg-gradient-to-br from-emerald-500 to-green-500 text-white">
               <CardContent className="p-6">
                 <div className="flex items-center justify-between">
@@ -406,7 +406,7 @@ const VendorsDashboard = () => {
               </CardContent>
             </Card>
           </Link>
-          <Link href="/dashboard/accounting/reports/overview">
+          <Link href="#vendors">
             <Card className="bg-gradient-to-br from-amber-500 to-orange-500 text-white">
               <CardContent className="p-6">
                 <div className="flex items-center justify-between">
@@ -600,7 +600,7 @@ const VendorsDashboard = () => {
 
       {/* Vendors Table */}
       <Card>
-        <CardContent className="p-0">
+        <CardContent className="p-0" id="vendors">
           <div className="overflow-x-auto">
             <Table>
               <TableHeader>
@@ -766,7 +766,7 @@ const VendorsDashboard = () => {
                 />
               </div>
 
-              <div>
+              {/* <div>
                 <label className="block text-sm font-medium text-foreground mb-1">
                   Product
                 </label>
@@ -790,7 +790,7 @@ const VendorsDashboard = () => {
                   onChange={handleInputChange}
                   placeholder="Quantity"
                 />
-              </div>
+              </div> */}
 
               <div>
                 <label className="block text-sm font-medium text-foreground mb-1">

@@ -17,8 +17,8 @@ export interface Vendor {
 
 export interface CreateVendorRequest {
   name: string;
-  products: string[];
-  quantity: number;
+  // products: string[];
+  // quantity: number;
   buying_price: number;
   phone_number: string;
   email: string;
@@ -27,8 +27,8 @@ export interface CreateVendorRequest {
 
 export interface UpdateVendorRequest {
   name?: string;
-  product?: string;
-  quantity?: number;
+  // product?: string;
+  // quantity?: number;
   buying_price?: number;
   phone_number?: string;
   email?: string;

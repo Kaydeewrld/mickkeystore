@@ -374,7 +374,7 @@ export default function AccountingDashboard() {
           <table className="w-full">
             <thead className="bg-muted border-b border-border">
               <tr>
-                <th className="text-left p-4 font-medium text-sm text-muted-foreground min-w-[100px]">
+                <th className="text-left p-4 font-medium text-sm text-muted-foreground min-w-[250px]">
                   Product
                 </th>
                 <th className="text-left p-4 font-medium text-sm text-muted-foreground min-w-[100px]">
@@ -456,10 +456,10 @@ export default function AccountingDashboard() {
                             sale.delivery_status === "Delivered"
                               ? "text-green-700 bg-green-100 dark:text-green-400 dark:bg-green-950"
                               : sale.delivery_status === "In Transit"
-                                ? "text-yellow-700 bg-yellow-100 dark:text-yellow-400 dark:bg-yellow-950"
-                                : sale.delivery_status === "Pending"
-                                  ? "text-orange-700 bg-orange-100 dark:text-orange-400 dark:bg-orange-950"
-                                  : "text-red-700 bg-red-100 dark:text-red-400 dark:bg-red-950"
+                              ? "text-yellow-700 bg-yellow-100 dark:text-yellow-400 dark:bg-yellow-950"
+                              : sale.delivery_status === "Pending"
+                              ? "text-orange-700 bg-orange-100 dark:text-orange-400 dark:bg-orange-950"
+                              : "text-red-700 bg-red-100 dark:text-red-400 dark:bg-red-950"
                           }`}
                         >
                           {sale.delivery_status || "Pending"}

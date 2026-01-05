@@ -367,7 +367,7 @@ export default function AccountingDashboard() {
           <table className="w-full">
             <thead className="bg-muted border-b border-border">
               <tr>
-                <th className="text-left p-4 font-medium text-sm text-muted-foreground min-w-[100px]">
+                <th className="text-left p-4 font-medium text-sm text-muted-foreground !min-w-[300px]">
                   Product
                 </th>
                 <th className="text-left p-4 font-medium text-sm text-muted-foreground min-w-[100px]">
@@ -429,7 +429,7 @@ export default function AccountingDashboard() {
                         index % 2 === 0 ? "bg-background" : "bg-muted/30"
                       }`}
                     >
-                      <td className="p-4 text-xs text-foreground">
+                      <td className="p-4 text-xs text-foreground min-w-[300px]">
                         {sale.seller_item
                           ?.map((item) => item.product_id?.itemName)
                           .join(", ") || "N/A"}
@@ -449,10 +449,10 @@ export default function AccountingDashboard() {
                             sale.delivery_status === "Delivered"
                               ? "text-green-700 bg-green-100 dark:text-green-400 dark:bg-green-950"
                               : sale.delivery_status === "In Transit"
-                                ? "text-yellow-700 bg-yellow-100 dark:text-yellow-400 dark:bg-yellow-950"
-                                : sale.delivery_status === "Pending"
-                                  ? "text-orange-700 bg-orange-100 dark:text-orange-400 dark:bg-orange-950"
-                                  : "text-red-700 bg-red-100 dark:text-red-400 dark:bg-red-950"
+                              ? "text-yellow-700 bg-yellow-100 dark:text-yellow-400 dark:bg-yellow-950"
+                              : sale.delivery_status === "Pending"
+                              ? "text-orange-700 bg-orange-100 dark:text-orange-400 dark:bg-orange-950"
+                              : "text-red-700 bg-red-100 dark:text-red-400 dark:bg-red-950"
                           }`}
                         >
                           {sale.delivery_status || "Pending"}
