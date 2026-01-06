@@ -218,7 +218,7 @@ const NewItemForm = () => {
       costPrice: "",
       sellingPrice: "",
       profit: "",
-      tax: "0",
+      tax: "7.5",
       sellingTax: "",
       purchaseDescription: "",
       salesDescription: "",
@@ -307,7 +307,7 @@ const NewItemForm = () => {
         sellingTax:
           (
             existingProduct as Product & { sellingTax?: number }
-          ).sellingTax?.toString() || "",
+          ).sellingTax?.toString() || "7.5",
         purchaseDescription: existingProduct.purchaseDescription || "",
         salesDescription: existingProduct.sellingDescription || "",
         supplier: existingProduct.vendor?.name || "",

@@ -284,7 +284,7 @@ const NewItemForm = () => {
       costPrice: "",
       sellingPrice: "",
       profit: "",
-      tax: "0",
+      tax: "7.5",
       sellingTax: "",
       purchaseDescription: "",
       salesDescription: "",

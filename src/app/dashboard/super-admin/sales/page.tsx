@@ -485,7 +485,7 @@ export default function AccountingDashboard() {
           <table className="w-full">
             <thead className="bg-muted border-b border-border">
               <tr>
-                <th className="text-left p-4 font-medium text-sm text-muted-foreground min-w-[100px]">
+                <th className="text-left p-4 font-medium text-sm text-muted-foreground min-w-[300px]">
                   Product
                 </th>
                 <th className="text-left p-4 font-medium text-sm text-muted-foreground min-w-[100px]">
