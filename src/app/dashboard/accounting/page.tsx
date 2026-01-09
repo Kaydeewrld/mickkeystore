@@ -434,156 +434,166 @@ const Dashboard = () => {
       {/* Stats Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
         {/* Total Revenue */}
-        <div className="card-shadow bg-card p-6 rounded-xl border border-border">
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-xs text-muted-foreground">Total Revenue</span>
-            <select
-              value={selectedPeriod}
-              onChange={(e) =>
-                setSelectedPeriod(
-                  e.target.value as "week" | "month" | "quarter" | "year"
-                )
-              }
-              className="text-xs text-[#FBB906] bg-transparent border-none focus:ring-0"
-            >
-              <option value="week">Week</option>
-              <option value="month">Month</option>
-              <option value="quarter">Quarter</option>
-              <option value="year">Year</option>
-            </select>
+        <Link href="/dashboard/accounting/reports/overview">
+          <div className="card-shadow bg-card p-6 rounded-xl border border-border">
+            <div className="flex items-center justify-between mb-2">
+              <span className="text-xs text-muted-foreground">
+                Total Revenue
+              </span>
+              <select
+                value={selectedPeriod}
+                onChange={(e) =>
+                  setSelectedPeriod(
+                    e.target.value as "week" | "month" | "quarter" | "year"
+                  )
+                }
+                className="text-xs text-[#FBB906] bg-transparent border-none focus:ring-0"
+              >
+                <option value="week">Week</option>
+                <option value="month">Month</option>
+                <option value="quarter">Quarter</option>
+                <option value="year">Year</option>
+              </select>
+            </div>
+            <div className="text-xl font-bold text-foreground mb-2">
+              {financialLoading ? (
+                <Loader2 className="w-5 h-5 animate-spin text-muted-foreground" />
+              ) : (
+                formatCurrency(financialData?.revenue?.total || 0)
+              )}
+            </div>
+            <div className="flex items-center text-sm">
+              {/* <TrendingUp className="w-4 h-4 text-green-500 mr-1" /> */}
+              <span className="text-green-500">
+                {financialData?.revenue?.salesCount || 0} sales
+              </span>
+            </div>
           </div>
-          <div className="text-xl font-bold text-foreground mb-2">
-            {financialLoading ? (
-              <Loader2 className="w-5 h-5 animate-spin text-muted-foreground" />
-            ) : (
-              formatCurrency(financialData?.revenue?.total || 0)
-            )}
-          </div>
-          <div className="flex items-center text-sm">
-            {/* <TrendingUp className="w-4 h-4 text-green-500 mr-1" /> */}
-            <span className="text-green-500">
-              {financialData?.revenue?.salesCount || 0} sales
-            </span>
-          </div>
-        </div>
+        </Link>
 
         {/* Invoice Revenue */}
-        <div className="card-shadow bg-card p-6 rounded-xl border border-border">
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-xs text-muted-foreground">
-              Invoice Revenue
-            </span>
-            <select
-              value={selectedPeriod}
-              onChange={(e) =>
-                setSelectedPeriod(
-                  e.target.value as "week" | "month" | "quarter" | "year"
-                )
-              }
-              className="text-xs text-[#FBB906] bg-transparent border-none focus:ring-0"
-            >
-              <option value="week">Week</option>
-              <option value="month">Month</option>
-              <option value="quarter">Quarter</option>
-              <option value="year">Year</option>
-            </select>
+        <Link href="/dashboard/accounting/reports/transaction">
+          <div className="card-shadow bg-card p-6 rounded-xl border border-border">
+            <div className="flex items-center justify-between mb-2">
+              <span className="text-xs text-muted-foreground">
+                Invoice Revenue
+              </span>
+              <select
+                value={selectedPeriod}
+                onChange={(e) =>
+                  setSelectedPeriod(
+                    e.target.value as "week" | "month" | "quarter" | "year"
+                  )
+                }
+                className="text-xs text-[#FBB906] bg-transparent border-none focus:ring-0"
+              >
+                <option value="week">Week</option>
+                <option value="month">Month</option>
+                <option value="quarter">Quarter</option>
+                <option value="year">Year</option>
+              </select>
+            </div>
+            <div className="text-xl font-bold text-foreground mb-2">
+              {financialLoading ? (
+                <Loader2 className="w-5 h-5 animate-spin text-muted-foreground" />
+              ) : (
+                formatCurrency(financialData?.revenue?.invoiceRevenue || 0)
+              )}
+            </div>
+            <div className="flex items-center text-sm">
+              {/* <TrendingUp className="w-4 h-4 text-green-500 mr-1" /> */}
+              <span className="text-green-500">From invoices</span>
+            </div>
           </div>
-          <div className="text-xl font-bold text-foreground mb-2">
-            {financialLoading ? (
-              <Loader2 className="w-5 h-5 animate-spin text-muted-foreground" />
-            ) : (
-              formatCurrency(financialData?.revenue?.invoiceRevenue || 0)
-            )}
-          </div>
-          <div className="flex items-center text-sm">
-            {/* <TrendingUp className="w-4 h-4 text-green-500 mr-1" /> */}
-            <span className="text-green-500">From invoices</span>
-          </div>
-        </div>
+        </Link>
 
         {/* Total Expenses */}
-        <div className="card-shadow bg-card p-6 rounded-xl border border-border">
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-xs text-muted-foreground">
-              Total Expenses
-            </span>
-            <select
-              value={selectedPeriod}
-              onChange={(e) =>
-                setSelectedPeriod(
-                  e.target.value as "week" | "month" | "quarter" | "year"
-                )
-              }
-              className="text-xs text-[#FBB906] bg-transparent border-none focus:ring-0"
-            >
-              <option value="week">Week</option>
-              <option value="month">Month</option>
-              <option value="quarter">Quarter</option>
-              <option value="year">Year</option>
-            </select>
+        <Link href="/dashboard/accounting/reports/financial">
+          <div className="card-shadow bg-card p-6 rounded-xl border border-border">
+            <div className="flex items-center justify-between mb-2">
+              <span className="text-xs text-muted-foreground">
+                Total Expenses
+              </span>
+              <select
+                value={selectedPeriod}
+                onChange={(e) =>
+                  setSelectedPeriod(
+                    e.target.value as "week" | "month" | "quarter" | "year"
+                  )
+                }
+                className="text-xs text-[#FBB906] bg-transparent border-none focus:ring-0"
+              >
+                <option value="week">Week</option>
+                <option value="month">Month</option>
+                <option value="quarter">Quarter</option>
+                <option value="year">Year</option>
+              </select>
+            </div>
+            <div className="text-xl font-bold text-foreground mb-2">
+              {financialLoading ? (
+                <Loader2 className="w-5 h-5 animate-spin text-muted-foreground" />
+              ) : (
+                formatCurrency(financialData?.expenses?.total || 0)
+              )}
+            </div>
+            <div className="flex items-center text-sm">
+              {/* <TrendingDown className="w-4 h-4 text-red-500 mr-1" /> */}
+              <span className="text-red-500">
+                {financialData?.expenses?.vendorExpenses
+                  ? formatCurrency(financialData.expenses.vendorExpenses)
+                  : "0"}{" "}
+                vendors
+              </span>
+            </div>
           </div>
-          <div className="text-xl font-bold text-foreground mb-2">
-            {financialLoading ? (
-              <Loader2 className="w-5 h-5 animate-spin text-muted-foreground" />
-            ) : (
-              formatCurrency(financialData?.expenses?.total || 0)
-            )}
-          </div>
-          <div className="flex items-center text-sm">
-            {/* <TrendingDown className="w-4 h-4 text-red-500 mr-1" /> */}
-            <span className="text-red-500">
-              {financialData?.expenses?.vendorExpenses
-                ? formatCurrency(financialData.expenses.vendorExpenses)
-                : "0"}{" "}
-              vendors
-            </span>
-          </div>
-        </div>
+        </Link>
 
         {/* Net Profit */}
-        <div className="card-shadow bg-card p-6 rounded-xl border border-border">
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-xs text-muted-foreground">Net Profit</span>
-            <select
-              value={selectedPeriod}
-              onChange={(e) =>
-                setSelectedPeriod(
-                  e.target.value as "week" | "month" | "quarter" | "year"
-                )
-              }
-              className="text-xs text-[#FBB906] bg-transparent border-none focus:ring-0"
-            >
-              <option value="week">Week</option>
-              <option value="month">Month</option>
-              <option value="quarter">Quarter</option>
-              <option value="year">Year</option>
-            </select>
+        <Link href="/dashboard/accounting/reports/financial">
+          <div className="card-shadow bg-card p-6 rounded-xl border border-border">
+            <div className="flex items-center justify-between mb-2">
+              <span className="text-xs text-muted-foreground">Net Profit</span>
+              <select
+                value={selectedPeriod}
+                onChange={(e) =>
+                  setSelectedPeriod(
+                    e.target.value as "week" | "month" | "quarter" | "year"
+                  )
+                }
+                className="text-xs text-[#FBB906] bg-transparent border-none focus:ring-0"
+              >
+                <option value="week">Week</option>
+                <option value="month">Month</option>
+                <option value="quarter">Quarter</option>
+                <option value="year">Year</option>
+              </select>
+            </div>
+            <div className="text-xl font-bold text-foreground mb-2">
+              {financialLoading ? (
+                <Loader2 className="w-5 h-5 animate-spin text-muted-foreground" />
+              ) : (
+                formatCurrency(financialData?.profitLoss?.amount || 0)
+              )}
+            </div>
+            <div className="flex items-center text-sm">
+              {financialData?.profitLoss?.isProfit ? (
+                <>
+                  <TrendingUp className="w-4 h-4 text-green-500 mr-1" />
+                  <span className="text-green-500">
+                    {financialData.profitLoss.margin?.toFixed(1)}% margin
+                  </span>
+                </>
+              ) : (
+                <>
+                  <TrendingDown className="w-4 h-4 text-red-500 mr-1" />
+                  <span className="text-red-500">
+                    {financialData?.profitLoss?.margin?.toFixed(1)}% loss
+                  </span>
+                </>
+              )}
+            </div>
           </div>
-          <div className="text-xl font-bold text-foreground mb-2">
-            {financialLoading ? (
-              <Loader2 className="w-5 h-5 animate-spin text-muted-foreground" />
-            ) : (
-              formatCurrency(financialData?.profitLoss?.amount || 0)
-            )}
-          </div>
-          <div className="flex items-center text-sm">
-            {financialData?.profitLoss?.isProfit ? (
-              <>
-                <TrendingUp className="w-4 h-4 text-green-500 mr-1" />
-                <span className="text-green-500">
-                  {financialData.profitLoss.margin?.toFixed(1)}% margin
-                </span>
-              </>
-            ) : (
-              <>
-                <TrendingDown className="w-4 h-4 text-red-500 mr-1" />
-                <span className="text-red-500">
-                  {financialData?.profitLoss?.margin?.toFixed(1)}% loss
-                </span>
-              </>
-            )}
-          </div>
-        </div>
+        </Link>
       </div>
 
       {/* Charts and Invoice Section */}
