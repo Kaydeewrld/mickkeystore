@@ -116,6 +116,7 @@ export const frontdeskApi = {
     transfer_to: string;
     transfer_reason: string;
     quantity: number;
+    serialNumber?: string[];
   }) => api.post('/product-transfers', data),
 
   // GET /analytics/dashboard/widgets - Get dashboard widgets data

@@ -122,7 +122,7 @@ export default function AccountingDashboard() {
   const handleFilterChange = (filterType: string, value: string) => {
     switch (filterType) {
       case "branch":
-        setSelectedBranch(value);
+        setSelectedBranch(value === "All Branches" ? "" : value);
         break;
       case "sales_type":
         setSelectedSalesType(value as "sale" | "swap" | "");
@@ -238,7 +238,7 @@ export default function AccountingDashboard() {
   };
 
   return (
-    <div className="space-y-6 font-inter">
+    <div className="pb-8 p-4 lg:p-8 space-y-6 font-inter">
       {/* Controls */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
         {/* Search */}
@@ -299,11 +299,10 @@ export default function AccountingDashboard() {
           <h2 className="text-xl font-semibold text-foreground">Products</h2>
 
           <div className="flex flex-wrap gap-3">
-            <Link
-              href="/dashboard/front-desk/sales/new-receipt"
-              className="bg-[#FBB906] hover:bg-yellow-500 text-white px-4 py-2 rounded-lg font-medium transition-colors"
-            >
-              New Receipt
+            <Link href="/dashboard/front-desk/sales/new-receipt">
+              <Button className="bg-yellow-500 hover:bg-yellow-600 text-white">
+                New Receipt
+              </Button>
             </Link>
 
             {/* Branch Filter */}

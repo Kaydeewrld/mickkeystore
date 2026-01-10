@@ -540,7 +540,7 @@ const AccountingDashboard = () => {
       </div>
 
       {/* Metric Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 lg:gap-2">
         {/* Total Stock */}
         <Card className="bg-gradient-to-br from-blue-500 to-cyan-500 border-0">
           <CardContent className="p-6">
@@ -558,7 +558,7 @@ const AccountingDashboard = () => {
                 )}
                 <p className="text-xs text-white/70 mt-1">Total items</p>
               </div>
-              <div className="w-12 h-12 bg-card/20 rounded-lg flex items-center justify-center">
+              <div className="w-12 h-12 bg-card/20 rounded-lg lg:hidden xl:block flex items-center justify-center">
                 <Package className="w-6 h-6 text-white" />
               </div>
             </div>
@@ -584,7 +584,7 @@ const AccountingDashboard = () => {
                 )}
                 <p className="text-xs text-white/70 mt-1">Total worth</p>
               </div>
-              <div className="w-12 h-12 bg-card/20 rounded-lg flex items-center justify-center">
+              <div className="w-12 h-12 bg-card/20 rounded-lg lg:hidden xl:block flex items-center justify-center">
                 <TrendingUp className="w-6 h-6 text-white" />
               </div>
             </div>
@@ -608,7 +608,7 @@ const AccountingDashboard = () => {
                 )}
                 <p className="text-xs text-white/70 mt-1">Items ≤ 5 pieces</p>
               </div>
-              <div className="w-12 h-12 bg-card/20 rounded-lg flex items-center justify-center">
+              <div className="w-12 h-12 bg-card/20 rounded-lg lg:hidden xl:block flex items-center justify-center">
                 <AlertTriangle className="w-6 h-6 text-white" />
               </div>
             </div>
@@ -632,7 +632,7 @@ const AccountingDashboard = () => {
                 )}
                 <p className="text-xs text-white/70 mt-1">Unique items</p>
               </div>
-              <div className="w-12 h-12 bg-card/20 rounded-lg flex items-center justify-center">
+              <div className="w-12 h-12 bg-card/20 rounded-lg lg:hidden xl:block flex items-center justify-center">
                 <ShoppingCart className="w-6 h-6 text-white" />
               </div>
             </div>
@@ -995,7 +995,9 @@ const AccountingDashboard = () => {
                         <TableCell className="px-6">
                           <span className="text-sm text-foreground">
                             {transfer.createdBy?.name ||
-                              `${transfer.createdBy?.firstName || ""} ${transfer.createdBy?.lastName || ""}`.trim() ||
+                              `${transfer.createdBy?.firstName || ""} ${
+                                transfer.createdBy?.lastName || ""
+                              }`.trim() ||
                               "N/A"}
                           </span>
                         </TableCell>
@@ -1037,7 +1039,9 @@ const AccountingDashboard = () => {
                           {transfer.request_status !== "Pending" && (
                             <span className="text-xs text-muted-foreground">
                               {transfer.approvedBy?.name ||
-                                `${transfer.approvedBy?.firstName || ""} ${transfer.approvedBy?.lastName || ""}`.trim() ||
+                                `${transfer.approvedBy?.firstName || ""} ${
+                                  transfer.approvedBy?.lastName || ""
+                                }`.trim() ||
                                 "N/A"}
                             </span>
                           )}
@@ -1110,8 +1114,8 @@ const AccountingDashboard = () => {
               {approveLoading
                 ? "Processing..."
                 : approveAction === "Approved"
-                  ? "Approve"
-                  : "Reject"}
+                ? "Approve"
+                : "Reject"}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
