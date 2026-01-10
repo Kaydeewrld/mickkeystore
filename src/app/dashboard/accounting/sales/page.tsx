@@ -306,11 +306,10 @@ export default function AccountingDashboard() {
           <h2 className="text-xl font-semibold text-foreground">Products</h2>
 
           <div className="flex flex-wrap gap-3">
-            <Link
-              href="/dashboard/accounting/sales/new-receipt"
-              className="bg-[#FBB906] hover:bg-yellow-500 text-white px-4 py-2 rounded-lg font-medium transition-colors"
-            >
-              New Receipt
+            <Link href="/dashboard/accounting/sales/new-receipt">
+              <Button className="bg-yellow-500 hover:bg-yellow-600 text-white">
+                New Receipt
+              </Button>
             </Link>
 
             {/* Branch Filter */}

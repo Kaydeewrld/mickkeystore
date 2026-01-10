@@ -1440,7 +1440,7 @@ export default function NewInvoice() {
                         htmlFor="payment-type"
                         className="text-sm font-medium text-destructive"
                       >
-                        Payment Status{" "}
+                        Payment Method{" "}
                         <span className="text-destructive">*</span>
                       </Label>
                       <Select

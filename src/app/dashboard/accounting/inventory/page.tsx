@@ -184,23 +184,28 @@ const AccountingInventoryPage = () => {
     Empty: { label: "Empty", color: "#e5e7eb" },
   };
 
-  // Prepare stock status data for bar chart
+  // Prepare stock status data for bar chart using inventory analytics data
   const stockStatusData = useMemo(() => {
-    if (!products.length) return [];
-    const inStock = products.filter((p) => getTotalQuantity(p) > 0).length;
-    const lowStock = products.filter((p) => {
-      const qty = getTotalQuantity(p);
-      return qty > 0 && qty < 5;
-    }).length;
-    const outOfStock = products.filter((p) => getTotalQuantity(p) === 0).length;
+    if (!analytics?.inventory?.lowStockAlert?.products) return [];
+
+    const lowStockProducts = analytics.inventory.lowStockAlert.products;
+    const totalStock = analytics.inventory.totalStock; // Total products with physical stock
+
+    // Count products by stock status
+    const outOfStock = lowStockProducts.filter((p) => p.quantity === 0).length;
+    const lowStock = lowStockProducts.filter((p) => p.quantity > 0).length;
+    // In Stock = total products with stock minus those in low stock alert
+    const inStock = Math.max(
+      0,
+      totalStock - analytics.inventory.lowStockAlert.count
+    );
 
     return [
       { name: "In Stock", value: inStock, color: "#10b981" },
       { name: "Low Stock", value: lowStock, color: "#f59e0b" },
       { name: "Out of Stock", value: outOfStock, color: "#ef4444" },
     ];
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [products]);
+  }, [analytics]);
 
   const stockChartConfig = {
     "In Stock": { label: "In Stock", color: "#10b981" },
@@ -314,6 +319,17 @@ const AccountingInventoryPage = () => {
             Track and manage your inventory across all branches
           </p>
         </div>
+      </div>
+
+      {/* Filters Section */}
+
+      <div className="flex justify-end items-center flex-wrap gap-4">
+        <Link href="/dashboard/accounting/inventory/add-product">
+          <Button className="w-full lg:w-auto bg-[#FBB906] hover:bg-yellow-500">
+            <Plus className="w-4 h-4 mr-2" />
+            Add Product
+          </Button>
+        </Link>
         <div className="flex items-center gap-3">
           <Button variant="outline" onClick={handleExport}>
             <Download className="w-4 h-4 mr-2" />
@@ -321,47 +337,6 @@ const AccountingInventoryPage = () => {
           </Button>
         </div>
       </div>
-
-      {/* Filters Section */}
-      <Card>
-        <CardContent className="p-6">
-          <div className="flex flex-col lg:flex-row gap-4">
-            <div className="relative flex-1">
-              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground w-4 h-4" />
-              <Input
-                type="text"
-                placeholder="Search products..."
-                value={searchTerm}
-                onChange={handleSearch}
-                className="pl-10"
-              />
-            </div>
-            <Select
-              value={selectedLocation}
-              onValueChange={handleLocationChange}
-              disabled={branchesLoading}
-            >
-              <SelectTrigger className="w-full lg:w-[200px]">
-                <SelectValue placeholder="All Branches" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="All Branches">All Branches</SelectItem>
-                {branches.map((branch) => (
-                  <SelectItem key={branch._id} value={branch._id}>
-                    {branch.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            <Link href="/dashboard/accounting/inventory/add-product">
-              <Button className="w-full lg:w-auto bg-[#FBB906] hover:bg-yellow-500">
-                <Plus className="w-4 h-4 mr-2" />
-                Add Product
-              </Button>
-            </Link>
-          </div>
-        </CardContent>
-      </Card>
 
       {/* Key Metrics Cards - Colorful */}
       {analyticsLoading ? (
@@ -644,6 +619,46 @@ const AccountingInventoryPage = () => {
         </div>
       )}
 
+      {/* Filters Section */}
+      <Card>
+        <CardContent className="p-6">
+          <div className="flex flex-col lg:flex-row gap-4">
+            <div className="relative flex-1">
+              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground w-4 h-4" />
+              <Input
+                type="text"
+                placeholder="Search products..."
+                value={searchTerm}
+                onChange={handleSearch}
+                className="pl-10"
+              />
+            </div>
+            <Select
+              value={selectedLocation}
+              onValueChange={handleLocationChange}
+              disabled={branchesLoading}
+            >
+              <SelectTrigger className="w-full lg:w-[200px]">
+                <SelectValue placeholder="All Branches" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="All Branches">All Branches</SelectItem>
+                {branches.map((branch) => (
+                  <SelectItem key={branch._id} value={branch._id}>
+                    {branch.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <Link href="/dashboard/accounting/inventory/add-product">
+              <Button className="w-full lg:w-auto bg-[#FBB906] hover:bg-yellow-500">
+                <Plus className="w-4 h-4 mr-2" />
+                Add Product
+              </Button>
+            </Link>
+          </div>
+        </CardContent>
+      </Card>
       {/* Products Table */}
       <Card>
         <CardContent className="p-0">

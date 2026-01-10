@@ -125,12 +125,6 @@ export interface InvoiceStats {
     _id: string;
     count: number;
   }>;
-  invoices_by_status: Array<{
-    _id: string;
-    count: number;
-  }>;
-  unpaid_amount: number;
-  overdue_count: number;
 }
 
 export interface InvoiceStatsResponse {

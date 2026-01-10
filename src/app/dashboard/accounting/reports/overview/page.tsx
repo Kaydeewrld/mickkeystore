@@ -26,7 +26,7 @@ import {
   ChartTooltip,
   ChartTooltipContent,
 } from "@/components/ui/chart";
-import { LineChart, Line, XAxis, YAxis, CartesianGrid } from "recharts";
+import { BarChart, Bar, XAxis, YAxis, CartesianGrid } from "recharts";
 import {
   Table,
   TableBody,
@@ -35,6 +35,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import Link from "next/link";
 
 export default function OverviewPage() {
   // Get filters from Zustand store
@@ -94,37 +95,32 @@ export default function OverviewPage() {
     }).format(amount);
   };
 
-  // Generate sales data from product sales stats
+  // Generate sales data from inventory sales analytics
   const salesData = useMemo(() => {
-    if (
-      !productSalesStats?.monthlyTrends ||
-      productSalesStats.monthlyTrends.length === 0
-    ) {
-      // If no monthly trends, use top selling products revenue
-      if (
-        productSalesStats?.topSellingProducts &&
-        productSalesStats.topSellingProducts.length > 0
-      ) {
-        return productSalesStats.topSellingProducts
-          .slice(0, 7)
-          .map((product) => ({
-            name:
-              product.product_name.length > 10
-                ? product.product_name.substring(0, 10) + "..."
-                : product.product_name,
-            value: product.revenue || 0,
-          }));
-      }
-      // Fallback: return empty array if no data
-      return [];
-    }
+    if (!inventorySalesData?.salesOverview) return [];
 
-    // Use monthly trends data
-    return productSalesStats.monthlyTrends.slice(0, 7).map((trend) => ({
-      name: trend.month.length > 6 ? trend.month.substring(0, 6) : trend.month,
-      value: trend.revenue || trend.sales || 0,
-    }));
-  }, [productSalesStats]);
+    const salesOverview = inventorySalesData.salesOverview;
+
+    // Map sales overview to chart data
+    return [
+      {
+        name: "Online",
+        value: salesOverview.onlineSalesRep || 0,
+      },
+      {
+        name: "Walk In",
+        value: salesOverview.walkInCustomers || 0,
+      },
+      {
+        name: "Referral",
+        value: salesOverview.referralSystem || 0,
+      },
+      {
+        name: "Engineering",
+        value: salesOverview.engineeringSystem || 0,
+      },
+    ].filter((item) => item.value > 0); // Only show categories with sales
+  }, [inventorySalesData]);
 
   // Calculate metrics
   const metrics = useMemo(() => {
@@ -155,108 +151,102 @@ export default function OverviewPage() {
       {/* Key Financial Metrics */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
         {/* Total Sales */}
-        <Card className="bg-gradient-to-br from-green-500 to-emerald-600 text-white">
-          <CardContent className="p-6">
-            <div className="flex items-center justify-between mb-4">
-              <div className="p-3 bg-white/20 rounded-lg backdrop-blur-sm">
-                <ShoppingCart className="w-6 h-6 text-white" />
+        <Link href="/dashboard/accounting/sales">
+          <Card className="bg-gradient-to-br from-green-500 to-emerald-600 text-white">
+            <CardContent className="p-6">
+              <div className="flex items-center justify-between mb-4">
+                <div className="p-3 bg-white/20 rounded-lg backdrop-blur-sm">
+                  <ShoppingCart className="w-6 h-6 text-white" />
+                </div>
               </div>
-            </div>
-            <div className="space-y-2">
-              <p className="text-3xl font-bold text-white">
-                {financialLoading ? (
-                  <Skeleton className="h-8 w-32 bg-white/20" />
-                ) : (
-                  formatCurrency(metrics.totalSales)
-                )}
-              </p>
-              <p className="text-sm font-medium text-white/90">Total Sales</p>
-              <div className="flex items-center gap-1 text-xs text-white/80">
-                <TrendingUp className="w-3 h-3" />
-                <span>+12.5% This Month</span>
+              <div className="space-y-2">
+                <p className="text-3xl font-bold text-white">
+                  {financialLoading ? (
+                    <Skeleton className="h-8 w-32 bg-white/20" />
+                  ) : (
+                    formatCurrency(metrics.totalSales)
+                  )}
+                </p>
+                <p className="text-sm font-medium text-white/90">Total Sales</p>
               </div>
-            </div>
-          </CardContent>
-        </Card>
+            </CardContent>
+          </Card>
+        </Link>
 
         {/* Gross Profit */}
-        <Card className="bg-gradient-to-br from-blue-500 to-cyan-600 text-white">
-          <CardContent className="p-6">
-            <div className="flex items-center justify-between mb-4">
-              <div className="p-3 bg-white/20 rounded-lg backdrop-blur-sm">
-                <TrendingUp className="w-6 h-6 text-white" />
+        <Link href="/dashboard/accounting/reports/financial">
+          <Card className="bg-gradient-to-br from-blue-500 to-cyan-600 text-white">
+            <CardContent className="p-6">
+              <div className="flex items-center justify-between mb-4">
+                <div className="p-3 bg-white/20 rounded-lg backdrop-blur-sm">
+                  <TrendingUp className="w-6 h-6 text-white" />
+                </div>
               </div>
-            </div>
-            <div className="space-y-2">
-              <p className="text-3xl font-bold text-white">
-                {financialLoading ? (
-                  <Skeleton className="h-8 w-32 bg-white/20" />
-                ) : (
-                  formatCurrency(metrics.grossProfit)
-                )}
-              </p>
-              <p className="text-sm font-medium text-white/90">Gross Profit</p>
-              <div className="flex items-center gap-1 text-xs text-white/80">
-                <TrendingUp className="w-3 h-3" />
-                <span>+8.3% This Month</span>
+              <div className="space-y-2">
+                <p className="text-3xl font-bold text-white">
+                  {financialLoading ? (
+                    <Skeleton className="h-8 w-32 bg-white/20" />
+                  ) : (
+                    formatCurrency(metrics.grossProfit)
+                  )}
+                </p>
+                <p className="text-sm font-medium text-white/90">
+                  Gross Profit
+                </p>
               </div>
-            </div>
-          </CardContent>
-        </Card>
+            </CardContent>
+          </Card>
+        </Link>
 
         {/* Operating Expenses */}
-        <Card className="bg-gradient-to-br from-red-500 to-rose-600 text-white">
-          <CardContent className="p-6">
-            <div className="flex items-center justify-between mb-4">
-              <div className="p-3 bg-white/20 rounded-lg backdrop-blur-sm">
-                <TrendingDown className="w-6 h-6 text-white" />
+        <Link href="/dashboard/accounting/reports/financial">
+          <Card className="bg-gradient-to-br from-red-500 to-rose-600 text-white">
+            <CardContent className="p-6">
+              <div className="flex items-center justify-between mb-4">
+                <div className="p-3 bg-white/20 rounded-lg backdrop-blur-sm">
+                  <TrendingUp className="w-6 h-6 text-white" />
+                </div>
               </div>
-            </div>
-            <div className="space-y-2">
-              <p className="text-3xl font-bold text-white">
-                {financialLoading ? (
-                  <Skeleton className="h-8 w-32 bg-white/20" />
-                ) : (
-                  formatCurrency(metrics.operatingExpenses)
-                )}
-              </p>
-              <p className="text-sm font-medium text-white/90">
-                Operating Expenses
-              </p>
-              <div className="flex items-center gap-1 text-xs text-white/80">
-                <TrendingDown className="w-3 h-3" />
-                <span>-5.2% This Month</span>
+              <div className="space-y-2">
+                <p className="text-3xl font-bold text-white">
+                  {financialLoading ? (
+                    <Skeleton className="h-8 w-32 bg-white/20" />
+                  ) : (
+                    formatCurrency(metrics.operatingExpenses)
+                  )}
+                </p>
+                <p className="text-sm font-medium text-white/90">
+                  Operating Expenses
+                </p>
               </div>
-            </div>
-          </CardContent>
-        </Card>
+            </CardContent>
+          </Card>
+        </Link>
 
         {/* Net Profit Margin */}
-        <Card className="bg-gradient-to-br from-yellow-500 to-amber-600 text-white">
-          <CardContent className="p-6">
-            <div className="flex items-center justify-between mb-4">
-              <div className="p-3 bg-white/20 rounded-lg backdrop-blur-sm">
-                <DollarSign className="w-6 h-6 text-white" />
+        <Link href="/dashboard/accounting/reports/financial">
+          <Card className="bg-gradient-to-br from-yellow-500 to-amber-600 text-white">
+            <CardContent className="p-6">
+              <div className="flex items-center justify-between mb-4">
+                <div className="p-3 bg-white/20 rounded-lg backdrop-blur-sm">
+                  <DollarSign className="w-6 h-6 text-white" />
+                </div>
               </div>
-            </div>
-            <div className="space-y-2">
-              <p className="text-3xl font-bold text-white">
-                {financialLoading ? (
-                  <Skeleton className="h-8 w-16 bg-white/20" />
-                ) : (
-                  `${metrics.netProfitMargin}%`
-                )}
-              </p>
-              <p className="text-sm font-medium text-white/90">
-                Net Profit Margin
-              </p>
-              <div className="flex items-center gap-1 text-xs text-white/80">
-                <TrendingUp className="w-3 h-3" />
-                <span>+2.1% This Month</span>
+              <div className="space-y-2">
+                <p className="text-3xl font-bold text-white">
+                  {financialLoading ? (
+                    <Skeleton className="h-8 w-16 bg-white/20" />
+                  ) : (
+                    `${metrics.netProfitMargin}%`
+                  )}
+                </p>
+                <p className="text-sm font-medium text-white/90">
+                  Net Profit Margin
+                </p>
               </div>
-            </div>
-          </CardContent>
-        </Card>
+            </CardContent>
+          </Card>
+        </Link>
       </div>
 
       {/* Sales Details Chart */}
@@ -277,7 +267,7 @@ export default function OverviewPage() {
                 config={salesChartConfig}
                 className="h-full w-full"
               >
-                <LineChart data={salesData}>
+                <BarChart data={salesData} barCategoryGap="20%">
                   <CartesianGrid
                     strokeDasharray="3 3"
                     className="stroke-border"
@@ -299,21 +289,14 @@ export default function OverviewPage() {
                       fontSize: 12,
                       fill: "hsl(var(--muted-foreground))",
                     }}
-                    tickFormatter={(value: number) => `${value / 1000}k`}
+                    tickFormatter={(value: number) => `${value}`}
                   />
                   <ChartTooltip
                     content={<ChartTooltipContent />}
-                    formatter={(value: unknown) => [`₦${value}`, "Sales"]}
+                    formatter={(value: unknown) => [`${value}`, "Sales"]}
                   />
-                  <Line
-                    type="monotone"
-                    dataKey="value"
-                    stroke="#E866B7"
-                    strokeWidth={2}
-                    dot={{ fill: "#E866B7", strokeWidth: 2, r: 4 }}
-                    activeDot={{ r: 6, fill: "#E866B7" }}
-                  />
-                </LineChart>
+                  <Bar dataKey="value" fill="#E866B7" radius={[8, 8, 0, 0]} />
+                </BarChart>
               </ChartContainer>
             ) : (
               <div className="h-full flex items-center justify-center text-muted-foreground">
@@ -332,7 +315,7 @@ export default function OverviewPage() {
       </Card>
 
       {/* Best Selling Category */}
-      <Card>
+      {/* <Card>
         <CardContent className="p-6">
           <div className="mb-6">
             <CardTitle className="text-lg font-semibold text-foreground mb-1">
@@ -389,7 +372,7 @@ export default function OverviewPage() {
             </div>
           )}
         </CardContent>
-      </Card>
+      </Card> */}
     </div>
   );
 }

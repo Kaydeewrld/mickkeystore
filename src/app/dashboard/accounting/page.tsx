@@ -139,13 +139,10 @@ const Dashboard = () => {
           "Profit Margin": financialData?.profitLoss?.margin
             ? `${financialData.profitLoss.margin.toFixed(1)}%`
             : "0%",
-          "Total Unpaid Invoices": formatCurrency(
-            invoiceData?.totalUnpaidAmount || 0
+          "Total Invoices": invoiceData?.total_invoices || 0,
+          "Invoice Revenue Total": formatCurrency(
+            invoiceData?.total_revenue || 0
           ),
-          "Total Overdue": formatCurrency(invoiceData?.totalOverdueAmount || 0),
-          "Overdue 1-30 days": invoiceData?.overdueBreakdown?.["1-30"] || 0,
-          "Overdue 31-60 days": invoiceData?.overdueBreakdown?.["31-60"] || 0,
-          "Overdue 61-90 days": invoiceData?.overdueBreakdown?.["61-90"] || 0,
           "Today's Total Sales": formatCurrency(todaySales?.totalSales || 0),
           "Today's Total Orders": todaySales?.totalOrders || 0,
           "Today's Products Sold": todaySales?.productsSold || 0,
@@ -165,11 +162,8 @@ const Dashboard = () => {
           "Total Expenses",
           "Net Profit",
           "Profit Margin",
-          "Total Unpaid Invoices",
-          "Total Overdue",
-          "Overdue 1-30 days",
-          "Overdue 31-60 days",
-          "Overdue 61-90 days",
+          "Total Invoices",
+          "Invoice Revenue Total",
           "Today's Total Sales",
           "Today's Total Orders",
           "Today's Products Sold",
@@ -710,115 +704,71 @@ const Dashboard = () => {
           <div className="space-y-4 p-6">
             {invoiceLoading ? (
               <div className="space-y-4">
-                {[1, 2, 3].map((i) => (
+                {[1, 2].map((i) => (
                   <div key={i} className="flex items-center justify-between">
-                    <div className="flex items-center gap-3 flex-1">
-                      <div className="h-4 w-16 bg-muted rounded animate-pulse"></div>
-                      <div className="flex-1 bg-muted rounded-full h-2">
-                        <div
-                          className="bg-muted-foreground/30 h-2 rounded-full animate-pulse"
-                          style={{ width: "50%" }}
-                        ></div>
-                      </div>
-                    </div>
-                    <div className="h-4 w-8 bg-muted rounded animate-pulse ml-3"></div>
+                    <div className="h-4 w-32 bg-muted rounded animate-pulse"></div>
+                    <div className="h-4 w-16 bg-muted rounded animate-pulse"></div>
                   </div>
                 ))}
               </div>
             ) : (
               <>
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-3 flex-1">
-                    <span className="text-sm text-muted-foreground whitespace-nowrap">
-                      1-30 days
-                    </span>
-                    <div className="flex-1 bg-muted rounded-full h-2">
-                      <div
-                        className="bg-yellow-500 h-2 rounded-full"
-                        style={{
-                          width: `${
-                            invoiceData?.overdueBreakdown?.["1-30"]
-                              ? Math.min(
-                                  (invoiceData.overdueBreakdown["1-30"] /
-                                    Math.max(
-                                      invoiceData.overdueBreakdown["1-30"],
-                                      1
-                                    )) *
-                                    100,
-                                  100
-                                )
-                              : 0
-                          }%`,
-                        }}
-                      ></div>
+                {/* Invoice Types */}
+                {invoiceData?.invoices_by_type &&
+                  invoiceData.invoices_by_type.length > 0 && (
+                    <div className="space-y-3">
+                      <h4 className="text-sm font-medium text-foreground mb-2">
+                        By Type
+                      </h4>
+                      {invoiceData.invoices_by_type.map((type) => (
+                        <div
+                          key={type._id}
+                          className="flex items-center justify-between"
+                        >
+                          <span className="text-sm text-muted-foreground capitalize">
+                            {type._id}
+                          </span>
+                          <span className="text-sm text-foreground font-medium">
+                            {type.count}
+                          </span>
+                        </div>
+                      ))}
                     </div>
-                  </div>
-                  <span className="text-sm text-foreground font-medium ml-3">
-                    {invoiceData?.overdueBreakdown?.["1-30"] || 0}
-                  </span>
-                </div>
+                  )}
 
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-3 flex-1">
-                    <span className="text-sm text-muted-foreground whitespace-nowrap">
-                      31-60 days
-                    </span>
-                    <div className="flex-1 bg-muted rounded-full h-2">
-                      <div
-                        className="bg-orange-500 h-2 rounded-full"
-                        style={{
-                          width: `${
-                            invoiceData?.overdueBreakdown?.["31-60"]
-                              ? Math.min(
-                                  (invoiceData.overdueBreakdown["31-60"] /
-                                    Math.max(
-                                      invoiceData.overdueBreakdown["31-60"],
-                                      1
-                                    )) *
-                                    100,
-                                  100
-                                )
-                              : 0
-                          }%`,
-                        }}
-                      ></div>
+                {/* Payment Types */}
+                {invoiceData?.invoices_by_payment_type &&
+                  invoiceData.invoices_by_payment_type.length > 0 && (
+                    <div className="space-y-3 mt-4">
+                      <h4 className="text-sm font-medium text-foreground mb-2">
+                        By Payment Type
+                      </h4>
+                      {invoiceData.invoices_by_payment_type.map((payment) => (
+                        <div
+                          key={payment._id}
+                          className="flex items-center justify-between"
+                        >
+                          <span className="text-sm text-muted-foreground capitalize">
+                            {payment._id}
+                          </span>
+                          <span className="text-sm text-foreground font-medium">
+                            {payment.count}
+                          </span>
+                        </div>
+                      ))}
                     </div>
-                  </div>
-                  <span className="text-sm text-foreground font-medium ml-3">
-                    {invoiceData?.overdueBreakdown?.["31-60"] || 0}
-                  </span>
-                </div>
+                  )}
 
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-3 flex-1">
-                    <span className="text-sm text-muted-foreground whitespace-nowrap">
-                      61-90 days
-                    </span>
-                    <div className="flex-1 bg-muted rounded-full h-2">
-                      <div
-                        className="bg-red-500 h-2 rounded-full"
-                        style={{
-                          width: `${
-                            invoiceData?.overdueBreakdown?.["61-90"]
-                              ? Math.min(
-                                  (invoiceData.overdueBreakdown["61-90"] /
-                                    Math.max(
-                                      invoiceData.overdueBreakdown["61-90"],
-                                      1
-                                    )) *
-                                    100,
-                                  100
-                                )
-                              : 0
-                          }%`,
-                        }}
-                      ></div>
+                {(!invoiceData?.invoices_by_type ||
+                  invoiceData.invoices_by_type.length === 0) &&
+                  (!invoiceData?.invoices_by_payment_type ||
+                    invoiceData.invoices_by_payment_type.length === 0) && (
+                    <div className="text-center py-8">
+                      <p className="text-muted-foreground text-sm">
+                        No invoice data available
+                      </p>
                     </div>
-                  </div>
-                  <span className="text-sm text-foreground font-medium ml-3">
-                    {invoiceData?.overdueBreakdown?.["61-90"] || 0}
-                  </span>
-                </div>
+                  )}
               </>
             )}
           </div>
@@ -826,25 +776,25 @@ const Dashboard = () => {
           <div className="mt-6 border-t border-border space-y-3 p-6">
             <div className="flex justify-between">
               <span className="text-sm text-muted-foreground">
-                Total unpaid invoice
+                Total Invoices
               </span>
-              <span className="text-sm text-muted-foreground font-medium">
+              <span className="text-sm text-foreground font-medium">
                 {invoiceLoading ? (
                   <Loader2 className="w-4 h-4 animate-spin inline" />
                 ) : (
-                  formatCurrency(invoiceData?.totalUnpaidAmount || 0)
+                  invoiceData?.total_invoices || 0
                 )}
               </span>
             </div>
             <div className="flex justify-between">
               <span className="text-sm text-muted-foreground">
-                Total Overdue
+                Total Revenue
               </span>
-              <span className="text-sm text-muted-foreground font-medium">
+              <span className="text-sm text-foreground font-medium">
                 {invoiceLoading ? (
                   <Loader2 className="w-4 h-4 animate-spin inline" />
                 ) : (
-                  formatCurrency(invoiceData?.totalOverdueAmount || 0)
+                  formatCurrency(invoiceData?.total_revenue || 0)
                 )}
               </span>
             </div>
