@@ -173,7 +173,7 @@ export const useEmployeeOperations = () => {
         throw new Error('Invalid response format from create employee API');
       }
     } catch (err: unknown) {
-      const errorMessage = (err as { response?: { data?: { message?: string } }; message?: string }).response?.data?.message || (err as { response?: { data?: { message?: string } }; message?: string }).message || 'Failed to create employee';
+      const errorMessage = (err as { response?: { data?: { error?: string } }; message?: string }).response?.data?.error || 'Failed to create employee';
       setError(errorMessage);
       throw new Error(errorMessage);
     } finally {

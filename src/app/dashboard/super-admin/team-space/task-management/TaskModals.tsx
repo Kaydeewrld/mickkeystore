@@ -296,6 +296,24 @@ export const UpdateTaskModal: React.FC<UpdateTaskModalProps> = ({
   onOpenChange,
   onConfirm,
 }) => {
+  // Helper function to convert date string to YYYY-MM-DD format
+  const formatDateForInput = (dateString: string): string => {
+    if (!dateString) return "";
+    try {
+      const date = new Date(dateString);
+      if (!isNaN(date.getTime())) {
+        return date.toISOString().split("T")[0];
+      }
+      // If already in YYYY-MM-DD format, return as is
+      if (/^\d{4}-\d{2}-\d{2}$/.test(dateString)) {
+        return dateString;
+      }
+      return "";
+    } catch {
+      return "";
+    }
+  };
+
   const [formData, setFormData] = useState({
     title: task.title,
     description: task.description,
@@ -303,7 +321,7 @@ export const UpdateTaskModal: React.FC<UpdateTaskModalProps> = ({
     department: task.department,
     priority: task.priority,
     status: task.status,
-    dueDate: task.dueDate,
+    dueDate: formatDateForInput(task.dueDate),
     tags: task.tags?.join(", ") || "",
   });
 
@@ -415,21 +433,14 @@ export const UpdateTaskModal: React.FC<UpdateTaskModalProps> = ({
               <label className="block text-sm font-medium text-destructive mb-2">
                 Due Date*
               </label>
-              <div className="relative">
-                <Input
-                  type="text"
-                  placeholder="Pick a date"
-                  value={formData.dueDate}
-                  onChange={(e) =>
-                    setFormData({ ...formData, dueDate: e.target.value })
-                  }
-                  className="text-foreground border-input"
-                />
-                <Icon
-                  icon="mage:calendar"
-                  className="absolute right-3 top-3 h-4 w-4 text-muted-foreground pointer-events-none"
-                />
-              </div>
+              <Input
+                type="date"
+                value={formData.dueDate || ""}
+                onChange={(e) =>
+                  setFormData({ ...formData, dueDate: e.target.value })
+                }
+                className="bg-background border-border text-foreground"
+              />
             </div>
             <div>
               <label className="block text-sm font-medium text-destructive mb-2">
@@ -643,21 +654,14 @@ export const AddTaskModal: React.FC<AddTaskModalProps> = ({
             <label className="block text-sm font-medium text-destructive mb-2">
               Due Date*
             </label>
-            <div className="relative">
-              <Input
-                type="text"
-                placeholder="Pick a date"
-                value={formData.dueDate}
-                onChange={(e) =>
-                  setFormData({ ...formData, dueDate: e.target.value })
-                }
-                className="text-foreground border-input"
-              />
-              <Icon
-                icon="mage:calendar"
-                className="absolute right-3 top-3 h-4 w-4 text-muted-foreground pointer-events-none"
-              />
-            </div>
+            <Input
+              type="date"
+              value={formData.dueDate || ""}
+              onChange={(e) =>
+                setFormData({ ...formData, dueDate: e.target.value })
+              }
+              className="bg-background border-border text-foreground"
+            />
           </div>
 
           {/* Tags */}

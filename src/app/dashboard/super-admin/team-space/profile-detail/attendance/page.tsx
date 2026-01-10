@@ -303,12 +303,10 @@ function AttendanceTableContent() {
                       {formatDate(record.date)}
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm text-foreground">
-                      {formatTime(record.clockInTime)}
+                      {record.clockInTime}
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm text-foreground">
-                      {record.clockOutTime
-                        ? formatTime(record.clockOutTime)
-                        : "-"}
+                      {record.clockOutTime ? record.clockOutTime : "-"}
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm text-foreground">
                       {record.breakTime || "-"}

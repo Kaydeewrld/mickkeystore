@@ -114,9 +114,27 @@ function TaskManagement() {
 
   const confirmUpdateTask = async (updatedTask: Task) => {
     try {
+      // Convert dueDate to YYYY-MM-DD format if it's a date string
+      let finishDate: string | undefined;
+      if (updatedTask.dueDate) {
+        try {
+          // Try to parse the date and format it
+          const date = new Date(updatedTask.dueDate);
+          if (!isNaN(date.getTime())) {
+            finishDate = date.toISOString().split("T")[0];
+          } else {
+            // If it's already in YYYY-MM-DD format, use it directly
+            finishDate = updatedTask.dueDate;
+          }
+        } catch {
+          finishDate = updatedTask.dueDate;
+        }
+      }
+
       await updateTask(updatedTask.id, {
         name: updatedTask.title,
         description: updatedTask.description,
+        finish_date: finishDate,
         status:
           updatedTask.status === "In Progress" ? "in process" : "completed",
         task_type: updatedTask.department === "Engineer" ? "repairs" : "others",

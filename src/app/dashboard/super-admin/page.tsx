@@ -557,7 +557,7 @@ const DashboardPage = () => {
             </Card>
 
             {/* Sales & Transfers Bar Chart */}
-            <Card className="w-full rounded-xl border border-border bg-card shadow-sm">
+            {/* <Card className="w-full rounded-xl border border-border bg-card shadow-sm">
               <CardContent className="p-6">
                 <div className="mb-6">
                   <h3 className="text-lg font-semibold text-card-foreground mb-1">
@@ -618,7 +618,7 @@ const DashboardPage = () => {
                   )}
                 </div>
               </CardContent>
-            </Card>
+            </Card> */}
           </div>
 
           {/* Recent Activity & Quick Stats */}
