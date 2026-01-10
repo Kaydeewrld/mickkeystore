@@ -686,7 +686,7 @@ const DashboardPage = () => {
                 <div className="space-y-4">
                   <div className="flex items-center justify-between p-3 rounded-lg bg-gradient-to-r from-blue-50 to-cyan-50 dark:from-blue-950/30 dark:to-cyan-950/30">
                     <Link href="/dashboard/super-admin/messaging">
-                      <div className="flex items-center gap-3">
+                      <div className="flex items-center gap-3 cursor-pointer">
                         <div className="p-2 bg-blue-100 dark:bg-blue-900/50 rounded-lg">
                           <Icon
                             icon="mage:message"
@@ -709,7 +709,7 @@ const DashboardPage = () => {
                   </div>
                   <div className="flex items-center justify-between p-3 rounded-lg bg-gradient-to-r from-emerald-50 to-green-50 dark:from-emerald-950/30 dark:to-green-950/30">
                     <Link href="/dashboard/super-admin/team-space/task-management">
-                      <div className="flex items-center gap-3">
+                      <div className="flex items-center gap-3 cursor-pointer">
                         <div className="p-2 bg-emerald-100 dark:bg-emerald-900/50 rounded-lg">
                           <Icon
                             icon="mage:check-circle"
@@ -730,7 +730,7 @@ const DashboardPage = () => {
                   </div>
                   <div className="flex items-center justify-between p-3 rounded-lg bg-gradient-to-r from-amber-50 to-orange-50 dark:from-amber-950/30 dark:to-orange-950/30">
                     <Link href="/dashboard/super-admin/team-space">
-                      <div className="flex items-center gap-3">
+                      <div className="flex items-center gap-3 cursor-pointer">
                         <div className="p-2 bg-amber-100 dark:bg-amber-900/50 rounded-lg">
                           <Icon
                             icon="mage:users"

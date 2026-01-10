@@ -51,6 +51,7 @@ export function StockTransfer({
     },
     onSuccess: (response) => {
       if (response.data.success) {
+        toast.success(response.data.message || "Transfer created successfully");
         setTransferSuccess("Transfer request created successfully!");
         setTransferForm({
           productId: "",

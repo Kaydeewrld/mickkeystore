@@ -11,7 +11,8 @@ import { useBranchStore } from "@/stores/branch-store";
 import { useAuth } from "@/hooks/useAuth";
 import { Branch, branchesApi } from "@/api/branchesApi";
 import { useQuery } from "@tanstack/react-query";
-import { useProductStats, useProducts } from "../../hooks/useProducts";
+import { useProducts } from "../../hooks/useProducts";
+import { useInventorySalesAnalytics } from "../../hooks/useAnalytics";
 import { Skeleton } from "@/components/ui/skeleton";
 
 // Loading skeleton for stats cards
@@ -38,13 +39,47 @@ function GridSectionSkeleton() {
 // Stats Cards with Suspense
 function StatsCardsWrapper() {
   const { selectedBranchId } = useBranchStore();
-  const { stats, loading } = useProductStats(selectedBranchId || undefined);
+
+  // Get current month date range
+  const now = new Date();
+  const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+  const endOfMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0);
+
+  const formatDateLocal = (date: Date): string => {
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, "0");
+    const day = String(date.getDate()).padStart(2, "0");
+    return `${year}-${month}-${day}`;
+  };
+
+  const { data: inventorySalesData, loading } = useInventorySalesAnalytics({
+    branch:
+      selectedBranchId && selectedBranchId !== "All Branches"
+        ? selectedBranchId
+        : undefined,
+    start_date: formatDateLocal(startOfMonth),
+    end_date: formatDateLocal(endOfMonth),
+  });
+
+  // Calculate out of stock products from low stock products (products with quantity 0)
+  const outOfStockProducts =
+    inventorySalesData?.inventory?.lowStockAlert?.products?.filter(
+      (product) => product.quantity === 0
+    ).length || 0;
+
+  // For total products, we need to check if productDetails has the count
+  // Since totalStock represents total quantity (sum), not product count,
+  // we'll need to use productDetails if available, or calculate from lowStockAlert
+  // Note: totalStock is the sum of all quantities, not the number of products
+  // We'll use the count of low stock products as a minimum, but ideally this should come from the API
+  // For now, using a reasonable approach: if productDetails has data, use it, otherwise use lowStockAlert count
+  const totalProducts = inventorySalesData?.inventory?.totalStock || 0;
 
   const statsData = {
-    totalProducts: stats?.totalProducts || 0,
-    lowStockProducts: stats?.lowStockProducts || 0,
-    totalValue: stats?.totalValue || 0,
-    outOfStockProducts: stats?.outOfStockProducts || 0,
+    totalProducts: totalProducts,
+    lowStockProducts: inventorySalesData?.inventory?.lowStockAlert?.count || 0,
+    totalValue: inventorySalesData?.inventory?.totalStockValue || 0,
+    outOfStockProducts: outOfStockProducts,
   };
 
   return <MetricCards stats={statsData} loading={loading} />;

@@ -238,12 +238,6 @@ export default function InvoicePage() {
             <table className="w-full min-w-[800px]">
               <thead className="bg-muted top-0 border-b border-border">
                 <tr>
-                  <th className="text-left p-2 sm:p-3 md:p-4 font-medium text-muted-foreground w-12">
-                    <input
-                      type="checkbox"
-                      className="rounded border-border text-primary focus:ring-primary"
-                    />
-                  </th>
                   <th className="text-left p-2 sm:p-3 md:p-4 font-medium text-muted-foreground text-xs sm:text-sm">
                     Invoice date
                   </th>
@@ -307,26 +301,13 @@ export default function InvoicePage() {
                       onClick={() => handleRowClick(invoice)}
                       className="hover:bg-muted/50 cursor-pointer transition-colors"
                     >
-                      <td
-                        className="p-2 sm:p-3 md:p-4"
-                        onClick={(e) => e.stopPropagation()}
-                      >
-                        <input
-                          type="checkbox"
-                          className="rounded border-border text-primary focus:ring-primary"
-                        />
-                      </td>
                       <td className="p-2 sm:p-3 md:p-4 text-xs sm:text-sm text-foreground whitespace-nowrap">
                         {formatDate(invoice.date_of_invoice)}
                       </td>
                       <td className="p-2 sm:p-3 md:p-4 whitespace-nowrap">
-                        <Link
-                          href={`/dashboard/accounting/transaction/invoice/${invoice._id}`}
-                          onClick={(e) => e.stopPropagation()}
-                          className="text-xs sm:text-sm text-blue-600 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300 cursor-pointer font-medium"
-                        >
+                        <p className="text-xs sm:text-sm text-blue-600 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300 cursor-pointer font-medium">
                           {invoice.invoice_receipt}
-                        </Link>
+                        </p>
                       </td>
                       <td className="p-2 sm:p-3 md:p-4 text-xs sm:text-sm text-muted-foreground whitespace-nowrap capitalize">
                         {invoice.invoice_type}

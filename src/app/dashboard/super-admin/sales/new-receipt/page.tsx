@@ -116,6 +116,7 @@ const customerFormSchema = z.object({
   type: z.enum(["individual", "business"]).refine((val) => val !== undefined, {
     message: "Customer type is required",
   }),
+  branch: z.string().min(1, "Branch is required"),
 });
 
 type CustomerFormValues = z.infer<typeof customerFormSchema>;
@@ -338,12 +339,12 @@ function NewSalesReceipt() {
       phoneNumber: data.phoneNumber,
       address: data.address,
       type: data.type,
-      branch: branchValue || "",
+      branch: data.branch || "",
     };
 
     const success = await createCustomer(customerData);
     if (success) {
-      toast.success("Customer created successfully!");
+      // toast.success("Customer created successfully!");
       customerForm.reset();
       setNewCustomerDialogOpen(false);
       // Select the newly created customer
@@ -352,7 +353,7 @@ function NewSalesReceipt() {
         handleCustomerSelect(newCustomer);
       }
     } else {
-      toast.error("Failed to create customer");
+      // toast.error("Failed to create customer");
     }
   };
 
@@ -534,6 +535,13 @@ function NewSalesReceipt() {
 
         // If no IMEIs available and product uses IMEI tracking, show error
         if (
+          availableImeis.usesImeiTracking &&
+          availableImeis.totalAvailable === 0
+        ) {
+          toast.error(
+            `${availableImeis.productName} has no stock in this branch`
+          );
+        } else if (
           availableImeis.usesImeiTracking &&
           availableImeis.availableImeis.length === 0
         ) {
@@ -1399,8 +1407,8 @@ function NewSalesReceipt() {
                                                 isSelected
                                                   ? "bg-primary text-primary-foreground"
                                                   : canSelect
-                                                    ? "bg-muted text-foreground hover:bg-muted/80"
-                                                    : "bg-muted/50 text-muted-foreground cursor-not-allowed opacity-50"
+                                                  ? "bg-muted text-foreground hover:bg-muted/80"
+                                                  : "bg-muted/50 text-muted-foreground cursor-not-allowed opacity-50"
                                               )}
                                             >
                                               <span>{imeiData.imei}</span>
@@ -2261,6 +2269,37 @@ function NewSalesReceipt() {
                 )}
               />
 
+              <FormField
+                control={customerForm.control}
+                name="branch"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel className="text-foreground">
+                      Branch <span className="text-destructive">*</span>
+                    </FormLabel>
+                    <FormControl>
+                      <Select
+                        onValueChange={field.onChange}
+                        value={field.value}
+                      >
+                        <FormControl>
+                          <SelectTrigger>
+                            <SelectValue placeholder="Select branch" />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          {branches.map((branch) => (
+                            <SelectItem key={branch._id} value={branch._id}>
+                              {branch.name}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
               <DialogFooter>
                 <Button
                   type="button"
