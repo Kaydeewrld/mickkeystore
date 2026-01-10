@@ -29,6 +29,8 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import type { Invoice } from "@/api/invoicesApi";
+import { exportData } from "@/utils/exportData";
+import { toast } from "sonner";
 
 export default function InvoicePage() {
   const [currentPage, setCurrentPage] = useState(1);
@@ -116,9 +118,45 @@ export default function InvoicePage() {
   };
 
   // Calculate summary stats
-  const totalOutstanding = stats?.unpaid_amount || 0;
-  const overdueCount = stats?.overdue_count || 0;
   const totalInvoices = stats?.total_invoices || 0;
+  const totalRevenue = stats?.total_revenue || 0;
+
+  // Handle export
+  const handleExport = () => {
+    try {
+      if (!invoices || invoices.length === 0) {
+        toast.info("No invoices available to export.");
+        return;
+      }
+
+      const dataToExport = invoices.map((invoice) => ({
+        "Invoice #": invoice.invoice_receipt,
+        "Invoice Date": formatDate(invoice.date_of_invoice),
+        "Due Date": formatDate(invoice.due_date),
+        "Invoice Type": invoice.invoice_type,
+        Status: invoice.status,
+        Customer: invoice.customer_name || "N/A",
+        "Customer Phone": invoice.customer_number || "N/A",
+        "Sub Total": formatCurrency(invoice.sub_total),
+        "Delivery Fee": formatCurrency(invoice.delivery_fee || 0),
+        Total: formatCurrency(invoice.sub_total + (invoice.delivery_fee || 0)),
+        Branch: invoice.branch?.name || "N/A",
+        "Payment Type": invoice.payment_type || "N/A",
+        Bank: invoice.bank || "N/A",
+        Reference: invoice.reference || "N/A",
+      }));
+
+      exportData(dataToExport, {
+        filename: `invoices-${new Date().toISOString().split("T")[0]}`,
+        format: "csv",
+      });
+
+      toast.success("Invoices exported successfully!");
+    } catch (error) {
+      console.error("Error exporting invoices:", error);
+      toast.error("Failed to export invoices.");
+    }
+  };
 
   return (
     <div className="space-y-6">
@@ -148,10 +186,16 @@ export default function InvoicePage() {
             <Plus className="w-4 h-4" />
             New Invoice
           </Link>
-          <button className="px-4 py-2 border border-border text-foreground rounded-lg hover:bg-muted transition-colors flex items-center justify-center gap-2 text-sm">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={handleExport}
+            disabled={invoicesLoading}
+            className="px-4 py-2 border border-border text-foreground rounded-lg hover:bg-muted transition-colors flex items-center justify-center gap-2 text-sm"
+          >
             <Download className="h-4 w-4" />
             Download Report
-          </button>
+          </Button>
         </div>
       </div>
 
@@ -170,15 +214,7 @@ export default function InvoicePage() {
           </div>
 
           <div className="px-4 md:px-6 py-3 bg-muted/30">
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4 lg:gap-8">
-              <div>
-                <p className="text-xs text-muted-foreground mb-1">
-                  Total Outstanding
-                </p>
-                <p className="text-sm font-bold text-red-600 dark:text-red-400">
-                  {statsLoading ? "..." : formatCurrency(totalOutstanding)}
-                </p>
-              </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 lg:gap-8">
               <div>
                 <p className="text-xs text-muted-foreground mb-1">
                   Total Invoices
@@ -192,41 +228,40 @@ export default function InvoicePage() {
                   <p className="text-xs text-muted-foreground">Total Revenue</p>
                 </div>
                 <p className="text-sm font-bold text-foreground">
-                  {statsLoading
-                    ? "..."
-                    : formatCurrency(stats?.total_revenue || 0)}
+                  {statsLoading ? "..." : formatCurrency(totalRevenue)}
                 </p>
               </div>
-              <div>
-                <p className="text-xs text-muted-foreground mb-1">
-                  Total Overdue invoices
-                </p>
-                <p className="text-sm font-bold text-red-600 dark:text-red-400">
-                  {statsLoading ? "..." : overdueCount}
-                </p>
-              </div>
-              <div>
-                <p className="text-xs text-muted-foreground mb-1">
-                  Paid Invoices
-                </p>
-                <p className="text-sm font-bold text-green-600 dark:text-green-400">
-                  {statsLoading
-                    ? "..."
-                    : stats?.invoices_by_status?.find((s) => s._id === "paid")
-                        ?.count || 0}
-                </p>
-              </div>
-              <div>
-                <p className="text-xs text-muted-foreground mb-1">
-                  Unpaid Invoices
-                </p>
-                <p className="text-sm font-bold text-yellow-600 dark:text-yellow-400">
-                  {statsLoading
-                    ? "..."
-                    : stats?.invoices_by_status?.find((s) => s._id === "unpaid")
-                        ?.count || 0}
-                </p>
-              </div>
+              {stats?.invoices_by_type && stats.invoices_by_type.length > 0 && (
+                <div>
+                  <p className="text-xs text-muted-foreground mb-1">
+                    {stats.invoices_by_type[0]._id.charAt(0).toUpperCase() +
+                      stats.invoices_by_type[0]._id.slice(1)}{" "}
+                    Invoices
+                  </p>
+                  <p className="text-sm font-bold text-foreground">
+                    {statsLoading
+                      ? "..."
+                      : stats.invoices_by_type[0].count || 0}
+                  </p>
+                </div>
+              )}
+              {stats?.invoices_by_payment_type &&
+                stats.invoices_by_payment_type.length > 0 && (
+                  <div>
+                    <p className="text-xs text-muted-foreground mb-1">
+                      {stats.invoices_by_payment_type[0]._id
+                        .charAt(0)
+                        .toUpperCase() +
+                        stats.invoices_by_payment_type[0]._id.slice(1)}{" "}
+                      Payments
+                    </p>
+                    <p className="text-sm font-bold text-foreground">
+                      {statsLoading
+                        ? "..."
+                        : stats.invoices_by_payment_type[0].count || 0}
+                    </p>
+                  </div>
+                )}
             </div>
           </div>
         </div>
