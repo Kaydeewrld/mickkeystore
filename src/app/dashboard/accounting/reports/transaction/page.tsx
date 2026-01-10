@@ -144,12 +144,6 @@ export default function TransactionReportPage() {
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead className="w-12">
-                  <input
-                    type="checkbox"
-                    className="w-4 h-4 rounded border-border text-primary focus:ring-primary cursor-pointer"
-                  />
-                </TableHead>
                 <TableHead className="px-6">Transaction ID</TableHead>
                 <TableHead className="px-6">Date</TableHead>
                 <TableHead className="px-6">Type</TableHead>
@@ -197,12 +191,6 @@ export default function TransactionReportPage() {
                       key={transaction._id}
                       className="hover:bg-muted/50"
                     >
-                      <TableCell className="w-12">
-                        <input
-                          type="checkbox"
-                          className="w-4 h-4 rounded border-border text-primary focus:ring-primary cursor-pointer"
-                        />
-                      </TableCell>
                       <TableCell className="px-6">
                         <span className="text-sm font-medium text-blue-600 dark:text-blue-400">
                           {transaction.transaction_id}
