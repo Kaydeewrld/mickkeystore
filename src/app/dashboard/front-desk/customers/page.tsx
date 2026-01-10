@@ -406,10 +406,6 @@ const AccountingDashboard = () => {
           </div>
 
           <div className="flex gap-2">
-            <button className="border border-border hover:bg-muted px-4 py-2 text-muted-foreground rounded-lg flex items-center gap-2 transition-colors">
-              <Filter className="h-4 w-4" />
-              Filters
-            </button>
             <button
               onClick={handleExport}
               disabled={loading || searchLoading}
@@ -426,9 +422,6 @@ const AccountingDashboard = () => {
           <table className="w-full">
             <thead className="bg-muted">
               <tr>
-                <th className="w-8 p-4">
-                  <input type="checkbox" className="rounded border-border" />
-                </th>
                 <th className="text-left p-4 text-sm font-medium text-muted-foreground">
                   First name
                 </th>
@@ -492,12 +485,6 @@ const AccountingDashboard = () => {
                       key={customer._id}
                       className="border-b border-border hover:bg-muted/50"
                     >
-                      <td className="p-4">
-                        <input
-                          type="checkbox"
-                          className="rounded border-border"
-                        />
-                      </td>
                       <td className="p-4">
                         <Link
                           href={`/dashboard/front-desk/customers/${customer._id}`}

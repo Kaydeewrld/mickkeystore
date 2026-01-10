@@ -93,24 +93,38 @@ type Order = {
 // API payload shapes
 interface ChatSummary {
   id?: number | string;
+  _id?: string;
   participantName?: string;
   name?: string;
   title?: string;
+  displayName?: string;
   participantAvatar?: string;
   lastMessage?: { content?: string } | string;
   lastMessageAt?: string;
   updatedAt?: string;
   createdAt?: string;
   unreadCount?: number;
+  participants?: Array<{
+    user?: {
+      _id?: string;
+      firstName?: string;
+      lastName?: string;
+      name?: string;
+    };
+  }>;
 }
 
 interface ActivityLogApi {
   id?: number | string;
   type?: string;
-  title?: string;
-  message?: string;
+  description?: string;
+  action?: string;
+  module?: string;
+  timestamp?: string;
   createdAt?: string;
   time?: string;
+  title?: string;
+  message?: string;
 }
 
 interface RepairTicket {
@@ -144,8 +158,8 @@ export default function DashboardMain(): React.ReactElement {
     typeof user?.branchId === "string"
       ? user.branchId
       : typeof user?.branchId === "object" && user?.branchId !== null
-        ? (user.branchId as { _id?: string })._id
-        : undefined;
+      ? (user.branchId as { _id?: string })._id
+      : undefined;
 
   // Fetch dashboard widgets data
   const { data: widgetsData, loading: widgetsLoading } = useDashboardWidgets({
@@ -168,36 +182,85 @@ export default function DashboardMain(): React.ReactElement {
 
         if (!isMounted) return;
 
-        const chats = normalizeArray<ChatSummary>(chatsRes.data);
+        // Extract chats from the nested data structure
+        // API response structure: { success, data: { chats: [], pagination: {} } }
+        const chatsResponse = chatsRes.data as {
+          data?: { chats?: ChatSummary[] };
+          chats?: ChatSummary[];
+        };
+        const chats = normalizeArray<ChatSummary>(
+          chatsResponse?.data?.chats || chatsResponse?.chats || []
+        );
         const mappedMessages: MessageItem[] = chats.map(
-          (c: ChatSummary, idx: number) => ({
-            id: c.id ?? idx,
-            sender: c.participantName || c.name || c.title || "Chat",
-            avatar: c.participantAvatar || "SM",
-            message:
-              typeof c.lastMessage === "string"
-                ? c.lastMessage
-                : c.lastMessage?.content || "No messages yet",
-            time: formatRelativeTime(
-              c.lastMessageAt || c.updatedAt || c.createdAt
-            ),
-            isNew: !!c.unreadCount,
-          })
+          (c: ChatSummary, idx: number) => {
+            // Get sender name from chat name or first participant
+            const senderName =
+              c.name ||
+              c.participantName ||
+              c.title ||
+              (c.participants &&
+              Array.isArray(c.participants) &&
+              c.participants.length > 0
+                ? c.participants[0]?.user?.name ||
+                  `${c.participants[0]?.user?.firstName || ""} ${
+                    c.participants[0]?.user?.lastName || ""
+                  }`.trim() ||
+                  "Chat"
+                : "Chat");
+
+            // Get avatar initials from sender name
+            const getInitials = (name: string) => {
+              const parts = name.trim().split(" ");
+              if (parts.length >= 2) {
+                return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
+              }
+              return name.substring(0, 2).toUpperCase();
+            };
+
+            return {
+              id: c.id || c._id || idx,
+              sender: senderName,
+              avatar: c.participantAvatar || getInitials(senderName),
+              message:
+                typeof c.lastMessage === "string"
+                  ? c.lastMessage
+                  : c.lastMessage?.content || "No messages yet",
+              time: formatRelativeTime(
+                c.lastMessageAt || c.updatedAt || c.createdAt
+              ),
+              isNew: !!c.unreadCount,
+            };
+          }
         );
 
         const unread = unreadRes.data as { count?: number } | number;
         const unreadNumber =
-          typeof unread === "number" ? unread : (unread?.count ?? 0);
+          typeof unread === "number" ? unread : unread?.count ?? 0;
 
-        const logs = normalizeArray<ActivityLogApi>(activityRes.data);
+        // Extract logs from the nested data structure
+        // API response structure: { success, message, data: { logs: [], summary: {} }, pagination: {} }
+        const activityResponse = activityRes.data as {
+          data?: { logs?: ActivityLogApi[] };
+          logs?: ActivityLogApi[];
+        };
+        const logs = normalizeArray<ActivityLogApi>(
+          activityResponse?.data?.logs || activityResponse?.logs || []
+        );
         const mappedActivities: Activity[] = logs.map(
           (log: ActivityLogApi, idx: number) => ({
             id: log.id ?? idx,
-            type: log.type || "activity",
-            title: log.title || log.message || "Activity",
-            time: formatRelativeTime(log.createdAt || log.time),
-            icon: resolveIcon(log.type),
-            color: resolveColor(log.type),
+            type: log.type || log.module || "activity",
+            title:
+              log.description ||
+              log.title ||
+              log.message ||
+              log.action ||
+              "Activity",
+            time: formatRelativeTime(
+              log.timestamp || log.createdAt || log.time
+            ),
+            icon: resolveIcon(log.type || log.module || "activity"),
+            color: resolveColor(log.type || log.module || "activity"),
           })
         );
 
@@ -287,12 +350,12 @@ export default function DashboardMain(): React.ReactElement {
         queryKey: ["product-sales"],
       });
 
-      toast.success(`Transfer status updated to ${apiStatus}`);
+      toast.success(`Sale updated to ${apiStatus}`);
     } catch (error: unknown) {
-      console.error("Error updating transfer status:", error);
+      console.error("Error updating sale status:", error);
       const errorMessage =
         (error as { response?: { data?: { error?: string } } })?.response?.data
-          ?.error || "Failed to update transfer status";
+          ?.error || "Failed to update sale status";
       toast.error(errorMessage);
     }
   };
@@ -486,7 +549,7 @@ export default function DashboardMain(): React.ReactElement {
       <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-6">
         {/* Today's Sales */}
         <Card className="bg-gradient-to-br from-emerald-500 to-green-500 text-white">
-          <Link href="/dashboard/front-desk/sales">
+          <Link href="/dashboard/front-desk/sales/new-invoice">
             <CardContent className="p-6">
               <div className="flex items-center justify-between">
                 <div>
@@ -726,10 +789,10 @@ export default function DashboardMain(): React.ReactElement {
                     activity.color === "text-green-500"
                       ? "bg-green-100"
                       : activity.color === "text-pink-500"
-                        ? "bg-pink-100"
-                        : activity.color === "text-red-500"
-                          ? "bg-red-100"
-                          : "bg-blue-100";
+                      ? "bg-pink-100"
+                      : activity.color === "text-red-500"
+                      ? "bg-red-100"
+                      : "bg-blue-100";
                   return (
                     <div
                       key={activity.id}

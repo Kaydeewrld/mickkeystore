@@ -7,7 +7,7 @@ export interface UseInvoiceAnalyticsParams {
   end_date?: string;
 }
 
-export interface InvoiceAnalyticsData extends InvoiceStats {}
+export type InvoiceAnalyticsData = InvoiceStats;
 
 export interface UseInvoiceAnalyticsReturn {
   data: InvoiceAnalyticsData | null;

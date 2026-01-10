@@ -116,6 +116,7 @@ const customerFormSchema = z.object({
   type: z.enum(["individual", "business"]).refine((val) => val !== undefined, {
     message: "Customer type is required",
   }),
+  branch: z.string().min(1, "Branch is required"),
 });
 
 type CustomerFormValues = z.infer<typeof customerFormSchema>;
@@ -331,14 +332,13 @@ function NewSalesReceipt() {
 
   // Handle create new customer
   const handleCreateCustomer = async (data: CustomerFormValues) => {
-    const branchValue = form.getValues("branch");
     const customerData: CreateCustomerRequest = {
       name: data.name,
       email: data.email,
       phoneNumber: data.phoneNumber,
       address: data.address,
       type: data.type,
-      branch: branchValue || "",
+      branch: data.branch || "",
     };
 
     const success = await createCustomer(customerData);
@@ -1399,8 +1399,8 @@ function NewSalesReceipt() {
                                                 isSelected
                                                   ? "bg-primary text-primary-foreground"
                                                   : canSelect
-                                                    ? "bg-muted text-foreground hover:bg-muted/80"
-                                                    : "bg-muted/50 text-muted-foreground cursor-not-allowed opacity-50"
+                                                  ? "bg-muted text-foreground hover:bg-muted/80"
+                                                  : "bg-muted/50 text-muted-foreground cursor-not-allowed opacity-50"
                                               )}
                                             >
                                               <span>{imeiData.imei}</span>
@@ -2231,6 +2231,38 @@ function NewSalesReceipt() {
                         rows={3}
                         {...field}
                       />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={customerForm.control}
+                name="branch"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel className="text-foreground">
+                      Branch <span className="text-destructive">*</span>
+                    </FormLabel>
+                    <FormControl>
+                      <Select
+                        onValueChange={field.onChange}
+                        value={field.value}
+                      >
+                        <FormControl>
+                          <SelectTrigger>
+                            <SelectValue placeholder="Select branch" />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          {branches.map((branch) => (
+                            <SelectItem key={branch._id} value={branch._id}>
+                              {branch.name}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
                     </FormControl>
                     <FormMessage />
                   </FormItem>

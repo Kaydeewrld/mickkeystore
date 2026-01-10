@@ -75,7 +75,7 @@ type StockTransferFormData = z.infer<typeof stockTransferSchema>;
 interface Product {
   _id: string;
   itemName?: string;
-  imeiSku?: string;
+  imeiSku?: string | string[];
 }
 
 interface ProductsResponse {
@@ -146,7 +146,11 @@ export default function StockTransferForm() {
       const product = products.find((p) => p._id === selectedProductId);
       if (product) {
         form.setValue("productName", product.itemName || "");
-        form.setValue("serialNumber", product.imeiSku || "");
+        // Convert imeiSku array to comma-separated string for display
+        const imeiSkuString = Array.isArray(product.imeiSku)
+          ? product.imeiSku.join(", ")
+          : product.imeiSku || "";
+        form.setValue("serialNumber", imeiSkuString);
       }
     }
   }, [selectedProductId, products, form]);
@@ -159,7 +163,11 @@ export default function StockTransferForm() {
     if (product) {
       onChange(product._id);
       form.setValue("productName", product.itemName || "");
-      form.setValue("serialNumber", product.imeiSku || "");
+      // Convert imeiSku array to comma-separated string for display
+      const imeiSkuString = Array.isArray(product.imeiSku)
+        ? product.imeiSku.join(", ")
+        : product.imeiSku || "";
+      form.setValue("serialNumber", imeiSkuString);
       setProductComboboxOpen(false);
       setProductSearchQuery("");
     }
@@ -167,12 +175,21 @@ export default function StockTransferForm() {
 
   const onSubmit = async (data: StockTransferFormData) => {
     try {
+      // Convert serialNumber string to array as expected by the API
+      const serialNumberArray = data.serialNumber
+        ? data.serialNumber
+            .split(",")
+            .map((s) => s.trim())
+            .filter((s) => s.length > 0)
+        : [];
+
       const payload = {
         product: data.productId,
         transfer_from: data.fromBranch,
         transfer_to: data.toBranch,
         transfer_reason: data.transferReason,
         quantity: data.quantity,
+        serialNumber: serialNumberArray,
       };
 
       await frontdeskApi.createProductTransfer(payload);
@@ -219,7 +236,7 @@ export default function StockTransferForm() {
             asChild
             className="bg-[#E866B7] hover:bg-[#D840A3] text-white"
           >
-            <Link href="/dashboard/front-desk/sales">
+            <Link href="/dashboard/front-desk/sales/new-receipt">
               <Plus className="w-4 h-4 mr-2" />
               New Receipt
             </Link>
@@ -300,7 +317,8 @@ export default function StockTransferForm() {
                               onValueChange={setProductSearchQuery}
                             />
                             <CommandList>
-                              {productsLoading ? (
+                              {productsLoading &&
+                              debouncedProductQuery.length >= 2 ? (
                                 <div className="flex items-center justify-center py-6">
                                   <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
                                   <span className="ml-2 text-sm text-muted-foreground">
@@ -344,7 +362,10 @@ export default function StockTransferForm() {
                                           </p>
                                           {product.imeiSku && (
                                             <p className="text-xs text-muted-foreground truncate">
-                                              IMEI: {product.imeiSku}
+                                              IMEI:{" "}
+                                              {Array.isArray(product.imeiSku)
+                                                ? product.imeiSku.join(", ")
+                                                : product.imeiSku}
                                             </p>
                                           )}
                                         </div>

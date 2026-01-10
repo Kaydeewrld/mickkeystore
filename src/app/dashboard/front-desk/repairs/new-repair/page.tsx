@@ -3,12 +3,13 @@
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { useQuery, useMutation } from "@tanstack/react-query";
+import { useQuery, useMutation, UseQueryOptions } from "@tanstack/react-query";
 import { frontdeskApi } from "../../../../../api/frontdeskApi";
 import { toast } from "sonner";
 import { useRouter } from "next/navigation";
 import { format } from "date-fns";
 import { Icon } from "@iconify/react";
+import { useState, useEffect, useMemo } from "react";
 import {
   Form,
   FormControl,
@@ -32,7 +33,16 @@ import {
   Popover,
   PopoverContent,
   PopoverTrigger,
+  PopoverAnchor,
 } from "@/components/ui/popover";
+import {
+  Command,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+  CommandList,
+} from "@/components/ui/command";
 import { Calendar } from "@/components/ui/calendar";
 import {
   Card,
@@ -44,7 +54,9 @@ import {
 import { cn } from "@/lib/utils";
 import { useBranches } from "@/hooks/useBranches";
 import { AxiosError } from "axios";
-import { Loader2 } from "lucide-react";
+import { Loader2, Check, ChevronsUpDown, UserPlus } from "lucide-react";
+import { CreateCustomerModal } from "@/components/customers/CreateCustomerModal";
+import type { Customer } from "@/api/customersApi";
 
 // Zod schema matching the API requirements
 const repairFormSchema = z.object({
@@ -79,8 +91,19 @@ interface UsersResponse {
   users?: Engineer[];
 }
 
+interface CustomersResponse {
+  customers?: Customer[];
+}
+
 export default function RepairRequestForm() {
   const router = useRouter();
+  const [customerComboboxOpen, setCustomerComboboxOpen] = useState(false);
+  const [customerSearchQuery, setCustomerSearchQuery] = useState("");
+  const [debouncedCustomerQuery, setDebouncedCustomerQuery] = useState("");
+  const [createCustomerModalOpen, setCreateCustomerModalOpen] = useState(false);
+  const [selectedCustomerId, setSelectedCustomerId] = useState<string | null>(
+    null
+  );
 
   const form = useForm<RepairFormData>({
     resolver: zodResolver(repairFormSchema),
@@ -107,6 +130,35 @@ export default function RepairRequestForm() {
     limit: 100,
   });
 
+  // Debounce customer search
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedCustomerQuery(customerSearchQuery);
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [customerSearchQuery]);
+
+  // Fetch customers with debounced search
+  const { data: customersData, isLoading: customersLoading } = useQuery({
+    queryKey: ["repair-customers", debouncedCustomerQuery] as const,
+    queryFn: async (): Promise<CustomersResponse> => {
+      if (!debouncedCustomerQuery || debouncedCustomerQuery.trim().length < 2) {
+        return { customers: [] };
+      }
+      const response = await frontdeskApi.getCustomers({
+        search: debouncedCustomerQuery,
+        limit: 10,
+      });
+      return response.data as CustomersResponse;
+    },
+    enabled: !!debouncedCustomerQuery && debouncedCustomerQuery.length >= 2,
+  } as UseQueryOptions<CustomersResponse, Error>);
+
+  const customers = useMemo(
+    () => customersData?.customers || [],
+    [customersData?.customers]
+  );
+
   // Fetch engineers
   const { data: engineersData, isLoading: engineersLoading } = useQuery({
     queryKey: ["engineers"],
@@ -121,6 +173,32 @@ export default function RepairRequestForm() {
   });
 
   const engineers = engineersData || [];
+
+  // Handle customer selection
+  const handleCustomerSelect = (customer: Customer) => {
+    setSelectedCustomerId(customer._id);
+    form.setValue("customerName", customer.name || "");
+    form.setValue("customerPhoneNumber", customer.phoneNumber || "");
+    form.setValue("customerEmail", customer.email || "");
+    form.setValue("customerAddress", customer.address || "");
+    setCustomerComboboxOpen(false);
+    setCustomerSearchQuery("");
+  };
+
+  // Handle new customer creation
+  const handleCustomerCreated = (customer: {
+    name: string;
+    phoneNumber: string;
+    email: string;
+    address: string;
+  }) => {
+    form.setValue("customerName", customer.name);
+    form.setValue("customerPhoneNumber", customer.phoneNumber);
+    form.setValue("customerEmail", customer.email);
+    form.setValue("customerAddress", customer.address);
+    setCreateCustomerModalOpen(false);
+    toast.success("Customer created and added to form");
+  };
 
   // Create repair mutation
   const createRepairMutation = useMutation({
@@ -205,15 +283,135 @@ export default function RepairRequestForm() {
                     control={form.control}
                     name="customerName"
                     render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Full Name</FormLabel>
-                        <FormControl>
-                          <Input
-                            placeholder="Enter customer full name"
-                            {...field}
-                            className="bg-card"
-                          />
-                        </FormControl>
+                      <FormItem className="flex flex-col">
+                        <div className="flex items-center justify-between">
+                          <FormLabel>Full Name</FormLabel>
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            onClick={() => setCreateCustomerModalOpen(true)}
+                            className="text-xs h-7"
+                          >
+                            <UserPlus className="h-3 w-3 mr-1" />
+                            New Customer
+                          </Button>
+                        </div>
+                        <Popover
+                          open={customerComboboxOpen}
+                          onOpenChange={setCustomerComboboxOpen}
+                          modal={false}
+                        >
+                          <PopoverAnchor asChild>
+                            <div className="relative">
+                              <FormControl>
+                                <Input
+                                  placeholder="Search customer by name..."
+                                  value={
+                                    customerSearchQuery || field.value || ""
+                                  }
+                                  onChange={(e) => {
+                                    setCustomerSearchQuery(e.target.value);
+                                    field.onChange(e.target.value);
+                                    if (!customerComboboxOpen) {
+                                      setCustomerComboboxOpen(true);
+                                    }
+                                  }}
+                                  onFocus={() => setCustomerComboboxOpen(true)}
+                                  className="bg-card pr-10"
+                                />
+                              </FormControl>
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="sm"
+                                className="absolute right-0 top-0 h-full px-3 hover:bg-transparent"
+                                onClick={() =>
+                                  setCustomerComboboxOpen(!customerComboboxOpen)
+                                }
+                              >
+                                <ChevronsUpDown className="h-4 w-4 text-muted-foreground" />
+                              </Button>
+                            </div>
+                          </PopoverAnchor>
+                          <PopoverContent
+                            className="w-[400px] p-0"
+                            align="start"
+                            onOpenAutoFocus={(e) => e.preventDefault()}
+                          >
+                            <Command shouldFilter={false}>
+                              <CommandInput
+                                placeholder="Search customers..."
+                                value={customerSearchQuery}
+                                onValueChange={setCustomerSearchQuery}
+                              />
+                              <CommandList>
+                                {customersLoading &&
+                                debouncedCustomerQuery.length >= 2 ? (
+                                  <div className="flex items-center justify-center py-6">
+                                    <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
+                                    <span className="ml-2 text-sm text-muted-foreground">
+                                      Loading...
+                                    </span>
+                                  </div>
+                                ) : customers.length === 0 ? (
+                                  <CommandEmpty>
+                                    {customerSearchQuery.length < 2 ? (
+                                      "Type at least 2 characters to search"
+                                    ) : (
+                                      <div className="flex flex-col items-center gap-2 py-4">
+                                        <p>No customers found</p>
+                                        <Button
+                                          type="button"
+                                          variant="outline"
+                                          size="sm"
+                                          onClick={() => {
+                                            setCustomerComboboxOpen(false);
+                                            setCreateCustomerModalOpen(true);
+                                          }}
+                                        >
+                                          <UserPlus className="h-3 w-3 mr-1" />
+                                          Create New Customer
+                                        </Button>
+                                      </div>
+                                    )}
+                                  </CommandEmpty>
+                                ) : (
+                                  <CommandGroup>
+                                    {customers.map((customer) => (
+                                      <CommandItem
+                                        key={customer._id}
+                                        value={customer._id}
+                                        onSelect={() =>
+                                          handleCustomerSelect(customer)
+                                        }
+                                      >
+                                        <Check
+                                          className={cn(
+                                            "mr-2 h-4 w-4",
+                                            selectedCustomerId === customer._id
+                                              ? "opacity-100"
+                                              : "opacity-0"
+                                          )}
+                                        />
+                                        <div className="flex flex-col flex-1 min-w-0">
+                                          <p className="text-sm font-medium text-foreground">
+                                            {customer.name}
+                                          </p>
+                                          {customer.phoneNumber && (
+                                            <p className="text-xs text-muted-foreground truncate">
+                                              {customer.phoneNumber}
+                                            </p>
+                                          )}
+                                        </div>
+                                      </CommandItem>
+                                    ))}
+                                  </CommandGroup>
+                                )}
+                              </CommandList>
+                            </Command>
+                          </PopoverContent>
+                        </Popover>
                         <FormMessage />
                       </FormItem>
                     )}
@@ -621,6 +819,14 @@ export default function RepairRequestForm() {
             </div>
           </form>
         </Form>
+
+        {/* Create Customer Modal */}
+        <CreateCustomerModal
+          open={createCustomerModalOpen}
+          onOpenChange={setCreateCustomerModalOpen}
+          onCustomerCreated={handleCustomerCreated}
+          defaultBranchId={form.watch("branch")}
+        />
       </div>
     </div>
   );
