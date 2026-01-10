@@ -77,13 +77,13 @@ export function ExportButton({
           <FileText className="w-4 h-4 mr-2" />
           Export as CSV
         </DropdownMenuItem>
-        <DropdownMenuItem
+        {/* <DropdownMenuItem
           onClick={() => handleExport("excel")}
           disabled={isExporting}
         >
           <ExcelIcon className="w-4 h-4 mr-2" />
           Export as Excel
-        </DropdownMenuItem>
+        </DropdownMenuItem> */}
       </DropdownMenuContent>
     </DropdownMenu>
   );

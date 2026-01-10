@@ -12,7 +12,7 @@ import {
   X,
   Eye,
   Download,
-  Calendar,
+  Calendar as CalendarIcon,
   Filter,
 } from "lucide-react";
 import { Input } from "@/components/ui/input";
@@ -32,6 +32,13 @@ import { toast } from "sonner";
 import { SalesDetailDialog } from "@/components/sales/sales-detail-dialog";
 import { ProductSales } from "@/api/productSalesApi";
 import { exportData } from "@/utils/exportData";
+import { Calendar } from "@/components/ui/calendar";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
+import { format } from "date-fns";
 
 // Helper function to calculate total amount for a sale
 const calculateSaleAmount = (sale: {
@@ -353,7 +360,7 @@ export default function AccountingDashboard() {
           {/* Filters Section */}
           <div className="space-y-4">
             {/* First Row: Search and Quick Filters */}
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div className="flex flex-wrap items-end gap-4">
               {/* Search */}
               <div className="relative">
                 <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground w-4 h-4" />
@@ -421,59 +428,62 @@ export default function AccountingDashboard() {
                   <SelectItem value="Bank Transfer">Bank Transfer</SelectItem>
                 </SelectContent>
               </Select>
-            </div>
 
-            {/* Second Row: Date Filters */}
-            <div className="flex flex-col sm:flex-row items-start sm:items-end gap-4 p-4 bg-muted/30 rounded-lg border border-border">
-              <div className="flex items-center gap-2 text-sm font-medium text-foreground">
-                <Calendar className="w-4 h-4 text-muted-foreground" />
-                Date Range
-              </div>
               <div className="flex-1 grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="space-y-2">
-                  <Label
-                    htmlFor="start-date"
-                    className="text-xs text-muted-foreground"
-                  >
-                    Start Date
-                  </Label>
-                  <Input
-                    id="start-date"
-                    type="date"
-                    value={startDate}
-                    onChange={(e) => handleDateChange("start", e.target.value)}
-                    className="w-full"
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label
-                    htmlFor="end-date"
-                    className="text-xs text-muted-foreground"
-                  >
-                    End Date
-                  </Label>
-                  <div className="flex gap-2">
-                    <Input
-                      id="end-date"
-                      type="date"
-                      value={endDate}
-                      onChange={(e) => handleDateChange("end", e.target.value)}
-                      min={startDate || undefined}
-                      className="flex-1"
-                    />
-                    {(startDate || endDate) && (
+                  <Popover>
+                    <PopoverTrigger asChild>
                       <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon"
-                        onClick={clearDateFilters}
-                        className="h-10 w-10"
-                        title="Clear date filters"
+                        variant="outline"
+                        className="w-full justify-between"
                       >
-                        <X className="w-4 h-4" />
+                        {startDate
+                          ? `${format(new Date(startDate), "PPP")} - ${format(
+                              new Date(endDate),
+                              "PPP"
+                            )}`
+                          : "Select date range"}
+                        <CalendarIcon className="h-4 w-4 text-muted-foreground" />
                       </Button>
-                    )}
-                  </div>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-auto p-0" align="start">
+                      <Calendar
+                        mode="range"
+                        defaultMonth={
+                          startDate ? new Date(startDate) : undefined
+                        }
+                        selected={
+                          startDate && endDate
+                            ? {
+                                from: new Date(startDate),
+                                to: new Date(endDate),
+                              }
+                            : undefined
+                        }
+                        onSelect={(range) =>
+                          handleDateChange(
+                            "start",
+                            range?.from ? range.from.toISOString() : ""
+                          )
+                        }
+                        numberOfMonths={2}
+                        className="rounded-lg border shadow-sm"
+                      />
+                    </PopoverContent>
+                  </Popover>
+
+                  {(startDate || endDate) && (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      onClick={clearDateFilters}
+                      className="h-10 w-10"
+                      title="Clear date filters"
+                    >
+                      <X className="w-4 h-4" />
+                    </Button>
+                  )}
                 </div>
               </div>
             </div>
@@ -485,7 +495,7 @@ export default function AccountingDashboard() {
           <table className="w-full">
             <thead className="bg-muted border-b border-border">
               <tr>
-                <th className="text-left p-4 font-medium text-sm text-muted-foreground min-w-[100px]">
+                <th className="text-left p-4 font-medium text-sm text-muted-foreground min-w-[300px]">
                   Product
                 </th>
                 <th className="text-left p-4 font-medium text-sm text-muted-foreground min-w-[100px]">

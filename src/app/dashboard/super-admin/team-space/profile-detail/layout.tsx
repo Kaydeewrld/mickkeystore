@@ -6,6 +6,7 @@ import { usePathname, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { useEmployee } from "../../hooks/useEmployees";
 import { useAuth } from "../../../../../hooks/useAuth";
+import { EditEmployeeModal } from "./_components/EditEmployeeModal";
 
 interface EmployeeLayoutProps {
   children: ReactNode;
@@ -25,12 +26,12 @@ const sidebarItems = [
     icon: "mage:calendar",
     href: "/dashboard/super-admin/team-space/profile-detail/attendance",
   },
-  {
-    id: "projects",
-    label: "Projects",
-    icon: "mage:check-square",
-    href: "/dashboard/super-admin/team-space/profile-detail/projects",
-  },
+  // {
+  //   id: "projects",
+  //   label: "Projects",
+  //   icon: "mage:check-square",
+  //   href: "/dashboard/super-admin/team-space/profile-detail/projects",
+  // },
   {
     id: "leave",
     label: "Leave",
@@ -44,6 +45,7 @@ function EmployeeLayoutContent({ children }: EmployeeLayoutProps) {
   const searchParams = useSearchParams();
   const { user } = useAuth();
   const [employeeId, setEmployeeId] = useState<string | null>(null);
+  const [isEditModalOpen, setIsEditModalOpen] = useState(false);
 
   // Get employee ID from URL params or use current user
   useEffect(() => {
@@ -56,6 +58,7 @@ function EmployeeLayoutContent({ children }: EmployeeLayoutProps) {
     employee,
     loading: employeeLoading,
     error: employeeError,
+    refetch: refetchEmployee,
   } = useEmployee(employeeId || "");
 
   const isActive = (href: string) => {
@@ -149,7 +152,10 @@ function EmployeeLayoutContent({ children }: EmployeeLayoutProps) {
               </div>
             </div>
 
-            <button className="bg-primary text-primary-foreground px-6 py-2 rounded-lg font-medium transition-colors flex-shrink-0 hover:bg-primary/90">
+            <button
+              onClick={() => setIsEditModalOpen(true)}
+              className="bg-primary text-primary-foreground px-4 sm:px-6 py-2 rounded-lg font-medium transition-colors flex-shrink-0 hover:bg-primary/90 text-sm sm:text-base"
+            >
               Edit Profile
             </button>
           </div>
@@ -194,6 +200,17 @@ function EmployeeLayoutContent({ children }: EmployeeLayoutProps) {
           <div className="flex-1 min-w-0">{children}</div>
         </div>
       </div>
+
+      {/* Edit Employee Modal */}
+      <EditEmployeeModal
+        open={isEditModalOpen}
+        onOpenChange={setIsEditModalOpen}
+        employee={employee}
+        onSuccess={() => {
+          // Refresh employee data after successful update
+          refetchEmployee();
+        }}
+      />
     </div>
   );
 }

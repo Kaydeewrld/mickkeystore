@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import React, { useState, useEffect } from "react";
 import { Plus, Save, FileText, Mail, UserPlus, Loader2, X } from "lucide-react";
 import { toast } from "sonner";
+import { jsPDF } from "jspdf";
 import { useQuery } from "@tanstack/react-query";
 import { useInvoiceOperations } from "../../../../../hooks/useInvoices";
 import { useBranches } from "@/hooks/useBranches";
@@ -54,19 +55,83 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import type { Customer } from "@/api/customersApi";
-import jsPDF from "jspdf";
+import { CreateCustomerModal } from "@/components/customers/CreateCustomerModal";
+
+// Helper functions for date formatting (DD/MM/YY format)
+const formatDateToDDMMYY = (dateString: string): string => {
+  if (!dateString) return "";
+  try {
+    const date = new Date(dateString);
+    if (isNaN(date.getTime())) return "";
+    const day = String(date.getDate()).padStart(2, "0");
+    const month = String(date.getMonth() + 1).padStart(2, "0");
+    const year = String(date.getFullYear()).slice(-2);
+    return `${day}/${month}/${year}`;
+  } catch {
+    return "";
+  }
+};
+
+const parseDDMMYYToISO = (ddmmyy: string): string => {
+  if (!ddmmyy) return "";
+  // Remove any non-digit characters except slashes
+  const cleaned = ddmmyy.replace(/[^\d/]/g, "");
+  const parts = cleaned.split("/");
+
+  if (parts.length === 3) {
+    const day = parts[0].padStart(2, "0");
+    const month = parts[1].padStart(2, "0");
+    let year = parts[2];
+
+    // Convert 2-digit year to 4-digit (assuming 2000s)
+    if (year.length === 2) {
+      const yearNum = parseInt(year, 10);
+      year = yearNum < 50 ? `20${year}` : `19${year}`;
+    }
+
+    // Validate date
+    const dateStr = `${year}-${month}-${day}`;
+    const date = new Date(dateStr);
+    if (!isNaN(date.getTime())) {
+      return dateStr;
+    }
+  }
+  return "";
+};
+
+const formatDateInput = (value: string): string => {
+  // Remove any non-digit characters
+  const digits = value.replace(/\D/g, "");
+
+  // Limit to 8 digits (DDMMYY)
+  const limited = digits.slice(0, 8);
+
+  // Add slashes in DD/MM/YY format
+  if (limited.length <= 2) {
+    return limited;
+  } else if (limited.length <= 4) {
+    return `${limited.slice(0, 2)}/${limited.slice(2)}`;
+  } else {
+    return `${limited.slice(0, 2)}/${limited.slice(2, 4)}/${limited.slice(4)}`;
+  }
+};
 
 export default function NewInvoice() {
   const router = useRouter();
+
+  // Initialize dates
+  const initialDateOfInvoice = new Date().toISOString().split("T")[0];
+  const initialDueDate = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000)
+    .toISOString()
+    .split("T")[0];
+
   const [formData, setFormData] = useState({
     customerNote: "",
     customerName: "",
     customerNumber: "",
     customerEmail: "",
-    dateOfInvoice: new Date().toISOString().split("T")[0],
-    dueDate: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000)
-      .toISOString()
-      .split("T")[0],
+    dateOfInvoice: initialDateOfInvoice,
+    dueDate: initialDueDate,
     branch: "",
     invoiceReceipt: `INV${Date.now().toString().slice(-6)}`,
     invoiceType: "sales" as
@@ -81,6 +146,14 @@ export default function NewInvoice() {
     bank: "",
     reference: "",
   });
+
+  // Display format dates (DD/MM/YY)
+  const [displayDateOfInvoice, setDisplayDateOfInvoice] = useState(
+    formatDateToDDMMYY(initialDateOfInvoice)
+  );
+  const [displayDueDate, setDisplayDueDate] = useState(
+    formatDateToDDMMYY(initialDueDate)
+  );
 
   // Email recipients state - array to support multiple emails
   const [emailRecipients, setEmailRecipients] = useState<string[]>([]);
@@ -109,8 +182,13 @@ export default function NewInvoice() {
     staleTime: 2 * 60 * 1000,
   });
 
-  const { customers, loading: customersLoading } = useCustomers();
+  const {
+    customers,
+    loading: customersLoading,
+    searchCustomers,
+  } = useCustomers();
   const [customerComboboxOpen, setCustomerComboboxOpen] = useState(false);
+  const [createCustomerModalOpen, setCreateCustomerModalOpen] = useState(false);
 
   // Product search states
   const [productSearchQuery, setProductSearchQuery] = useState<string>("");
@@ -303,6 +381,59 @@ export default function NewInvoice() {
     }));
   };
 
+  // Handle date input changes with DD/MM/YY format
+  const handleDateChange = (
+    field: "dateOfInvoice" | "dueDate",
+    value: string
+  ) => {
+    // Format the input as user types
+    const formatted = formatDateInput(value);
+
+    // Update display value
+    if (field === "dateOfInvoice") {
+      setDisplayDateOfInvoice(formatted);
+    } else {
+      setDisplayDueDate(formatted);
+    }
+
+    // Convert to ISO format and update formData when valid
+    const isoDate = parseDDMMYYToISO(formatted);
+    if (isoDate) {
+      setFormData((prev) => ({
+        ...prev,
+        [field]: isoDate,
+      }));
+    }
+  };
+
+  // Handle date blur to ensure valid date
+  const handleDateBlur = (field: "dateOfInvoice" | "dueDate") => {
+    const displayValue =
+      field === "dateOfInvoice" ? displayDateOfInvoice : displayDueDate;
+    const isoDate = parseDDMMYYToISO(displayValue);
+
+    if (isoDate) {
+      // Update display with properly formatted date
+      if (field === "dateOfInvoice") {
+        setDisplayDateOfInvoice(formatDateToDDMMYY(isoDate));
+      } else {
+        setDisplayDueDate(formatDateToDDMMYY(isoDate));
+      }
+      setFormData((prev) => ({
+        ...prev,
+        [field]: isoDate,
+      }));
+    } else if (displayValue) {
+      // Invalid date, reset to current formData value
+      const currentISO = formData[field];
+      if (field === "dateOfInvoice") {
+        setDisplayDateOfInvoice(formatDateToDDMMYY(currentISO));
+      } else {
+        setDisplayDueDate(formatDateToDDMMYY(currentISO));
+      }
+    }
+  };
+
   // Handle customer selection from combobox
   const handleCustomerSelect = (customer: Customer) => {
     setFormData((prev) => ({
@@ -312,6 +443,22 @@ export default function NewInvoice() {
       customerEmail: customer.email || "",
     }));
     setCustomerComboboxOpen(false);
+  };
+
+  // Handle new customer creation
+  const handleCustomerCreated = (customer: {
+    name: string;
+    phoneNumber: string;
+    email: string;
+  }) => {
+    setFormData((prev) => ({
+      ...prev,
+      customerName: customer.name,
+      customerNumber: customer.phoneNumber,
+      customerEmail: customer.email,
+    }));
+    setCustomerComboboxOpen(false);
+    toast.success("Customer created and selected!");
   };
 
   // Handle product selection from combobox
@@ -673,10 +820,25 @@ export default function NewInvoice() {
             {/* Customer Information */}
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6">
               <div className="space-y-2">
-                <Label htmlFor="customer-name" className="text-sm font-medium">
-                  Customer&apos;s Name{" "}
-                  <span className="text-destructive">*</span>
-                </Label>
+                <div className="flex items-center justify-between">
+                  <Label
+                    htmlFor="customer-name"
+                    className="text-sm font-medium"
+                  >
+                    Customer&apos;s Name{" "}
+                    <span className="text-destructive">*</span>
+                  </Label>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setCreateCustomerModalOpen(true)}
+                    className="text-xs"
+                  >
+                    <UserPlus className="h-3 w-3 mr-1" />
+                    New Customer
+                  </Button>
+                </div>
                 <Popover
                   open={customerComboboxOpen}
                   onOpenChange={setCustomerComboboxOpen}
@@ -747,9 +909,22 @@ export default function NewInvoice() {
                                 )
                             ).length === 0 ? (
                               <CommandEmpty>
-                                <div className="py-6 text-center text-sm text-muted-foreground">
-                                  No customer found. You can type to add
-                                  manually.
+                                <div className="py-6 text-center">
+                                  <p className="text-sm text-muted-foreground mb-2">
+                                    No customer found.
+                                  </p>
+                                  <Button
+                                    type="button"
+                                    variant="outline"
+                                    size="sm"
+                                    onClick={() => {
+                                      setCustomerComboboxOpen(false);
+                                      setCreateCustomerModalOpen(true);
+                                    }}
+                                  >
+                                    <UserPlus className="h-3 w-3 mr-1" />
+                                    Create New Customer
+                                  </Button>
                                 </div>
                               </CommandEmpty>
                             ) : (
@@ -840,11 +1015,14 @@ export default function NewInvoice() {
                 </Label>
                 <Input
                   id="date-of-invoice"
-                  type="date"
-                  value={formData.dateOfInvoice}
+                  type="text"
+                  placeholder="DD/MM/YY"
+                  value={displayDateOfInvoice}
                   onChange={(e) =>
-                    handleInputChange("dateOfInvoice", e.target.value)
+                    handleDateChange("dateOfInvoice", e.target.value)
                   }
+                  onBlur={() => handleDateBlur("dateOfInvoice")}
+                  maxLength={10}
                 />
               </div>
               <div className="space-y-2">
@@ -853,9 +1031,12 @@ export default function NewInvoice() {
                 </Label>
                 <Input
                   id="due-date"
-                  type="date"
-                  value={formData.dueDate}
-                  onChange={(e) => handleInputChange("dueDate", e.target.value)}
+                  type="text"
+                  placeholder="DD/MM/YY"
+                  value={displayDueDate}
+                  onChange={(e) => handleDateChange("dueDate", e.target.value)}
+                  onBlur={() => handleDateBlur("dueDate")}
+                  maxLength={10}
                 />
               </div>
             </div>
@@ -1463,6 +1644,14 @@ export default function NewInvoice() {
           </CardContent>
         </Card>
       </div>
+
+      {/* Create Customer Modal */}
+      <CreateCustomerModal
+        open={createCustomerModalOpen}
+        onOpenChange={setCreateCustomerModalOpen}
+        onCustomerCreated={handleCustomerCreated}
+        defaultBranchId={formData.branch}
+      />
     </div>
   );
 }

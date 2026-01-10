@@ -570,7 +570,7 @@ const TransactionsPage = () => {
               <span className="text-xs font-semibold text-white">+22%</span>
             </div> */}
           </div>
-          <Link href="/dashboard/accounting/reports/transactions">
+          <Link href="/dashboard/accounting/reports/transaction">
             <div className="space-y-2">
               <p className="text-3xl font-bold text-white">
                 {metrics.totalTransactions.toLocaleString()}

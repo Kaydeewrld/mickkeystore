@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import { useInventorySalesAnalytics } from "../../hooks/useAnalytics";
-import { DateRangePicker } from "./date-range-picker";
 import {
   Select,
   SelectTrigger,
@@ -16,8 +15,36 @@ interface PurchaseOrderProps {
 }
 
 export function PurchaseOrder({ selectedBranch }: PurchaseOrderProps) {
-  const [filter, setFilter] = useState("current");
-  const [dateRange, setDateRange] = useState({ start: "", end: "" });
+  const now = new Date();
+  const [selectedMonth, setSelectedMonth] = useState<string>(
+    String(now.getMonth() + 1).padStart(2, "0")
+  );
+  const [selectedYear, setSelectedYear] = useState<string>(
+    String(now.getFullYear())
+  );
+
+  // Generate month options (1-12 with names)
+  const months = [
+    { value: "01", label: "January" },
+    { value: "02", label: "February" },
+    { value: "03", label: "March" },
+    { value: "04", label: "April" },
+    { value: "05", label: "May" },
+    { value: "06", label: "June" },
+    { value: "07", label: "July" },
+    { value: "08", label: "August" },
+    { value: "09", label: "September" },
+    { value: "10", label: "October" },
+    { value: "11", label: "November" },
+    { value: "12", label: "December" },
+  ];
+
+  // Generate year options (current year ± 5 years)
+  const currentYear = now.getFullYear();
+  const years = Array.from({ length: 11 }, (_, i) => {
+    const year = currentYear - 5 + i;
+    return String(year);
+  });
 
   // Helper to format date as YYYY-MM-DD in local time (no timezone conversion)
   const formatDateLocal = (date: Date): string => {
@@ -27,32 +54,16 @@ export function PurchaseOrder({ selectedBranch }: PurchaseOrderProps) {
     return `${year}-${month}-${day}`;
   };
 
-  const getDateRange = (filter: string) => {
-    const now = new Date();
-    const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
-    const endOfMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0);
-    const startOfLastMonth = new Date(now.getFullYear(), now.getMonth() - 1, 1);
-    const endOfLastMonth = new Date(now.getFullYear(), now.getMonth(), 0);
-
-    switch (filter) {
-      case "previous":
-        return {
-          start_date: formatDateLocal(startOfLastMonth),
-          end_date: formatDateLocal(endOfLastMonth),
-        };
-      case "current":
-        return {
-          start_date: formatDateLocal(startOfMonth),
-          end_date: formatDateLocal(endOfMonth),
-        };
-      case "custom":
-        return {
-          start_date: dateRange.start,
-          end_date: dateRange.end,
-        };
-      default:
-        return {};
-    }
+  // Get date range for the selected month and year
+  const getDateRange = () => {
+    const month = parseInt(selectedMonth) - 1; // JavaScript months are 0-indexed
+    const year = parseInt(selectedYear);
+    const startOfMonth = new Date(year, month, 1);
+    const endOfMonth = new Date(year, month + 1, 0);
+    return {
+      start_date: formatDateLocal(startOfMonth),
+      end_date: formatDateLocal(endOfMonth),
+    };
   };
 
   const {
@@ -61,7 +72,7 @@ export function PurchaseOrder({ selectedBranch }: PurchaseOrderProps) {
     error: purchaseOrderError,
   } = useInventorySalesAnalytics({
     branch: selectedBranch !== "All Branches" ? selectedBranch : undefined,
-    ...getDateRange(filter),
+    ...getDateRange(),
   });
 
   const formatCurrency = (amount: number, currency: string) => {
@@ -78,31 +89,33 @@ export function PurchaseOrder({ selectedBranch }: PurchaseOrderProps) {
           <h2 className="text-lg font-semibold text-foreground">
             Purchase Order
           </h2>
-          <Select value={filter} onValueChange={setFilter}>
-            <SelectTrigger className="flex items-center space-x-1 text-sm text-muted-foreground border border-border px-3 py-2 rounded-md bg-background focus:outline-none focus:ring-2 focus:ring-pink-500 focus:border-transparent w-[170px]">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="current">Current Month</SelectItem>
-              <SelectItem value="previous">Previous Month</SelectItem>
-              <SelectItem value="custom">Custom Range</SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
-        {filter === "custom" && (
-          <div className="mb-4 px-6">
-            <DateRangePicker
-              startDate={dateRange.start}
-              endDate={dateRange.end}
-              onStartDateChange={(date) =>
-                setDateRange((prev) => ({ ...prev, start: date }))
-              }
-              onEndDateChange={(date) =>
-                setDateRange((prev) => ({ ...prev, end: date }))
-              }
-            />
+          <div className="flex items-center gap-2">
+            <Select value={selectedMonth} onValueChange={setSelectedMonth}>
+              <SelectTrigger className="w-[150px]">
+                <SelectValue placeholder="Select month" />
+              </SelectTrigger>
+              <SelectContent>
+                {months.map((month) => (
+                  <SelectItem key={month.value} value={month.value}>
+                    {month.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <Select value={selectedYear} onValueChange={setSelectedYear}>
+              <SelectTrigger className="w-[120px]">
+                <SelectValue placeholder="Select year" />
+              </SelectTrigger>
+              <SelectContent>
+                {years.map((year) => (
+                  <SelectItem key={year} value={year}>
+                    {year}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </div>
-        )}
+        </div>
       </div>
       <div className="text-center py-4">
         <h4 className="text-xl font-semibold text-foreground mb-4">

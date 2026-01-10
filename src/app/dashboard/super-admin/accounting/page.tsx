@@ -61,7 +61,7 @@ const MetricCard = ({
           <p className="text-2xl font-bold text-foreground">{amount}</p>
         </div>
         <div
-          className={`w-12 h-12 ${bgColor} rounded-lg flex items-center justify-center`}
+          className={`w-12 h-12 ${bgColor} hidden rounded-lg xl:flex items-center justify-center`}
         >
           {icon}
         </div>
@@ -191,7 +191,17 @@ const Dashboard = () => {
 
   // Format chart data from financial analytics
   const chartData = useMemo(() => {
-    if (!financialData?.monthlyTrend) return salesData;
+    if (!financialData?.monthlyTrend)
+      return Array.from({ length: 12 }).map((_, index) => ({
+        day: new Date(new Date().getFullYear(), index, 1).toLocaleDateString(
+          "en-US",
+          {
+            weekday: "short",
+          }
+        ),
+        Sales: 0,
+        Expenses: 0,
+      }));
     return financialData.monthlyTrend.map(
       (trend: { month: string; revenue: number; expenses: number }) => ({
         day: new Date(trend.month).toLocaleDateString("en-US", {
@@ -315,7 +325,7 @@ const Dashboard = () => {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Sales & Expenses Chart */}
         <div className="bg-card rounded-lg p-6 shadow-sm border border-border">
-          <div className="flex items-center justify-between mb-6">
+          <div className="flex flex-col xl:flex-row items-start xl:items-center gap-2 xl:gap-0 justify-between mb-6">
             <h2 className="text-lg font-semibold text-foreground font-inter">
               Sales & Expenses
             </h2>
@@ -565,14 +575,14 @@ const Dashboard = () => {
                 <TableHead className="text-left text-sm font-medium text-muted-foreground">
                   Date
                 </TableHead>
-                <TableHead className="text-left text-sm font-medium text-muted-foreground">
+                {/* <TableHead className="text-left text-sm font-medium text-muted-foreground">
                   Item
                 </TableHead>
                 <TableHead className="text-left text-sm font-medium text-muted-foreground">
                   Price
-                </TableHead>
+                </TableHead> */}
                 <TableHead className="text-left text-sm font-medium text-muted-foreground">
-                  Imel/Sku
+                  Phone Number
                 </TableHead>
                 <TableHead className="text-left text-sm font-medium text-muted-foreground">
                   Status
@@ -605,12 +615,12 @@ const Dashboard = () => {
                     <TableCell className="py-3 text-sm text-muted-foreground">
                       {formatDate(vendor.createdAt)}
                     </TableCell>
-                    <TableCell className="py-3 text-sm text-muted-foreground">
+                    {/* <TableCell className="py-3 text-sm text-muted-foreground">
                       {vendor.products.join(", ")}
-                    </TableCell>
-                    <TableCell className="py-3 text-sm text-muted-foreground">
+                    </TableCell> */}
+                    {/* <TableCell className="py-3 text-sm text-muted-foreground">
                       {formatCurrency(vendor.buying_price)}
-                    </TableCell>
+                    </TableCell> */}
                     <TableCell className="py-3 text-sm text-muted-foreground">
                       {vendor.phone_number}
                     </TableCell>
