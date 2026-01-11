@@ -62,10 +62,6 @@ export function ProductDetails({ selectedBranch }: ProductDetailsProps) {
       ...getDateRange(filter),
     });
 
-  const { stats, loading: statsLoading } = useProductStats(
-    selectedBranch !== "All Branches" ? selectedBranch : undefined
-  );
-
   const formatCurrency = (amount: number, currency: string) => {
     if (currency === "₦") {
       return `₦${amount.toLocaleString()}`;
@@ -120,9 +116,6 @@ export function ProductDetails({ selectedBranch }: ProductDetailsProps) {
         <div className="flex items-center justify-between">
           <span className="text-red-500 dark:text-red-400 font-medium">
             Out of Stock
-          </span>
-          <span className="text-lg font-semibold text-foreground">
-            {statsLoading ? "..." : stats.outOfStockProducts}
           </span>
         </div>
         <div className="flex items-center justify-between">
