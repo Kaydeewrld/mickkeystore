@@ -1287,10 +1287,10 @@ export default function ChatArea({
           </div>
         )}
 
-        <div className="bg-card border-t border-border p-4 relative min-w-0 overflow-hidden">
-          {/* Selected files preview - absolutely positioned */}
+        <div className="relative">
+          {/* Selected files preview - absolutely positioned above input, doesn't push content */}
           {selectedFiles.length > 0 && (
-            <div className="absolute bottom-full left-0 right-0 bg-muted/50 border-t border-border px-4 py-2 z-10">
+            <div className="absolute bottom-full left-0 right-0 bg-muted/50 border-t border-border px-4 py-2 z-20 shadow-lg">
               <div className="flex items-center gap-2 overflow-x-auto pb-1">
                 {selectedFiles.map((file, index) => (
                   <div key={index} className="relative flex-shrink-0 group">
@@ -1332,289 +1332,97 @@ export default function ChatArea({
               </div>
             </div>
           )}
-          {/* Typing indicator */}
-          {typingUsers.length > 0 && (
-            <div className="flex items-center gap-2 mb-2 text-sm text-muted-foreground animate-pulse">
-              <div className="flex gap-1">
-                <span
-                  className="w-2 h-2 bg-primary rounded-full animate-bounce"
-                  style={{ animationDelay: "0ms" }}
-                />
-                <span
-                  className="w-2 h-2 bg-primary rounded-full animate-bounce"
-                  style={{ animationDelay: "150ms" }}
-                />
-                <span
-                  className="w-2 h-2 bg-primary rounded-full animate-bounce"
-                  style={{ animationDelay: "300ms" }}
-                />
-              </div>
-              <span>
-                {typingUsers.length === 1
-                  ? `${
-                      typingUsers[0].user.name || typingUsers[0].user.email
-                    } is typing...`
-                  : typingUsers.length === 2
-                  ? `${
-                      typingUsers[0].user.name || typingUsers[0].user.email
-                    } and ${
-                      typingUsers[1].user.name || typingUsers[1].user.email
-                    } are typing...`
-                  : `${typingUsers.length} people are typing...`}
-              </span>
-            </div>
-          )}
-
-          {/* Hidden file inputs */}
-          <input
-            ref={fileInputRef}
-            type="file"
-            multiple
-            className="hidden"
-            onChange={handleFileSelect}
-          />
-          <input
-            ref={imageInputRef}
-            type="file"
-            multiple
-            accept="image/*,video/*"
-            className="hidden"
-            onChange={handleFileSelect}
-          />
-
-          <div className="flex items-center gap-3 relative min-w-0">
-            {/* Audio preview - absolutely positioned above input */}
-            {audioBlob && !isRecording && (
-              <div className="absolute bottom-full left-0 right-0 bg-background border-2 border-primary/20 px-4 py-3 z-50 flex items-center gap-3 justify-center mb-2 rounded-lg shadow-xl">
-                <div className="flex items-center gap-2 text-xs text-muted-foreground font-medium">
-                  <Icon
-                    icon="mage:microphone"
-                    className="h-4 w-4 text-primary"
+          <div className="bg-card border-t border-border p-4 min-w-0 overflow-hidden">
+            {/* Typing indicator */}
+            {typingUsers.length > 0 && (
+              <div className="flex items-center gap-2 mb-2 text-sm text-muted-foreground animate-pulse">
+                <div className="flex gap-1">
+                  <span
+                    className="w-2 h-2 bg-primary rounded-full animate-bounce"
+                    style={{ animationDelay: "0ms" }}
                   />
-                  <span>
-                    Voice Message (
-                    {Math.round((audioBlob.size / 1024) * 100) / 100} KB)
-                  </span>
+                  <span
+                    className="w-2 h-2 bg-primary rounded-full animate-bounce"
+                    style={{ animationDelay: "150ms" }}
+                  />
+                  <span
+                    className="w-2 h-2 bg-primary rounded-full animate-bounce"
+                    style={{ animationDelay: "300ms" }}
+                  />
                 </div>
-                <audio
-                  key={audioUrl || "audio-preview"}
-                  src={audioUrl || undefined}
-                  controls
-                  className="h-8 max-w-[250px]"
-                  preload="metadata"
-                  onError={(e) => {
-                    // Silently handle blob URL errors - they don't affect upload
-                  }}
-                  onLoadedMetadata={(e) => {
-                    // Audio metadata loaded
-                  }}
-                />
-                <button
-                  type="button"
-                  onClick={() => {
-                    discardRecording();
-                    if (audioUrl) {
-                      URL.revokeObjectURL(audioUrl);
-                    }
-                  }}
-                  className="p-1 rounded-full hover:bg-destructive/20 transition-colors"
-                  title="Discard recording"
-                >
-                  <Icon
-                    icon="mage:trash"
-                    className="h-4 w-4 text-destructive"
-                  />
-                </button>
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.preventDefault();
-                    e.stopPropagation();
-                    handleSendVoiceMessage();
-                  }}
-                  disabled={isProcessingVoice}
-                  className="p-1 rounded-full hover:bg-primary/20 transition-colors disabled:opacity-50"
-                  title="Send voice message"
-                >
-                  <Icon icon="mage:send" className="h-4 w-4 text-primary" />
-                </button>
+                <span>
+                  {typingUsers.length === 1
+                    ? `${
+                        typingUsers[0].user.name || typingUsers[0].user.email
+                      } is typing...`
+                    : typingUsers.length === 2
+                    ? `${
+                        typingUsers[0].user.name || typingUsers[0].user.email
+                      } and ${
+                        typingUsers[1].user.name || typingUsers[1].user.email
+                      } are typing...`
+                    : `${typingUsers.length} people are typing...`}
+                </span>
               </div>
             )}
 
-            {/* Text input area */}
-            <div className="flex-1 w-full min-w-0 relative flex-shrink-0 py-2">
-              <div className="flex items-center gap-1 absolute left-3 top-1/2 -translate-y-1/2">
-                <button
-                  type="button"
-                  onClick={() => fileInputRef.current?.click()}
-                  className="p-1.5 rounded-full hover:bg-muted transition-colors"
-                  title="Attach file"
-                >
-                  <Icon
-                    icon="clarity:paperclip-line"
-                    className="h-5 w-5 text-amber-500"
-                  />
-                </button>
-              </div>
-              <Textarea
-                ref={textareaRef}
-                placeholder="Send a message..."
-                value={messageInput}
-                onChange={(e) => handleTypingChange(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" && !e.shiftKey) {
-                    e.preventDefault();
-                    handleSendMessage();
-                  }
-                }}
-                disabled={sendingMessage}
-                rows={1}
-                className={cn(
-                  "w-full min-w-0 max-w-full min-h-[52px] max-h-16 py-3.5 pl-12 pr-4 rounded-2xl resize-none ",
-                  "bg-muted/50 border border-border",
-                  "text-foreground placeholder:text-muted-foreground",
-                  "focus:outline-none focus:ring-0 focus:border-none",
-                  "disabled:opacity-50 disabled:cursor-not-allowed",
-                  "break-words overflow-x-hidden overflow-y-auto"
-                )}
-              />
-            </div>
+            {/* Hidden file inputs */}
+            <input
+              ref={fileInputRef}
+              type="file"
+              multiple
+              className="hidden"
+              onChange={handleFileSelect}
+            />
+            <input
+              ref={imageInputRef}
+              type="file"
+              multiple
+              accept="image/*,video/*"
+              className="hidden"
+              onChange={handleFileSelect}
+            />
 
-            {/* Action buttons */}
-            <div className="flex items-center gap-1 pb-1 !flex-shrink-0">
-              {selectedChat?.chatType === "group" &&
-              mentionableParticipants.length > 0 ? (
-                <Popover
-                  open={mentionPickerOpen}
-                  onOpenChange={setMentionPickerOpen}
-                >
-                  <PopoverTrigger asChild>
-                    <button
-                      type="button"
-                      className="p-2 rounded-full hover:bg-muted transition-colors"
-                      title="Mention"
-                    >
-                      <Icon icon="mdi:at" className="h-5 w-5 text-amber-500" />
-                    </button>
-                  </PopoverTrigger>
-                  <PopoverContent className="w-80 p-0" align="start" side="top">
-                    <Command>
-                      <CommandInput
-                        placeholder="Search participants..."
-                        value={mentionSearch}
-                        onValueChange={setMentionSearch}
-                      />
-                      <CommandList>
-                        <CommandEmpty>No participants found.</CommandEmpty>
-                        <CommandGroup heading="Mention someone">
-                          {filteredMentionableParticipants.map(
-                            (participant) => {
-                              const userName =
-                                participant.user.name ||
-                                `${participant.user.firstName || ""} ${
-                                  participant.user.lastName || ""
-                                }`.trim() ||
-                                "User";
-                              const userInitials =
-                                participant.user.firstName?.[0] ||
-                                participant.user.name?.[0] ||
-                                "U";
-                              return (
-                                <CommandItem
-                                  key={participant.user._id}
-                                  onSelect={() =>
-                                    handleMentionSelect(participant)
-                                  }
-                                  className="flex items-center gap-2 cursor-pointer"
-                                >
-                                  <Avatar className="h-8 w-8">
-                                    <AvatarFallback className="bg-primary/10 text-primary text-xs">
-                                      {userInitials.toUpperCase()}
-                                    </AvatarFallback>
-                                  </Avatar>
-                                  <div className="flex-1 min-w-0">
-                                    <p className="text-sm font-medium text-foreground truncate">
-                                      {userName}
-                                    </p>
-                                    {participant.role && (
-                                      <p className="text-xs text-muted-foreground truncate">
-                                        {participant.role}
-                                      </p>
-                                    )}
-                                  </div>
-                                  {participant.role === "admin" && (
-                                    <Badge
-                                      variant="secondary"
-                                      className="text-xs"
-                                    >
-                                      Admin
-                                    </Badge>
-                                  )}
-                                </CommandItem>
-                              );
-                            }
-                          )}
-                        </CommandGroup>
-                      </CommandList>
-                    </Command>
-                  </PopoverContent>
-                </Popover>
-              ) : null}
-              <button
-                type="button"
-                onClick={() => imageInputRef.current?.click()}
-                className="p-2 rounded-full hover:bg-muted transition-colors"
-                title="Add image"
-              >
-                <Icon icon="mage:image" className="h-5 w-5 text-amber-500" />
-              </button>
-              <EmojiPickerComponent onEmojiSelect={handleEmojiSelect}>
-                <button
-                  type="button"
-                  className="p-2 rounded-full hover:bg-muted transition-colors"
-                  title="Emoji"
-                >
-                  <Icon icon="ph:smiley" className="h-5 w-5 text-amber-500" />
-                </button>
-              </EmojiPickerComponent>
-              {!isRecording && !audioBlob && (
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.preventDefault();
-                    e.stopPropagation();
-                    handleStartRecording();
-                  }}
-                  className="p-2 rounded-full hover:bg-muted transition-colors"
-                  title="Voice message"
-                >
-                  <Icon
-                    icon="mage:microphone"
-                    className="h-5 w-5 text-amber-500"
-                  />
-                </button>
-              )}
-              {isRecording && (
-                <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-destructive/10">
-                  <div className="flex items-center gap-2">
-                    <div className="w-2 h-2 rounded-full bg-destructive animate-pulse" />
-                    <span className="text-xs text-destructive font-medium">
-                      {Math.floor(duration / 60)}:
-                      {String(duration % 60).padStart(2, "0")}
+            <div className="flex items-center gap-3 relative min-w-0">
+              {/* Audio preview - absolutely positioned above input */}
+              {audioBlob && !isRecording && (
+                <div className="absolute bottom-full left-0 right-0 bg-background border-2 border-primary/20 px-4 py-3 z-50 flex items-center gap-3 justify-center mb-2 rounded-lg shadow-xl">
+                  <div className="flex items-center gap-2 text-xs text-muted-foreground font-medium">
+                    <Icon
+                      icon="mage:microphone"
+                      className="h-4 w-4 text-primary"
+                    />
+                    <span>
+                      Voice Message (
+                      {Math.round((audioBlob.size / 1024) * 100) / 100} KB)
                     </span>
                   </div>
+                  <audio
+                    key={audioUrl || "audio-preview"}
+                    src={audioUrl || undefined}
+                    controls
+                    className="h-8 max-w-[250px]"
+                    preload="metadata"
+                    onError={(e) => {
+                      // Silently handle blob URL errors - they don't affect upload
+                    }}
+                    onLoadedMetadata={(e) => {
+                      // Audio metadata loaded
+                    }}
+                  />
                   <button
                     type="button"
-                    onClick={(e) => {
-                      e.preventDefault();
-                      e.stopPropagation();
-                      handleStopRecording();
+                    onClick={() => {
+                      discardRecording();
+                      if (audioUrl) {
+                        URL.revokeObjectURL(audioUrl);
+                      }
                     }}
                     className="p-1 rounded-full hover:bg-destructive/20 transition-colors"
-                    title="Stop recording"
+                    title="Discard recording"
                   >
                     <Icon
-                      icon="mage:stop"
+                      icon="mage:trash"
                       className="h-4 w-4 text-destructive"
                     />
                   </button>
@@ -1623,42 +1431,246 @@ export default function ChatArea({
                     onClick={(e) => {
                       e.preventDefault();
                       e.stopPropagation();
-                      handleCancelRecording();
+                      handleSendVoiceMessage();
                     }}
-                    className="p-1 rounded-full hover:bg-destructive/20 transition-colors"
-                    title="Cancel"
+                    disabled={isProcessingVoice}
+                    className="p-1 rounded-full hover:bg-primary/20 transition-colors disabled:opacity-50"
+                    title="Send voice message"
                   >
-                    <Icon
-                      icon="mage:close"
-                      className="h-4 w-4 text-destructive"
-                    />
+                    <Icon icon="mage:send" className="h-4 w-4 text-primary" />
                   </button>
                 </div>
               )}
-              <Button
-                size="sm"
-                onClick={handleSendMessage}
-                disabled={
-                  sendingMessage ||
-                  isUploading ||
-                  (!messageInput.trim() &&
-                    selectedFiles.length === 0 &&
-                    !audioBlob)
-                }
-                className="rounded-full px-4 gap-1.5 bg-pink-500 hover:bg-pink-600 text-white"
-              >
-                {isUploading ? (
-                  <>
-                    <Icon icon="mage:loader" className="h-4 w-4 animate-spin" />
-                    Uploading...
-                  </>
-                ) : (
-                  <>
-                    Send
-                    <Icon icon="mage:send" className="h-4 w-4" />
-                  </>
+
+              {/* Text input area */}
+              <div className="flex-1 w-full min-w-0 relative flex-shrink-0 py-2">
+                <div className="flex items-center gap-1 absolute left-3 top-1/2 -translate-y-1/2">
+                  <button
+                    type="button"
+                    onClick={() => fileInputRef.current?.click()}
+                    className="p-1.5 rounded-full hover:bg-muted transition-colors"
+                    title="Attach file"
+                  >
+                    <Icon
+                      icon="clarity:paperclip-line"
+                      className="h-5 w-5 text-amber-500"
+                    />
+                  </button>
+                </div>
+                <Textarea
+                  ref={textareaRef}
+                  placeholder="Send a message..."
+                  value={messageInput}
+                  onChange={(e) => handleTypingChange(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" && !e.shiftKey) {
+                      e.preventDefault();
+                      handleSendMessage();
+                    }
+                  }}
+                  disabled={sendingMessage}
+                  rows={1}
+                  className={cn(
+                    "w-full min-w-0 max-w-full min-h-[52px] max-h-16 py-3.5 pl-12 pr-4 rounded-2xl resize-none ",
+                    "bg-muted/50 border border-border",
+                    "text-foreground placeholder:text-muted-foreground",
+                    "focus:outline-none focus:ring-0 focus:border-none",
+                    "disabled:opacity-50 disabled:cursor-not-allowed",
+                    "break-words overflow-x-hidden overflow-y-auto"
+                  )}
+                />
+              </div>
+
+              {/* Action buttons */}
+              <div className="flex items-center gap-1 pb-1 !flex-shrink-0">
+                {selectedChat?.chatType === "group" &&
+                mentionableParticipants.length > 0 ? (
+                  <Popover
+                    open={mentionPickerOpen}
+                    onOpenChange={setMentionPickerOpen}
+                  >
+                    <PopoverTrigger asChild>
+                      <button
+                        type="button"
+                        className="p-2 rounded-full hover:bg-muted transition-colors"
+                        title="Mention"
+                      >
+                        <Icon
+                          icon="mdi:at"
+                          className="h-5 w-5 text-amber-500"
+                        />
+                      </button>
+                    </PopoverTrigger>
+                    <PopoverContent
+                      className="w-80 p-0"
+                      align="start"
+                      side="top"
+                    >
+                      <Command>
+                        <CommandInput
+                          placeholder="Search participants..."
+                          value={mentionSearch}
+                          onValueChange={setMentionSearch}
+                        />
+                        <CommandList>
+                          <CommandEmpty>No participants found.</CommandEmpty>
+                          <CommandGroup heading="Mention someone">
+                            {filteredMentionableParticipants.map(
+                              (participant) => {
+                                const userName =
+                                  participant.user.name ||
+                                  `${participant.user.firstName || ""} ${
+                                    participant.user.lastName || ""
+                                  }`.trim() ||
+                                  "User";
+                                const userInitials =
+                                  participant.user.firstName?.[0] ||
+                                  participant.user.name?.[0] ||
+                                  "U";
+                                return (
+                                  <CommandItem
+                                    key={participant.user._id}
+                                    onSelect={() =>
+                                      handleMentionSelect(participant)
+                                    }
+                                    className="flex items-center gap-2 cursor-pointer"
+                                  >
+                                    <Avatar className="h-8 w-8">
+                                      <AvatarFallback className="bg-primary/10 text-primary text-xs">
+                                        {userInitials.toUpperCase()}
+                                      </AvatarFallback>
+                                    </Avatar>
+                                    <div className="flex-1 min-w-0">
+                                      <p className="text-sm font-medium text-foreground truncate">
+                                        {userName}
+                                      </p>
+                                      {participant.role && (
+                                        <p className="text-xs text-muted-foreground truncate">
+                                          {participant.role}
+                                        </p>
+                                      )}
+                                    </div>
+                                    {participant.role === "admin" && (
+                                      <Badge
+                                        variant="secondary"
+                                        className="text-xs"
+                                      >
+                                        Admin
+                                      </Badge>
+                                    )}
+                                  </CommandItem>
+                                );
+                              }
+                            )}
+                          </CommandGroup>
+                        </CommandList>
+                      </Command>
+                    </PopoverContent>
+                  </Popover>
+                ) : null}
+                <button
+                  type="button"
+                  onClick={() => imageInputRef.current?.click()}
+                  className="p-2 rounded-full hover:bg-muted transition-colors"
+                  title="Add image"
+                >
+                  <Icon icon="mage:image" className="h-5 w-5 text-amber-500" />
+                </button>
+                <EmojiPickerComponent onEmojiSelect={handleEmojiSelect}>
+                  <button
+                    type="button"
+                    className="p-2 rounded-full hover:bg-muted transition-colors"
+                    title="Emoji"
+                  >
+                    <Icon icon="ph:smiley" className="h-5 w-5 text-amber-500" />
+                  </button>
+                </EmojiPickerComponent>
+                {!isRecording && !audioBlob && (
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      handleStartRecording();
+                    }}
+                    className="p-2 rounded-full hover:bg-muted transition-colors"
+                    title="Voice message"
+                  >
+                    <Icon
+                      icon="mage:microphone"
+                      className="h-5 w-5 text-amber-500"
+                    />
+                  </button>
                 )}
-              </Button>
+                {isRecording && (
+                  <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-destructive/10">
+                    <div className="flex items-center gap-2">
+                      <div className="w-2 h-2 rounded-full bg-destructive animate-pulse" />
+                      <span className="text-xs text-destructive font-medium">
+                        {Math.floor(duration / 60)}:
+                        {String(duration % 60).padStart(2, "0")}
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        handleStopRecording();
+                      }}
+                      className="p-1 rounded-full hover:bg-destructive/20 transition-colors"
+                      title="Stop recording"
+                    >
+                      <Icon
+                        icon="mage:stop"
+                        className="h-4 w-4 text-destructive"
+                      />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        handleCancelRecording();
+                      }}
+                      className="p-1 rounded-full hover:bg-destructive/20 transition-colors"
+                      title="Cancel"
+                    >
+                      <Icon
+                        icon="mage:close"
+                        className="h-4 w-4 text-destructive"
+                      />
+                    </button>
+                  </div>
+                )}
+                <Button
+                  size="sm"
+                  onClick={handleSendMessage}
+                  disabled={
+                    sendingMessage ||
+                    isUploading ||
+                    (!messageInput.trim() &&
+                      selectedFiles.length === 0 &&
+                      !audioBlob)
+                  }
+                  className="rounded-full px-4 gap-1.5 bg-pink-500 hover:bg-pink-600 text-white"
+                >
+                  {isUploading ? (
+                    <>
+                      <Icon
+                        icon="mage:loader"
+                        className="h-4 w-4 animate-spin"
+                      />
+                      Uploading...
+                    </>
+                  ) : (
+                    <>
+                      Send
+                      <Icon icon="mage:send" className="h-4 w-4" />
+                    </>
+                  )}
+                </Button>
+              </div>
             </div>
           </div>
         </div>
