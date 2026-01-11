@@ -126,29 +126,31 @@ const SalesSidebar = () => {
       collapsible="icon"
       className="border-r border-sidebar-border"
     >
-      <SidebarHeader>
-        <div className="flex items-center justify-between px-2">
-          <div className="flex items-center overflow-hidden">
-            {state === "collapsed" ? (
-              <Image
-                src="/logo-short.png"
-                alt="MickkyStore Logo"
-                width={180}
-                height={40}
-                className="h-8 object-contain"
-              />
-            ) : (
-              <Image
-                src="/logo.png"
-                alt="MickkyStore Logo"
-                width={180}
-                height={40}
-                className="h-8 object-contain"
-              />
-            )}
+      <Link href={"/dashboard/sales-rep"}>
+        <SidebarHeader>
+          <div className="flex items-center justify-between px-2">
+            <div className="flex items-center overflow-hidden">
+              {state === "collapsed" ? (
+                <Image
+                  src="/logo-short.png"
+                  alt="MickkyStore Logo"
+                  width={180}
+                  height={40}
+                  className="h-8 object-contain"
+                />
+              ) : (
+                <Image
+                  src="/logo.png"
+                  alt="MickkyStore Logo"
+                  width={180}
+                  height={40}
+                  className="h-8 object-contain"
+                />
+              )}
+            </div>
           </div>
-        </div>
-      </SidebarHeader>
+        </SidebarHeader>
+      </Link>
 
       <SidebarContent>
         <SidebarGroup>
@@ -243,8 +245,8 @@ const SalesSidebar = () => {
                         item.isDestructive
                           ? "text-destructive hover:bg-destructive/10 hover:text-destructive"
                           : active
-                            ? "gradient-primary text-white hover:bg-gradient-primary hover:text-white data-[active=true]:gradient-primary data-[active=true]:text-white"
-                            : "text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
+                          ? "gradient-primary text-white hover:bg-gradient-primary hover:text-white data-[active=true]:gradient-primary data-[active=true]:text-white"
+                          : "text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
                       }
                     >
                       <Link href={item.href}>
