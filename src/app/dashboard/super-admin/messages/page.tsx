@@ -682,7 +682,7 @@ const DeliveryChatApp = () => {
         ${showRightPanel ? "translate-x-0" : "translate-x-full"}
         lg:translate-x-0 lg:relative
         fixed right-0 top-0 h-full w-80 sm:w-80 md:w-80 lg:w-80
-        bg-card border-l border-border flex flex-col z-50
+        bg-card border-l border-border flex-col z-50
         transition-transform duration-300 ease-in-out
         hidden lg:flex
         ${showRightPanel ? "flex" : ""}

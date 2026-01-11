@@ -445,7 +445,7 @@ const CalendarPage = () => {
             </div>
 
             <div className="flex gap-2">
-              <button
+              {/* <button
                 onClick={() => {
                   // Navigate to edit page or open edit modal
                   router.push(
@@ -456,15 +456,15 @@ const CalendarPage = () => {
               >
                 <Edit className="w-4 h-4" />
                 Edit
-              </button>
-              <button
+              </button> */}
+              {/* <button
                 onClick={() => handleDeleteClick(selectedEvent._id)}
                 disabled={operationLoading}
                 className="flex-1 bg-destructive text-destructive-foreground px-4 py-2 rounded-lg hover:bg-destructive/90 flex items-center justify-center gap-2 disabled:opacity-50 transition-colors"
               >
                 <Trash2 className="w-4 h-4" />
                 Delete
-              </button>
+              </button> */}
             </div>
           </div>
         </div>
