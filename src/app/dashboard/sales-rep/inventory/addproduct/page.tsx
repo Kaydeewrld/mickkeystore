@@ -116,11 +116,7 @@ const productFormSchema = z.object({
         message: "Cost price must be a positive number",
       }
     ),
-  profit: z
-    .string()
-    .refine((val) => val === "" || (!isNaN(Number(val)) && Number(val) >= 0), {
-      message: "Profit must be a valid number",
-    }),
+  profit: z.string().optional(),
   tax: z
     .string()
     .min(1, "Tax is required")
@@ -284,7 +280,7 @@ const NewItemForm = () => {
       costPrice: "",
       sellingPrice: "",
       profit: "",
-      tax: "0",
+      tax: "7.5",
       sellingTax: "",
       purchaseDescription: "",
       salesDescription: "",
@@ -578,6 +574,32 @@ const NewItemForm = () => {
     const sellingPriceNum = parseFloat(removeCommas(sellingPrice || "")) || 0;
     return sellingPriceNum - costPriceNum;
   }, [costPrice, sellingPrice]);
+
+  // Sync profitPrice with form state (only when costPrice or sellingPrice changes)
+  useEffect(() => {
+    // Only sync if both costPrice and sellingPrice have values
+    const costPriceValue = removeCommas(costPrice || "");
+    const sellingPriceValue = removeCommas(sellingPrice || "");
+
+    if (costPriceValue && sellingPriceValue) {
+      const profitValue = formatNumberWithCommas(profitPrice.toString());
+      const currentProfit = form.getValues("profit");
+      // Only update if the calculated value is different from current value
+      // This prevents overwriting when loading a product
+      if (
+        !currentProfit ||
+        currentProfit === "" ||
+        currentProfit !== profitValue
+      ) {
+        form.setValue("profit", profitValue, {
+          shouldValidate: false,
+          shouldDirty: false,
+        });
+      }
+    }
+
+    console.log("profitValue", form.watch("profit"));
+  }, [profitPrice, costPrice, sellingPrice, form]);
 
   const handleCancel = () => {
     setShowCancelModal(true);
@@ -1170,10 +1192,10 @@ const NewItemForm = () => {
                         </FormLabel>
                         <FormControl>
                           <Input
-                            type="number"
+                            type="text"
                             placeholder="Enter profit amount"
                             {...field}
-                            value={profitPrice.toString()}
+                            value={field.value || ""}
                             readOnly
                           />
                         </FormControl>
@@ -1211,7 +1233,7 @@ const NewItemForm = () => {
                     )}
                   />
 
-                  <FormField
+                  {/* <FormField
                     control={form.control}
                     name="purchaseDescription"
                     render={({ field }) => (
@@ -1229,7 +1251,7 @@ const NewItemForm = () => {
                         <FormMessage />
                       </FormItem>
                     )}
-                  />
+                  /> */}
 
                   <FormField
                     control={form.control}
@@ -1370,7 +1392,7 @@ const NewItemForm = () => {
                     )}
                   />
 
-                  <FormField
+                  {/* <FormField
                     control={form.control}
                     name="salesDescription"
                     render={({ field }) => (
@@ -1388,185 +1410,8 @@ const NewItemForm = () => {
                         <FormMessage />
                       </FormItem>
                     )}
-                  />
+                  /> */}
                 </div>
-              </div>
-            </CardContent>
-          </Card>
-
-          {/* Branch Information Section */}
-          <Card>
-            <CardContent className="p-6">
-              <div className="mb-6">
-                <CardTitle className="text-xl font-semibold text-foreground mb-1">
-                  Branch Information
-                </CardTitle>
-                <CardDescription>
-                  Select branch location and stock quantities
-                </CardDescription>
-              </div>
-
-              <div className="space-y-4 mb-6">
-                {stockLocationFields.map((field, index) => (
-                  <div
-                    key={field.id}
-                    className="p-4 border border-border rounded-lg bg-muted/30"
-                  >
-                    <div className="flex items-center justify-between mb-4">
-                      <h4 className="text-sm font-medium text-foreground">
-                        Location {index + 1}
-                      </h4>
-                      {stockLocationFields.length > 1 && (
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="icon"
-                          className="h-8 w-8 text-destructive hover:text-destructive hover:bg-destructive/10"
-                          onClick={() => removeStockLocation(index)}
-                        >
-                          <X className="h-4 w-4" />
-                        </Button>
-                      )}
-                    </div>
-                    <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-                      <FormField
-                        control={form.control}
-                        name={`stockLocations.${index}.branchId`}
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormLabel className="text-sm font-medium text-foreground">
-                              Branch Location{" "}
-                              <span className="text-destructive">*</span>
-                            </FormLabel>
-                            <Select
-                              onValueChange={field.onChange}
-                              value={field.value}
-                              disabled={branchesLoading}
-                            >
-                              <FormControl>
-                                <SelectTrigger>
-                                  <SelectValue placeholder="Select branch" />
-                                </SelectTrigger>
-                              </FormControl>
-                              <SelectContent>
-                                {branches.map((branch) => (
-                                  <SelectItem
-                                    key={branch._id}
-                                    value={branch._id}
-                                  >
-                                    {branch.name}
-                                  </SelectItem>
-                                ))}
-                              </SelectContent>
-                            </Select>
-                            <FormMessage />
-                            {branchesError && index === 0 && (
-                              <p className="text-xs text-destructive mt-1">
-                                {branchesError}
-                              </p>
-                            )}
-                          </FormItem>
-                        )}
-                      />
-
-                      <FormField
-                        control={form.control}
-                        name={`stockLocations.${index}.openingStock`}
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormLabel className="text-sm font-medium text-foreground">
-                              Opening Stock{" "}
-                              <span className="text-destructive">*</span>
-                            </FormLabel>
-                            <FormControl>
-                              <Input
-                                type="number"
-                                placeholder="Enter opening stock"
-                                {...field}
-                              />
-                            </FormControl>
-                            <FormMessage />
-                          </FormItem>
-                        )}
-                      />
-
-                      <FormField
-                        control={form.control}
-                        name={`stockLocations.${index}.closingStock`}
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormLabel className="text-sm font-medium text-foreground">
-                              Closing Stock{" "}
-                              <span className="text-destructive">*</span>
-                            </FormLabel>
-                            <FormControl>
-                              <Input
-                                type="number"
-                                placeholder="Enter closing stock"
-                                {...field}
-                              />
-                            </FormControl>
-                            <FormMessage />
-                          </FormItem>
-                        )}
-                      />
-                    </div>
-                  </div>
-                ))}
-
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() =>
-                    appendStockLocation({
-                      branchId: "",
-                      openingStock: "",
-                      closingStock: "",
-                    })
-                  }
-                  className="w-full"
-                >
-                  <Plus className="h-4 w-4 mr-2" />
-                  Add More Locations
-                </Button>
-              </div>
-
-              {/* Action Buttons */}
-              <div className="flex items-center gap-4 pt-4 border-t border-border">
-                <Button
-                  type="submit"
-                  disabled={
-                    branchesLoading ||
-                    categoriesLoading ||
-                    vendorsLoading ||
-                    saveLoading ||
-                    (isEditMode && productLoading)
-                  }
-                  className="bg-[#E866B7] hover:bg-[#D840A3] text-white"
-                >
-                  {saveLoading || (isEditMode && productLoading) ? (
-                    <>
-                      <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                      {isEditMode && productLoading
-                        ? "Loading..."
-                        : isUpdating
-                        ? "Updating..."
-                        : "Saving..."}
-                    </>
-                  ) : isUpdating ? (
-                    "Update Product"
-                  ) : (
-                    "Create Product"
-                  )}
-                </Button>
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={handleCancel}
-                  disabled={saveLoading}
-                >
-                  Cancel
-                </Button>
               </div>
             </CardContent>
           </Card>
