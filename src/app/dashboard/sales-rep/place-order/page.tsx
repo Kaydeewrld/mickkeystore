@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { Icon } from "@iconify/react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -8,10 +8,12 @@ import { z } from "zod";
 import { useProductSales } from "@/hooks/useProductSales";
 import { useBranches } from "@/hooks/useBranches";
 import { useAuth } from "@/hooks/useAuth";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, UseQueryOptions } from "@tanstack/react-query";
 import { superAdminProductsApi } from "@/api/superAdminProductsApi";
 import { useAvailableImeis } from "@/hooks/useAvailableImeis";
 import { toast } from "sonner";
+import { frontdeskApi } from "@/api/frontdeskApi";
+import type { Customer } from "@/api/customersApi";
 import {
   Card,
   CardContent,
@@ -43,6 +45,7 @@ import {
   Popover,
   PopoverContent,
   PopoverTrigger,
+  PopoverAnchor,
 } from "@/components/ui/popover";
 import {
   Command,
@@ -52,9 +55,17 @@ import {
   CommandItem,
   CommandList,
 } from "@/components/ui/command";
-import { Check, ChevronLeft, Loader2, X } from "lucide-react";
+import {
+  Check,
+  ChevronLeft,
+  Loader2,
+  X,
+  ChevronsUpDown,
+  UserPlus,
+} from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { CreateProductSalesRequest } from "@/api/productSalesApi";
+import { CreateCustomerModal } from "@/components/customers/CreateCustomerModal";
 
 // Helper function to generate reference
 const generateReference = (): string => {
@@ -129,6 +140,10 @@ const steps = [
   },
 ];
 
+interface CustomersResponse {
+  customers?: Customer[];
+}
+
 export default function PlaceOrder() {
   const { user } = useAuth();
   const { branches, loading: branchesLoading } = useBranches({});
@@ -144,6 +159,71 @@ export default function PlaceOrder() {
     branchId: string;
     itemIndex: number;
   } | null>(null);
+
+  // Customer search state
+  const [customerComboboxOpen, setCustomerComboboxOpen] = useState(false);
+  const [customerSearchQuery, setCustomerSearchQuery] = useState("");
+  const [debouncedCustomerQuery, setDebouncedCustomerQuery] = useState("");
+  const [selectedCustomerId, setSelectedCustomerId] = useState<string | null>(
+    null
+  );
+  const [createCustomerModalOpen, setCreateCustomerModalOpen] = useState(false);
+
+  // Debounce customer search
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedCustomerQuery(customerSearchQuery);
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [customerSearchQuery]);
+
+  // Fetch customers with debounced search
+  const { data: customersData, isLoading: customersLoading } = useQuery({
+    queryKey: ["place-order-customers", debouncedCustomerQuery] as const,
+    queryFn: async (): Promise<CustomersResponse> => {
+      if (!debouncedCustomerQuery || debouncedCustomerQuery.trim().length < 2) {
+        return { customers: [] };
+      }
+      const response = await frontdeskApi.getCustomers({
+        search: debouncedCustomerQuery,
+        limit: 10,
+      });
+      return response.data as CustomersResponse;
+    },
+    enabled: !!debouncedCustomerQuery && debouncedCustomerQuery.length >= 2,
+  } as UseQueryOptions<CustomersResponse, Error>);
+
+  const customers = useMemo(
+    () => customersData?.customers || [],
+    [customersData?.customers]
+  );
+
+  // Handle customer selection
+  const handleCustomerSelect = (customer: Customer) => {
+    setSelectedCustomerId(customer._id);
+    form.setValue("customer_name", customer.name || "");
+    form.setValue("customer_phone_number", customer.phoneNumber || "");
+    form.setValue("customer_address", customer.address || "");
+    form.setValue("email", customer.email || "");
+    setCustomerComboboxOpen(false);
+    setCustomerSearchQuery("");
+  };
+
+  // Handle new customer creation
+  const handleCustomerCreated = (customer: {
+    name: string;
+    phoneNumber: string;
+    email: string;
+    address: string;
+  }) => {
+    form.setValue("customer_name", customer.name);
+    form.setValue("customer_phone_number", customer.phoneNumber);
+    form.setValue("customer_address", customer.address);
+    form.setValue("email", customer.email);
+    setCreateCustomerModalOpen(false);
+    setCustomerComboboxOpen(false);
+    toast.success("Customer created and added to form");
+  };
 
   const form = useForm({
     resolver: zodResolver(placeOrderSchema),
@@ -172,6 +252,7 @@ export default function PlaceOrder() {
       superAdminProductsApi.getProducts({
         limit: 100,
         branch: watchedValues.branch,
+        inStock: "true",
       }),
     enabled: !!watchedValues.branch,
   });
@@ -496,8 +577,8 @@ export default function PlaceOrder() {
                       step.number === currentStep
                         ? "bg-[#E866B7] text-white"
                         : step.number < currentStep
-                          ? "bg-green-500 text-white"
-                          : "bg-muted text-muted-foreground"
+                        ? "bg-green-500 text-white"
+                        : "bg-muted text-muted-foreground"
                     )}
                   >
                     {step.number}
@@ -545,14 +626,160 @@ export default function PlaceOrder() {
                       control={form.control}
                       name="customer_name"
                       render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Customer Name</FormLabel>
-                          <FormControl>
-                            <Input
-                              placeholder="Enter customer's full name"
-                              {...field}
-                            />
-                          </FormControl>
+                        <FormItem className="flex flex-col">
+                          <div className="flex items-center justify-between">
+                            <FormLabel>Customer Name</FormLabel>
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              onClick={() => {
+                                setCustomerComboboxOpen(false);
+                                setCreateCustomerModalOpen(true);
+                              }}
+                              className="text-xs h-7"
+                            >
+                              <UserPlus className="h-3 w-3 mr-1" />
+                              New Customer
+                            </Button>
+                          </div>
+                          <Popover
+                            open={customerComboboxOpen}
+                            onOpenChange={setCustomerComboboxOpen}
+                            modal={false}
+                          >
+                            <PopoverAnchor asChild>
+                              <div className="relative">
+                                <FormControl>
+                                  <Input
+                                    placeholder="Search customer by name..."
+                                    value={
+                                      customerSearchQuery || field.value || ""
+                                    }
+                                    onChange={(e) => {
+                                      setCustomerSearchQuery(e.target.value);
+                                      field.onChange(e.target.value);
+                                      if (!customerComboboxOpen) {
+                                        setCustomerComboboxOpen(true);
+                                      }
+                                    }}
+                                    onFocus={() =>
+                                      setCustomerComboboxOpen(true)
+                                    }
+                                    className="pr-10"
+                                  />
+                                </FormControl>
+                                <Button
+                                  type="button"
+                                  variant="ghost"
+                                  size="sm"
+                                  className="absolute right-0 top-0 h-full px-3 hover:bg-transparent"
+                                  onClick={() =>
+                                    setCustomerComboboxOpen(
+                                      !customerComboboxOpen
+                                    )
+                                  }
+                                >
+                                  <ChevronsUpDown className="h-4 w-4 text-muted-foreground" />
+                                </Button>
+                              </div>
+                            </PopoverAnchor>
+                            <PopoverContent
+                              className="w-[400px] p-0"
+                              align="start"
+                              onOpenAutoFocus={(e) => e.preventDefault()}
+                            >
+                              <Command shouldFilter={false}>
+                                <CommandInput
+                                  placeholder="Search customers..."
+                                  value={customerSearchQuery}
+                                  onValueChange={setCustomerSearchQuery}
+                                />
+                                <CommandList>
+                                  {customersLoading &&
+                                  debouncedCustomerQuery.length >= 2 ? (
+                                    <div className="flex items-center justify-center py-6">
+                                      <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
+                                      <span className="ml-2 text-sm text-muted-foreground">
+                                        Loading...
+                                      </span>
+                                    </div>
+                                  ) : customers.length === 0 ? (
+                                    <CommandEmpty>
+                                      <div className="flex flex-col items-center gap-2 py-4">
+                                        <p>
+                                          {customerSearchQuery.length < 2
+                                            ? "Type at least 2 characters to search"
+                                            : "No customers found"}
+                                        </p>
+                                        <Button
+                                          type="button"
+                                          variant="outline"
+                                          size="sm"
+                                          onClick={() => {
+                                            setCustomerComboboxOpen(false);
+                                            setCreateCustomerModalOpen(true);
+                                          }}
+                                        >
+                                          <UserPlus className="h-3 w-3 mr-1" />
+                                          Create New Customer
+                                        </Button>
+                                      </div>
+                                    </CommandEmpty>
+                                  ) : (
+                                    <>
+                                      <CommandGroup>
+                                        {customers.map((customer) => (
+                                          <CommandItem
+                                            key={customer._id}
+                                            value={customer._id}
+                                            onSelect={() =>
+                                              handleCustomerSelect(customer)
+                                            }
+                                          >
+                                            <Check
+                                              className={cn(
+                                                "mr-2 h-4 w-4",
+                                                selectedCustomerId ===
+                                                  customer._id
+                                                  ? "opacity-100"
+                                                  : "opacity-0"
+                                              )}
+                                            />
+                                            <div className="flex flex-col flex-1 min-w-0">
+                                              <p className="text-sm font-medium text-foreground">
+                                                {customer.name}
+                                              </p>
+                                              {customer.phoneNumber && (
+                                                <p className="text-xs text-muted-foreground truncate">
+                                                  {customer.phoneNumber}
+                                                </p>
+                                              )}
+                                            </div>
+                                          </CommandItem>
+                                        ))}
+                                      </CommandGroup>
+                                      <div className="border-t p-2">
+                                        <Button
+                                          type="button"
+                                          variant="outline"
+                                          size="sm"
+                                          className="w-full"
+                                          onClick={() => {
+                                            setCustomerComboboxOpen(false);
+                                            setCreateCustomerModalOpen(true);
+                                          }}
+                                        >
+                                          <UserPlus className="h-3 w-3 mr-1" />
+                                          Create New Customer
+                                        </Button>
+                                      </div>
+                                    </>
+                                  )}
+                                </CommandList>
+                              </Command>
+                            </PopoverContent>
+                          </Popover>
                           <FormMessage />
                         </FormItem>
                       )}
@@ -823,8 +1050,8 @@ export default function PlaceOrder() {
                                                       isSelected
                                                         ? "bg-primary text-primary-foreground"
                                                         : canSelect
-                                                          ? "bg-muted text-foreground hover:bg-muted/80"
-                                                          : "bg-muted/50 text-muted-foreground cursor-not-allowed opacity-50"
+                                                        ? "bg-muted text-foreground hover:bg-muted/80"
+                                                        : "bg-muted/50 text-muted-foreground cursor-not-allowed opacity-50"
                                                     )}
                                                   >
                                                     <span>{imeiData.imei}</span>
@@ -1180,6 +1407,14 @@ export default function PlaceOrder() {
           </CardContent>
         </Card>
       </div>
+
+      {/* Create Customer Modal */}
+      <CreateCustomerModal
+        open={createCustomerModalOpen}
+        onOpenChange={setCreateCustomerModalOpen}
+        onCustomerCreated={handleCustomerCreated}
+        defaultBranchId={form.watch("branch")}
+      />
     </div>
   );
 }
