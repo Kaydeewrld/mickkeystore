@@ -243,23 +243,6 @@ function NewSalesReceipt() {
   const loyaltyDiscounts: LoyaltyDiscount[] =
     loyaltyDiscountsData?.loyaltyDiscounts || [];
 
-  // Fetch products
-  const { data: productsData } = useQuery({
-    queryKey: ["products", { limit: 100 }],
-    queryFn: () =>
-      superAdminProductsApi.getProducts({
-        limit: 100,
-      }),
-  });
-
-  const products = productsData?.data?.products || [];
-
-  // Fetch available IMEIs when a product is selected
-  const { availableImeis, loading: imeisLoading } = useAvailableImeis(
-    selectedProductForImei?.productId || null,
-    selectedProductForImei?.branchId || null
-  );
-
   const form = useForm<ReceiptFormValues>({
     resolver: zodResolver(receiptFormSchema),
     defaultValues: {
@@ -291,6 +274,25 @@ function NewSalesReceipt() {
       type: "individual",
     },
   });
+  // Fetch products
+  const { data: productsData } = useQuery({
+    queryKey: ["products", { limit: 100, branch: form.watch("branch") }],
+    queryFn: () =>
+      superAdminProductsApi.getProducts({
+        limit: 100,
+        inStock: "true",
+        branch: form.watch("branch"),
+      }),
+    enabled: !!form.watch("branch"),
+  });
+
+  const products = productsData?.data?.products || [];
+
+  // Fetch available IMEIs when a product is selected
+  const { availableImeis, loading: imeisLoading } = useAvailableImeis(
+    selectedProductForImei?.productId || null,
+    selectedProductForImei?.branchId || null
+  );
 
   // Auto-populate form when customer is loaded from URL
   useEffect(() => {
