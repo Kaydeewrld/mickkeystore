@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import React, { useState, Suspense } from "react";
+import { SaleDetailsModal } from "./_components/SaleDetailsModal";
 import {
   Edit,
   AlertCircle,
@@ -51,6 +52,8 @@ const ProductDetailsContent = () => {
   const searchParams = useSearchParams();
   const productId = searchParams?.get("id");
   const [activeTab, setActiveTab] = useState("Overview");
+  const [selectedSaleId, setSelectedSaleId] = useState<string | null>(null);
+  const [isSaleModalOpen, setIsSaleModalOpen] = useState(false);
 
   const tabs = ["Overview", "History"];
 
@@ -606,13 +609,16 @@ const ProductDetailsContent = () => {
                             <TableCell>
                               <div className="flex items-center gap-2">
                                 <Receipt className="w-4 h-4 text-muted-foreground" />
-                                <Link
-                                  href={`/dashboard/front-desk/sales/receipt-details?id=${sale._id}`}
-                                  className="text-blue-500 hover:underline text-sm font-mono"
+                                <button
+                                  onClick={() => {
+                                    setSelectedSaleId(sale._id);
+                                    setIsSaleModalOpen(true);
+                                  }}
+                                  className="text-blue-500 hover:underline text-sm font-mono cursor-pointer"
                                 >
                                   {sale.sales_receipt ||
                                     sale._id.slice(-8).toUpperCase()}
-                                </Link>
+                                </button>
                               </div>
                             </TableCell>
                             <TableCell>
@@ -697,8 +703,8 @@ const ProductDetailsContent = () => {
                                   sale.status === "paid"
                                     ? "default"
                                     : sale.status === "unpaid"
-                                      ? "destructive"
-                                      : "secondary"
+                                    ? "destructive"
+                                    : "secondary"
                                 }
                                 className="flex items-center gap-1 w-fit"
                               >
@@ -774,6 +780,13 @@ const ProductDetailsContent = () => {
           <div className="p-4 lg:p-6">{renderTabContent()}</div>
         </div>
       </div>
+
+      {/* Sale Details Modal */}
+      <SaleDetailsModal
+        open={isSaleModalOpen}
+        onOpenChange={setIsSaleModalOpen}
+        saleId={selectedSaleId}
+      />
     </div>
   );
 };

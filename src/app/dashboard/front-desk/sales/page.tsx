@@ -347,12 +347,10 @@ export default function AccountingDashboard() {
               }
             >
               <SelectTrigger>
-                <SelectValue placeholder="Select a payment mode" />
+                <SelectValue placeholder="Payment mode" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="All Payment Modes">
-                  All Payment Modes
-                </SelectItem>
+                <SelectItem value="All Payment Modes">All</SelectItem>
                 <SelectItem value="cash">Cash</SelectItem>
                 <SelectItem value="POS">POS</SelectItem>
                 <SelectItem value="Bank Transfer">Bank Transfer</SelectItem>
