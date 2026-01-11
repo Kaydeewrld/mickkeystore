@@ -141,31 +141,33 @@ export function FrontDeskSidebar() {
       className="border-r border-border bg-card text-foreground"
     >
       {/* Logo Header */}
-      {!isCollapsed ? (
-        <SidebarHeader className=" p-4">
-          <div className="flex items-center justify-between">
-            <Image
-              src="/logo.png"
-              alt="MickkyStore Logo"
-              width={180}
-              height={40}
-              className="h-8 object-contain"
-            />
-          </div>
-        </SidebarHeader>
-      ) : (
-        <SidebarHeader className=" p-4">
-          <div className="flex items-center justify-between">
-            <Image
-              src="/logo-short.png"
-              alt="MickkyStore Logo"
-              width={180}
-              height={40}
-              className="h-8 object-contain"
-            />
-          </div>
-        </SidebarHeader>
-      )}
+      <Link href={"/dashboard/front-desk"}>
+        {!isCollapsed ? (
+          <SidebarHeader className=" p-4">
+            <div className="flex items-center justify-between">
+              <Image
+                src="/logo.png"
+                alt="MickkyStore Logo"
+                width={180}
+                height={40}
+                className="h-8 object-contain"
+              />
+            </div>
+          </SidebarHeader>
+        ) : (
+          <SidebarHeader className=" p-4">
+            <div className="flex items-center justify-between">
+              <Image
+                src="/logo-short.png"
+                alt="MickkyStore Logo"
+                width={180}
+                height={40}
+                className="h-8 object-contain"
+              />
+            </div>
+          </SidebarHeader>
+        )}
+      </Link>
       {/* Main Navigation Content */}
       <SidebarContent className="py-4">
         {/* Home Section */}

@@ -96,29 +96,31 @@ export function EngineerSidebar() {
       collapsible="icon"
       className="bg-sidebar border-r border-sidebar-border lg:rounded-tr-xl"
     >
-      <SidebarHeader>
-        <div className="flex items-center justify-between px-2">
-          <div className="flex items-center overflow-hidden">
-            {state === "collapsed" ? (
-              <Image
-                src="/logo-short.png"
-                alt="MickkyStore Logo"
-                width={180}
-                height={40}
-                className="h-8 object-contain dark:invert dark:brightness-0 dark:contrast-100"
-              />
-            ) : (
-              <Image
-                src="/logo.png"
-                alt="MickkyStore Logo"
-                width={180}
-                height={40}
-                className="h-8 object-contain dark:invert dark:brightness-0 dark:contrast-100"
-              />
-            )}
+      <Link href={"/dashboard/engineer"}>
+        <SidebarHeader>
+          <div className="flex items-center justify-between px-2">
+            <div className="flex items-center overflow-hidden">
+              {state === "collapsed" ? (
+                <Image
+                  src="/logo-short.png"
+                  alt="MickkyStore Logo"
+                  width={180}
+                  height={40}
+                  className="h-8 object-contain dark:invert dark:brightness-0 dark:contrast-100"
+                />
+              ) : (
+                <Image
+                  src="/logo.png"
+                  alt="MickkyStore Logo"
+                  width={180}
+                  height={40}
+                  className="h-8 object-contain dark:invert dark:brightness-0 dark:contrast-100"
+                />
+              )}
+            </div>
           </div>
-        </div>
-      </SidebarHeader>
+        </SidebarHeader>
+      </Link>
 
       <SidebarContent>
         <SidebarGroup>

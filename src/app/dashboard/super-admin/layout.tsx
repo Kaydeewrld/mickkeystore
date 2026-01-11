@@ -236,52 +236,54 @@ export default function DashboardLayout({
           collapsible="icon"
           className="border-r border-sidebar-border "
         >
-          <SidebarHeader className="">
-            <div className="flex items-center justify-between px-2 ">
-              <div className="flex items-center overflow-hidden">
-                {shouldCollapseToIcons ? (
-                  <Image
-                    src="/logo-short.png"
-                    alt="MickkyStore Logo"
-                    width={180}
-                    height={40}
-                    className="h-8 object-contain"
-                  />
-                ) : (
-                  <Image
-                    src="/logo.png"
-                    alt="MickkyStore Logo"
-                    width={180}
-                    height={40}
-                    className="h-8 object-contain"
-                  />
-                )}
-              </div>
-              {isOnMessagesRoute && (
-                <button
-                  className="hidden lg:block p-1 hover:bg-muted rounded transition-colors"
-                  onClick={toggleSidebarCollapse}
-                  aria-label={
-                    shouldCollapseToIcons
-                      ? "Expand sidebar"
-                      : "Collapse sidebar"
-                  }
-                >
+          <Link href={"/dashboard/super-admin"}>
+            <SidebarHeader className="">
+              <div className="flex items-center justify-between px-2 ">
+                <div className="flex items-center overflow-hidden">
                   {shouldCollapseToIcons ? (
-                    <Icon
-                      icon="mage:chevron-right"
-                      className="w-4 h-4 text-sidebar-foreground"
+                    <Image
+                      src="/logo-short.png"
+                      alt="MickkyStore Logo"
+                      width={180}
+                      height={40}
+                      className="h-8 object-contain"
                     />
                   ) : (
-                    <Icon
-                      icon="mage:chevron-left"
-                      className="w-4 h-4 text-sidebar-foreground"
+                    <Image
+                      src="/logo.png"
+                      alt="MickkyStore Logo"
+                      width={180}
+                      height={40}
+                      className="h-8 object-contain"
                     />
                   )}
-                </button>
-              )}
-            </div>
-          </SidebarHeader>
+                </div>
+                {isOnMessagesRoute && (
+                  <button
+                    className="hidden lg:block p-1 hover:bg-muted rounded transition-colors"
+                    onClick={toggleSidebarCollapse}
+                    aria-label={
+                      shouldCollapseToIcons
+                        ? "Expand sidebar"
+                        : "Collapse sidebar"
+                    }
+                  >
+                    {shouldCollapseToIcons ? (
+                      <Icon
+                        icon="mage:chevron-right"
+                        className="w-4 h-4 text-sidebar-foreground"
+                      />
+                    ) : (
+                      <Icon
+                        icon="mage:chevron-left"
+                        className="w-4 h-4 text-sidebar-foreground"
+                      />
+                    )}
+                  </button>
+                )}
+              </div>
+            </SidebarHeader>
+          </Link>
 
           <SidebarContent>
             <SidebarGroup>

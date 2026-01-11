@@ -154,7 +154,7 @@ export function AccountingSidebar() {
   const bottomItems: NavigationItem[] = [
     {
       name: "Contact Admin",
-      href: "/dashboard/accounting/contact-admin",
+      href: "mailto:mickkystoreventures@gmail.com",
       icon: Shield,
     },
     { name: "Log Out", href: "/logout", icon: LogOut, isLogout: true },
@@ -195,27 +195,29 @@ export function AccountingSidebar() {
     >
       {/* Logo Header */}
 
-      <SidebarHeader className=" p-4">
-        <div className="flex items-center justify-between">
-          {isCollapsed ? (
-            <Image
-              src="/logo-short.png"
-              alt="MickkyStore Logo"
-              width={180}
-              height={40}
-              className="h-8 object-contain"
-            />
-          ) : (
-            <Image
-              src="/logo.png"
-              alt="MickkyStore Logo"
-              width={180}
-              height={40}
-              className="h-8 object-contain"
-            />
-          )}
-        </div>
-      </SidebarHeader>
+      <Link href={"/dashboard/accounting"}>
+        <SidebarHeader className=" p-4">
+          <div className="flex items-center justify-between">
+            {isCollapsed ? (
+              <Image
+                src="/logo-short.png"
+                alt="MickkyStore Logo"
+                width={180}
+                height={40}
+                className="h-8 object-contain"
+              />
+            ) : (
+              <Image
+                src="/logo.png"
+                alt="MickkyStore Logo"
+                width={180}
+                height={40}
+                className="h-8 object-contain"
+              />
+            )}
+          </div>
+        </SidebarHeader>
+      </Link>
 
       {/* Main Navigation Content */}
       <SidebarContent className="py-4">
