@@ -1,6 +1,7 @@
 "use client";
 
 import { Package, AlertTriangle, DollarSign, CheckCircle } from "lucide-react";
+import Link from "next/link";
 
 interface MetricCardProps {
   title: string;
@@ -10,6 +11,7 @@ interface MetricCardProps {
   timeframe?: string;
   icon: React.ReactNode;
   bgColor: string;
+  href?: string;
 }
 
 const MetricCard = ({
@@ -20,6 +22,7 @@ const MetricCard = ({
   timeframe,
   icon,
   bgColor,
+  href,
 }: MetricCardProps) => {
   const formatPercentageChange = (percentage?: number, timeframe?: string) => {
     if (percentage === undefined || timeframe === undefined) return null;
@@ -35,8 +38,8 @@ const MetricCard = ({
     );
   };
 
-  return (
-    <div className="bg-card rounded-lg shadow-sm border border-border p-6">
+  const cardContent = (
+    <div className="bg-card rounded-lg shadow-sm border border-border p-6 transition-all hover:shadow-md hover:border-primary/50 cursor-pointer h-full">
       <div className="flex items-center justify-between">
         <div>
           <p className="text-sm text-muted-foreground mb-1">{title}</p>
@@ -54,6 +57,16 @@ const MetricCard = ({
       {formatPercentageChange(percentageChange, timeframe)}
     </div>
   );
+
+  if (href) {
+    return (
+      <Link href={href} className="block h-full">
+        {cardContent}
+      </Link>
+    );
+  }
+
+  return cardContent;
 };
 
 interface MetricCardsProps {
@@ -84,6 +97,7 @@ export function MetricCards({ stats, loading }: MetricCardsProps) {
         icon={
           <Package className="w-6 h-6 text-purple-600 dark:text-purple-400" />
         }
+        href="/dashboard/accounting/inventory"
       />
       <MetricCard
         title="Low Stock Alerts"
@@ -92,6 +106,7 @@ export function MetricCards({ stats, loading }: MetricCardsProps) {
         icon={
           <AlertTriangle className="w-6 h-6 text-yellow-600 dark:text-yellow-400" />
         }
+        href="/dashboard/accounting/reports/inventory"
       />
       <MetricCard
         title="Total Stock Value"
@@ -100,6 +115,7 @@ export function MetricCards({ stats, loading }: MetricCardsProps) {
         icon={
           <DollarSign className="w-6 h-6 text-teal-600 dark:text-teal-400" />
         }
+        href="/dashboard/accounting/reports/inventory"
       />
       <MetricCard
         title="Out of Stock"
@@ -108,6 +124,7 @@ export function MetricCards({ stats, loading }: MetricCardsProps) {
         icon={
           <CheckCircle className="w-6 h-6 text-red-600 dark:text-red-400" />
         }
+        href="/dashboard/accounting/inventory"
       />
     </div>
   );
