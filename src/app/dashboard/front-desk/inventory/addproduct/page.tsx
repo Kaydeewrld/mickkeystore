@@ -142,29 +142,8 @@ const productFormSchema = z.object({
         message: "Selling tax must be a number between 0 and 100",
       }
     ),
-  purchaseDescription: z.string().optional(),
-  salesDescription: z.string().optional(),
   supplier: z.string().min(1, "Supplier is required"),
   purchaseSource: z.string().min(1, "Purchase source is required"),
-  stockLocations: z
-    .array(
-      z.object({
-        branchId: z.string().min(1, "Branch location is required"),
-        openingStock: z
-          .string()
-          .min(1, "Opening stock is required")
-          .refine((val) => !isNaN(Number(val)) && Number(val) >= 0, {
-            message: "Opening stock must be a valid number",
-          }),
-        closingStock: z
-          .string()
-          .min(1, "Closing stock is required")
-          .refine((val) => !isNaN(Number(val)) && Number(val) >= 0, {
-            message: "Closing stock must be a valid number",
-          }),
-      })
-    )
-    .min(1, "At least one branch location is required"),
 });
 
 type ProductFormData = z.infer<typeof productFormSchema>;
@@ -282,17 +261,8 @@ const NewItemForm = () => {
       profit: "",
       tax: "7.5",
       sellingTax: "",
-      purchaseDescription: "",
-      salesDescription: "",
       supplier: "",
       purchaseSource: "",
-      stockLocations: [
-        {
-          branchId: "",
-          openingStock: "",
-          closingStock: "",
-        },
-      ],
     },
   });
 
@@ -419,13 +389,10 @@ const NewItemForm = () => {
           (
             product as Product & { sellingTax?: number }
           ).sellingTax?.toString() || "",
-        purchaseDescription: product.purchaseDescription || "",
-        salesDescription: product.sellingDescription || "",
         supplier: product.vendor?.name || "",
         purchaseSource:
           (product as Product & { purchaseSource?: string }).purchaseSource ||
           "",
-        stockLocations: stockLocations,
       });
 
       setSelectedProduct(product);
@@ -467,16 +434,6 @@ const NewItemForm = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [existingProduct, isEditMode, productLoading]);
 
-  // Use field array for dynamic stock locations
-  const {
-    fields: stockLocationFields,
-    append: appendStockLocation,
-    remove: removeStockLocation,
-  } = useFieldArray({
-    control: form.control,
-    name: "stockLocations",
-  });
-
   // Use field array for product units
   const {
     fields: productUnitFields,
@@ -490,7 +447,6 @@ const NewItemForm = () => {
   const quantity = form.watch("quantity");
   const imeiSku = form.watch("imeiSku") || [""];
   const itemName = form.watch("itemName");
-  const stockLocations = form.watch("stockLocations") || [];
 
   // Sync search query with form itemName
   useEffect(() => {
@@ -507,9 +463,6 @@ const NewItemForm = () => {
     const quantityNum = parseInt(quantity) || 0;
     const currentImeiCount = imeiSku.length;
     const currentProductUnitsCount = productUnitFields.length;
-
-    // Get default branch from first stock location
-    const defaultBranch = stockLocations[0]?.branchId || "";
 
     // Update IMEI/SKU array
     if (quantityNum > currentImeiCount) {
@@ -533,7 +486,7 @@ const NewItemForm = () => {
         appendProductUnit({
           imei: "",
           status: "available",
-          branch: defaultBranch,
+          branch: "",
           notes: "",
         });
       }
@@ -651,18 +604,11 @@ const NewItemForm = () => {
           })),
         costPrice: costPrice,
         sellingPrice: parseFloat(removeCommas(data.sellingPrice)),
-        purchaseDescription: data.purchaseDescription,
-        sellingDescription: data.salesDescription,
         tax: parseFloat(data.tax),
         sellingTax: sellingTaxValue,
         profit: removeCommas(String(profit)),
         vendor: selectedVendor?._id || data.supplier,
         purchaseSource: data.purchaseSource || "",
-        stockLocation: data.stockLocations.map((location) => ({
-          branch: location.branchId,
-          openingQuantity: parseInt(location.openingStock) || 0,
-          closingQuantity: parseInt(location.closingStock) || 0,
-        })),
       };
 
       if (selectedProduct || (isEditMode && productId)) {
@@ -701,8 +647,8 @@ const NewItemForm = () => {
         err
       );
       const errorMessage =
-        (err as { response?: { data?: { message?: string } } }).response?.data
-          ?.message ||
+        (err as { response?: { data?: { error?: string } } }).response?.data
+          ?.error ||
         `Failed to ${
           selectedProduct || isEditMode ? "update" : "create"
         } product`;
@@ -1415,6 +1361,44 @@ const NewItemForm = () => {
               </div>
             </CardContent>
           </Card>
+
+          {/* Action Buttons */}
+          <div className="flex items-center gap-4 pt-4 border-t border-border">
+            <Button
+              type="submit"
+              disabled={
+                branchesLoading ||
+                categoriesLoading ||
+                vendorsLoading ||
+                saveLoading ||
+                (isEditMode && productLoading)
+              }
+              className="bg-[#E866B7] hover:bg-[#D840A3] text-white"
+            >
+              {saveLoading || (isEditMode && productLoading) ? (
+                <>
+                  <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                  {isEditMode && productLoading
+                    ? "Loading..."
+                    : isUpdating
+                    ? "Updating..."
+                    : "Saving..."}
+                </>
+              ) : isUpdating ? (
+                "Update Product"
+              ) : (
+                "Create Product"
+              )}
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={handleCancel}
+              disabled={saveLoading}
+            >
+              Cancel
+            </Button>
+          </div>
         </form>
       </Form>
 
