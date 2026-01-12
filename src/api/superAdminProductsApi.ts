@@ -95,8 +95,8 @@ export interface CreateProduct {
   purchaseSource: string;
   stockLocation: {
     branch: string;
-    openingQuantity: number;
-    closingQuantity: number;
+    openingQuantity?: number;
+    closingQuantity?: number;
   }[];
 }
 
