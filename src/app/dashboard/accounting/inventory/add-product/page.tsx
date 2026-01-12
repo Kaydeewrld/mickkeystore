@@ -142,8 +142,29 @@ const productFormSchema = z.object({
         message: "Selling tax must be a number between 0 and 100",
       }
     ),
+  purchaseDescription: z.string().optional(),
+  salesDescription: z.string().optional(),
   supplier: z.string().min(1, "Supplier is required"),
   purchaseSource: z.string().min(1, "Purchase source is required"),
+  stockLocations: z
+    .array(
+      z.object({
+        branchId: z.string().min(1, "Branch location is required"),
+        openingStock: z
+          .string()
+          .optional()
+          .refine((val) => !isNaN(Number(val)) && Number(val) >= 0, {
+            message: "Opening stock must be a valid number",
+          }),
+        closingStock: z
+          .string()
+          .optional()
+          .refine((val) => !isNaN(Number(val)) && Number(val) >= 0, {
+            message: "Closing stock must be a valid number",
+          }),
+      })
+    )
+    .min(1, "At least one branch location is required"),
 });
 
 type ProductFormData = z.infer<typeof productFormSchema>;
@@ -261,8 +282,17 @@ const NewItemForm = () => {
       profit: "",
       tax: "7.5",
       sellingTax: "",
+      purchaseDescription: "",
+      salesDescription: "",
       supplier: "",
       purchaseSource: "",
+      stockLocations: [
+        {
+          branchId: "",
+          openingStock: "",
+          closingStock: "",
+        },
+      ],
     },
   });
 
@@ -389,10 +419,13 @@ const NewItemForm = () => {
           (
             product as Product & { sellingTax?: number }
           ).sellingTax?.toString() || "",
+        purchaseDescription: product.purchaseDescription || "",
+        salesDescription: product.sellingDescription || "",
         supplier: product.vendor?.name || "",
         purchaseSource:
           (product as Product & { purchaseSource?: string }).purchaseSource ||
           "",
+        stockLocations: stockLocations,
       });
 
       setSelectedProduct(product);
@@ -434,6 +467,16 @@ const NewItemForm = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [existingProduct, isEditMode, productLoading]);
 
+  // Use field array for dynamic stock locations
+  const {
+    fields: stockLocationFields,
+    append: appendStockLocation,
+    remove: removeStockLocation,
+  } = useFieldArray({
+    control: form.control,
+    name: "stockLocations",
+  });
+
   // Use field array for product units
   const {
     fields: productUnitFields,
@@ -447,6 +490,7 @@ const NewItemForm = () => {
   const quantity = form.watch("quantity");
   const imeiSku = form.watch("imeiSku") || [""];
   const itemName = form.watch("itemName");
+  const stockLocations = form.watch("stockLocations") || [];
 
   // Sync search query with form itemName
   useEffect(() => {
@@ -463,6 +507,9 @@ const NewItemForm = () => {
     const quantityNum = parseInt(quantity) || 0;
     const currentImeiCount = imeiSku.length;
     const currentProductUnitsCount = productUnitFields.length;
+
+    // Get default branch from first stock location
+    const defaultBranch = stockLocations[0]?.branchId || "";
 
     // Update IMEI/SKU array
     if (quantityNum > currentImeiCount) {
@@ -486,7 +533,7 @@ const NewItemForm = () => {
         appendProductUnit({
           imei: "",
           status: "available",
-          branch: "",
+          branch: defaultBranch,
           notes: "",
         });
       }
@@ -604,11 +651,16 @@ const NewItemForm = () => {
           })),
         costPrice: costPrice,
         sellingPrice: parseFloat(removeCommas(data.sellingPrice)),
+        purchaseDescription: data.purchaseDescription,
+        sellingDescription: data.salesDescription,
         tax: parseFloat(data.tax),
         sellingTax: sellingTaxValue,
         profit: removeCommas(String(profit)),
         vendor: selectedVendor?._id || data.supplier,
         purchaseSource: data.purchaseSource || "",
+        stockLocation: data.stockLocations.map((location) => ({
+          branch: location.branchId,
+        })),
       };
 
       if (selectedProduct || (isEditMode && productId)) {
@@ -647,8 +699,8 @@ const NewItemForm = () => {
         err
       );
       const errorMessage =
-        (err as { response?: { data?: { error?: string } } }).response?.data
-          ?.error ||
+        (err as { response?: { data?: { message?: string } } }).response?.data
+          ?.message ||
         `Failed to ${
           selectedProduct || isEditMode ? "update" : "create"
         } product`;
@@ -658,7 +710,6 @@ const NewItemForm = () => {
     }
   };
 
-  // Show loading state when fetching product in edit mode
   if (isEditMode && productLoading) {
     return (
       <div className="flex items-center justify-center min-h-screen">
@@ -1362,43 +1413,182 @@ const NewItemForm = () => {
             </CardContent>
           </Card>
 
-          {/* Action Buttons */}
-          <div className="flex items-center gap-4 pt-4 border-t border-border">
-            <Button
-              type="submit"
-              disabled={
-                branchesLoading ||
-                categoriesLoading ||
-                vendorsLoading ||
-                saveLoading ||
-                (isEditMode && productLoading)
-              }
-              className="bg-[#E866B7] hover:bg-[#D840A3] text-white"
-            >
-              {saveLoading || (isEditMode && productLoading) ? (
-                <>
-                  <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                  {isEditMode && productLoading
-                    ? "Loading..."
-                    : isUpdating
-                    ? "Updating..."
-                    : "Saving..."}
-                </>
-              ) : isUpdating ? (
-                "Update Product"
-              ) : (
-                "Create Product"
-              )}
-            </Button>
-            <Button
-              type="button"
-              variant="outline"
-              onClick={handleCancel}
-              disabled={saveLoading}
-            >
-              Cancel
-            </Button>
-          </div>
+          {/* Branch Information Section */}
+          <Card>
+            <CardContent className="p-6">
+              <div className="mb-6">
+                <CardTitle className="text-xl font-semibold text-foreground mb-1">
+                  Branch Information
+                </CardTitle>
+                <CardDescription>
+                  Select branch location and stock quantities
+                </CardDescription>
+              </div>
+
+              <div className="space-y-4 mb-6">
+                {stockLocationFields.map((field, index) => (
+                  <div
+                    key={field.id}
+                    className="p-4 border border-border rounded-lg bg-muted/30"
+                  >
+                    <div className="flex items-center justify-between mb-4">
+                      <h4 className="text-sm font-medium text-foreground">
+                        Location {index + 1}
+                      </h4>
+                      {stockLocationFields.length > 1 && (
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon"
+                          className="h-8 w-8 text-destructive hover:text-destructive hover:bg-destructive/10"
+                          onClick={() => removeStockLocation(index)}
+                        >
+                          <X className="h-4 w-4" />
+                        </Button>
+                      )}
+                    </div>
+                    <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+                      <FormField
+                        control={form.control}
+                        name={`stockLocations.${index}.branchId`}
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel className="text-sm font-medium text-foreground">
+                              Branch Location{" "}
+                              <span className="text-destructive">*</span>
+                            </FormLabel>
+                            <Select
+                              onValueChange={field.onChange}
+                              value={field.value}
+                              disabled={branchesLoading}
+                            >
+                              <FormControl>
+                                <SelectTrigger>
+                                  <SelectValue placeholder="Select branch" />
+                                </SelectTrigger>
+                              </FormControl>
+                              <SelectContent>
+                                {branches.map((branch) => (
+                                  <SelectItem
+                                    key={branch._id}
+                                    value={branch._id}
+                                  >
+                                    {branch.name}
+                                  </SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
+                            <FormMessage />
+                            {branchesError && index === 0 && (
+                              <p className="text-xs text-destructive mt-1">
+                                {branchesError}
+                              </p>
+                            )}
+                          </FormItem>
+                        )}
+                      />
+
+                      {/* <FormField
+                        control={form.control}
+                        name={`stockLocations.${index}.openingStock`}
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel className="text-sm font-medium text-foreground">
+                              Opening Stock{" "}
+                              <span className="text-destructive">*</span>
+                            </FormLabel>
+                            <FormControl>
+                              <Input
+                                type="number"
+                                placeholder="Enter opening stock"
+                                {...field}
+                              />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+
+                      <FormField
+                        control={form.control}
+                        name={`stockLocations.${index}.closingStock`}
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel className="text-sm font-medium text-foreground">
+                              Closing Stock{" "}
+                              <span className="text-destructive">*</span>
+                            </FormLabel>
+                            <FormControl>
+                              <Input
+                                type="number"
+                                placeholder="Enter closing stock"
+                                {...field}
+                              />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      /> */}
+                    </div>
+                  </div>
+                ))}
+
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() =>
+                    appendStockLocation({
+                      branchId: "",
+                      openingStock: "",
+                      closingStock: "",
+                    })
+                  }
+                  className="w-full"
+                >
+                  <Plus className="h-4 w-4 mr-2" />
+                  Add More Locations
+                </Button>
+              </div>
+
+              {/* Action Buttons */}
+              <div className="flex items-center gap-4 pt-4 border-t border-border">
+                <Button
+                  type="submit"
+                  disabled={
+                    branchesLoading ||
+                    categoriesLoading ||
+                    vendorsLoading ||
+                    saveLoading ||
+                    (isEditMode && productLoading)
+                  }
+                  className="bg-[#E866B7] hover:bg-[#D840A3] text-white"
+                >
+                  {saveLoading || (isEditMode && productLoading) ? (
+                    <>
+                      <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                      {isEditMode && productLoading
+                        ? "Loading..."
+                        : isUpdating
+                        ? "Updating..."
+                        : "Saving..."}
+                    </>
+                  ) : isUpdating ? (
+                    "Update Product"
+                  ) : (
+                    "Create Product"
+                  )}
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={handleCancel}
+                  disabled={saveLoading}
+                >
+                  Cancel
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
         </form>
       </Form>
 
