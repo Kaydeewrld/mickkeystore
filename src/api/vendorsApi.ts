@@ -19,7 +19,7 @@ export interface CreateVendorRequest {
   name: string;
   // products: string[];
   // quantity: number;
-  buying_price: number;
+  // buying_price: number;
   phone_number: string;
   email: string;
   type: 'not taking return' | 'taking return';
@@ -29,7 +29,7 @@ export interface UpdateVendorRequest {
   name?: string;
   // product?: string;
   // quantity?: number;
-  buying_price?: number;
+  // buying_price?: number;
   phone_number?: string;
   email?: string;
   type?: 'not taking return' | 'taking return';
