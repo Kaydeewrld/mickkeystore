@@ -89,7 +89,7 @@ const VendorsDashboard = () => {
     vendorName: "",
     // product: "",
     // quantity: "",
-    buyingPrice: "",
+    // buyingPrice: "",
     contactNumber: "",
     email: "",
     type: "Not taking return",
@@ -144,7 +144,7 @@ const VendorsDashboard = () => {
         name: formData.vendorName,
         // products: [formData.product],
         // quantity: parseInt(formData.quantity) || 0,
-        buying_price: parseFloat(formData.buyingPrice) || 0,
+        // buying_price: parseFloat(formData.buyingPrice) || 0,
         phone_number: formData.contactNumber,
         email: formData.email,
         type: formData.type.toLowerCase() as
@@ -158,7 +158,7 @@ const VendorsDashboard = () => {
         vendorName: "",
         // product: "",
         // quantity: "",
-        buyingPrice: "",
+        // buyingPrice: "",
         contactNumber: "",
         email: "",
         type: "not taking return",
@@ -176,7 +176,7 @@ const VendorsDashboard = () => {
       vendorName: "",
       // product: "",
       // quantity: "",
-      buyingPrice: "",
+      // buyingPrice: "",
       contactNumber: "",
       email: "",
       type: "Not taking return",
@@ -253,9 +253,9 @@ const VendorsDashboard = () => {
                 ? "Taking Return"
                 : "Not Taking Return",
             Quantity: vendor.quantity || 0,
-            "Buying Price": vendor.buying_price
-              ? formatCurrency(vendor.buying_price)
-              : "N/A",
+            // "Buying Price": vendor.buying_price
+            //   ? formatCurrency(vendor.buying_price)
+            //   : "N/A",
             "Vendor ID": vendor._id || "N/A",
           });
         });
@@ -283,16 +283,16 @@ const VendorsDashboard = () => {
           "Buying Price": "",
           "Vendor ID": "",
         });
-        dataToExport.push({
-          "Vendor Name": "Total Buying Value",
-          Products: formatCurrency(stats.total_buying_value),
-          "Contact Number": "",
-          Email: "",
-          Type: "",
-          Quantity: "",
-          "Buying Price": "",
-          "Vendor ID": "",
-        });
+        // dataToExport.push({
+        //   "Vendor Name": "Total Buying Value",
+        //   Products: formatCurrency(stats.total_buying_value),
+        //   "Contact Number": "",
+        //   Email: "",
+        //   Type: "",
+        //   Quantity: "",
+        //   "Buying Price": "",
+        //   "Vendor ID": "",
+        // });
         if (stats.vendors_by_type && stats.vendors_by_type.length > 0) {
           stats.vendors_by_type.forEach((typeStat) => {
             dataToExport.push({
@@ -375,7 +375,7 @@ const VendorsDashboard = () => {
           ))}
         </div>
       ) : stats ? (
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div className="grid grid-cols-2 gap-6">
           <Link href="#vendors">
             <Card className="bg-gradient-to-br from-blue-500 to-cyan-500 text-white">
               <CardContent className="p-6">
@@ -389,7 +389,7 @@ const VendorsDashboard = () => {
               </CardContent>
             </Card>
           </Link>
-          <Link href="#vendors">
+          {/* <Link href="#vendors">
             <Card className="bg-gradient-to-br from-emerald-500 to-green-500 text-white">
               <CardContent className="p-6">
                 <div className="flex items-center justify-between">
@@ -405,7 +405,7 @@ const VendorsDashboard = () => {
                 </div>
               </CardContent>
             </Card>
-          </Link>
+          </Link> */}
           <Link href="#vendors">
             <Card className="bg-gradient-to-br from-amber-500 to-orange-500 text-white">
               <CardContent className="p-6">
@@ -792,7 +792,7 @@ const VendorsDashboard = () => {
                 />
               </div> */}
 
-              <div>
+              {/* <div>
                 <label className="block text-sm font-medium text-foreground mb-1">
                   Buying Price
                 </label>
@@ -803,7 +803,7 @@ const VendorsDashboard = () => {
                   onChange={handleInputChange}
                   placeholder="Enter buying price"
                 />
-              </div>
+              </div> */}
 
               <div>
                 <label className="block text-sm font-medium text-foreground mb-1">

@@ -33,7 +33,6 @@ export function CreateVendorModal({
   >("not taking return");
   const [formData, setFormData] = useState({
     vendorName: "",
-    buyingPrice: "",
     contactNumber: "",
     email: "",
     type: "not taking return" as "not taking return" | "taking return",
@@ -46,7 +45,6 @@ export function CreateVendorModal({
     if (!open) {
       setFormData({
         vendorName: "",
-        buyingPrice: "",
         contactNumber: "",
         email: "",
         type: "not taking return",
@@ -72,7 +70,6 @@ export function CreateVendorModal({
     try {
       const vendorData: CreateVendorRequest = {
         name: formData.vendorName,
-        buying_price: parseFloat(formData.buyingPrice) || 0,
         phone_number: formData.contactNumber,
         email: formData.email,
         type: supplierType,
@@ -145,18 +142,6 @@ export function CreateVendorModal({
                 value={formData.vendorName}
                 onChange={handleInputChange}
                 placeholder="Enter Vendor's name"
-              />
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="buyingPrice">Buying Price</Label>
-              <Input
-                id="buyingPrice"
-                type="text"
-                name="buyingPrice"
-                value={formData.buyingPrice}
-                onChange={handleInputChange}
-                placeholder="Enter buying price"
               />
             </div>
 

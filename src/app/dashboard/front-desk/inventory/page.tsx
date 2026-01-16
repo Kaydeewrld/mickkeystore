@@ -527,7 +527,7 @@ const AccountingDashboard = () => {
             asChild
             className="bg-[#E866B7] hover:bg-[#D840A3] text-white"
           >
-            <Link href="/dashboard/front-desk/sales">
+            <Link href="/dashboard/front-desk/sales/new-receipt">
               <Plus className="w-4 h-4 mr-2" />
               New Receipt
             </Link>
