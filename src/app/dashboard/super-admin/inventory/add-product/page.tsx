@@ -87,7 +87,6 @@ const productFormSchema = z.object({
       }
     ),
   itemName: z.string().min(1, "Item name is required"),
-  category: z.string().min(1, "Category is required"),
   quantity: z
     .string()
     .refine((val) => val === "" || (!isNaN(Number(val)) && Number(val) >= 0), {
@@ -144,8 +143,6 @@ const productFormSchema = z.object({
     ),
   purchaseDescription: z.string().optional(),
   salesDescription: z.string().optional(),
-  supplier: z.string().min(1, "Supplier is required"),
-  purchaseSource: z.string().min(1, "Purchase source is required"),
   stockLocations: z
     .array(
       z.object({
@@ -204,6 +201,11 @@ const NewItemForm = () => {
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [searchDebounceTimer, setSearchDebounceTimer] =
     useState<NodeJS.Timeout | null>(null);
+
+  // Separate state for select fields to allow independent processing
+  const [selectedCategory, setSelectedCategory] = useState("");
+  const [selectedVendor, setSelectedVendor] = useState("");
+  const [selectedPurchaseSource, setSelectedPurchaseSource] = useState("");
 
   const {
     branches,
@@ -273,7 +275,6 @@ const NewItemForm = () => {
     resolver: zodResolver(productFormSchema),
     defaultValues: {
       itemName: "",
-      category: "",
       quantity: "",
       imeiSku: [""],
       productUnits: [],
@@ -284,8 +285,6 @@ const NewItemForm = () => {
       sellingTax: "",
       purchaseDescription: "",
       salesDescription: "",
-      supplier: "",
-      purchaseSource: "",
       stockLocations: [
         {
           branchId: "",
@@ -348,92 +347,113 @@ const NewItemForm = () => {
   }, [searchQuery, searchProducts]);
 
   // Load product data into form
-  const loadProductIntoForm = useCallback(
-    (product: Product) => {
-      const profitValue = product.sellingPrice - product.costPrice;
+  const loadProductIntoForm = (product: Product) => {
+    const categoryId =
+      typeof product.category === "string"
+        ? product.category
+        : product.category?._id || "";
 
-      const stockLocations =
-        product.stockLocation && product.stockLocation.length > 0
-          ? product.stockLocation.map((loc) => ({
-              branchId: loc.branch?._id || "",
-              openingStock: loc.openingQuantity?.toString() || "0",
-              closingStock: loc.closingQuantity?.toString() || "0",
-            }))
-          : [
-              {
-                branchId: "",
-                openingStock: "",
-                closingStock: "",
-              },
-            ];
+    const vendorId =
+      typeof product.vendor === "string"
+        ? product.vendor
+        : product.vendor?._id || "";
 
-      const quantityNum = product.quantity || 0;
-      let imeiSkuArray: string[] = [];
-      if (product.imeiSku && product.imeiSku.length > 0) {
-        imeiSkuArray = product.imeiSku;
-      } else if (quantityNum > 0) {
-        imeiSkuArray = Array(quantityNum).fill("");
-      } else {
-        imeiSkuArray = [""];
-      }
+    const vendorNameFromObject =
+      typeof product.vendor === "string" ? "" : product.vendor?.name || "";
 
-      let productUnitsArray: Array<{
-        imei: string;
-        status: string;
-        branch: string;
-        notes?: string;
-      }> = [];
+    // Use vendor name from product object directly
+    const resolvedVendorName = vendorNameFromObject || vendorId;
 
-      if (product.productUnits && product.productUnits.length > 0) {
-        productUnitsArray = product.productUnits.map((unit) => ({
-          imei: unit.imei,
-          status: unit.status,
-          branch:
-            typeof unit.branch === "string"
-              ? unit.branch
-              : unit.branch?._id || "",
-          notes: unit.notes || "",
-        }));
-      } else if (product.imeiSku && product.imeiSku.length > 0) {
-        productUnitsArray = product.imeiSku.map((imei) => ({
-          imei: imei,
-          status: "available",
-          branch: stockLocations[0]?.branchId || "",
-          notes: "",
-        }));
-      }
 
-      form.reset({
-        itemName: product.itemName || "",
-        category: product.category?._id || "",
-        quantity: quantityNum.toString() || "",
-        imeiSku: imeiSkuArray,
-        productUnits: productUnitsArray,
-        costPrice: formatNumberWithCommas(product.costPrice?.toString() || ""),
-        sellingPrice: formatNumberWithCommas(
-          product.sellingPrice?.toString() || ""
-        ),
-        profit: formatNumberWithCommas(profitValue?.toString() || ""),
-        tax: product.tax?.toString() || "7.5",
-        sellingTax:
-          (
-            product as Product & { sellingTax?: number }
-          ).sellingTax?.toString() || "",
-        purchaseDescription: product.purchaseDescription || "",
-        salesDescription: product.sellingDescription || "",
-        supplier: product.vendor?.name || "",
-        purchaseSource:
-          (product as Product & { purchaseSource?: string }).purchaseSource ||
-          "",
-        stockLocations: stockLocations,
-      });
+    const purchaseSourceValue =
+      (
+        product as Product & { purchaseSource?: string; purchaseType?: string }
+      ).purchaseSource ||
+      (product as Product & { purchaseType?: string }).purchaseType ||
+      "";
 
-      setSelectedProduct(product);
-      setIsSearchOpen(false);
-      setSearchQuery(product.itemName);
-    },
-    [form]
-  );
+    const profitValue = product.sellingPrice - product.costPrice;
+
+    const stockLocations =
+      product.stockLocation && product.stockLocation.length > 0
+        ? product.stockLocation.map((loc) => ({
+            branchId: loc.branch?._id || "",
+            openingStock: loc.openingQuantity?.toString() || "0",
+            closingStock: loc.closingQuantity?.toString() || "0",
+          }))
+        : [
+            {
+              branchId: "",
+              openingStock: "",
+              closingStock: "",
+            },
+          ];
+
+    const quantityNum = product.quantity || 0;
+    let imeiSkuArray: string[] = [];
+    if (product.imeiSku && product.imeiSku.length > 0) {
+      imeiSkuArray = product.imeiSku;
+    } else if (quantityNum > 0) {
+      imeiSkuArray = Array(quantityNum).fill("");
+    } else {
+      imeiSkuArray = [""];
+    }
+
+    let productUnitsArray: Array<{
+      imei: string;
+      status: string;
+      branch: string;
+      notes?: string;
+    }> = [];
+
+    if (product.productUnits && product.productUnits.length > 0) {
+      productUnitsArray = product.productUnits.map((unit) => ({
+        imei: unit.imei,
+        status: unit.status,
+        branch:
+          typeof unit.branch === "string"
+            ? unit.branch
+            : unit.branch?._id || "",
+        notes: unit.notes || "",
+      }));
+    } else if (product.imeiSku && product.imeiSku.length > 0) {
+      productUnitsArray = product.imeiSku.map((imei) => ({
+        imei: imei,
+        status: "available",
+        branch: stockLocations[0]?.branchId || "",
+        notes: "",
+      }));
+    }
+
+    form.reset({
+      itemName: product.itemName || "",
+      quantity: quantityNum.toString() || "",
+      imeiSku: imeiSkuArray,
+      productUnits: productUnitsArray,
+      costPrice: formatNumberWithCommas(product.costPrice?.toString() || ""),
+      sellingPrice: formatNumberWithCommas(
+        product.sellingPrice?.toString() || ""
+      ),
+      profit: formatNumberWithCommas(profitValue?.toString() || ""),
+      tax: product.tax?.toString() || "7.5",
+      sellingTax:
+        (
+          product as Product & { sellingTax?: number }
+        ).sellingTax?.toString() || "",
+      purchaseDescription: product.purchaseDescription || "",
+      salesDescription: product.sellingDescription || "",
+      stockLocations: stockLocations,
+    });
+
+    // Set select field values independently
+    setSelectedCategory(categoryId);
+    setSelectedVendor(resolvedVendorName);
+    setSelectedPurchaseSource(purchaseSourceValue);
+
+    setSelectedProduct(product);
+    setIsSearchOpen(false);
+    setSearchQuery(product.itemName);
+  };
 
   // Handle product selection from search
   const handleProductSelect = (product: Product) => {
@@ -460,12 +480,41 @@ const NewItemForm = () => {
 
   // Prefill form when product is loaded via URL (edit mode)
   useEffect(() => {
-    if (existingProduct && isEditMode && !productLoading) {
+    if (existingProduct && isEditMode && !productLoading && !vendorsLoading && !categoriesLoading) {
       loadProductIntoForm(existingProduct);
       setSearchQuery(existingProduct.itemName);
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [existingProduct, isEditMode, productLoading]);
+  }, [existingProduct, isEditMode, productLoading, vendorsLoading, categoriesLoading, productId]);
+
+  // Update category when categories load
+  useEffect(() => {
+    if (selectedCategory && categories.length > 0 && !categoriesLoading) {
+      const categoryExists = categories.find(cat => cat._id === selectedCategory);
+      if (!categoryExists) {
+        // If the selected category ID doesn't exist, clear it
+        setSelectedCategory("");
+      }
+    }
+  }, [selectedCategory, categories, categoriesLoading, productId]);
+
+  // Update vendor when vendors load
+  useEffect(() => {
+    if (selectedVendor && vendors.length > 0 && !vendorsLoading) {
+      const vendorExists = vendors.find(vendor => vendor.name === selectedVendor);
+      if (!vendorExists) {
+        // If the selected vendor name doesn't exist, try to find by ID from product data
+        if (existingProduct && isEditMode) {
+          const vendorId = typeof existingProduct.vendor === "string"
+            ? existingProduct.vendor
+            : existingProduct.vendor?._id || "";
+          const vendorById = vendors.find(v => v._id === vendorId);
+          if (vendorById) {
+            setSelectedVendor(vendorById.name);
+          }
+        }
+      }
+    }
+  }, [selectedVendor, vendors, vendorsLoading, existingProduct, isEditMode, productId]);
 
   // Use field array for dynamic stock locations
   const {
@@ -559,7 +608,7 @@ const NewItemForm = () => {
     refetchVendors();
 
     // Set the newly created vendor as selected
-    form.setValue("supplier", vendor.name);
+    setSelectedVendor(vendor.name);
 
     toast.success(`Vendor "${vendor.name}" created and selected!`);
   };
@@ -613,12 +662,26 @@ const NewItemForm = () => {
   };
 
   const onSubmit = async (data: ProductFormData) => {
+    // Validate required select fields
+    if (!selectedCategory) {
+      toast.error("Please select a category");
+      return;
+    }
+    if (!selectedVendor) {
+      toast.error("Please select a supplier");
+      return;
+    }
+    if (!selectedPurchaseSource) {
+      toast.error("Please select a purchase source");
+      return;
+    }
+
     try {
       setSaveLoading(true);
 
       // Find selected vendor
-      const selectedVendor = vendors.find(
-        (vendor) => vendor.name === data.supplier
+      const selectedVendorObj = vendors.find(
+        (vendor) => vendor.name === selectedVendor
       );
 
       // Calculate selling price
@@ -637,7 +700,7 @@ const NewItemForm = () => {
       // Build product data according to new API structure
       const productData = {
         itemName: data.itemName,
-        category: data.category,
+        category: selectedCategory,
         quantity: parseInt(data.quantity) || 0,
         productImages: [],
         imeiSku: imeiSkuArray,
@@ -656,8 +719,8 @@ const NewItemForm = () => {
         tax: parseFloat(data.tax),
         sellingTax: sellingTaxValue,
         profit: removeCommas(String(profit)),
-        vendor: selectedVendor?._id || data.supplier,
-        purchaseSource: data.purchaseSource || "",
+        vendor: selectedVendorObj?._id || selectedVendor,
+        purchaseSource: selectedPurchaseSource || "",
         stockLocation: data.stockLocations.map((location) => ({
           branch: location.branchId,
         })),
@@ -699,8 +762,8 @@ const NewItemForm = () => {
         err
       );
       const errorMessage =
-        (err as { response?: { data?: { message?: string } } }).response?.data
-          ?.message ||
+        (err as { response?: { data?: { error?: string } } }).response?.data
+          ?.error ||
         `Failed to ${
           selectedProduct || isEditMode ? "update" : "create"
         } product`;
@@ -881,44 +944,35 @@ const NewItemForm = () => {
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                 {/* Left Column: Item Details */}
                 <div className="space-y-6">
-                  <FormField
-                    control={form.control}
-                    name="category"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel className="text-sm font-medium text-foreground">
-                          Category <span className="text-destructive">*</span>
-                        </FormLabel>
-                        <Select
-                          onValueChange={field.onChange}
-                          value={field.value}
-                          disabled={categoriesLoading}
-                        >
-                          <FormControl>
-                            <SelectTrigger>
-                              <SelectValue placeholder="Select category" />
-                            </SelectTrigger>
-                          </FormControl>
-                          <SelectContent>
-                            {categories.map((category) => (
-                              <SelectItem
-                                key={category._id}
-                                value={category._id}
-                              >
-                                {category.name}
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                        <FormMessage />
-                        {categoriesError && (
-                          <p className="text-xs text-destructive mt-1">
-                            {categoriesError}
-                          </p>
-                        )}
-                      </FormItem>
+                  <div className="space-y-2">
+                    <FormLabel className="text-sm font-medium text-foreground">
+                      Category <span className="text-destructive">*</span>
+                    </FormLabel>
+                    <Select
+                      onValueChange={setSelectedCategory}
+                      value={selectedCategory}
+                      disabled={categoriesLoading}
+                    >
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select category" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {categories.map((category) => (
+                          <SelectItem
+                            key={category._id}
+                            value={category._id}
+                          >
+                            {category.name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    {categoriesError && (
+                      <p className="text-xs text-destructive mt-1">
+                        {categoriesError}
+                      </p>
                     )}
-                  />
+                  </div>
                 </div>
 
                 {/* Right Column: Quantity & IMEI */}
@@ -1250,39 +1304,30 @@ const NewItemForm = () => {
                     )}
                   /> */}
 
-                  <FormField
-                    control={form.control}
-                    name="purchaseSource"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel className="text-sm font-medium text-foreground">
-                          Purchase Source
-                        </FormLabel>
-                        <Select
-                          onValueChange={field.onChange}
-                          value={field.value}
-                        >
-                          <FormControl>
-                            <SelectTrigger>
-                              <SelectValue placeholder="Select purchase source" />
-                            </SelectTrigger>
-                          </FormControl>
-                          <SelectContent>
-                            <SelectItem value="local_purchase">
-                              Local Purchase
-                            </SelectItem>
-                            <SelectItem value="vendor">Vendor</SelectItem>
-                            <SelectItem value="swap">Swap</SelectItem>
-                            <SelectItem value="transfer">Transfer</SelectItem>
-                          </SelectContent>
-                        </Select>
-                        <FormDescription>
-                          Where the product was purchased from
-                        </FormDescription>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
+                  <div className="space-y-2">
+                    <FormLabel className="text-sm font-medium text-foreground">
+                      Purchase Source
+                    </FormLabel>
+                    <Select
+                      onValueChange={setSelectedPurchaseSource}
+                      value={selectedPurchaseSource}
+                    >
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select purchase source" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="local_purchase">
+                          Local Purchase
+                        </SelectItem>
+                        <SelectItem value="vendor">Vendor</SelectItem>
+                        <SelectItem value="swap">Swap</SelectItem>
+                        <SelectItem value="transfer">Transfer</SelectItem>
+                      </SelectContent>
+                    </Select>
+                    <FormDescription>
+                      Where the product was purchased from
+                    </FormDescription>
+                  </div>
                 </div>
 
                 {/* Sales Details */}
@@ -1317,77 +1362,66 @@ const NewItemForm = () => {
                     )}
                   />
 
-                  <FormField
-                    control={form.control}
-                    name="supplier"
-                    render={({ field }) => (
-                      <FormItem>
-                        <div className="flex items-center justify-between">
-                          <FormLabel className="text-sm font-medium text-foreground">
-                            Supplier <span className="text-destructive">*</span>
-                          </FormLabel>
-                          <Button
-                            type="button"
-                            variant="outline"
-                            size="sm"
-                            onClick={() => setCreateVendorModalOpen(true)}
-                            className="text-xs"
-                          >
-                            <UserPlus className="h-3 w-3 mr-1" />
-                            New Supplier
-                          </Button>
-                        </div>
-                        <FormControl>
-                          <Select
-                            onValueChange={field.onChange}
-                            value={field.value}
-                            disabled={vendorsLoading}
-                          >
-                            <FormControl>
-                              <SelectTrigger>
-                                <SelectValue placeholder="Select supplier" />
-                              </SelectTrigger>
-                            </FormControl>
-                            <SelectContent>
-                              {vendors.length === 0 && !vendorsLoading ? (
-                                <div className="py-6 text-center">
-                                  <p className="text-sm text-muted-foreground mb-2">
-                                    No suppliers found.
-                                  </p>
-                                  <Button
-                                    type="button"
-                                    variant="outline"
-                                    size="sm"
-                                    onClick={() =>
-                                      setCreateVendorModalOpen(true)
-                                    }
-                                  >
-                                    <UserPlus className="h-3 w-3 mr-1" />
-                                    Create New Supplier
-                                  </Button>
-                                </div>
-                              ) : (
-                                vendors.map((vendor) => (
-                                  <SelectItem
-                                    key={vendor._id}
-                                    value={vendor.name}
-                                  >
-                                    {vendor.name}
-                                  </SelectItem>
-                                ))
-                              )}
-                            </SelectContent>
-                          </Select>
-                        </FormControl>
-                        <FormMessage />
-                        {vendorsError && (
-                          <p className="text-xs text-destructive mt-1">
-                            {vendorsError}
-                          </p>
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between">
+                      <FormLabel className="text-sm font-medium text-foreground">
+                        Supplier <span className="text-destructive">*</span>
+                      </FormLabel>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={() => setCreateVendorModalOpen(true)}
+                        className="text-xs"
+                      >
+                        <UserPlus className="h-3 w-3 mr-1" />
+                        New Supplier
+                      </Button>
+                    </div>
+                    <Select
+                      onValueChange={setSelectedVendor}
+                      value={selectedVendor}
+                      disabled={vendorsLoading}
+                    >
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select supplier" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {vendors.length === 0 && !vendorsLoading ? (
+                          <div className="py-6 text-center">
+                            <p className="text-sm text-muted-foreground mb-2">
+                              No suppliers found.
+                            </p>
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              onClick={() =>
+                                setCreateVendorModalOpen(true)
+                              }
+                            >
+                              <UserPlus className="h-3 w-3 mr-1" />
+                              Create New Supplier
+                            </Button>
+                          </div>
+                        ) : (
+                          vendors.map((vendor) => (
+                            <SelectItem
+                              key={vendor._id}
+                              value={vendor.name}
+                            >
+                              {vendor.name}
+                            </SelectItem>
+                          ))
                         )}
-                      </FormItem>
+                      </SelectContent>
+                    </Select>
+                    {vendorsError && (
+                      <p className="text-xs text-destructive mt-1">
+                        {vendorsError}
+                      </p>
                     )}
-                  />
+                  </div>
 
                   {/* <FormField
                     control={form.control}

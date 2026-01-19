@@ -17,9 +17,7 @@ import {
 } from "lucide-react";
 import { AreaChart, Area, ResponsiveContainer, XAxis } from "recharts";
 import { format } from "date-fns";
-import { useCustomer, useCustomerAnalytics } from "@/hooks/useCustomer";
-import { useQuery } from "@tanstack/react-query";
-import { customersApi } from "@/api/customersApi";
+import { useCustomer, useCustomerAnalytics, useCustomerRecentActivities } from "@/hooks/useCustomer";
 import { CustomerProfileSkeleton } from "./_components/customer-profile-skeleton";
 import { EditCustomerModal } from "./_components/edit-customer-modal";
 
@@ -45,23 +43,12 @@ const CustomerProfileContent = () => {
     error: analyticsError,
   } = useCustomerAnalytics(customerId);
 
-  // Fetch customer loyalty discounts used
-  const { data: discountsUsedData, isLoading: discountsLoading } = useQuery({
-    queryKey: ["customer-loyalty-discounts", customerId] as const,
-    queryFn: async () => {
-      const response =
-        await customersApi.getCustomerLoyaltyDiscounts(customerId);
-      return response.data;
-    },
-    enabled: !!customerId,
-    cacheTime: 5 * 60 * 1000,
-    staleTime: 2 * 60 * 1000,
-  });
-
-  const discountsUsed = useMemo(
-    () => discountsUsedData?.discountsUsed || [],
-    [discountsUsedData]
-  );
+  // Fetch customer recent activities
+  const {
+    recentActivities,
+    loading: activitiesLoading,
+    error: activitiesError,
+  } = useCustomerRecentActivities(customerId);
 
   // Calculate points balance (assuming 1 point per purchase or based on total purchases)
   // This might need adjustment based on actual API response
@@ -79,18 +66,6 @@ const CustomerProfileContent = () => {
     return analytics.pointsToNextDiscount <= 0 ? 1 : 0;
   }, [analytics]);
 
-  // Calculate expired discounts count
-  const expiredDiscountsCount = useMemo(() => {
-    // Count discounts that were used more than a certain period ago
-    const now = new Date();
-    return discountsUsed.filter((discount) => {
-      const usedDate = new Date(discount.usedAt);
-      const daysDiff = Math.floor(
-        (now.getTime() - usedDate.getTime()) / (1000 * 60 * 60 * 24)
-      );
-      return daysDiff > 30; // Expired if used more than 30 days ago
-    }).length;
-  }, [discountsUsed]);
 
   // Format chart data from lineGraph
   const chartData = useMemo(() => {
@@ -186,7 +161,7 @@ const CustomerProfileContent = () => {
         </div>
 
         {/* Search and Actions */}
-        {/* <div className="flex flex-col sm:flex-row gap-4 items-center justify-end">
+        <div className="flex flex-col sm:flex-row gap-4 items-center justify-end">
           <div className="flex gap-2">
             <Link
               href={`/dashboard/accounting/sales/new-receipt?customerId=${customer._id}`}
@@ -196,7 +171,7 @@ const CustomerProfileContent = () => {
               Add Sale
             </Link>
           </div>
-        </div> */}
+        </div>
       </div>
 
       {/* Main Content Grid */}
@@ -237,17 +212,17 @@ const CustomerProfileContent = () => {
               </div>
             </div>
 
-            {/* Expired Card */}
+            {/* Unpaid Activities Card */}
             <div className="bg-card p-6 rounded-lg shadow-sm border border-border">
               <div className="flex items-center justify-between mb-2">
                 <div className="text-2xl font-bold text-foreground">
-                  {expiredDiscountsCount}
+                  {recentActivities?.summary?.unpaidSales || 0}
                 </div>
-                <div className="w-10 h-10 bg-blue-100/20 dark:bg-blue-900/20 rounded-full flex items-center justify-center">
-                  <Clock className="h-5 w-5 text-blue-500 dark:text-blue-400" />
+                <div className="w-10 h-10 bg-yellow-100/20 dark:bg-yellow-900/20 rounded-full flex items-center justify-center">
+                  <Clock className="h-5 w-5 text-yellow-500 dark:text-yellow-400" />
                 </div>
               </div>
-              <div className="text-sm text-muted-foreground">Expired</div>
+              <div className="text-sm text-muted-foreground">Unpaid Sales</div>
             </div>
           </div>
 
@@ -490,32 +465,46 @@ const CustomerProfileContent = () => {
             User Activity Timeline
           </h3>
 
-          {discountsLoading ? (
+          {activitiesLoading ? (
             <div className="flex items-center justify-center py-8">
               <Loader2 className="w-6 h-6 animate-spin text-muted-foreground" />
             </div>
-          ) : discountsUsed.length > 0 ? (
+          ) : activitiesError ? (
+            <div className="text-center py-8 text-muted-foreground">
+              <p className="text-sm">Error loading activities: {activitiesError}</p>
+            </div>
+          ) : recentActivities?.activities && recentActivities.activities.length > 0 ? (
             <div className="space-y-4">
-              {discountsUsed.slice(0, 4).map((discountUsed) => (
-                <div key={discountUsed.discount._id} className="flex gap-3">
-                  <div className="w-2 h-2 bg-red-500 rounded-full mt-2 flex-shrink-0"></div>
+              {recentActivities.activities.slice(0, 4).map((activity) => (
+                <div key={activity._id} className="flex gap-3">
+                  <div className={`w-2 h-2 rounded-full mt-2 flex-shrink-0 ${
+                    activity.status === 'paid' ? 'bg-green-500' :
+                    activity.status === 'pending' ? 'bg-yellow-500' : 'bg-red-500'
+                  }`}></div>
                   <div className="flex-1">
                     <div className="flex items-center justify-between mb-1">
                       <span className="font-medium text-foreground">
-                        Used {discountUsed.discount.percentage_deduction}%
-                        discount
+                        {activity.seller_item.map((item) => item.product_id.itemName).join(", ")}
                       </span>
                       <span className="text-xs text-muted-foreground">
-                        {formatDate(discountUsed.usedAt)}
+                        {formatDate(activity.date_of_receipt)}
                       </span>
                     </div>
                     <p className="text-sm text-muted-foreground mb-2">
-                      Loyalty ID: {discountUsed.discount.loyalty_id}
+                      {activity.sales_type} • {activity.payment_mode}
                     </p>
-                    <div className="flex items-center gap-2">
-                      <Receipt className="h-4 w-4 text-orange-500 dark:text-orange-400" />
-                      <span className="text-sm text-muted-foreground">
-                        Discount Applied
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-2">
+                        <Receipt className={`h-4 w-4 ${
+                          activity.status === 'paid' ? 'text-green-500' :
+                          activity.status === 'pending' ? 'text-yellow-500' : 'text-red-500'
+                        }`} />
+                        <span className="text-sm text-muted-foreground">
+                          {activity.status.charAt(0).toUpperCase() + activity.status.slice(1)}
+                        </span>
+                      </div>
+                      <span className="text-sm font-medium text-foreground">
+                        ₦{activity.total.toLocaleString()}
                       </span>
                     </div>
                   </div>

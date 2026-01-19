@@ -117,6 +117,104 @@ export interface ApiResponse<T> {
   error?: string;
 }
 
+// ===== RECENT ACTIVITIES TYPES =====
+
+export interface CustomerBasicInfo {
+  _id: string;
+  name: string;
+  email: string;
+  phoneNumber: string;
+}
+
+export interface ActivityBranch {
+  _id: string;
+  name: string;
+  address: string;
+  state: string;
+  country: string;
+  zipCode: string;
+}
+
+export interface ActivitySalesPerson {
+  _id: string;
+  name: string;
+  firstName: string;
+  lastName: string;
+  email: string;
+  staffId: string;
+}
+
+export interface ActivityProduct {
+  _id: string;
+  itemName: string;
+  category: Record<string, any>;
+}
+
+export interface ActivitySellerItem {
+  product_id: ActivityProduct;
+  quantity: number;
+  imeis: string[];
+}
+
+export interface Activity {
+  _id: string;
+  sales_receipt: string;
+  sales_type: string;
+  date_of_receipt: string;
+  createdAt: string;
+  updatedAt: string;
+  status: string;
+  payment_mode: string;
+  bank: string;
+  reference: string;
+  customer_name: string;
+  customer_phone_number: string;
+  customer_address: string;
+  address: {
+    country: string;
+    state: string;
+    city: string;
+    street: string;
+  };
+  customer_note: string;
+  delivery_fee: number;
+  counter_balance: number;
+  discount: number;
+  discount_percentage: number;
+  sub_total: number;
+  total: number;
+  delivery_status: string;
+  branch: ActivityBranch;
+  sales_person: ActivitySalesPerson;
+  loyalty_discount: Record<string, any>;
+  seller_item: ActivitySellerItem[];
+  buyer_item: Record<string, any>[];
+  swap_id: string;
+}
+
+export interface ActivitiesSummary {
+  totalSales: number;
+  paidSales: number;
+  unpaidSales: number;
+  totalPaid: number;
+  totalUnpaid: number;
+  totalAmount: number;
+}
+
+export interface ActivitiesPagination {
+  current_page: number;
+  total_pages: number;
+  total_items: number;
+  items_per_page: number;
+}
+
+export interface CustomerRecentActivitiesResponse {
+  customer: CustomerBasicInfo;
+  activities: Activity[];
+  summary: ActivitiesSummary;
+  pagination: ActivitiesPagination;
+}
+
 // ===== CUSTOMERS API =====
 
 export const customersApi = {
@@ -162,6 +260,24 @@ export const customersApi = {
   // Get customer analytics
   getCustomerAnalytics: async (id: string) => {
     return api.get<CustomerAnalytics>(`/customers/${id}/analytics`);
+  },
+
+  // Get customer recent activities
+  getCustomerRecentActivities: async (id: string, page?: number, limit?: number) => {
+    const queryParams = new URLSearchParams();
+
+    if (page !== undefined) {
+      queryParams.append('page', page.toString());
+    }
+
+    if (limit !== undefined) {
+      queryParams.append('limit', limit.toString());
+    }
+
+    const queryString = queryParams.toString();
+    const url = `/customers/${id}/recent-activities${queryString ? `?${queryString}` : ''}`;
+
+    return api.get<CustomerRecentActivitiesResponse>(url);
   }
 };
 
