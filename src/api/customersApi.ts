@@ -147,7 +147,7 @@ export interface ActivitySalesPerson {
 export interface ActivityProduct {
   _id: string;
   itemName: string;
-  category: Record<string, any>;
+  category: Record<string, string>;
 }
 
 export interface ActivitySellerItem {
@@ -186,9 +186,9 @@ export interface Activity {
   delivery_status: string;
   branch: ActivityBranch;
   sales_person: ActivitySalesPerson;
-  loyalty_discount: Record<string, any>;
+  loyalty_discount: Record<string, string>;
   seller_item: ActivitySellerItem[];
-  buyer_item: Record<string, any>[];
+  buyer_item: Record<string, string>[];
   swap_id: string;
 }
 
