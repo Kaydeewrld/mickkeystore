@@ -145,6 +145,7 @@ export interface ProductSales {
   updatedAt?: string;
   total: number;
   sub_total: number;
+  status?: 'Unpaid' | 'Paid';
 }
 
 export interface CreateProductSalesRequest {
@@ -187,6 +188,7 @@ export interface UpdateProductSalesRequest {
   reference?: string;
   email_receipt?: string[];
   delivery_status?: 'Pending' | 'In Transit' | 'Delivered' | 'Cancelled';
+  status?: 'paid' | 'unpaid'
 }
 
 export interface ProductSalesSearchParams {
@@ -294,6 +296,9 @@ export const productSalesApi = {
   // Update product sales
   updateProductSales: async (id: string, updateData: UpdateProductSalesRequest) => {
     return api.put<ProductSalesResponse>(`/product-sales/${id}`, updateData);
+  },
+  updateProductSalesReceipt: async (id: string, updateData: UpdateProductSalesRequest) => {
+    return api.patch<ProductSalesResponse>(`/product-sales/${id}/payment-status`, updateData);
   },
 
   // Delete product sales

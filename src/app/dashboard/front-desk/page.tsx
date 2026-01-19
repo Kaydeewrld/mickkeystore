@@ -24,6 +24,7 @@ import {
   ProductTransfer,
   UpdateTransferRequest,
 } from "../../../api/productTransfersApi";
+import { productSalesApi, UpdateProductSalesRequest } from "../../../api/productSalesApi";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import {
@@ -52,8 +53,7 @@ import {
 } from "@/components/ui/table";
 import { useRouter } from "next/navigation";
 import { exportData } from "@/utils/exportData";
-import { productSalesApi } from "@/api";
-import { ProductSales, UpdateProductSalesRequest } from "@/api/productSalesApi";
+import { ProductSales } from "@/api/productSalesApi";
 import { useDashboardWidgets } from "@/hooks/useDashboardWidgets";
 import { useAuth } from "@/hooks/useAuth";
 
@@ -75,20 +75,7 @@ type MessageItem = {
   isNew: boolean;
 };
 
-type Order = {
-  id: number | string;
-  product: string;
-  orderId: string;
-  customer: string;
-  customer_id: string;
-  source: string;
-  amount: string;
-  stock?: number;
-  status: "pending" | "approved" | "delivered" | "ready" | "cancelled";
-  action?: string;
-  badges: string[];
-  transferId?: string;
-};
+
 
 // API payload shapes
 interface ChatSummary {
@@ -360,8 +347,34 @@ export default function DashboardMain(): React.ReactElement {
     }
   };
 
+  // Handle payment status update
+  const handlePaymentStatusUpdate = async (transferId: string, newStatus: 'paid' | 'unpaid') => {
+    try {
+    
+
+      const updateData: UpdateProductSalesRequest = {
+        status: newStatus || "unpaid",
+      };
+
+      await productSalesApi.updateProductSalesReceipt(transferId, updateData);
+
+      // Invalidate and refetch the query
+      await queryClient.invalidateQueries({
+        queryKey: ["product-sales"],
+      });
+
+      toast.success(`Payment status updated`);
+    } catch (error: unknown) {
+      console.error("Error updating payment status:", error);
+      const errorMessage =
+        (error as { response?: { data?: { error?: string } } })?.response?.data
+          ?.error || "Failed to update payment status";
+      toast.error(errorMessage);
+    }
+  };
+
   // Map product transfers to Order format
-  const orders: Order[] = useMemo(() => {
+  const orders = useMemo(() => {
     const transfers: ProductSales[] = transfersData || [];
     if (!transfers || transfers.length === 0) return [];
 
@@ -402,6 +415,9 @@ export default function DashboardMain(): React.ReactElement {
         transfer.seller_item?.reduce((acc, item) => acc + item.quantity, 0) ||
         0;
 
+      // Map payment status to Paid/Unpaid
+      const paymentStatus = transfer.status === "Paid" ? "Paid" : "Unpaid";
+
       return {
         id: transfer._id || "",
         product: productName,
@@ -411,9 +427,10 @@ export default function DashboardMain(): React.ReactElement {
         source: transfer.customer_name || "Transfer",
         amount: amount.replace("₦", "") || "0",
         stock,
-        status: orderStatus,
+        status: paymentStatus, // Payment status (Paid/Unpaid)
+        delivery_status: transfer.delivery_status, // Keep delivery status separate
         action: "create-receipt",
-        badges: [transfer.delivery_status || "pending"],
+        badges: [transfer.delivery_status || "pending"], // Show delivery status in badges
         transferId: transfer._id, // Store transfer ID for status updates
       };
     });
@@ -450,7 +467,8 @@ export default function DashboardMain(): React.ReactElement {
             Customer: order.customer,
             Source: order.source,
             Amount: order.amount,
-            Status: order.status,
+            Status: order.status || "N/A",
+            "Delivery Status": order.delivery_status || "N/A",
             Stock: order.stock || "N/A",
           });
         });
@@ -854,7 +872,8 @@ export default function DashboardMain(): React.ReactElement {
                   <TableHead className="px-6">Product</TableHead>
                   <TableHead className="px-6">Customer</TableHead>
                   <TableHead className="px-6">Amount</TableHead>
-                  <TableHead className="px-6">Status</TableHead>
+                  <TableHead className="px-6">Delivery Status</TableHead>
+                  <TableHead className="px-6">Payment Status</TableHead>
                   <TableHead className="px-6">Action</TableHead>
                 </TableRow>
               </TableHeader>
@@ -862,6 +881,12 @@ export default function DashboardMain(): React.ReactElement {
                 {transfersLoading ? (
                   Array.from({ length: 3 }).map((_, index) => (
                     <TableRow key={`skeleton-${index}`}>
+                      <TableCell className="px-6">
+                        <Skeleton className="h-16 w-full" />
+                      </TableCell>
+                      <TableCell className="px-6">
+                        <Skeleton className="h-16 w-full" />
+                      </TableCell>
                       <TableCell className="px-6">
                         <Skeleton className="h-16 w-full" />
                       </TableCell>
@@ -945,7 +970,7 @@ export default function DashboardMain(): React.ReactElement {
                       </TableCell>
                       <TableCell className="px-6">
                         <Select
-                          defaultValue={order.status}
+                          defaultValue={order.delivery_status?.toLowerCase() || "pending"}
                           onValueChange={(value) => {
                             if (order.transferId) {
                               handleStatusUpdate(order.transferId, value);
@@ -961,6 +986,24 @@ export default function DashboardMain(): React.ReactElement {
                             <SelectItem value="ready">Ready</SelectItem>
                             <SelectItem value="delivered">Delivered</SelectItem>
                             <SelectItem value="cancelled">Cancelled</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </TableCell>
+                      <TableCell className="px-6">
+                        <Select
+                          defaultValue={order.status?.toLowerCase() || "unpaid"}
+                          onValueChange={(value) => {
+                            if (order.transferId) {
+                              handlePaymentStatusUpdate(order.transferId, value as 'paid' | 'unpaid');
+                            }
+                          }}
+                        >
+                          <SelectTrigger className="w-[140px]">
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="paid">Paid</SelectItem>
+                            <SelectItem value="unpaid">Unpaid</SelectItem>
                           </SelectContent>
                         </Select>
                       </TableCell>
