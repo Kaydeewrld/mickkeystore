@@ -968,7 +968,7 @@ export default function DashboardMain(): React.ReactElement {
                         <Button
                           onClick={() =>
                             router.push(
-                              `/dashboard/front-desk/sales?customerId=${order.customer_id}`
+                              `/dashboard/front-desk/sales/new-receipt?customerId=${order.customer_id}`
                             )
                           }
                           variant="outline"

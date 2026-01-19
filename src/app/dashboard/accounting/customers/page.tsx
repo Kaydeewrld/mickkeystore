@@ -504,7 +504,7 @@ const AccountingDashboard = () => {
                     >
                       <td className="p-4">
                         <Link
-                          href={`/dashboard/front-desk/customers/${customer._id}`}
+                          href={`/dashboard/accounting/customers/${customer._id}`}
                           className="text-blue-600 dark:text-blue-400 text-sm font-medium hover:underline"
                         >
                           {firstName}

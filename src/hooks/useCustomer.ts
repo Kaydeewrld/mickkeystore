@@ -4,6 +4,7 @@ import {
   Customer,
   CustomerAnalytics,
   CustomerResponse,
+  CustomerRecentActivitiesResponse,
 } from "@/api/customersApi";
 
 export const useCustomer = (id: string | null | undefined) => {
@@ -50,6 +51,35 @@ export const useCustomerAnalytics = (id: string | null | undefined) => {
 
   return {
     analytics: data || null,
+    loading: isLoading,
+    error: error ? (error as Error).message : null,
+    refetch,
+  };
+};
+
+export const useCustomerRecentActivities = (
+  id: string | null | undefined,
+  page: number = 1,
+  limit: number = 10
+) => {
+  const queryOptions = {
+    queryKey: ["customer-recent-activities", id, page, limit] as const,
+    queryFn: async (): Promise<CustomerRecentActivitiesResponse> => {
+      if (!id) {
+        throw new Error("Customer ID is required");
+      }
+      const response = await customersApi.getCustomerRecentActivities(id, page, limit);
+      return response.data;
+    },
+    enabled: !!id,
+    cacheTime: 5 * 60 * 1000, // 5 minutes
+    staleTime: 2 * 60 * 1000, // 2 minutes
+  };
+
+  const { data, isLoading, error, refetch } = useQuery(queryOptions);
+
+  return {
+    recentActivities: data || null,
     loading: isLoading,
     error: error ? (error as Error).message : null,
     refetch,
