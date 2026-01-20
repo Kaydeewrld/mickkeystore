@@ -379,20 +379,6 @@ export default function DashboardMain(): React.ReactElement {
     if (!transfers || transfers.length === 0) return [];
 
     return transfers.map((transfer) => {
-      // Map transfer status to order status
-      const statusMap: Record<
-        string,
-        "pending" | "approved" | "delivered" | "ready" | "cancelled"
-      > = {
-        Pending: "pending",
-        Approved: "approved",
-        Completed: "delivered",
-        Rejected: "cancelled",
-      };
-
-      const orderStatus =
-        statusMap[transfer.delivery_status || "pending"] || "pending";
-
       // Get product name
       const productName =
         transfer.seller_item
@@ -416,7 +402,6 @@ export default function DashboardMain(): React.ReactElement {
         0;
 
       // Map payment status to Paid/Unpaid
-      const paymentStatus = transfer.status === "Paid" ? "Paid" : "Unpaid";
 
       return {
         id: transfer._id || "",
@@ -427,11 +412,11 @@ export default function DashboardMain(): React.ReactElement {
         source: transfer.customer_name || "Transfer",
         amount: amount.replace("₦", "") || "0",
         stock,
-        status: paymentStatus, // Payment status (Paid/Unpaid)
-        delivery_status: transfer.delivery_status, // Keep delivery status separate
+        status: transfer.status,
+        delivery_status: transfer.delivery_status,
         action: "create-receipt",
-        badges: [transfer.delivery_status || "pending"], // Show delivery status in badges
-        transferId: transfer._id, // Store transfer ID for status updates
+        badges: [transfer.delivery_status || "pending"], 
+        transferId: transfer._id,
       };
     });
   }, [transfersData]);
@@ -991,7 +976,7 @@ export default function DashboardMain(): React.ReactElement {
                       </TableCell>
                       <TableCell className="px-6">
                         <Select
-                          defaultValue={order.status?.toLowerCase() || "unpaid"}
+                          defaultValue={order.status|| "unpaid"}
                           onValueChange={(value) => {
                             if (order.transferId) {
                               handlePaymentStatusUpdate(order.transferId, value as 'paid' | 'unpaid');
@@ -999,7 +984,7 @@ export default function DashboardMain(): React.ReactElement {
                           }}
                         >
                           <SelectTrigger className="w-[140px]">
-                            <SelectValue />
+                            <SelectValue/>
                           </SelectTrigger>
                           <SelectContent>
                             <SelectItem value="paid">Paid</SelectItem>
