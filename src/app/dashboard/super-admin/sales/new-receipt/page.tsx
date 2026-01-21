@@ -814,6 +814,16 @@ function NewSalesReceipt() {
             `
                 : ""
             }
+            ${
+              counterBalance > 0
+                ? `
+            <div class="total-row">
+              <span>Counter Balance:</span>
+              <span>-${formatCurrency(counterBalance)}</span>
+            </div>
+            `
+                : ""
+            }
             <div class="total-row total-final">
               <span><strong>Total:</strong></span>
               <span><strong>${formatCurrency(total)}</strong></span>
@@ -1010,7 +1020,13 @@ function NewSalesReceipt() {
       : 0;
   }, [watchedValues.delivery_fee]);
 
-  const total = subTotal + deliveryFee;
+  const counterBalance = useMemo(() => {
+    return watchedValues.counter_balance
+      ? Number(String(watchedValues.counter_balance).replace(/[N,]/g, "")) || 0
+      : 0;
+  }, [watchedValues.counter_balance]);
+
+  const total = subTotal + deliveryFee - counterBalance;
 
   // Wrapper for regular form submission (without printing)
   const handleFormSubmit = async (values: ReceiptFormValues) => {
@@ -2099,6 +2115,16 @@ function NewSalesReceipt() {
                         ₦{deliveryFee.toLocaleString()}
                       </span>
                     </div>
+                    {counterBalance > 0 && (
+                      <div className="flex justify-between text-sm">
+                        <span className="text-muted-foreground">
+                          Counter Balance
+                        </span>
+                        <span className="text-foreground font-medium">
+                          -₦{counterBalance.toLocaleString()}
+                        </span>
+                      </div>
+                    )}
                     <div className="border-t border-border pt-3">
                       <div className="flex justify-between text-lg font-semibold">
                         <span className="text-foreground">Total (NGN)</span>

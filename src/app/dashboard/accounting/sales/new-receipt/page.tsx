@@ -819,11 +819,31 @@ function NewSalesReceipt() {
               <span>${formatCurrency(subTotal)}</span>
             </div>
             ${
+              totalDiscount > 0
+                ? `
+            <div class="total-row">
+              <span>Discount:</span>
+              <span>-${formatCurrency(totalDiscount)}</span>
+            </div>
+            `
+                : ""
+            }
+            ${
               deliveryFee > 0
                 ? `
             <div class="total-row">
               <span>Delivery Fee:</span>
               <span>${formatCurrency(deliveryFee)}</span>
+            </div>
+            `
+                : ""
+            }
+            ${
+              counterBalance > 0
+                ? `
+            <div class="total-row">
+              <span>Counter Balance:</span>
+              <span>-${formatCurrency(counterBalance)}</span>
             </div>
             `
                 : ""
@@ -971,9 +991,8 @@ function NewSalesReceipt() {
             : undefined,
         points: values.points ? Number(values.points) : undefined,
         delivery_status: values.delivery_status || undefined,
-        counter_balance: values.counter_balance
-          ? Number(values.counter_balance)
-          : undefined,
+        counter_balance: counterBalance > 0 ? counterBalance : undefined,
+        discount: totalDiscount > 0 ? totalDiscount : undefined,
       };
 
       const result = await createSale(payload, (error: string) => {
@@ -1018,13 +1037,23 @@ function NewSalesReceipt() {
     return calculateSubtotal(sellerItems);
   }, [sellerItems]);
 
+  const totalDiscount = useMemo(() => {
+    return sellerItems.reduce((sum, item) => sum + (item.discount || 0), 0);
+  }, [sellerItems]);
+
   const deliveryFee = useMemo(() => {
     return watchedValues.delivery_fee
       ? Number(watchedValues.delivery_fee.replace(/[N,]/g, "")) || 0
       : 0;
   }, [watchedValues.delivery_fee]);
 
-  const total = subTotal + deliveryFee;
+  const counterBalance = useMemo(() => {
+    return watchedValues.counter_balance
+      ? Number(String(watchedValues.counter_balance).replace(/[N,]/g, "")) || 0
+      : 0;
+  }, [watchedValues.counter_balance]);
+
+  const total = subTotal + deliveryFee - totalDiscount - counterBalance;
 
   // Wrapper for regular form submission (without printing)
   const handleFormSubmit = async (values: ReceiptFormValues) => {
@@ -2111,6 +2140,24 @@ function NewSalesReceipt() {
                         ₦{deliveryFee.toLocaleString()}
                       </span>
                     </div>
+                    {totalDiscount > 0 && (
+                      <div className="flex justify-between text-sm">
+                        <span className="text-muted-foreground">Discount</span>
+                        <span className="text-foreground font-medium">
+                          -₦{totalDiscount.toLocaleString()}
+                        </span>
+                      </div>
+                    )}
+                    {counterBalance > 0 && (
+                      <div className="flex justify-between text-sm">
+                        <span className="text-muted-foreground">
+                          Counter Balance
+                        </span>
+                        <span className="text-foreground font-medium">
+                          -₦{counterBalance.toLocaleString()}
+                        </span>
+                      </div>
+                    )}
                     <div className="border-t border-border pt-3">
                       <div className="flex justify-between text-lg font-semibold">
                         <span className="text-foreground">Total (NGN)</span>
