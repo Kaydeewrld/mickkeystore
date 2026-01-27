@@ -1408,7 +1408,7 @@ const NewItemForm = () => {
                           vendors.map((vendor) => (
                             <SelectItem
                               key={vendor._id}
-                              value={vendor.name}
+                              value={vendor._id}
                             >
                               {vendor.name}
                             </SelectItem>

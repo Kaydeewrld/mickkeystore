@@ -361,8 +361,8 @@ const NewItemForm = () => {
     const vendorNameFromObject =
       typeof product.vendor === "string" ? "" : product.vendor?.name || "";
 
-    // Use vendor name from product object directly
-    const resolvedVendorName = vendorNameFromObject || vendorId;
+    // Use vendor ID from product - if vendor is an object, use its _id, otherwise use the string ID
+    const resolvedVendorId = vendorId;
 
 
     const purchaseSourceValue =
@@ -447,7 +447,7 @@ const NewItemForm = () => {
 
     // Set select field values independently
     setSelectedCategory(categoryId);
-    setSelectedVendor(resolvedVendorName);
+    setSelectedVendor(resolvedVendorId);
     setSelectedPurchaseSource(purchaseSourceValue);
 
     setSelectedProduct(product);
@@ -500,18 +500,10 @@ const NewItemForm = () => {
   // Update vendor when vendors load
   useEffect(() => {
     if (selectedVendor && vendors.length > 0 && !vendorsLoading) {
-      const vendorExists = vendors.find(vendor => vendor.name === selectedVendor);
+      const vendorExists = vendors.find(vendor => vendor._id === selectedVendor);
       if (!vendorExists) {
-        // If the selected vendor name doesn't exist, try to find by ID from product data
-        if (existingProduct && isEditMode) {
-          const vendorId = typeof existingProduct.vendor === "string"
-            ? existingProduct.vendor
-            : existingProduct.vendor?._id || "";
-          const vendorById = vendors.find(v => v._id === vendorId);
-          if (vendorById) {
-            setSelectedVendor(vendorById.name);
-          }
-        }
+        // If the selected vendor ID doesn't exist, clear it
+        setSelectedVendor("");
       }
     }
   }, [selectedVendor, vendors, vendorsLoading, existingProduct, isEditMode, productId]);
@@ -607,8 +599,8 @@ const NewItemForm = () => {
     // Refresh vendors list
     refetchVendors();
 
-    // Set the newly created vendor as selected
-    setSelectedVendor(vendor.name);
+    // Set the newly created vendor as selected (using ID)
+    setSelectedVendor(vendor._id);
 
     toast.success(`Vendor "${vendor.name}" created and selected!`);
   };
@@ -679,11 +671,6 @@ const NewItemForm = () => {
     try {
       setSaveLoading(true);
 
-      // Find selected vendor
-      const selectedVendorObj = vendors.find(
-        (vendor) => vendor.name === selectedVendor
-      );
-
       // Calculate selling price
       const costPrice = parseFloat(removeCommas(data.costPrice));
       const profit = removeCommas(String(profitPrice)) || 0;
@@ -719,7 +706,7 @@ const NewItemForm = () => {
         tax: parseFloat(data.tax),
         sellingTax: sellingTaxValue,
         profit: removeCommas(String(profit)),
-        vendor: selectedVendorObj?._id || selectedVendor,
+        vendor: selectedVendor,
         purchaseSource: selectedPurchaseSource || "",
         stockLocation: data.stockLocations.map((location) => ({
           branch: location.branchId,
@@ -1408,7 +1395,7 @@ const NewItemForm = () => {
                           vendors.map((vendor) => (
                             <SelectItem
                               key={vendor._id}
-                              value={vendor.name}
+                              value={vendor._id}
                             >
                               {vendor.name}
                             </SelectItem>
