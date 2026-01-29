@@ -409,7 +409,7 @@ export default function DashboardMain(): React.ReactElement {
         orderId,
         customer: customerName,
         customer_id: transfer.customer_id || "",
-        source: transfer.customer_name || "Transfer",
+        source: transfer.sales_person.firstName + " " + transfer.sales_person.lastName || "Transfer",
         amount: amount.replace("₦", "") || "0",
         stock,
         status: transfer.status,
@@ -417,6 +417,8 @@ export default function DashboardMain(): React.ReactElement {
         action: "create-receipt",
         badges: [transfer.delivery_status || "pending"], 
         transferId: transfer._id,
+        productId: transfer.seller_item?.[0]?.product_id._id || "",
+        branchId: transfer.branch._id || "",
       };
     });
   }, [transfersData]);
@@ -996,7 +998,7 @@ export default function DashboardMain(): React.ReactElement {
                         <Button
                           onClick={() =>
                             router.push(
-                              `/dashboard/front-desk/sales/new-receipt?customerId=${order.customer_id}`
+                              `/dashboard/front-desk/sales/new-receipt?customerId=${order.customer_id}&productId=${order.productId}&branchId=${order.branchId}`
                             )
                           }
                           variant="outline"
