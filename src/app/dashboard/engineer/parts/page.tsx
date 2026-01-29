@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import React, { useState, useMemo } from "react";
 import {
   Search,
   Filter,
@@ -8,12 +8,14 @@ import {
   Loader2,
   AlertCircle,
   Package,
+  Edit,
 } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { useBranchStore } from "@/stores/branch-store";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import {
   useCreateSparePartRequest,
+  useUpdateSparePartRequest,
   useGetSpareParts,
   SparePartRequestData,
   SparePartRequestResponse,
@@ -69,7 +71,10 @@ interface PartsStats {
 // API Response type for spare part requests
 interface SparePartRequest {
   _id: string;
-  product?: string;
+  product?: string | {
+    _id: string;
+    itemName: string;
+  };
   part_name: string;
   part_number?: string;
   quantity: number;
@@ -80,6 +85,11 @@ interface SparePartRequest {
   requestedBy?: {
     name?: string;
     _id?: string;
+  };
+  user?: {
+    _id: string;
+    firstName: string;
+    lastName: string;
   };
   createdAt?: string;
   updatedAt?: string;
@@ -290,10 +300,192 @@ function PartsRequestModal({
   );
 }
 
+// Update Parts Request Modal Component
+interface UpdatePartsRequestModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  onSubmit: (id: string, request: Partial<SparePartRequestData>) => void;
+  isSubmitting: boolean;
+  initialData: SparePartRequest | null;
+}
+
+function UpdatePartsRequestModal({
+  isOpen,
+  onClose,
+  onSubmit,
+  isSubmitting,
+  initialData,
+}: UpdatePartsRequestModalProps) {
+  const [formData, setFormData] = useState<SparePartRequestData>({
+    part_name: "",
+    part_number: "",
+    quantity: 1,
+    priority: "urgent",
+    preferred_supplier: "",
+    notes: "",
+    price: 0,
+  });
+
+  // Update form data when initialData changes
+  React.useEffect(() => {
+    if (initialData) {
+      setFormData({
+        part_name: initialData.part_name || "",
+        part_number: initialData.part_number || "",
+        quantity: initialData.quantity || 1,
+        priority: initialData.priority || "urgent",
+        preferred_supplier: initialData.preferred_supplier || "",
+        notes: initialData.notes || "",
+        price: 0,
+      });
+    }
+  }, [initialData]);
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (initialData?._id) {
+      onSubmit(initialData._id, formData);
+    }
+  };
+
+  return (
+    <Dialog open={isOpen} onOpenChange={onClose}>
+      <DialogContent className="sm:max-w-md">
+        <DialogHeader>
+          <DialogTitle className="flex items-center gap-2">
+            <Edit className="w-5 h-5" />
+            Update Parts Request
+          </DialogTitle>
+          <DialogDescription>Update existing parts request</DialogDescription>
+        </DialogHeader>
+
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <div className="space-y-2">
+            <Label htmlFor="update_part_name">Part Name *</Label>
+            <Input
+              id="update_part_name"
+              placeholder="Enter part name"
+              value={formData.part_name}
+              onChange={(e) =>
+                setFormData((prev) => ({ ...prev, part_name: e.target.value }))
+              }
+              required
+            />
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="update_part_number">Part Number</Label>
+            <Input
+              id="update_part_number"
+              placeholder="Enter part number"
+              value={formData.part_number}
+              onChange={(e) =>
+                setFormData((prev) => ({
+                  ...prev,
+                  part_number: e.target.value,
+                }))
+              }
+            />
+          </div>
+
+          <div className="grid grid-cols-2 gap-4">
+            <div className="space-y-2">
+              <Label htmlFor="update_quantity">Quantity *</Label>
+              <Input
+                id="update_quantity"
+                type="number"
+                min="1"
+                value={formData.quantity}
+                onChange={(e) =>
+                  setFormData((prev) => ({
+                    ...prev,
+                    quantity: parseInt(e.target.value) || 1,
+                  }))
+                }
+                required
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="update_priority">Priority *</Label>
+              <Select
+                value={formData.priority}
+                onValueChange={(value) =>
+                  setFormData((prev) => ({ ...prev, priority: value }))
+                }
+              >
+                <SelectTrigger id="update_priority">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="urgent">Urgent</SelectItem>
+                  <SelectItem value="non_urgent">Not Urgent</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="update_preferred_supplier">Preferred Supplier</Label>
+            <Input
+              id="update_preferred_supplier"
+              placeholder="Enter preferred supplier"
+              value={formData.preferred_supplier}
+              onChange={(e) =>
+                setFormData((prev) => ({
+                  ...prev,
+                  preferred_supplier: e.target.value,
+                }))
+              }
+            />
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="update_notes">Notes (Optional)</Label>
+            <Textarea
+              id="update_notes"
+              rows={3}
+              placeholder="Add any additional notes..."
+              value={formData.notes}
+              onChange={(e) =>
+                setFormData((prev) => ({ ...prev, notes: e.target.value }))
+              }
+            />
+          </div>
+
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={onClose}>
+              Cancel
+            </Button>
+            <Button
+              type="submit"
+              disabled={isSubmitting}
+              className="bg-[#E866B7] hover:bg-[#D840A3] text-white"
+            >
+              {isSubmitting ? (
+                <>
+                  <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                  Updating...
+                </>
+              ) : (
+                <>
+                  <Edit className="w-4 h-4 mr-2" />
+                  Update Request
+                </>
+              )}
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
 export default function PartsDashboard() {
   const { user } = useAuth();
   const queryClient = useQueryClient();
   const [isRequestModalOpen, setIsRequestModalOpen] = useState(false);
+  const [isUpdateModalOpen, setIsUpdateModalOpen] = useState(false);
+  const [selectedRequest, setSelectedRequest] = useState<SparePartRequest | null>(null);
   const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("All Status");
   const [priorityFilter, setPriorityFilter] = useState<string>("All Priority");
@@ -320,6 +512,10 @@ export default function PartsDashboard() {
   const { mutateAsync: createRequest, isPending: isSubmitting } =
     useCreateSparePartRequest();
 
+  // Update spare part request mutation
+  const { mutateAsync: updateRequest, isPending: isUpdating } =
+    useUpdateSparePartRequest();
+
   // Mock stats (can be replaced with real API call later)
   const stats: PartsStats = {
     totalParts: 0,
@@ -338,6 +534,23 @@ export default function PartsDashboard() {
     } catch {
       // Error handled by mutation
     }
+  };
+
+  const handleUpdatePart = async (id: string, request: Partial<SparePartRequestData>) => {
+    try {
+      await updateRequest({ id, data: request });
+      setIsUpdateModalOpen(false);
+      setSelectedRequest(null);
+      // Invalidate and refetch spare parts
+      queryClient.invalidateQueries({ queryKey: ["spare-parts"] });
+    } catch {
+      // Error handled by mutation
+    }
+  };
+
+  const handleOpenUpdateModal = (request: SparePartRequest) => {
+    setSelectedRequest(request);
+    setIsUpdateModalOpen(true);
   };
 
   const filteredRequests = useMemo(() => {
@@ -610,6 +823,14 @@ export default function PartsDashboard() {
                               {request.priority}
                             </Badge>
                           )}
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="h-8 w-8"
+                            onClick={() => handleOpenUpdateModal(request)}
+                          >
+                            <Edit className="w-4 h-4" />
+                          </Button>
                         </div>
                       </div>
                     </div>
@@ -626,12 +847,23 @@ export default function PartsDashboard() {
         </div>
       </Card>
 
-      {/* Modal */}
+      {/* Modals */}
       <PartsRequestModal
         isOpen={isRequestModalOpen}
         onClose={() => setIsRequestModalOpen(false)}
         onSubmit={handleRequestPart}
         isSubmitting={isSubmitting}
+      />
+
+      <UpdatePartsRequestModal
+        isOpen={isUpdateModalOpen}
+        onClose={() => {
+          setIsUpdateModalOpen(false);
+          setSelectedRequest(null);
+        }}
+        onSubmit={handleUpdatePart}
+        isSubmitting={isUpdating}
+        initialData={selectedRequest}
       />
     </div>
   );

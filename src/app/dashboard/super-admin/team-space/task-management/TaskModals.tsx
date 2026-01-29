@@ -617,7 +617,7 @@ export const AddTaskModal: React.FC<AddTaskModalProps> = ({
                 </SelectTrigger>
                 <SelectContent>
                   {employees.map((employee) => (
-                    <SelectItem key={employee._id} value={employee.name}>
+                    <SelectItem key={employee._id} value={employee._id}>
                       {employee.name} ({employee.department})
                     </SelectItem>
                   ))}

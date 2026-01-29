@@ -66,6 +66,9 @@ export const engineerApi = {
     createSparePartRequest: async (sparePartRequestData: SparePartRequestData) => {
         return api.post<SparePartRequestResponse>(`/spare-part-requests`, sparePartRequestData);
       },
+      updateSparePartRequest: async (id: string, sparePartRequestData: Partial<SparePartRequestData>) => {
+        return api.patch<SparePartRequestResponse>(`/spare-part-requests/${id}`, sparePartRequestData);
+      },
       getSparePartRequests: async (data: GetSparePart) => {
         // Ensure branchId is a string (extract _id if it's an object)
         let branchId: string;
@@ -102,6 +105,19 @@ export const useCreateSparePartRequest = ()=>{
         mutationFn: engineerApi.createSparePartRequest,
         onSuccess: () => {
             toast.success("Spare part request created successfully");
+        },
+        onError: (error: ErrorResponse) => {
+            toast.error(error.response?.data?.error);
+        },
+    });
+}
+
+export const useUpdateSparePartRequest = ()=>{
+    return useMutation({
+        mutationFn: ({ id, data }: { id: string; data: Partial<SparePartRequestData> }) => 
+            engineerApi.updateSparePartRequest(id, data),
+        onSuccess: () => {
+            toast.success("Spare part request updated successfully");
         },
         onError: (error: ErrorResponse) => {
             toast.error(error.response?.data?.error);

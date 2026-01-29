@@ -60,6 +60,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { useProduct } from "@/hooks/useProduct";
 
 // Form schema
 const receiptFormSchema = z.object({
@@ -189,6 +190,8 @@ const generateReference = (): string => {
 function NewSalesReceipt() {
   const searchParams = useSearchParams();
   const customerId = searchParams.get("customerId");
+  const productId = searchParams.get("productId");
+  const branchId = searchParams.get("branchId");
 
   const { createSale } = useProductSales({ autoFetch: false });
   const [activeTab, setActiveTab] = useState<"sale" | "swap">("sale");
@@ -213,6 +216,8 @@ function NewSalesReceipt() {
   // Fetch customer by ID if customerId is in URL
   const { customer: selectedCustomer, loading: customerLoading } =
     useCustomer(customerId);
+  const { product: selectedProduct, loading: productLoading } =
+    useProduct(productId);
 
   // Customer hooks
   const {
@@ -307,6 +312,15 @@ function NewSalesReceipt() {
       }
     }
   }, [selectedCustomer, customerLoading, form]);
+
+  useEffect(() => {
+
+
+    if (selectedProduct && branchId && !productLoading) {
+      form.setValue("branch", branchId || "");
+    handleAddProduct(selectedProduct._id, "seller-0");
+    }
+  }, [selectedProduct, productLoading, form]);
 
   // Handle customer search
   const handleCustomerSearch = (query: string) => {
