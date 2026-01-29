@@ -161,7 +161,7 @@ function TaskManagement() {
           .toISOString()
           .split("T")[0], // 7 days from now
         status: "in process",
-        user: user?._id || "", // Assign to current user or get from form
+        user: newTask.assignedTo,
         task_type: newTask.department === "Engineer" ? "repairs" : "others",
       });
       toast.success("Task created successfully!");
