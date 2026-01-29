@@ -243,6 +243,23 @@ function NewSalesReceipt() {
   const loyaltyDiscounts: LoyaltyDiscount[] =
     loyaltyDiscountsData?.loyaltyDiscounts || [];
 
+  // Fetch products
+  const { data: productsData } = useQuery({
+    queryKey: ["products", { limit: 100 }],
+    queryFn: () =>
+      superAdminProductsApi.getProducts({
+        limit: 100,
+      }),
+  });
+
+  const products = productsData?.data?.products || [];
+
+  // Fetch available IMEIs when a product is selected
+  const { availableImeis, loading: imeisLoading } = useAvailableImeis(
+    selectedProductForImei?.productId || null,
+    selectedProductForImei?.branchId || null
+  );
+
   const form = useForm<ReceiptFormValues>({
     resolver: zodResolver(receiptFormSchema),
     defaultValues: {
@@ -274,25 +291,6 @@ function NewSalesReceipt() {
       type: "individual",
     },
   });
-  // Fetch products
-  const { data: productsData } = useQuery({
-    queryKey: ["products", { limit: 100, branch: form.watch("branch") }],
-    queryFn: () =>
-      superAdminProductsApi.getProducts({
-        limit: 100,
-        inStock: "true",
-        branch: form.watch("branch"),
-      }),
-    enabled: !!form.watch("branch"),
-  });
-
-  const products = productsData?.data?.products || [];
-
-  // Fetch available IMEIs when a product is selected
-  const { availableImeis, loading: imeisLoading } = useAvailableImeis(
-    selectedProductForImei?.productId || null,
-    selectedProductForImei?.branchId || null
-  );
 
   // Auto-populate form when customer is loaded from URL
   useEffect(() => {
@@ -334,7 +332,6 @@ function NewSalesReceipt() {
 
   // Handle create new customer
   const handleCreateCustomer = async (data: CustomerFormValues) => {
-    const branchValue = form.getValues("branch");
     const customerData: CreateCustomerRequest = {
       name: data.name,
       email: data.email,
@@ -346,7 +343,7 @@ function NewSalesReceipt() {
 
     const success = await createCustomer(customerData);
     if (success) {
-      // toast.success("Customer created successfully!");
+      toast.success("Customer created successfully!");
       customerForm.reset();
       setNewCustomerDialogOpen(false);
       // Select the newly created customer
@@ -355,7 +352,7 @@ function NewSalesReceipt() {
         handleCustomerSelect(newCustomer);
       }
     } else {
-      // toast.error("Failed to create customer");
+      toast.error("Failed to create customer");
     }
   };
 
@@ -537,13 +534,6 @@ function NewSalesReceipt() {
 
         // If no IMEIs available and product uses IMEI tracking, show error
         if (
-          availableImeis.usesImeiTracking &&
-          availableImeis.totalAvailable === 0
-        ) {
-          toast.error(
-            `${availableImeis.productName} has no stock in this branch`
-          );
-        } else if (
           availableImeis.usesImeiTracking &&
           availableImeis.availableImeis.length === 0
         ) {
@@ -800,6 +790,46 @@ function NewSalesReceipt() {
           }
 
           <div class="totals">
+            ${
+              activeTab === "swap"
+                ? `
+            <div class="total-row">
+              <span>Buying from Customer:</span>
+              <span>${formatCurrency(subTotal)}</span>
+            </div>
+            <div class="total-row">
+              <span>Product to Customer:</span>
+              <span>-${formatCurrency(
+                buyerItems.reduce(
+                  (sum, item) => sum + (item.sellingPrice || 0) * item.quantity,
+                  0
+                )
+              )}</span>
+            </div>
+            <div class="total-row">
+              <span>VAT:</span>
+              <span>${formatCurrency(
+                (buyerItems.reduce(
+                  (sum, item) => sum + (item.sellingPrice || 0) * item.quantity,
+                  0
+                ) *
+                  (buyerItems.reduce((sum, item) => sum + (item.tax || 7.5), 0) /
+                    (buyerItems.length || 1))) /
+                  100
+              )}</span>
+            </div>
+            ${
+              deliveryFee > 0
+                ? `
+            <div class="total-row">
+              <span>Delivery Fee:</span>
+              <span>${formatCurrency(deliveryFee)}</span>
+            </div>
+            `
+                : ""
+            }
+            `
+                : `
             <div class="total-row">
               <span>Subtotal:</span>
               <span>${formatCurrency(subTotal)}</span>
@@ -810,6 +840,18 @@ function NewSalesReceipt() {
             <div class="total-row">
               <span>Delivery Fee:</span>
               <span>${formatCurrency(deliveryFee)}</span>
+            </div>
+            `
+                : ""
+            }
+            `
+            }
+            ${
+              totalDiscount > 0
+                ? `
+            <div class="total-row">
+              <span>Discount:</span>
+              <span>-${formatCurrency(totalDiscount)}</span>
             </div>
             `
                 : ""
@@ -967,9 +1009,8 @@ function NewSalesReceipt() {
             : undefined,
         points: values.points ? Number(values.points) : undefined,
         delivery_status: values.delivery_status || undefined,
-        counter_balance: values.counter_balance
-          ? Number(values.counter_balance)
-          : undefined,
+        counter_balance: counterBalance > 0 ? counterBalance : undefined,
+        discount: totalDiscount > 0 ? totalDiscount : undefined,
       };
 
       const result = await createSale(payload, (error: string) => {
@@ -1014,6 +1055,17 @@ function NewSalesReceipt() {
     return calculateSubtotal(sellerItems);
   }, [sellerItems]);
 
+  const buyerItemsTotal = useMemo(() => {
+    return buyerItems.reduce(
+      (sum, item) => sum + (item.sellingPrice || 0) * item.quantity,
+      0
+    );
+  }, [buyerItems]);
+
+  const totalDiscount = useMemo(() => {
+    return sellerItems.reduce((sum, item) => sum + (item.discount || 0), 0);
+  }, [sellerItems]);
+
   const deliveryFee = useMemo(() => {
     return watchedValues.delivery_fee
       ? Number(watchedValues.delivery_fee.replace(/[N,]/g, "")) || 0
@@ -1026,7 +1078,22 @@ function NewSalesReceipt() {
       : 0;
   }, [watchedValues.counter_balance]);
 
-  const total = subTotal + deliveryFee - counterBalance;
+  // Swap deal calculations
+  const swapVAT = useMemo(() => {
+    if (activeTab !== "swap") return 0;
+    // Calculate VAT on buyer items (products customer is receiving from store)
+    const avgTaxRate = buyerItems.reduce((sum, item) => sum + (item.tax || 7.5), 0) / (buyerItems.length || 1);
+    return (buyerItemsTotal * avgTaxRate) / 100;
+  }, [activeTab, buyerItems, buyerItemsTotal]);
+
+  const total = useMemo(() => {
+    if (activeTab === "swap") {
+      // For swap: (What we're buying from them) - (What they're getting from us) + Delivery + VAT
+      return subTotal - buyerItemsTotal + deliveryFee + swapVAT - totalDiscount - counterBalance;
+    }
+    // Regular sale
+    return subTotal + deliveryFee - totalDiscount - counterBalance;
+  }, [activeTab, subTotal, buyerItemsTotal, deliveryFee, swapVAT, totalDiscount, counterBalance]);
 
   // Wrapper for regular form submission (without printing)
   const handleFormSubmit = async (values: ReceiptFormValues) => {
@@ -1675,8 +1742,11 @@ function NewSalesReceipt() {
                                     value={item.costPrice || ""}
                                     onChange={(e) => {
                                       const updated = [...buyerItems];
-                                      updated[index].costPrice =
-                                        parseFloat(e.target.value) || 0;
+                                      const costPrice = parseFloat(e.target.value) || 0;
+                                      updated[index].costPrice = costPrice;
+                                      // Auto-calculate profit
+                                      const profit = updated[index].sellingPrice - costPrice;
+                                      updated[index].profit = profit.toString();
                                       setBuyerItems(updated);
                                     }}
                                     placeholder="0.00"
@@ -1694,8 +1764,11 @@ function NewSalesReceipt() {
                                     value={item.sellingPrice || ""}
                                     onChange={(e) => {
                                       const updated = [...buyerItems];
-                                      updated[index].sellingPrice =
-                                        parseFloat(e.target.value) || 0;
+                                      const sellingPrice = parseFloat(e.target.value) || 0;
+                                      updated[index].sellingPrice = sellingPrice;
+                                      // Auto-calculate profit
+                                      const profit = sellingPrice - updated[index].costPrice;
+                                      updated[index].profit = profit.toString();
                                       setBuyerItems(updated);
                                     }}
                                     placeholder="0.00"
@@ -1725,15 +1798,11 @@ function NewSalesReceipt() {
                                     Profit
                                   </label>
                                   <Input
-                                    type="number"
-                                    step="0.01"
+                                    type="text"
                                     value={item.profit}
-                                    onChange={(e) => {
-                                      const updated = [...buyerItems];
-                                      updated[index].profit = e.target.value;
-                                      setBuyerItems(updated);
-                                    }}
+                                    readOnly
                                     placeholder="0.00"
+                                    className="bg-muted"
                                   />
                                 </div>
 
@@ -2101,20 +2170,67 @@ function NewSalesReceipt() {
                     Order Summary
                   </h3>
                   <div className="space-y-3">
-                    <div className="flex justify-between text-sm">
-                      <span className="text-muted-foreground">Subtotal</span>
-                      <span className="text-foreground font-medium">
-                        ₦{subTotal.toLocaleString()}
-                      </span>
-                    </div>
-                    <div className="flex justify-between text-sm">
-                      <span className="text-muted-foreground">
-                        Delivery Fee
-                      </span>
-                      <span className="text-foreground font-medium">
-                        ₦{deliveryFee.toLocaleString()}
-                      </span>
-                    </div>
+                    {activeTab === "swap" ? (
+                      <>
+                        <div className="flex justify-between text-sm">
+                          <span className="text-muted-foreground">
+                            Buying from Customer
+                          </span>
+                          <span className="text-foreground font-medium">
+                            ₦{subTotal.toLocaleString()}
+                          </span>
+                        </div>
+                        <div className="flex justify-between text-sm">
+                          <span className="text-muted-foreground">
+                            Product to Customer
+                          </span>
+                          <span className="text-foreground font-medium">
+                            -₦{buyerItemsTotal.toLocaleString()}
+                          </span>
+                        </div>
+                        <div className="flex justify-between text-sm">
+                          <span className="text-muted-foreground">
+                            VAT ({((swapVAT / buyerItemsTotal) * 100).toFixed(1)}%)
+                          </span>
+                          <span className="text-foreground font-medium">
+                            ₦{swapVAT.toLocaleString()}
+                          </span>
+                        </div>
+                        <div className="flex justify-between text-sm">
+                          <span className="text-muted-foreground">
+                            Delivery Fee
+                          </span>
+                          <span className="text-foreground font-medium">
+                            ₦{deliveryFee.toLocaleString()}
+                          </span>
+                        </div>
+                      </>
+                    ) : (
+                      <>
+                        <div className="flex justify-between text-sm">
+                          <span className="text-muted-foreground">Subtotal</span>
+                          <span className="text-foreground font-medium">
+                            ₦{subTotal.toLocaleString()}
+                          </span>
+                        </div>
+                        <div className="flex justify-between text-sm">
+                          <span className="text-muted-foreground">
+                            Delivery Fee
+                          </span>
+                          <span className="text-foreground font-medium">
+                            ₦{deliveryFee.toLocaleString()}
+                          </span>
+                        </div>
+                      </>
+                    )}
+                    {totalDiscount > 0 && (
+                      <div className="flex justify-between text-sm">
+                        <span className="text-muted-foreground">Discount</span>
+                        <span className="text-foreground font-medium">
+                          -₦{totalDiscount.toLocaleString()}
+                        </span>
+                      </div>
+                    )}
                     {counterBalance > 0 && (
                       <div className="flex justify-between text-sm">
                         <span className="text-muted-foreground">
@@ -2275,30 +2391,6 @@ function NewSalesReceipt() {
 
               <FormField
                 control={customerForm.control}
-                name="type"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel className="text-foreground">
-                      Customer Type <span className="text-destructive">*</span>
-                    </FormLabel>
-                    <Select onValueChange={field.onChange} value={field.value}>
-                      <FormControl>
-                        <SelectTrigger>
-                          <SelectValue placeholder="Select customer type" />
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                        <SelectItem value="individual">Individual</SelectItem>
-                        <SelectItem value="business">Business</SelectItem>
-                      </SelectContent>
-                    </Select>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-
-              <FormField
-                control={customerForm.control}
                 name="branch"
                 render={({ field }) => (
                   <FormItem>
@@ -2328,6 +2420,31 @@ function NewSalesReceipt() {
                   </FormItem>
                 )}
               />
+
+              <FormField
+                control={customerForm.control}
+                name="type"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel className="text-foreground">
+                      Customer Type <span className="text-destructive">*</span>
+                    </FormLabel>
+                    <Select onValueChange={field.onChange} value={field.value}>
+                      <FormControl>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Select customer type" />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        <SelectItem value="individual">Individual</SelectItem>
+                        <SelectItem value="business">Business</SelectItem>
+                      </SelectContent>
+                    </Select>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
               <DialogFooter>
                 <Button
                   type="button"
