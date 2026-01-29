@@ -117,6 +117,19 @@ interface SelectedProduct {
   }>;
 }
 
+interface BuyerItem {
+  product_id?: string; // Optional - for selected products
+  itemName: string;
+  quantity: number;
+  costPrice: number;
+  sellingPrice: number;
+  tax: number;
+  profit: string;
+  purchaseDescription: string;
+  imeis: string[];
+  productImages: string[];
+}
+
 const steps = [
   {
     number: 1,
@@ -152,8 +165,10 @@ export default function PlaceOrder() {
   const [selectedProducts, setSelectedProducts] = useState<SelectedProduct[]>(
     []
   );
+  const [buyerItems, setBuyerItems] = useState<BuyerItem[]>([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [productSearchOpen, setProductSearchOpen] = useState(false);
+  const [buyerProductSearchOpen, setBuyerProductSearchOpen] = useState(false);
   const [selectedProductForImei, setSelectedProductForImei] = useState<{
     productId: string;
     branchId: string;
@@ -162,6 +177,7 @@ export default function PlaceOrder() {
 
   // Customer search state
   const [customerComboboxOpen, setCustomerComboboxOpen] = useState(false);
+  const [customerInputValue, setCustomerInputValue] = useState("");
   const [customerSearchQuery, setCustomerSearchQuery] = useState("");
   const [debouncedCustomerQuery, setDebouncedCustomerQuery] = useState("");
   const [selectedCustomerId, setSelectedCustomerId] = useState<string | null>(
@@ -169,7 +185,15 @@ export default function PlaceOrder() {
   );
   const [createCustomerModalOpen, setCreateCustomerModalOpen] = useState(false);
 
-  // Debounce customer search
+  // Debounce customer input to search query
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setCustomerSearchQuery(customerInputValue);
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [customerInputValue]);
+
+  // Debounce customer search query for API call
   useEffect(() => {
     const timer = setTimeout(() => {
       setDebouncedCustomerQuery(customerSearchQuery);
@@ -206,6 +230,7 @@ export default function PlaceOrder() {
     form.setValue("customer_address", customer.address || "");
     form.setValue("email", customer.email || "");
     setCustomerComboboxOpen(false);
+    setCustomerInputValue("");
     setCustomerSearchQuery("");
   };
 
@@ -222,6 +247,8 @@ export default function PlaceOrder() {
     form.setValue("email", customer.email);
     setCreateCustomerModalOpen(false);
     setCustomerComboboxOpen(false);
+    setCustomerInputValue("");
+    setCustomerSearchQuery("");
     toast.success("Customer created and added to form");
   };
 
@@ -316,6 +343,28 @@ export default function PlaceOrder() {
       });
     }
     setProductSearchOpen(false);
+  };
+
+  const handleAddBuyerProduct = (product: any) => {
+    const costPrice = product.costPrice || 0;
+    const sellingPrice = product.sellingPrice || 0;
+    const profit = sellingPrice - costPrice;
+    setBuyerItems([
+      ...buyerItems,
+      {
+        product_id: product._id,
+        itemName: product.itemName || "",
+        quantity: 1,
+        costPrice: costPrice,
+        sellingPrice: sellingPrice,
+        tax: product.tax || 7.5,
+        profit: profit.toString(),
+        purchaseDescription: product.purchaseDescription || "",
+        imeis: product.imeiSku || [],
+        productImages: product.productImages || [],
+      },
+    ]);
+    setBuyerProductSearchOpen(false);
   };
 
   const handleRemoveProduct = (productId: string) => {
@@ -436,6 +485,31 @@ export default function PlaceOrder() {
         toast.error("Please add at least one product");
         return;
       }
+      if (watchedValues.sales_type === "swap") {
+        if (buyerItems.length === 0) {
+          toast.error("Please add at least one trade-in item for swap deals");
+          return;
+        }
+        // Validate buyer items have required fields
+        for (const item of buyerItems) {
+          if (!item.itemName || !item.itemName.trim()) {
+            toast.error("All trade-in items must have an item name");
+            return;
+          }
+          if (!item.costPrice || item.costPrice <= 0) {
+            toast.error("All trade-in items must have a valid cost price");
+            return;
+          }
+          if (!item.sellingPrice || item.sellingPrice <= 0) {
+            toast.error("All trade-in items must have a valid selling price");
+            return;
+          }
+          if (!item.purchaseDescription || !item.purchaseDescription.trim()) {
+            toast.error("All trade-in items must have a purchase description");
+            return;
+          }
+        }
+      }
       if (isValid) {
         setCurrentStep(3);
       }
@@ -459,8 +533,29 @@ export default function PlaceOrder() {
       const seller_item = selectedProducts.map((product) => ({
         product_id: product.product_id,
         quantity: product.quantity,
-        imeis: product.selectedImeis || [],
+        imeis:
+          product.selectedImeis && product.selectedImeis.length > 0
+            ? product.selectedImeis
+            : product.imeiSku || [],
       }));
+
+      // Prepare buyer_item array for swap deals
+      const buyer_item =
+        values.sales_type === "swap"
+          ? buyerItems.map((item) => ({
+              product_id: item.product_id || "", // Empty for manual entries
+              quantity: item.quantity,
+              itemName: item.itemName,
+              category: "692e1dfa1a3469113cefa7e8",
+              costPrice: item.costPrice,
+              purchaseDescription: item.purchaseDescription,
+              tax: item.tax,
+              profit: item.profit,
+              sellingPrice: item.sellingPrice,
+              imeis: item.imeis || [],
+              productImages: item.productImages || [],
+            }))
+          : undefined;
 
       // Parse delivery fee
       const delivery_fee = values.delivery_fee
@@ -478,6 +573,7 @@ export default function PlaceOrder() {
         sales_type: values.sales_type,
         payment_mode: values.payment_mode,
         seller_item,
+        buyer_item,
         delivery_fee,
         customer_note: values.customer_note || undefined,
         bank: values.bank || undefined,
@@ -494,6 +590,7 @@ export default function PlaceOrder() {
         toast.success("Order placed successfully!");
         form.reset();
         setSelectedProducts([]);
+        setBuyerItems([]);
         setCurrentStep(1);
       } else {
       }
@@ -514,19 +611,37 @@ export default function PlaceOrder() {
       reference: generateReference(),
     });
     setSelectedProducts([]);
+    setBuyerItems([]);
     setSelectedProductForImei(null);
     setCurrentStep(1);
   };
 
   const calculateTotal = () => {
-    const productsTotal = selectedProducts.reduce(
+    const sellerTotal = selectedProducts.reduce(
       (sum, product) => sum + (product.price || 0) * product.quantity,
       0
     );
     const deliveryFee = watchedValues.delivery_fee
       ? Number(watchedValues.delivery_fee.replace(/[N,]/g, "")) || 0
       : 0;
-    return productsTotal + deliveryFee;
+
+    if (watchedValues.sales_type === "swap" && buyerItems.length > 0) {
+      const buyerTotal = buyerItems.reduce(
+        (sum, item) => sum + item.sellingPrice * item.quantity,
+        0
+      );
+      // Calculate VAT on buyer items (weighted average)
+      let totalTaxAmount = 0;
+      buyerItems.forEach((item) => {
+        const itemTotal = item.sellingPrice * item.quantity;
+        totalTaxAmount += (itemTotal * (item.tax || 7.5)) / 100;
+      });
+      
+      // Swap Total = (Buying from Customer) - (Product to Customer) + Delivery + VAT
+      return sellerTotal - buyerTotal + deliveryFee + totalTaxAmount;
+    }
+
+    return sellerTotal + deliveryFee;
   };
 
   return (
@@ -654,10 +769,10 @@ export default function PlaceOrder() {
                                   <Input
                                     placeholder="Search customer by name..."
                                     value={
-                                      customerSearchQuery || field.value || ""
+                                      customerInputValue || field.value || ""
                                     }
                                     onChange={(e) => {
-                                      setCustomerSearchQuery(e.target.value);
+                                      setCustomerInputValue(e.target.value);
                                       field.onChange(e.target.value);
                                       if (!customerComboboxOpen) {
                                         setCustomerComboboxOpen(true);
@@ -692,8 +807,8 @@ export default function PlaceOrder() {
                               <Command shouldFilter={false}>
                                 <CommandInput
                                   placeholder="Search customers..."
-                                  value={customerSearchQuery}
-                                  onValueChange={setCustomerSearchQuery}
+                                  value={customerInputValue}
+                                  onValueChange={setCustomerInputValue}
                                 />
                                 <CommandList>
                                   {customersLoading &&
@@ -708,7 +823,7 @@ export default function PlaceOrder() {
                                     <CommandEmpty>
                                       <div className="flex flex-col items-center gap-2 py-4">
                                         <p>
-                                          {customerSearchQuery.length < 2
+                                          {customerInputValue.length < 2
                                             ? "Type at least 2 characters to search"
                                             : "No customers found"}
                                         </p>
@@ -1134,6 +1249,222 @@ export default function PlaceOrder() {
                       )}
                     </div>
 
+                    {/* Buyer Items for Swap */}
+                    {watchedValues.sales_type === "swap" && (
+                      <div className="space-y-3 p-3 bg-muted/30 rounded-lg border border-border">
+                        <div className="flex items-center justify-between">
+                          <FormLabel className="text-xs font-semibold text-foreground">
+                            Trade-In Items
+                          </FormLabel>
+                          <div className="flex gap-2">
+                            {/* <Popover
+                              open={buyerProductSearchOpen}
+                              onOpenChange={setBuyerProductSearchOpen}
+                            >
+                              <PopoverTrigger asChild>
+                                <Button
+                                  type="button"
+                                  variant="outline"
+                                  size="sm"
+                                  className="h-7 text-xs"
+                                >
+                                  <Icon icon="mage:search" className="w-3 h-3 mr-1" />
+                                  Select Product
+                                </Button>
+                              </PopoverTrigger>
+                              <PopoverContent className="w-full p-0" align="start">
+                                <Command>
+                                  <CommandInput
+                                    placeholder="Search products..."
+                                    className="h-9"
+                                  />
+                                  <CommandList>
+                                    <CommandEmpty>No products found.</CommandEmpty>
+                                    <CommandGroup>
+                                      {products.map((product) => (
+                                        <CommandItem
+                                          key={product._id}
+                                          value={product.itemName}
+                                          onSelect={() => handleAddBuyerProduct(product)}
+                                        >
+                                          {product.itemName}
+                                          <Check
+                                            className={cn(
+                                              "ml-auto h-4 w-4",
+                                              buyerItems.some(
+                                                (p) => p.product_id === product._id
+                                              )
+                                                ? "opacity-100"
+                                                : "opacity-0"
+                                            )}
+                                          />
+                                        </CommandItem>
+                                      ))}
+                                    </CommandGroup>
+                                  </CommandList>
+                                </Command>
+                              </PopoverContent>
+                            </Popover> */}
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              onClick={() =>
+                                setBuyerItems([
+                                  ...buyerItems,
+                                  {
+                                    itemName: "",
+                                    quantity: 1,
+                                    costPrice: 0,
+                                    sellingPrice: 0,
+                                    tax: 7.5,
+                                    profit: "0",
+                                    purchaseDescription: "",
+                                    imeis: [],
+                                    productImages: [],
+                                  },
+                                ])
+                              }
+                              className="h-7 text-xs"
+                            >
+                              <Icon icon="mage:plus" className="w-3 h-3 mr-1" />
+                              Manual
+                            </Button>
+                          </div>
+                        </div>
+                        {buyerItems.length === 0 ? (
+                          <p className="text-xs text-muted-foreground text-center py-2">
+                            No trade-in items added
+                          </p>
+                        ) : (
+                          <div className="space-y-2">
+                            {buyerItems.map((item, index) => (
+                              <Card key={index} className="p-2">
+                                <div className="space-y-2">
+                                  <div className="flex items-center justify-between gap-2">
+                                    <Input
+                                      placeholder="Item name"
+                                      value={item.itemName}
+                                      onChange={(e) => {
+                                        const updated = [...buyerItems];
+                                        updated[index].itemName = e.target.value;
+                                        setBuyerItems(updated);
+                                      }}
+                                      className="text-xs h-8 flex-1"
+                                    />
+                                    <Button
+                                      type="button"
+                                      variant="ghost"
+                                      size="icon"
+                                      className="h-7 w-7 text-destructive"
+                                      onClick={() => setBuyerItems(buyerItems.filter((_, i) => i !== index))}
+                                    >
+                                      <X className="w-3 h-3" />
+                                    </Button>
+                                  </div>
+                                  <div className="grid grid-cols-2 gap-2">
+                                    <Input
+                                      type="number"
+                                      placeholder="Cost price"
+                                      value={item.costPrice || ""}
+                                      onChange={(e) => {
+                                        const updated = [...buyerItems];
+                                        const costPrice = parseFloat(e.target.value) || 0;
+                                        updated[index].costPrice = costPrice;
+                                        const profit = updated[index].sellingPrice - costPrice;
+                                        updated[index].profit = profit.toString();
+                                        setBuyerItems(updated);
+                                      }}
+                                      className="text-xs h-8"
+                                    />
+                                    <Input
+                                      type="number"
+                                      placeholder="Selling price"
+                                      value={item.sellingPrice || ""}
+                                      onChange={(e) => {
+                                        const updated = [...buyerItems];
+                                        const sellingPrice = parseFloat(e.target.value) || 0;
+                                        updated[index].sellingPrice = sellingPrice;
+                                        const profit = sellingPrice - updated[index].costPrice;
+                                        updated[index].profit = profit.toString();
+                                        setBuyerItems(updated);
+                                      }}
+                                      className="text-xs h-8"
+                                    />
+                                  </div>
+                                  <div className="grid grid-cols-2 gap-2">
+                                    <Input
+                                      type="number"
+                                      step="0.1"
+                                      placeholder="Tax %"
+                                      value={item.tax || ""}
+                                      onChange={(e) => {
+                                        const updated = [...buyerItems];
+                                        updated[index].tax = parseFloat(e.target.value) || 7.5;
+                                        setBuyerItems(updated);
+                                      }}
+                                      className="text-xs h-8"
+                                    />
+                                    <Input
+                                      type="text"
+                                      placeholder="Profit (auto)"
+                                      value={item.profit}
+                                      readOnly
+                                      className="text-xs h-8 bg-muted"
+                                    />
+                                  </div>
+                                  <Textarea
+                                    placeholder="Purchase description"
+                                    value={item.purchaseDescription}
+                                    onChange={(e) => {
+                                      const updated = [...buyerItems];
+                                      updated[index].purchaseDescription = e.target.value;
+                                      setBuyerItems(updated);
+                                    }}
+                                    className="text-xs min-h-[60px]"
+                                    rows={2}
+                                  />
+                                  <div className="flex items-center gap-2">
+                                    <div className="flex items-center gap-1">
+                                      <Button
+                                        type="button"
+                                        variant="outline"
+                                        size="icon"
+                                        className="h-7 w-7"
+                                        onClick={() => {
+                                          const updated = [...buyerItems];
+                                          updated[index].quantity = Math.max(1, updated[index].quantity - 1);
+                                          setBuyerItems(updated);
+                                        }}
+                                      >
+                                        <Icon icon="mage:minus" className="w-3 h-3" />
+                                      </Button>
+                                      <span className="w-6 text-center text-xs font-medium">
+                                        {item.quantity}
+                                      </span>
+                                      <Button
+                                        type="button"
+                                        variant="outline"
+                                        size="icon"
+                                        className="h-7 w-7"
+                                        onClick={() => {
+                                          const updated = [...buyerItems];
+                                          updated[index].quantity += 1;
+                                          setBuyerItems(updated);
+                                        }}
+                                      >
+                                        <Icon icon="mage:plus" className="w-3 h-3" />
+                                      </Button>
+                                    </div>
+                                  </div>
+                                </div>
+                              </Card>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    )}
+
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                       <FormField
                         control={form.control}
@@ -1321,44 +1652,114 @@ export default function PlaceOrder() {
                           </span>
                         </div>
                         <Separator />
-                        <div>
-                          <p className="text-sm font-medium text-foreground mb-2">
-                            Products:
-                          </p>
-                          <div className="space-y-2">
-                            {selectedProducts.map((product) => (
-                              <div
-                                key={product.product_id}
-                                className="flex justify-between text-sm"
-                              >
-                                <span className="text-muted-foreground">
-                                  {product.product_name} × {product.quantity}
-                                </span>
-                                <span className="text-foreground font-medium">
-                                  ₦
-                                  {(
-                                    (product.price || 0) * product.quantity
-                                  ).toLocaleString()}
-                                </span>
+                        {watchedValues.sales_type === "swap" ? (
+                          <>
+                            <div>
+                              <p className="text-sm font-medium text-foreground mb-2">
+                                Store Products:
+                              </p>
+                              <div className="space-y-2">
+                                {selectedProducts.map((product) => (
+                                  <div
+                                    key={product.product_id}
+                                    className="flex justify-between text-sm"
+                                  >
+                                    <span className="text-muted-foreground">
+                                      {product.product_name} × {product.quantity}
+                                    </span>
+                                    <span className="text-foreground font-medium">
+                                      ₦
+                                      {(
+                                        (product.price || 0) * product.quantity
+                                      ).toLocaleString()}
+                                    </span>
+                                  </div>
+                                ))}
                               </div>
-                            ))}
-                          </div>
-                        </div>
-                        <Separator />
-                        {watchedValues.delivery_fee && (
-                          <div className="flex justify-between text-sm">
-                            <span className="text-muted-foreground">
-                              Delivery Fee:
-                            </span>
-                            <span className="text-foreground font-medium">
-                              ₦
-                              {Number(
-                                watchedValues.delivery_fee.replace(/[N,]/g, "")
-                              ).toLocaleString()}
-                            </span>
+                            </div>
+                            {buyerItems.length > 0 && (
+                              <>
+                                <Separator />
+                                <div>
+                                  <p className="text-sm font-medium text-foreground mb-2">
+                                    Trade-In Items:
+                                  </p>
+                                  <div className="space-y-2">
+                                    {buyerItems.map((item, idx) => (
+                                      <div
+                                        key={idx}
+                                        className="flex justify-between text-sm"
+                                      >
+                                        <span className="text-muted-foreground">
+                                          {item.itemName} × {item.quantity}
+                                        </span>
+                                        <span className="text-foreground font-medium">
+                                          -₦{(item.sellingPrice * item.quantity).toLocaleString()}
+                                        </span>
+                                      </div>
+                                    ))}
+                                  </div>
+                                </div>
+                              </>
+                            )}
+                            <Separator />
+                            <div className="flex justify-between text-sm">
+                              <span className="text-muted-foreground">VAT:</span>
+                              <span className="text-foreground font-medium">
+                                ₦
+                                {(() => {
+                                  let totalTaxAmount = 0;
+                                  buyerItems.forEach((item) => {
+                                    const itemTotal = item.sellingPrice * item.quantity;
+                                    totalTaxAmount += (itemTotal * (item.tax || 7.5)) / 100;
+                                  });
+                                  return totalTaxAmount.toLocaleString();
+                                })()}
+                              </span>
+                            </div>
+                          </>
+                        ) : (
+                          <div>
+                            <p className="text-sm font-medium text-foreground mb-2">
+                              Products:
+                            </p>
+                            <div className="space-y-2">
+                              {selectedProducts.map((product) => (
+                                <div
+                                  key={product.product_id}
+                                  className="flex justify-between text-sm"
+                                >
+                                  <span className="text-muted-foreground">
+                                    {product.product_name} × {product.quantity}
+                                  </span>
+                                  <span className="text-foreground font-medium">
+                                    ₦
+                                    {(
+                                      (product.price || 0) * product.quantity
+                                    ).toLocaleString()}
+                                  </span>
+                                </div>
+                              ))}
+                            </div>
                           </div>
                         )}
                         <Separator />
+                        {watchedValues.delivery_fee && (
+                          <>
+                            <div className="flex justify-between text-sm">
+                              <span className="text-muted-foreground">
+                                Delivery Fee:
+                              </span>
+                              <span className="text-foreground font-medium">
+                                ₦
+                                {Number(
+                                  watchedValues.delivery_fee.replace(/[N,]/g, "")
+                                ).toLocaleString()}
+                              </span>
+                            </div>
+                            <Separator />
+                          </>
+                        )}
                         <div className="flex justify-between text-lg font-semibold">
                           <span className="text-foreground">Total Amount:</span>
                           <span className="text-[#E866B7]">
