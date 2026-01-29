@@ -763,7 +763,7 @@ const AccountingInventoryPage = () => {
                                 {product.itemName}
                               </span>
                               <p className="text-xs text-muted-foreground mt-1">
-                                {product.imeiSku}
+                                {product.imeiSku?.join(", ") || "N/A"}
                               </p>
                             </div>
                           </Link>
@@ -789,7 +789,7 @@ const AccountingInventoryPage = () => {
                           </span>
                         </TableCell>
                         <TableCell className="px-6 text-sm text-foreground capitalize">
-                          {product.category.name}
+                          {product.category?.name || "N/A"}
                         </TableCell>
                         <TableCell className="px-6">
                           <span
