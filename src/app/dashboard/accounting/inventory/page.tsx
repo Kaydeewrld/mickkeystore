@@ -15,6 +15,14 @@ import {
   AlertTriangle,
   DollarSign,
   BarChart3,
+  ArrowRight,
+  ArrowLeft,
+  XCircle,
+  CheckCircle2,
+  ArrowRightLeft,
+  Building2,
+  Badge,
+  Clock,
 } from "lucide-react";
 import {
   useProducts,
@@ -23,7 +31,7 @@ import {
 } from "../../../../hooks/useInventory";
 import { branchesApi } from "../../../../api/branchesApi";
 import ProtectedRoute from "../../../../components/ProtectedRoute";
-import { Card, CardContent } from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -60,6 +68,10 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "sonner";
 import { exportData } from "@/utils/exportData";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
+import { formatDate, useTransferOperations, useTransferRequests } from "../../super-admin/hooks";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { cn } from "@/lib/utils";
 
 const AccountingInventoryPage = () => {
   const [selectedLocation, setSelectedLocation] = useState("All Branches");
@@ -67,6 +79,19 @@ const AccountingInventoryPage = () => {
   const [currentPage, setCurrentPage] = useState(1);
   const [branches, setBranches] = useState<{ _id: string; name: string }[]>([]);
   const [branchesLoading, setBranchesLoading] = useState(false);
+
+   // Transfer Requests
+  const [transferPage, setTransferPage] = useState(1);
+  const [selectedTransferStatus, setSelectedTransferStatus] = useState<
+    "Pending" | "Approved" | "Rejected" | "Completed" | undefined
+  >(undefined);
+  const [approveDialogOpen, setApproveDialogOpen] = useState(false);
+  const [selectedTransferId, setSelectedTransferId] = useState<string | null>(
+    null
+  );
+  const [approveAction, setApproveAction] = useState<"Approved" | "Rejected">(
+    "Approved"
+  );
 
   // Utility functions
   const { formatPrice, getStockStatus, getTotalQuantity } = useInventoryUtils();
@@ -102,6 +127,79 @@ const AccountingInventoryPage = () => {
     page: currentPage,
     limit: 10,
   });
+
+  const {
+    transfers,
+    loading: transfersLoading,
+    error: transfersError,
+    refetch: refetchTransfers,
+  } = useTransferRequests({
+    page: transferPage,
+    limit: 10,
+    status: selectedTransferStatus,
+  });
+
+    const { approveTransfer, loading: approveLoading } = useTransferOperations();
+
+  const handleApproveTransfer = async () => {
+    if (!selectedTransferId) return;
+
+    try {
+      await approveTransfer(selectedTransferId, {
+        request_status: approveAction,
+      });
+      toast.success(
+        `Transfer request ${approveAction.toLowerCase()} successfully!`
+      );
+      setApproveDialogOpen(false);
+      setSelectedTransferId(null);
+      refetchTransfers();
+    } catch {
+      toast.error(`Failed to ${approveAction.toLowerCase()} transfer request`);
+    }
+  };
+
+  const openApproveDialog = (
+    transferId: string,
+    action: "Approved" | "Rejected"
+  ) => {
+    setSelectedTransferId(transferId);
+    setApproveAction(action);
+    setApproveDialogOpen(true);
+  };
+
+    const getStatusBadge = (status: string) => {
+    const statusConfig = {
+      Pending: { variant: "secondary" as const, icon: Clock, label: "Pending" },
+      Approved: {
+        variant: "default" as const,
+        icon: CheckCircle2,
+        label: "Approved",
+      },
+      Rejected: {
+        variant: "destructive" as const,
+        icon: XCircle,
+        label: "Rejected",
+      },
+      Completed: {
+        variant: "default" as const,
+        icon: CheckCircle2,
+        label: "Completed",
+      },
+    };
+
+    const config =
+      statusConfig[status as keyof typeof statusConfig] || statusConfig.Pending;
+    const Icon = config.icon;
+
+    return (
+      <Badge className={cn("flex items-center gap-1", config.variant)}>
+        <Icon className="w-3 h-3" />
+        {config.label}
+      </Badge>
+    );
+  };
+
 
   // Fetch inventory analytics
   const {
@@ -844,6 +942,276 @@ const AccountingInventoryPage = () => {
           )}
         </CardContent>
       </Card>
+
+        {/* Transfer Requests Section */}
+      <Card>
+        <CardContent className="p-0">
+          {/* Table Header */}
+          <div className="flex flex-col md:flex-row md:justify-between md:items-center p-6 border-b border-border gap-4">
+            <div>
+              <CardTitle className="text-xl font-semibold text-foreground flex items-center gap-2">
+                <ArrowRightLeft className="w-5 h-5" />
+                Transfer Requests
+              </CardTitle>
+              <CardDescription className="mt-1">
+                Manage product transfer requests between branches
+              </CardDescription>
+            </div>
+            <div className="flex items-center gap-3">
+              <Select
+                value={selectedTransferStatus || "all"}
+                onValueChange={(value) => {
+                  setSelectedTransferStatus(
+                    value === "all"
+                      ? undefined
+                      : (value as
+                          | "Pending"
+                          | "Approved"
+                          | "Rejected"
+                          | "Completed")
+                  );
+                  setTransferPage(1);
+                }}
+              >
+                <SelectTrigger className="w-[180px]">
+                  <SelectValue placeholder="Filter by status" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Status</SelectItem>
+                  <SelectItem value="Pending">Pending</SelectItem>
+                  <SelectItem value="Approved">Approved</SelectItem>
+                  <SelectItem value="Rejected">Rejected</SelectItem>
+                  <SelectItem value="Completed">Completed</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+
+          {/* Transfer Requests Table */}
+          {transfersLoading ? (
+            <div className="p-6 space-y-4">
+              {[1, 2, 3].map((i) => (
+                <div key={i} className="flex items-center gap-4">
+                  <Skeleton className="h-12 w-12 rounded" />
+                  <Skeleton className="h-4 flex-1" />
+                  <Skeleton className="h-4 w-24" />
+                  <Skeleton className="h-4 w-24" />
+                  <Skeleton className="h-4 w-20" />
+                </div>
+              ))}
+            </div>
+          ) : transfersError ? (
+            <div className="p-6">
+              <Alert variant="destructive">
+                <AlertTriangle className="h-4 w-4" />
+                <AlertTitle>Error</AlertTitle>
+                <AlertDescription>
+                  {transfersError || "Failed to load transfer requests"}
+                </AlertDescription>
+              </Alert>
+            </div>
+          ) : transfers.length === 0 ? (
+            <div className="p-12 text-center">
+              <ArrowRightLeft className="w-12 h-12 mx-auto text-muted-foreground mb-4" />
+              <p className="text-muted-foreground text-sm">
+                No transfer requests found
+              </p>
+            </div>
+          ) : (
+            <>
+              <div className="overflow-x-auto">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead className="px-6">Product</TableHead>
+                      <TableHead className="px-6">From Branch</TableHead>
+                      <TableHead className="px-6">To Branch</TableHead>
+                      <TableHead className="px-6">Quantity</TableHead>
+                      <TableHead className="px-6">Reason</TableHead>
+                      <TableHead className="px-6">Status</TableHead>
+                      <TableHead className="px-6">Requested By</TableHead>
+                      <TableHead className="px-6">Date</TableHead>
+                      <TableHead className="px-6">Actions</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {transfers.map((transfer) => (
+                      <TableRow key={transfer._id}>
+                        <TableCell className="px-6">
+                          <div className="flex items-center gap-3">
+                            <div className="w-10 h-10 bg-gradient-to-br from-purple-100 to-pink-100 rounded-lg flex items-center justify-center">
+                              <Package className="w-5 h-5 text-purple-600" />
+                            </div>
+                            <div>
+                              <p className="text-sm font-medium text-foreground">
+                                {transfer.product?.itemName || "N/A"}
+                              </p>
+                              {transfer.product?.imeiSku &&
+                                transfer.product.imeiSku.length > 0 && (
+                                  <p className="text-xs text-muted-foreground">
+                                    IMEI: {transfer.product.imeiSku.join(", ")}
+                                  </p>
+                                )}
+                            </div>
+                          </div>
+                        </TableCell>
+                        <TableCell className="px-6">
+                          <div className="flex items-center gap-2">
+                            <Building2 className="w-4 h-4 text-muted-foreground" />
+                            <span className="text-sm text-foreground">
+                              {transfer.transfer_from?.name || "N/A"}
+                            </span>
+                          </div>
+                        </TableCell>
+                        <TableCell className="px-6">
+                          <div className="flex items-center gap-2">
+                            <Building2 className="w-4 h-4 text-muted-foreground" />
+                            <span className="text-sm text-foreground">
+                              {transfer.transfer_to?.name || "N/A"}
+                            </span>
+                          </div>
+                        </TableCell>
+                        <TableCell className="px-6">
+                          <span className="text-sm font-medium text-foreground">
+                            {transfer.quantity} pieces
+                          </span>
+                        </TableCell>
+                        <TableCell className="px-6">
+                          <span className="text-sm text-foreground line-clamp-2 max-w-[200px]">
+                            {transfer.transfer_reason || "N/A"}
+                          </span>
+                        </TableCell>
+                        <TableCell className="px-6">
+                          {getStatusBadge(transfer.request_status)}
+                        </TableCell>
+                        <TableCell className="px-6">
+                          <span className="text-sm text-foreground">
+                            {transfer.createdBy?.name ||
+                              `${transfer.createdBy?.firstName || ""} ${
+                                transfer.createdBy?.lastName || ""
+                              }`.trim() ||
+                              "N/A"}
+                          </span>
+                        </TableCell>
+                        <TableCell className="px-6">
+                          <span className="text-sm text-muted-foreground">
+                            {formatDate(transfer.date_of_transfer_request)}
+                          </span>
+                        </TableCell>
+                        <TableCell className="px-6">
+                          {transfer.request_status === "Pending" && (
+                            <div className="flex items-center gap-2">
+                              <Button
+                                size="sm"
+                                variant="default"
+                                className="bg-green-600 hover:bg-green-700 text-white"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  openApproveDialog(transfer._id, "Approved");
+                                }}
+                                disabled={approveLoading}
+                              >
+                                <CheckCircle2 className="w-4 h-4 mr-1" />
+                                Approve
+                              </Button>
+                              <Button
+                                size="sm"
+                                variant="destructive"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  openApproveDialog(transfer._id, "Rejected");
+                                }}
+                                disabled={approveLoading}
+                              >
+                                <XCircle className="w-4 h-4 mr-1" />
+                                Reject
+                              </Button>
+                            </div>
+                          )}
+                          {transfer.request_status !== "Pending" && (
+                            <span className="text-xs text-muted-foreground">
+                              {transfer.approvedBy?.name ||
+                                `${transfer.approvedBy?.firstName || ""} ${
+                                  transfer.approvedBy?.lastName || ""
+                                }`.trim() ||
+                                "N/A"}
+                            </span>
+                          )}
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </div>
+
+              {/* Pagination */}
+              {transfers.length > 0 && (
+                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between px-6 py-4 border-t border-border gap-4">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() =>
+                      setTransferPage((prev) => Math.max(1, prev - 1))
+                    }
+                    disabled={transferPage === 1 || transfersLoading}
+                    className="gap-2"
+                  >
+                    <ArrowLeft className="w-4 h-4" />
+                    Previous
+                  </Button>
+                  <span className="text-sm text-muted-foreground text-center">
+                    Page {transferPage}
+                  </span>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setTransferPage((prev) => prev + 1)}
+                    disabled={transfers.length < 10 || transfersLoading}
+                    className="gap-2"
+                  >
+                    Next
+                    <ArrowRight className="w-4 h-4" />
+                  </Button>
+                </div>
+              )}
+            </>
+          )}
+        </CardContent>
+      </Card>
+
+      {/* Approve/Reject Dialog */}
+      <AlertDialog open={approveDialogOpen} onOpenChange={setApproveDialogOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              {approveAction === "Approved" ? "Approve" : "Reject"} Transfer
+              Request
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              Are you sure you want to {approveAction.toLowerCase()} this
+              transfer request? This action cannot be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={handleApproveTransfer}
+              className={
+                approveAction === "Approved"
+                  ? "bg-green-600 hover:bg-green-700"
+                  : "bg-red-600 hover:bg-red-700"
+              }
+              disabled={approveLoading}
+            >
+              {approveLoading
+                ? "Processing..."
+                : approveAction === "Approved"
+                ? "Approve"
+                : "Reject"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 };
