@@ -81,13 +81,13 @@ export function FrontDeskHeader() {
               align="end"
             >
               <div className="space-y-1">
-                <Button
+                {/* <Button
                   variant="ghost"
                   className="w-full justify-start text-sm"
                   onClick={() => router.push("/dashboard/front-desk/settings")}
                 >
                   Settings
-                </Button>
+                </Button> */}
                 <Button
                   variant="ghost"
                   className="w-full justify-start text-sm text-destructive hover:bg-destructive/10 hover:text-destructive"

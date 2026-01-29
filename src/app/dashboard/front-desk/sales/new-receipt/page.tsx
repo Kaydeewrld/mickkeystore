@@ -790,26 +790,68 @@ function NewSalesReceipt() {
           }
 
           <div class="totals">
-            <div class="total-row">
-              <span>Subtotal:</span>
-              <span>${formatCurrency(subTotal)}</span>
-            </div>
             ${
-              totalDiscount > 0
+              activeTab === "swap"
                 ? `
             <div class="total-row">
-              <span>Discount:</span>
-              <span>-${formatCurrency(totalDiscount)}</span>
+              <span>Buying from Customer:</span>
+              <span>${formatCurrency(subTotal)}</span>
             </div>
-            `
-                : ""
-            }
+            <div class="total-row">
+              <span>Product to Customer:</span>
+              <span>-${formatCurrency(
+                buyerItems.reduce(
+                  (sum, item) => sum + (item.sellingPrice || 0) * item.quantity,
+                  0
+                )
+              )}</span>
+            </div>
+            <div class="total-row">
+              <span>VAT:</span>
+              <span>${formatCurrency(
+                (buyerItems.reduce(
+                  (sum, item) => sum + (item.sellingPrice || 0) * item.quantity,
+                  0
+                ) *
+                  (buyerItems.reduce((sum, item) => sum + (item.tax || 7.5), 0) /
+                    (buyerItems.length || 1))) /
+                  100
+              )}</span>
+            </div>
             ${
               deliveryFee > 0
                 ? `
             <div class="total-row">
               <span>Delivery Fee:</span>
               <span>${formatCurrency(deliveryFee)}</span>
+            </div>
+            `
+                : ""
+            }
+            `
+                : `
+            <div class="total-row">
+              <span>Subtotal:</span>
+              <span>${formatCurrency(subTotal)}</span>
+            </div>
+            ${
+              deliveryFee > 0
+                ? `
+            <div class="total-row">
+              <span>Delivery Fee:</span>
+              <span>${formatCurrency(deliveryFee)}</span>
+            </div>
+            `
+                : ""
+            }
+            `
+            }
+            ${
+              totalDiscount > 0
+                ? `
+            <div class="total-row">
+              <span>Discount:</span>
+              <span>-${formatCurrency(totalDiscount)}</span>
             </div>
             `
                 : ""
@@ -1013,6 +1055,13 @@ function NewSalesReceipt() {
     return calculateSubtotal(sellerItems);
   }, [sellerItems]);
 
+  const buyerItemsTotal = useMemo(() => {
+    return buyerItems.reduce(
+      (sum, item) => sum + (item.sellingPrice || 0) * item.quantity,
+      0
+    );
+  }, [buyerItems]);
+
   const totalDiscount = useMemo(() => {
     return sellerItems.reduce((sum, item) => sum + (item.discount || 0), 0);
   }, [sellerItems]);
@@ -1029,7 +1078,22 @@ function NewSalesReceipt() {
       : 0;
   }, [watchedValues.counter_balance]);
 
-  const total = subTotal + deliveryFee - totalDiscount - counterBalance;
+  // Swap deal calculations
+  const swapVAT = useMemo(() => {
+    if (activeTab !== "swap") return 0;
+    // Calculate VAT on buyer items (products customer is receiving from store)
+    const avgTaxRate = buyerItems.reduce((sum, item) => sum + (item.tax || 7.5), 0) / (buyerItems.length || 1);
+    return (buyerItemsTotal * avgTaxRate) / 100;
+  }, [activeTab, buyerItems, buyerItemsTotal]);
+
+  const total = useMemo(() => {
+    if (activeTab === "swap") {
+      // For swap: (What we're buying from them) - (What they're getting from us) + Delivery + VAT
+      return subTotal - buyerItemsTotal + deliveryFee + swapVAT - totalDiscount - counterBalance;
+    }
+    // Regular sale
+    return subTotal + deliveryFee - totalDiscount - counterBalance;
+  }, [activeTab, subTotal, buyerItemsTotal, deliveryFee, swapVAT, totalDiscount, counterBalance]);
 
   // Wrapper for regular form submission (without printing)
   const handleFormSubmit = async (values: ReceiptFormValues) => {
@@ -1678,8 +1742,11 @@ function NewSalesReceipt() {
                                     value={item.costPrice || ""}
                                     onChange={(e) => {
                                       const updated = [...buyerItems];
-                                      updated[index].costPrice =
-                                        parseFloat(e.target.value) || 0;
+                                      const costPrice = parseFloat(e.target.value) || 0;
+                                      updated[index].costPrice = costPrice;
+                                      // Auto-calculate profit
+                                      const profit = updated[index].sellingPrice - costPrice;
+                                      updated[index].profit = profit.toString();
                                       setBuyerItems(updated);
                                     }}
                                     placeholder="0.00"
@@ -1697,8 +1764,11 @@ function NewSalesReceipt() {
                                     value={item.sellingPrice || ""}
                                     onChange={(e) => {
                                       const updated = [...buyerItems];
-                                      updated[index].sellingPrice =
-                                        parseFloat(e.target.value) || 0;
+                                      const sellingPrice = parseFloat(e.target.value) || 0;
+                                      updated[index].sellingPrice = sellingPrice;
+                                      // Auto-calculate profit
+                                      const profit = sellingPrice - updated[index].costPrice;
+                                      updated[index].profit = profit.toString();
                                       setBuyerItems(updated);
                                     }}
                                     placeholder="0.00"
@@ -1728,15 +1798,11 @@ function NewSalesReceipt() {
                                     Profit
                                   </label>
                                   <Input
-                                    type="number"
-                                    step="0.01"
+                                    type="text"
                                     value={item.profit}
-                                    onChange={(e) => {
-                                      const updated = [...buyerItems];
-                                      updated[index].profit = e.target.value;
-                                      setBuyerItems(updated);
-                                    }}
+                                    readOnly
                                     placeholder="0.00"
+                                    className="bg-muted"
                                   />
                                 </div>
 
@@ -2104,20 +2170,59 @@ function NewSalesReceipt() {
                     Order Summary
                   </h3>
                   <div className="space-y-3">
-                    <div className="flex justify-between text-sm">
-                      <span className="text-muted-foreground">Subtotal</span>
-                      <span className="text-foreground font-medium">
-                        ₦{subTotal.toLocaleString()}
-                      </span>
-                    </div>
-                    <div className="flex justify-between text-sm">
-                      <span className="text-muted-foreground">
-                        Delivery Fee
-                      </span>
-                      <span className="text-foreground font-medium">
-                        ₦{deliveryFee.toLocaleString()}
-                      </span>
-                    </div>
+                    {activeTab === "swap" ? (
+                      <>
+                        <div className="flex justify-between text-sm">
+                          <span className="text-muted-foreground">
+                            Buying from Customer
+                          </span>
+                          <span className="text-foreground font-medium">
+                            ₦{subTotal.toLocaleString()}
+                          </span>
+                        </div>
+                        <div className="flex justify-between text-sm">
+                          <span className="text-muted-foreground">
+                            Product to Customer
+                          </span>
+                          <span className="text-foreground font-medium">
+                            -₦{buyerItemsTotal.toLocaleString()}
+                          </span>
+                        </div>
+                        <div className="flex justify-between text-sm">
+                          <span className="text-muted-foreground">
+                            VAT ({((swapVAT / buyerItemsTotal) * 100).toFixed(1)}%)
+                          </span>
+                          <span className="text-foreground font-medium">
+                            ₦{swapVAT.toLocaleString()}
+                          </span>
+                        </div>
+                        <div className="flex justify-between text-sm">
+                          <span className="text-muted-foreground">
+                            Delivery Fee
+                          </span>
+                          <span className="text-foreground font-medium">
+                            ₦{deliveryFee.toLocaleString()}
+                          </span>
+                        </div>
+                      </>
+                    ) : (
+                      <>
+                        <div className="flex justify-between text-sm">
+                          <span className="text-muted-foreground">Subtotal</span>
+                          <span className="text-foreground font-medium">
+                            ₦{subTotal.toLocaleString()}
+                          </span>
+                        </div>
+                        <div className="flex justify-between text-sm">
+                          <span className="text-muted-foreground">
+                            Delivery Fee
+                          </span>
+                          <span className="text-foreground font-medium">
+                            ₦{deliveryFee.toLocaleString()}
+                          </span>
+                        </div>
+                      </>
+                    )}
                     {totalDiscount > 0 && (
                       <div className="flex justify-between text-sm">
                         <span className="text-muted-foreground">Discount</span>

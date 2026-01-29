@@ -248,7 +248,7 @@ const ProductDetailsContent = () => {
                   Supplier name
                 </span>
                 <div className="text-muted-foreground font-medium">
-                  {product.vendor?.name || "N/A"}
+                  {product.vendor?.name || product.purchaseSource || "N/A"}
                 </div>
               </div>
               <div className="grid grid-cols-2 sm:grid-cols-2 gap-3 lg:gap-4">
