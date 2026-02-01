@@ -484,7 +484,7 @@ export default function AccountingDashboard() {
                           >
                             <Eye className="w-4 h-4" />
                           </Button>
-                          <Button
+                          {/* <Button
                             variant="destructive"
                             size="sm"
                             onClick={() => handleDeleteSale(sale._id || "")}
@@ -495,7 +495,7 @@ export default function AccountingDashboard() {
                             ) : (
                               <Icon icon="mage:trash" className="w-4 h-4" />
                             )}
-                          </Button>
+                          </Button> */}
                         </div>
                       </td>
                     </tr>
