@@ -186,6 +186,7 @@ export function EngineerSidebar() {
 
       <SidebarFooter className="py-4">
         <SidebarGroup>
+          {state === "expanded" && (
           <SidebarGroupContent>
             <aside className="bg-muted/50 dark:bg-muted rounded-[8px] px-[15px] py-[11px] border border-border">
               <div className="flex items-center gap-2 mb-2">
@@ -246,6 +247,7 @@ export function EngineerSidebar() {
               })}
             </nav>
           </SidebarGroupContent>
+          )}
         </SidebarGroup>
       </SidebarFooter>
     </Sidebar>

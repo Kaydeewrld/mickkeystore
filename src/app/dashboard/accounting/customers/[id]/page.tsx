@@ -14,12 +14,22 @@ import {
   Check,
   Loader2,
   AlertCircle,
+  X,
 } from "lucide-react";
 import { AreaChart, Area, ResponsiveContainer, XAxis } from "recharts";
 import { format } from "date-fns";
 import { useCustomer, useCustomerAnalytics, useCustomerRecentActivities } from "@/hooks/useCustomer";
 import { CustomerProfileSkeleton } from "./_components/customer-profile-skeleton";
 import { EditCustomerModal } from "./_components/edit-customer-modal";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Badge } from "@/components/ui/badge";
+import { Separator } from "@/components/ui/separator";
 
 const CustomerProfileContent = () => {
   const params = useParams();
@@ -28,6 +38,8 @@ const CustomerProfileContent = () => {
     "week"
   );
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
+  const [selectedActivity, setSelectedActivity] = useState<any>(null);
+  const [isActivityModalOpen, setIsActivityModalOpen] = useState(false);
 
   // Fetch customer data
   const {
@@ -476,7 +488,14 @@ const CustomerProfileContent = () => {
           ) : recentActivities?.activities && recentActivities.activities.length > 0 ? (
             <div className="space-y-4">
               {recentActivities.activities.slice(0, 4).map((activity) => (
-                <div key={activity._id} className="flex gap-3">
+                <div
+                  key={activity._id}
+                  className="flex gap-3 cursor-pointer hover:bg-muted/50 p-2 rounded-lg transition-colors"
+                  onClick={() => {
+                    setSelectedActivity(activity);
+                    setIsActivityModalOpen(true);
+                  }}
+                >
                   <div className={`w-2 h-2 rounded-full mt-2 flex-shrink-0 ${
                     activity.status === 'paid' ? 'bg-green-500' :
                     activity.status === 'pending' ? 'bg-yellow-500' : 'bg-red-500'
@@ -525,6 +544,233 @@ const CustomerProfileContent = () => {
         onOpenChange={setIsEditModalOpen}
         customer={customer}
       />
+
+      {/* Activity Details Modal */}
+      <Dialog open={isActivityModalOpen} onOpenChange={setIsActivityModalOpen}>
+        <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle className="flex items-center justify-between">
+              <span>Activity Details</span>
+              <Badge
+                variant={
+                  selectedActivity?.status === "paid"
+                    ? "default"
+                    : selectedActivity?.status === "pending"
+                    ? "secondary"
+                    : "destructive"
+                }
+                className={
+                  selectedActivity?.status === "paid"
+                    ? "bg-green-500"
+                    : selectedActivity?.status === "pending"
+                    ? "bg-yellow-500"
+                    : "bg-red-500"
+                }
+              >
+                {selectedActivity?.status
+                  ? selectedActivity.status.charAt(0).toUpperCase() +
+                    selectedActivity.status.slice(1)
+                  : ""}
+              </Badge>
+            </DialogTitle>
+            <DialogDescription>
+              {selectedActivity?.date_of_receipt &&
+                formatDate(selectedActivity.date_of_receipt)}
+            </DialogDescription>
+          </DialogHeader>
+
+          {selectedActivity && (
+            <div className="space-y-6">
+              {/* Activity Summary */}
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                <div>
+                  <p className="text-sm text-muted-foreground">Sales Type</p>
+                  <p className="font-medium text-foreground">
+                    {selectedActivity.sales_type || "N/A"}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-sm text-muted-foreground">Payment Mode</p>
+                  <p className="font-medium text-foreground">
+                    {selectedActivity.payment_mode || "N/A"}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-sm text-muted-foreground">Total Amount</p>
+                  <p className="font-medium text-foreground">
+                    ₦{selectedActivity.total?.toLocaleString() || "0"}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-sm text-muted-foreground">Reference</p>
+                  <p className="font-medium text-foreground text-xs">
+                    {selectedActivity.reference || "N/A"}
+                  </p>
+                </div>
+              </div>
+
+              <Separator />
+
+              {/* Seller Items */}
+              <div>
+                <h3 className="text-lg font-semibold text-foreground mb-4">
+                  Seller Items ({selectedActivity.seller_item?.length || 0})
+                </h3>
+                <div className="space-y-4">
+                  {selectedActivity.seller_item?.map((item: any, index: number) => (
+                    <div
+                      key={item._id || index}
+                      className="border border-border rounded-lg p-4 space-y-3"
+                    >
+                      <div className="flex items-start justify-between">
+                        <div className="flex-1">
+                          <h4 className="font-semibold text-foreground mb-2">
+                            {item.product_id?.itemName || "Unknown Product"}
+                          </h4>
+                          <div className="grid grid-cols-2 md:grid-cols-3 gap-3 text-sm">
+                            <div>
+                              <p className="text-muted-foreground">Quantity</p>
+                              <p className="font-medium text-foreground">
+                                {item.quantity || 0}
+                              </p>
+                            </div>
+                            <div>
+                              <p className="text-muted-foreground">Cost Price</p>
+                              <p className="font-medium text-foreground">
+                                ₦{item.product_id?.costPrice?.toLocaleString() || "0"}
+                              </p>
+                            </div>
+                            <div>
+                              <p className="text-muted-foreground">Selling Price</p>
+                              <p className="font-medium text-foreground">
+                                ₦{item.product_id?.sellingPrice?.toLocaleString() || "0"}
+                              </p>
+                            </div>
+                            <div>
+                              <p className="text-muted-foreground">Tax</p>
+                              <p className="font-medium text-foreground">
+                                {item.product_id?.tax || 0}%
+                              </p>
+                            </div>
+                            <div>
+                              <p className="text-muted-foreground">Profit</p>
+                              <p className="font-medium text-foreground">
+                                ₦{item.product_id?.profit?.toLocaleString() || "0"}
+                              </p>
+                            </div>
+                            <div>
+                              <p className="text-muted-foreground">Category</p>
+                              <p className="font-medium text-foreground">
+                                {item.product_id?.category?.name || "N/A"}
+                              </p>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* IMEIs */}
+                      {item.imeis && item.imeis.length > 0 && (
+                        <div>
+                          <p className="text-sm text-muted-foreground mb-2">
+                            IMEIs ({item.imeis.length})
+                          </p>
+                          <div className="flex flex-wrap gap-2">
+                            {item.imeis.map((imei: string, imeiIndex: number) => (
+                              <Badge
+                                key={imeiIndex}
+                                variant="outline"
+                                className="text-xs"
+                              >
+                                {imei}
+                              </Badge>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+
+                      {/* Product Units */}
+                      {item.product_id?.productUnits &&
+                        item.product_id.productUnits.length > 0 && (
+                          <div>
+                            <p className="text-sm text-muted-foreground mb-2">
+                              Product Units
+                            </p>
+                            <div className="space-y-2">
+                              {item.product_id.productUnits.map(
+                                (unit: any, unitIndex: number) => (
+                                  <div
+                                    key={unitIndex}
+                                    className="bg-muted/50 p-2 rounded text-xs"
+                                  >
+                                    <div className="grid grid-cols-2 gap-2">
+                                      <div>
+                                        <span className="text-muted-foreground">
+                                          IMEI:
+                                        </span>{" "}
+                                        <span className="font-medium">
+                                          {unit.imei}
+                                        </span>
+                                      </div>
+                                      <div>
+                                        <span className="text-muted-foreground">
+                                          Status:
+                                        </span>{" "}
+                                        <Badge
+                                          variant="outline"
+                                          className="ml-1 text-xs"
+                                        >
+                                          {unit.status}
+                                        </Badge>
+                                      </div>
+                                      {unit.soldAt && (
+                                        <div>
+                                          <span className="text-muted-foreground">
+                                            Sold At:
+                                          </span>{" "}
+                                          <span className="font-medium">
+                                            {formatDate(unit.soldAt)}
+                                          </span>
+                                        </div>
+                                      )}
+                                    </div>
+                                  </div>
+                                )
+                              )}
+                            </div>
+                          </div>
+                        )}
+
+                      {/* Additional Product Info */}
+                      <div className="grid grid-cols-2 gap-3 text-xs">
+                        {item.product_id?.purchaseSource && (
+                          <div>
+                            <p className="text-muted-foreground">
+                              Purchase Source
+                            </p>
+                            <p className="font-medium text-foreground">
+                              {item.product_id.purchaseSource}
+                            </p>
+                          </div>
+                        )}
+                        {item.product_id?.purchaseDescription && (
+                          <div className="col-span-2">
+                            <p className="text-muted-foreground">
+                              Purchase Description
+                            </p>
+                            <p className="font-medium text-foreground">
+                              {item.product_id.purchaseDescription}
+                            </p>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };
