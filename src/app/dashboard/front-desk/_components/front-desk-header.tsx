@@ -11,9 +11,10 @@ import {
 import { Button } from "@/components/ui/button";
 import { useRouter } from "next/navigation";
 import { ModeToggle } from "@/components/ui/mode-toggle";
+import { toast } from "sonner";
 
 export function FrontDeskHeader() {
-  const { user, isLoading } = useAuth();
+  const { user, isLoading, logout } = useAuth();
   const router = useRouter();
 
   // Get user display name - check multiple possible fields
@@ -28,6 +29,18 @@ export function FrontDeskHeader() {
         )
         .join(" ")
     : "Front desk officer";
+
+
+     const handleLogout = () => {
+    try {
+      logout();
+      toast.success("Logged out successfully");
+      router.push("/login");
+    } catch (error) {
+      console.error("Error during logout:", error);
+      toast.error("Failed to log out");
+    }
+  };  
 
   return (
     <header className="sticky top-0 z-40 hidden min-w-0 border-b border-border bg-background/95 px-8 py-4 backdrop-blur md:block">
@@ -91,7 +104,7 @@ export function FrontDeskHeader() {
                 <Button
                   variant="ghost"
                   className="w-full justify-start text-sm text-destructive hover:bg-destructive/10 hover:text-destructive"
-                  onClick={() => router.push("/logout")}
+                  onClick={handleLogout}
                 >
                   Log Out
                 </Button>

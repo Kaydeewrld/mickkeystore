@@ -357,7 +357,7 @@ export default function StockTransferForm() {
                                           <Package className="w-4 h-4 text-blue-600" />
                                         </div>
                                         <div className="flex-1 min-w-0">
-                                          <p className="text-sm font-medium text-foreground">
+                                          <p className="text-sm capitalize font-medium text-foreground">
                                             {product.itemName || product._id}
                                           </p>
                                           {product.imeiSku && (
