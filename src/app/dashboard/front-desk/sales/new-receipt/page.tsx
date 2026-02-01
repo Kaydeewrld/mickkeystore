@@ -60,7 +60,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { useProduct } from "@/hooks/useProduct";
 
 // Form schema
 const receiptFormSchema = z.object({
@@ -170,7 +169,7 @@ interface BuyerItem {
   purchaseDescription: string;
   tax: number;
   profit: string;
-  sellingPrice: number;
+  sellingPrice?: number; // Optional for swap deals
   vendor: string;
   imeis: string[];
   productImages: string[];
@@ -190,8 +189,6 @@ const generateReference = (): string => {
 function NewSalesReceipt() {
   const searchParams = useSearchParams();
   const customerId = searchParams.get("customerId");
-  const productId = searchParams.get("productId");
-  const branchId = searchParams.get("branchId");
 
   const { createSale } = useProductSales({ autoFetch: false });
   const [activeTab, setActiveTab] = useState<"sale" | "swap">("sale");
@@ -216,8 +213,6 @@ function NewSalesReceipt() {
   // Fetch customer by ID if customerId is in URL
   const { customer: selectedCustomer, loading: customerLoading } =
     useCustomer(customerId);
-  const { product: selectedProduct, loading: productLoading } =
-    useProduct(productId);
 
   // Customer hooks
   const {
@@ -312,15 +307,6 @@ function NewSalesReceipt() {
       }
     }
   }, [selectedCustomer, customerLoading, form]);
-
-  useEffect(() => {
-
-
-    if (selectedProduct && branchId && !productLoading) {
-      form.setValue("branch", branchId || "");
-    handleAddProduct(selectedProduct._id, "seller-0");
-    }
-  }, [selectedProduct, productLoading, form]);
 
   // Handle customer search
   const handleCustomerSearch = (query: string) => {
@@ -757,7 +743,7 @@ function NewSalesReceipt() {
                   </tr>
                   ${
                     item.selectedImeis && item.selectedImeis.length > 0
-                      ? `<tr><td colspan="4" style="font-size: 10px; color: #666;">IMEI/SKU: ${item.selectedImeis.join(
+                      ? `<tr><td colspan="4" style="font-size: 14px; color: #666;">IMEI/SKU: ${item.selectedImeis.join(
                           ", "
                         )}</td></tr>`
                       : ""
@@ -790,7 +776,7 @@ function NewSalesReceipt() {
                     <td>${item.itemName}</td>
                     <td>${item.quantity}</td>
                     <td class="text-right">${formatCurrency(
-                      item.sellingPrice || 0
+                      item.costPrice || 0
                     )}</td>
                   </tr>
                 `
@@ -812,10 +798,10 @@ function NewSalesReceipt() {
               <span>${formatCurrency(subTotal)}</span>
             </div>
             <div class="total-row">
-              <span>Product to Customer:</span>
+              <span>Cost of Trade-In Items:</span>
               <span>-${formatCurrency(
                 buyerItems.reduce(
-                  (sum, item) => sum + (item.sellingPrice || 0) * item.quantity,
+                  (sum, item) => sum + (item.costPrice || 0) * item.quantity,
                   0
                 )
               )}</span>
@@ -823,13 +809,14 @@ function NewSalesReceipt() {
             <div class="total-row">
               <span>VAT:</span>
               <span>${formatCurrency(
-                (buyerItems.reduce(
-                  (sum, item) => sum + (item.sellingPrice || 0) * item.quantity,
-                  0
-                ) *
-                  (buyerItems.reduce((sum, item) => sum + (item.tax || 7.5), 0) /
-                    (buyerItems.length || 1))) /
-                  100
+                (() => {
+                  let totalTaxAmount = 0;
+                  buyerItems.forEach((item) => {
+                    const itemTotal = (item.costPrice || 0) * item.quantity;
+                    totalTaxAmount += (itemTotal * (item.tax || 7.5)) / 100;
+                  });
+                  return totalTaxAmount;
+                })()
               )}</span>
             </div>
             ${
@@ -1004,9 +991,9 @@ function NewSalesReceipt() {
                 purchaseDescription: item.purchaseDescription,
                 tax: item.tax,
                 profit: item.profit,
-                sellingPrice: item.sellingPrice,
+                sellingPrice: item.sellingPrice ?? 0, // Optional for swap deals, default to 0
                 // vendor: item.vendor,
-                imeis: item.imeis || [],
+                imeis: (item.imeis || []).filter(Boolean), // Filter out empty IMEIs
                 productImages: item.productImages || [],
               }))
             : undefined,
@@ -1070,8 +1057,9 @@ function NewSalesReceipt() {
   }, [sellerItems]);
 
   const buyerItemsTotal = useMemo(() => {
+    // For swap deals, use costPrice (what we're buying from customer)
     return buyerItems.reduce(
-      (sum, item) => sum + (item.sellingPrice || 0) * item.quantity,
+      (sum, item) => sum + (item.costPrice || 0) * item.quantity,
       0
     );
   }, [buyerItems]);
@@ -1095,10 +1083,14 @@ function NewSalesReceipt() {
   // Swap deal calculations
   const swapVAT = useMemo(() => {
     if (activeTab !== "swap") return 0;
-    // Calculate VAT on buyer items (products customer is receiving from store)
-    const avgTaxRate = buyerItems.reduce((sum, item) => sum + (item.tax || 7.5), 0) / (buyerItems.length || 1);
-    return (buyerItemsTotal * avgTaxRate) / 100;
-  }, [activeTab, buyerItems, buyerItemsTotal]);
+    // Calculate VAT on buyer items cost price (what we're buying from customer)
+    let totalTaxAmount = 0;
+    buyerItems.forEach((item) => {
+      const itemTotal = (item.costPrice || 0) * item.quantity;
+      totalTaxAmount += (itemTotal * (item.tax || 7.5)) / 100;
+    });
+    return totalTaxAmount;
+  }, [activeTab, buyerItems]);
 
   const total = useMemo(() => {
     if (activeTab === "swap") {
@@ -1683,11 +1675,11 @@ function NewSalesReceipt() {
                               category: "",
                               costPrice: 0,
                               purchaseDescription: "",
-                              tax: 0,
+                              tax: 7.5,
                               profit: "0",
-                              sellingPrice: 0,
+                              sellingPrice: undefined,
                               vendor: "",
-                              imeis: [],
+                              imeis: [""], // Initialize with one empty string to match quantity: 1
                               productImages: [],
                               quantity: 1,
                             },
@@ -1758,9 +1750,13 @@ function NewSalesReceipt() {
                                       const updated = [...buyerItems];
                                       const costPrice = parseFloat(e.target.value) || 0;
                                       updated[index].costPrice = costPrice;
-                                      // Auto-calculate profit
-                                      const profit = updated[index].sellingPrice - costPrice;
-                                      updated[index].profit = profit.toString();
+                                      // Auto-calculate profit if selling price is provided
+                                      if (updated[index].sellingPrice !== undefined) {
+                                        const profit = updated[index].sellingPrice - costPrice;
+                                        updated[index].profit = profit.toString();
+                                      } else {
+                                        updated[index].profit = "0";
+                                      }
                                       setBuyerItems(updated);
                                     }}
                                     placeholder="0.00"
@@ -1769,8 +1765,7 @@ function NewSalesReceipt() {
 
                                 <div>
                                   <label className="block text-sm font-medium text-foreground mb-1">
-                                    Selling Price{" "}
-                                    <span className="text-destructive">*</span>
+                                    Selling Price (Optional)
                                   </label>
                                   <Input
                                     type="number"
@@ -1778,14 +1773,18 @@ function NewSalesReceipt() {
                                     value={item.sellingPrice || ""}
                                     onChange={(e) => {
                                       const updated = [...buyerItems];
-                                      const sellingPrice = parseFloat(e.target.value) || 0;
+                                      const sellingPrice = e.target.value ? parseFloat(e.target.value) : undefined;
                                       updated[index].sellingPrice = sellingPrice;
-                                      // Auto-calculate profit
-                                      const profit = sellingPrice - updated[index].costPrice;
-                                      updated[index].profit = profit.toString();
+                                      // Auto-calculate profit if selling price is provided
+                                      if (sellingPrice !== undefined) {
+                                        const profit = sellingPrice - updated[index].costPrice;
+                                        updated[index].profit = profit.toString();
+                                      } else {
+                                        updated[index].profit = "0";
+                                      }
                                       setBuyerItems(updated);
                                     }}
-                                    placeholder="0.00"
+                                    placeholder="Optional"
                                   />
                                 </div>
 
@@ -1850,8 +1849,10 @@ function NewSalesReceipt() {
                                       onClick={() => {
                                         if (item.quantity > 1) {
                                           const updated = [...buyerItems];
-                                          updated[index].quantity =
-                                            item.quantity - 1;
+                                          const newQuantity = item.quantity - 1;
+                                          updated[index].quantity = newQuantity;
+                                          // Adjust imeis array to match new quantity
+                                          updated[index].imeis = updated[index].imeis.slice(0, newQuantity);
                                           setBuyerItems(updated);
                                         }
                                       }}
@@ -1866,8 +1867,19 @@ function NewSalesReceipt() {
                                       value={item.quantity}
                                       onChange={(e) => {
                                         const updated = [...buyerItems];
-                                        updated[index].quantity =
-                                          parseInt(e.target.value) || 1;
+                                        const newQuantity = parseInt(e.target.value) || 1;
+                                        updated[index].quantity = newQuantity;
+                                        // Adjust imeis array to match new quantity
+                                        const currentImeis = updated[index].imeis || [];
+                                        if (newQuantity > currentImeis.length) {
+                                          // Add empty strings for new slots
+                                          while (updated[index].imeis.length < newQuantity) {
+                                            updated[index].imeis.push("");
+                                          }
+                                        } else {
+                                          // Remove excess IMEIs
+                                          updated[index].imeis = currentImeis.slice(0, newQuantity);
+                                        }
                                         setBuyerItems(updated);
                                       }}
                                       className="w-20 text-center"
@@ -1880,8 +1892,10 @@ function NewSalesReceipt() {
                                       className="h-8 w-8"
                                       onClick={() => {
                                         const updated = [...buyerItems];
-                                        updated[index].quantity =
-                                          item.quantity + 1;
+                                        const newQuantity = item.quantity + 1;
+                                        updated[index].quantity = newQuantity;
+                                        // Add empty string for new IMEI slot
+                                        updated[index].imeis.push("");
                                         setBuyerItems(updated);
                                       }}
                                     >
@@ -1909,47 +1923,35 @@ function NewSalesReceipt() {
                                 </div>
 
                                 <div className="md:col-span-2">
-                                  <label className="block text-sm font-medium text-foreground mb-1">
-                                    IMEIs (comma-separated)
+                                  <label className="block text-sm font-medium text-foreground mb-2">
+                                    IMEIs ({item.imeis.filter(Boolean).length}/{item.quantity})
                                   </label>
-                                  <Input
-                                    value={item.imeis.join(", ")}
-                                    onChange={(e) => {
-                                      const updated = [...buyerItems];
-                                      updated[index].imeis = e.target.value
-                                        .split(",")
-                                        .map((i) => i.trim())
-                                        .filter(Boolean);
-                                      setBuyerItems(updated);
-                                    }}
-                                    placeholder="Enter IMEIs separated by commas"
-                                  />
-                                  {item.imeis.length > 0 && (
-                                    <div className="flex flex-wrap gap-2 mt-2">
-                                      {item.imeis.map((imei) => (
-                                        <div
-                                          key={imei}
-                                          className="inline-flex items-center gap-1 px-2 py-1 bg-primary/10 text-primary rounded-md text-xs"
-                                        >
-                                          <span>{imei}</span>
-                                          <button
-                                            type="button"
-                                            onClick={() => {
-                                              const updated = [...buyerItems];
-                                              updated[index].imeis = updated[
-                                                index
-                                              ].imeis.filter((i) => i !== imei);
-                                              setBuyerItems(updated);
-                                            }}
-                                            className="hover:bg-primary/20 rounded-full p-0.5 transition-colors"
-                                            aria-label={`Remove ${imei}`}
-                                          >
-                                            <X className="w-3 h-3" />
-                                          </button>
-                                        </div>
-                                      ))}
-                                    </div>
-                                  )}
+                                  <div className="space-y-2">
+                                    {Array.from({ length: item.quantity }).map((_, imeiIndex) => (
+                                      <div key={imeiIndex} className="flex items-center gap-2">
+                                        <span className="text-xs text-muted-foreground w-8">
+                                          #{imeiIndex + 1}
+                                        </span>
+                                        <Input
+                                          value={item.imeis[imeiIndex] || ""}
+                                          onChange={(e) => {
+                                            const updated = [...buyerItems];
+                                            // Ensure imeis array matches quantity
+                                            if (!updated[index].imeis) {
+                                              updated[index].imeis = [];
+                                            }
+                                            while (updated[index].imeis.length < item.quantity) {
+                                              updated[index].imeis.push("");
+                                            }
+                                            updated[index].imeis[imeiIndex] = e.target.value.trim();
+                                            setBuyerItems(updated);
+                                          }}
+                                          placeholder={`Enter IMEI for device ${imeiIndex + 1}`}
+                                          className="flex-1"
+                                        />
+                                      </div>
+                                    ))}
+                                  </div>
                                 </div>
                               </div>
                             </CardContent>
@@ -2196,7 +2198,7 @@ function NewSalesReceipt() {
                         </div>
                         <div className="flex justify-between text-sm">
                           <span className="text-muted-foreground">
-                            Product to Customer
+                            Cost of Trade-In Items
                           </span>
                           <span className="text-foreground font-medium">
                             -₦{buyerItemsTotal.toLocaleString()}
@@ -2204,7 +2206,7 @@ function NewSalesReceipt() {
                         </div>
                         <div className="flex justify-between text-sm">
                           <span className="text-muted-foreground">
-                            VAT ({((swapVAT / buyerItemsTotal) * 100).toFixed(1)}%)
+                            VAT
                           </span>
                           <span className="text-foreground font-medium">
                             ₦{swapVAT.toLocaleString()}
