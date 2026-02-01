@@ -97,7 +97,7 @@ const ProductDetailsContent = () => {
                       Product name
                     </span>
                   </div>
-                  <div className="text-foreground font-medium">
+                  <div className="text-foreground capitalize font-medium">
                     {product.itemName}
                   </div>
                 </div>
@@ -249,7 +249,7 @@ const ProductDetailsContent = () => {
         <div className="bg-card rounded-lg shadow-sm border border-border">
           {/* Product Header */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between mb-4 lg:mb-2 gap-3 lg:gap-4 p-4">
-            <h2 className="text-lg lg:text-xl font-semibold text-foreground">
+            <h2 className="text-lg capitalize lg:text-xl font-semibold text-foreground">
               {product.itemName}
             </h2>
             <div className="flex items-center gap-2 lg:gap-3 w-full sm:w-auto">

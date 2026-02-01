@@ -477,7 +477,7 @@ export default function InventoryReportPage() {
                     >
                       <div className="flex items-start justify-between gap-4">
                         <div className="flex-1 min-w-0">
-                          <h3 className="font-semibold text-base mb-2 truncate">
+                          <h3 className="font-semibold capitalize text-base mb-2 truncate">
                             {product.itemName}
                           </h3>
                           <div className="space-y-2 text-sm">
