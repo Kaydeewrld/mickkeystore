@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { useRouter } from "next/navigation";
 import { ModeToggle } from "@/components/ui/mode-toggle";
 import { toast } from "sonner";
+import { UserProfileMenu } from "@/components/profile/user-profile-menu";
 
 export function FrontDeskHeader() {
   const { user, isLoading, logout } = useAuth();
@@ -67,50 +68,14 @@ export function FrontDeskHeader() {
           </Button>
 
           {/* User Menu */}
-          <Popover>
-            <PopoverTrigger asChild>
-              <Button
-                variant="ghost"
-                className="flex items-center space-x-3 px-0 py-0 hover:bg-transparent"
-              >
-                <div className="flex h-8 w-8 flex-shrink-0 items-center justify-center overflow-hidden rounded-full bg-muted">
-                  <User className="h-4 w-4 text-muted-foreground" />
-                </div>
-                <div className="flex flex-col items-start">
-                  <span className="text-sm font-medium text-foreground">
-                    {isLoading ? "Loading..." : "User"}
-                  </span>
-                  <span className="text-xs text-muted-foreground">
-                    {userRole}
-                  </span>
-                </div>
-                <div className="flex h-6 w-6 flex-shrink-0 items-center justify-center">
-                  <ChevronDown className="h-3 w-3 text-muted-foreground" />
-                </div>
-              </Button>
-            </PopoverTrigger>
-            <PopoverContent
-              className="w-56 border border-border bg-card p-2"
-              align="end"
-            >
-              <div className="space-y-1">
-                {/* <Button
-                  variant="ghost"
-                  className="w-full justify-start text-sm"
-                  onClick={() => router.push("/dashboard/front-desk/settings")}
-                >
-                  Settings
-                </Button> */}
-                <Button
-                  variant="ghost"
-                  className="w-full justify-start text-sm text-destructive hover:bg-destructive/10 hover:text-destructive"
-                  onClick={handleLogout}
-                >
-                  Log Out
-                </Button>
-              </div>
-            </PopoverContent>
-          </Popover>
+     
+             <UserProfileMenu
+                   profileRoute="/dashboard/front-desk/profile"
+                 settingsRoute="/dashboard/front-desk/settings"
+                 variant="default"
+                 showSettingsLink={false}
+                />
+            
           <ModeToggle />
         </div>
       </div>

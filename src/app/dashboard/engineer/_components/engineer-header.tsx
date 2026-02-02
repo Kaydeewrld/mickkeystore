@@ -15,6 +15,7 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { Separator } from "@/components/ui/separator";
+import { UserProfileMenu } from "@/components/profile/user-profile-menu";
 
 export function EngineerHeader() {
   const { user } = useAuth();
@@ -67,84 +68,15 @@ export function EngineerHeader() {
           <Input placeholder="Search..." className="pl-10 w-64 bg-background" />
         </div>
 
-        {/* Notifications */}
-        <Popover>
-          <PopoverTrigger asChild>
-            <Button
-              variant="ghost"
-              size="icon"
-              className="relative h-10 w-10 rounded-full border border-border/70 bg-background transition-colors hover:bg-muted/80 text-muted-foreground"
-            >
-              <Icon icon="mage:bell" className="h-4 w-4" />
-              <span className="absolute -top-1 -right-1 h-2.5 w-2.5 rounded-full bg-destructive" />
-            </Button>
-          </PopoverTrigger>
-          <PopoverContent align="end" className="w-80 p-0">
-            <div className="p-4">
-              <div className="mb-3 flex items-center justify-between">
-                <h4 className="text-sm font-semibold text-foreground">
-                  Notifications
-                </h4>
-                <span className="text-xs text-muted-foreground">Today</span>
-              </div>
-              <div className="space-y-3">
-                <div className="rounded-xl border border-border/60 px-3 py-2.5">
-                  <p className="text-sm font-medium text-foreground">
-                    No new notifications
-                  </p>
-                </div>
-              </div>
-            </div>
-          </PopoverContent>
-        </Popover>
-
         {/* Mode Toggle */}
         <ModeToggle />
 
         {/* User Profile */}
-        <Popover>
-          <PopoverTrigger asChild>
-            <Button
-              variant="ghost"
-              className="flex items-center gap-3 px-2.5 py-1.5 transition-colors hover:bg-transparent cursor-pointer"
-            >
-              <Avatar className="h-9 w-9">
-                <AvatarImage src={avatarSrc ?? ""} alt={displayName} />
-                <AvatarFallback className="bg-primary/10 text-primary">
-                  {initials}
-                </AvatarFallback>
-              </Avatar>
-              <div className="hidden sm:block text-left">
-                <p className="text-sm font-semibold text-foreground">
-                  {displayName}
-                </p>
-                <span className="text-xs text-muted-foreground">
-                  {userRole}
-                </span>
-              </div>
-              <Icon
-                icon="mage:chevron-down"
-                className="h-4 w-4 text-muted-foreground"
-              />
-            </Button>
-          </PopoverTrigger>
-          <PopoverContent align="end" className="w-72 p-0">
-            <div className="px-5 pb-4 pt-5">
-              <h4 className="text-base font-semibold text-foreground mb-1">
-                Profile
-              </h4>
-              <p className="text-sm text-muted-foreground">{userRole}</p>
-            </div>
-            <div className="border-t border-border/60 px-5 py-3">
-              <Link
-                href="/dashboard/engineer/contact-admin"
-                className="text-sm font-medium text-primary hover:underline"
-              >
-                Contact Admin
-              </Link>
-            </div>
-          </PopoverContent>
-        </Popover>
+          <UserProfileMenu
+        profileRoute="/dashboard/engineer/profile"
+        variant="compact"
+        showSettingsLink={false}
+        />
       </div>
 
       {/* Mobile Actions */}
