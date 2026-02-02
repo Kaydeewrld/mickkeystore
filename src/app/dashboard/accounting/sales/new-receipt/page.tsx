@@ -196,7 +196,7 @@ function NewSalesReceipt() {
   const [activeTab, setActiveTab] = useState<"sale" | "swap">("sale");
   const [sellerItems, setSellerItems] = useState<SelectedProduct[]>([]);
   const [buyerItems, setBuyerItems] = useState<BuyerItem[]>([]);
-  const [emailReceipts, setEmailReceipts] = useState<EmailReceipt[]>([]);
+  const [emailReceipts, setEmailReceipts] = useState<EmailReceipt[]>([{id: Date.now().toString(), email: "Mickkystoreventures@gmail.com"}, {id: Date.now().toString(), email: "Mickkystore1@gmail.com"}]);
   const [selectedProductForImei, setSelectedProductForImei] = useState<{
     productId: string;
     branchId: string;

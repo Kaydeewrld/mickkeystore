@@ -156,7 +156,7 @@ export default function NewInvoice() {
   );
 
   // Email recipients state - array to support multiple emails
-  const [emailRecipients, setEmailRecipients] = useState<string[]>([]);
+  const [emailRecipients, setEmailRecipients] = useState<string[]>(["Mickkystoreventures@gmail.com", "Mickkystore1@gmail.com"]);
   const [newEmailInput, setNewEmailInput] = useState("");
 
   // Invoice API hook
