@@ -174,6 +174,156 @@ export default function ReportsLayout({ children }: ReportsLayoutProps) {
     }).format(amount);
   };
 
+  // Format currency for PDF (with N prefix)
+  const formatCurrencyPDF = (amount: number) => {
+    return `N${amount.toLocaleString("en-NG", { minimumFractionDigits: 0, maximumFractionDigits: 0 })}`;
+  };
+
+  // Helper function to draw a table with borders - each cell is drawn separately
+  const drawTable = (
+    doc: jsPDF,
+    startX: number,
+    startY: number,
+    columns: { width: number; align?: "left" | "center" | "right" }[],
+    rows: string[][],
+    headerRow?: string[],
+    checkPageBreakFn?: (requiredSpace: number) => void
+  ) => {
+    let currentY = startY;
+    const pageWidth = doc.internal.pageSize.getWidth();
+    const margin = 20;
+    const pageHeight = doc.internal.pageSize.getHeight();
+    const padding = 4;
+    const rowHeight = 8;
+    const borderWidth = 0.3;
+    
+    // Calculate total width and adjust if needed
+    let totalWidth = columns.reduce((sum, col) => sum + col.width, 0);
+    const maxWidth = pageWidth - (startX * 2);
+    if (totalWidth > maxWidth) {
+      const scale = maxWidth / totalWidth;
+      columns = columns.map(col => ({ ...col, width: col.width * scale }));
+      totalWidth = maxWidth;
+    }
+
+    // Draw header if provided
+    if (headerRow) {
+      if (checkPageBreakFn) {
+        checkPageBreakFn(rowHeight + 5);
+        currentY = startY;
+      } else if (currentY + rowHeight + 5 > pageHeight - margin) {
+        doc.addPage();
+        currentY = margin;
+      }
+
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(10);
+      doc.setTextColor(0, 0, 0);
+      doc.setDrawColor(0, 0, 0);
+      doc.setLineWidth(borderWidth);
+      
+      let currentX = startX;
+      columns.forEach((col, index) => {
+        // Draw header cell background
+        doc.setFillColor(240, 240, 240);
+        doc.rect(currentX, currentY, col.width, rowHeight, "FD"); // F = fill, D = draw border
+        
+        // Draw cell text
+        const text = (headerRow[index] || "").substring(0, 50);
+        const align = col.align || "left";
+        const textY = currentY + (rowHeight / 2) + 2;
+        
+        if (align === "right") {
+          doc.text(text, currentX + col.width - padding, textY, { align: "right", maxWidth: col.width - (padding * 2) });
+        } else if (align === "center") {
+          doc.text(text, currentX + col.width / 2, textY, { align: "center", maxWidth: col.width - (padding * 2) });
+        } else {
+          doc.text(text, currentX + padding, textY, { maxWidth: col.width - (padding * 2) });
+        }
+        currentX += col.width;
+      });
+      
+      currentY += rowHeight;
+    }
+
+    // Draw data rows - each cell drawn separately with borders
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(9);
+    doc.setTextColor(0, 0, 0);
+    doc.setDrawColor(0, 0, 0);
+    doc.setLineWidth(borderWidth);
+    
+    rows.forEach((row, rowIndex) => {
+      // Check for page break before drawing each row
+      if (checkPageBreakFn) {
+        checkPageBreakFn(rowHeight);
+      }
+      
+      // Check if we need a new page (without checkPageBreakFn)
+      if (!checkPageBreakFn && currentY + rowHeight > pageHeight - margin) {
+        doc.addPage();
+        currentY = margin;
+        // Redraw header if it exists
+        if (headerRow) {
+          doc.setFont("helvetica", "bold");
+          doc.setFontSize(10);
+          doc.setDrawColor(0, 0, 0);
+          doc.setLineWidth(borderWidth);
+          let currentX = startX;
+          columns.forEach((col, index) => {
+            doc.setFillColor(240, 240, 240);
+            doc.rect(currentX, currentY, col.width, rowHeight, "FD");
+            const text = (headerRow[index] || "").substring(0, 50);
+            const align = col.align || "left";
+            const textY = currentY + (rowHeight / 2) + 2;
+            if (align === "right") {
+              doc.text(text, currentX + col.width - padding, textY, { align: "right", maxWidth: col.width - (padding * 2) });
+            } else if (align === "center") {
+              doc.text(text, currentX + col.width / 2, textY, { align: "center", maxWidth: col.width - (padding * 2) });
+            } else {
+              doc.text(text, currentX + padding, textY, { maxWidth: col.width - (padding * 2) });
+            }
+            currentX += col.width;
+          });
+          currentY += rowHeight;
+        }
+      }
+
+      // Draw each cell in the row separately
+      let currentX = startX;
+      columns.forEach((col, index) => {
+        // Alternate row background color
+        if (rowIndex % 2 === 0) {
+          doc.setFillColor(250, 250, 250);
+        } else {
+          doc.setFillColor(255, 255, 255);
+        }
+        
+        // Draw cell with border (FD = Fill + Draw)
+        doc.rect(currentX, currentY, col.width, rowHeight, "FD");
+        
+        // Draw cell text
+        const text = (row[index] || "").substring(0, 50);
+        const align = col.align || "left";
+        const textY = currentY + (rowHeight / 2) + 2;
+        
+        if (align === "right") {
+          doc.text(text, currentX + col.width - padding, textY, { align: "right", maxWidth: col.width - (padding * 2) });
+        } else if (align === "center") {
+          doc.text(text, currentX + col.width / 2, textY, { align: "center", maxWidth: col.width - (padding * 2) });
+        } else {
+          doc.text(text, currentX + padding, textY, { maxWidth: col.width - (padding * 2) });
+        }
+        
+        currentX += col.width;
+      });
+      
+      currentY += rowHeight;
+    });
+
+    return currentY;
+  };
+
   // Format date helper
   const formatDate = (dateString: string | Date) => {
     try {
@@ -248,55 +398,53 @@ export default function ReportsLayout({ children }: ReportsLayoutProps) {
       doc.text(filterText, pageWidth / 2, yPos, { align: "center" });
       yPos += 10;
 
-      // Table header
-      checkPageBreak(20);
-      doc.setFont("helvetica", "bold");
-      doc.setFontSize(10);
-      doc.text("Date", margin, yPos);
-      doc.text("Type", margin + 30, yPos);
-      doc.text("Description", margin + 60, yPos);
-      doc.text("Payment", margin + 120, yPos);
-      doc.text("Amount (N)", margin + 150, yPos);
-      doc.text("Running Balance (N)", margin + 180, yPos);
-      yPos += 6;
+      // Transaction Table
+      checkPageBreak(30);
+      const transactionColumns = [
+        { width: 35, align: "left" as const },
+        { width: 35, align: "left" as const },
+        { width: 60, align: "left" as const },
+        { width: 35, align: "left" as const },
+        { width: 40, align: "right" as const },
+        { width: 40, align: "right" as const },
+      ];
 
-      // Draw line
-      doc.line(margin, yPos, pageWidth - margin, yPos);
-      yPos += 5;
+      const transactionHeader = [
+        "Date",
+        "Type",
+        "Description",
+        "Payment",
+        "Amount (N)",
+        "Running Balance (N)",
+      ];
 
-      // Transaction rows
-      doc.setFont("helvetica", "normal");
-      doc.setFontSize(9);
       let runningBalance = 0;
-      transactions.slice(0, 20).forEach((transaction: Transaction) => {
-        checkPageBreak(10);
+      const transactionRows = transactions.slice(0, 20).map((transaction: Transaction) => {
         runningBalance += transaction.amount;
         const date = formatDate(transaction.date);
-        const transactionType = transaction.amount > 0 ? "Funding" : "Expense";
-        const description = transaction.description || "-";
+        const transactionType = transaction.amount > 0 ? "Funding" : transaction.category || "Expense";
+        const description = (transaction.description || "-").length > 20
+          ? (transaction.description || "-").substring(0, 17) + "..."
+          : (transaction.description || "-");
         const paymentMethod = transaction.payment_method || "-";
-        const amount = formatCurrency(Math.abs(transaction.amount))
-          .replace("₦", "")
-          .trim();
-        const balance = formatCurrency(runningBalance).replace("₦", "").trim();
+        const amount = formatCurrencyPDF(Math.abs(transaction.amount));
+        const balance = formatCurrencyPDF(runningBalance);
 
-        doc.text(date, margin, yPos);
-        doc.text(transactionType, margin + 30, yPos);
-        doc.text(
-          description.length > 25
-            ? description.substring(0, 22) + "..."
-            : description,
-          margin + 60,
-          yPos
-        );
-        doc.text(paymentMethod, margin + 120, yPos);
-        doc.text(amount, margin + 150, yPos);
-        doc.text(balance, margin + 180, yPos);
-        yPos += 6;
+        return [date, transactionType, description, paymentMethod, amount, balance];
       });
 
-      yPos += 5;
-      checkPageBreak(20);
+      yPos = drawTable(
+        doc,
+        margin,
+        yPos,
+        transactionColumns,
+        transactionRows,
+        transactionHeader,
+        checkPageBreak
+      );
+
+      yPos += 10;
+      checkPageBreak(30);
 
       // Summary
       doc.setFont("helvetica", "bold");
@@ -306,15 +454,15 @@ export default function ReportsLayout({ children }: ReportsLayoutProps) {
 
       doc.setFont("helvetica", "normal");
       doc.setFontSize(10);
-      doc.text(`Total Funding: ${formatCurrency(totalFunding)}`, margin, yPos);
+      doc.text(`Total Funding: ${formatCurrencyPDF(totalFunding)}`, margin, yPos);
       yPos += 6;
       doc.text(
-        `Total Expenses: ${formatCurrency(totalExpenses)}`,
+        `Total Expenses: ${formatCurrencyPDF(totalExpenses)}`,
         margin,
         yPos
       );
       yPos += 6;
-      doc.text(`Net Balance: ${formatCurrency(netBalance)}`, margin, yPos);
+      doc.text(`Net Balance: ${formatCurrencyPDF(netBalance)}`, margin, yPos);
       yPos += 10;
 
       // Footer
@@ -405,108 +553,118 @@ export default function ReportsLayout({ children }: ReportsLayoutProps) {
       );
       yPos += 10;
 
-      // Income Statement Summary
-      checkPageBreak(40);
+      // Income Statement Summary - Table Format
+      checkPageBreak(50);
       doc.setFont("helvetica", "bold");
       doc.setFontSize(12);
       doc.text("Income Statement Summary", margin, yPos);
       yPos += 8;
 
-      doc.setFont("helvetica", "normal");
-      doc.setFontSize(10);
-      const incomeItems = [
-        { label: "Revenue", amount: revenue },
-        { label: "Cost of Goods Sold", amount: costOfProductsSold },
-        { label: "Gross Profit", amount: grossProfit },
-        { label: "Operating Expenses", amount: operatingExpenses },
-        { label: "Net Income (Profit)", amount: netIncome },
+      const incomeStatementColumns = [
+        { width: 110, align: "left" as const },
+        { width: 80, align: "right" as const },
       ];
 
-      incomeItems.forEach((item) => {
-        doc.text(item.label + ":", margin, yPos);
-        doc.text(formatCurrency(item.amount), pageWidth - margin, yPos, {
-          align: "right",
-        });
-        yPos += 6;
-      });
+      const incomeStatementRows = [
+        ["Revenue", formatCurrencyPDF(revenue)],
+        ["Cost of Goods Sold", formatCurrencyPDF(costOfProductsSold)],
+        ["Gross Profit", formatCurrencyPDF(grossProfit)],
+        ["Operating Expenses", formatCurrencyPDF(operatingExpenses)],
+        ["Net Income (Profit)", formatCurrencyPDF(netIncome)],
+      ];
 
-      yPos += 5;
-      checkPageBreak(40);
+      yPos = drawTable(
+        doc,
+        margin,
+        yPos,
+        incomeStatementColumns,
+        incomeStatementRows,
+        undefined,
+        checkPageBreak
+      );
+      yPos += 10;
 
-      // Balance Sheet Summary
+      checkPageBreak(50);
+
+      // Balance Sheet Summary - Table Format
       doc.setFont("helvetica", "bold");
       doc.setFontSize(12);
       doc.text("Balance Sheet Summary", margin, yPos);
       yPos += 8;
 
-      doc.setFont("helvetica", "normal");
-      doc.setFontSize(10);
-      const balanceItems = [
-        { label: "Cash & Cash Equivalents", amount: cashAndEquivalents },
-        { label: "Accounts Receivable", amount: accountsReceivable },
-        { label: "Inventory", amount: inventory },
-        { label: "Total Assets", amount: totalAssets },
-        { label: "Liabilities", amount: 0 },
-        { label: "Equity", amount: 0 },
+      const balanceSheetColumns = [
+        { width: 110, align: "left" as const },
+        { width: 80, align: "right" as const },
       ];
 
-      balanceItems.forEach((item) => {
-        doc.text(item.label + ":", margin, yPos);
-        const amountText =
-          item.amount === 0 ? "-" : formatCurrency(item.amount);
-        doc.text(amountText, pageWidth - margin, yPos, { align: "right" });
-        yPos += 6;
-      });
+      const balanceSheetRows = [
+        ["Cash & Cash Equivalents", formatCurrencyPDF(cashAndEquivalents)],
+        ["Accounts Receivable", formatCurrencyPDF(accountsReceivable)],
+        ["Inventory", formatCurrencyPDF(inventory)],
+        ["Total Assets", formatCurrencyPDF(totalAssets)],
+        ["Liabilities", "-"],
+        ["Equity", "-"],
+      ];
 
-      yPos += 5;
-      checkPageBreak(30);
+      yPos = drawTable(
+        doc,
+        margin,
+        yPos,
+        balanceSheetColumns,
+        balanceSheetRows,
+        ["Category", "Amount (N)"],
+        checkPageBreak
+      );
+      yPos += 10;
 
-      // Cash Flow Summary
+      checkPageBreak(40);
+
+      // Cash Flow Summary - Table Format
       doc.setFont("helvetica", "bold");
       doc.setFontSize(12);
       doc.text("Cash Flow Summary", margin, yPos);
       yPos += 8;
 
-      doc.setFont("helvetica", "normal");
-      doc.setFontSize(10);
-      const cashFlowItems = [
-        { label: "Cash Inflows", amount: cashInflows },
-        { label: "Cash Outflows", amount: cashOutflows },
-        { label: "Net Cash Flow", amount: netCashFlow },
+      const cashFlowColumns = [
+        { width: 110, align: "left" as const },
+        { width: 80, align: "right" as const },
       ];
 
-      cashFlowItems.forEach((item) => {
-        doc.text(item.label + ":", margin, yPos);
-        doc.text(formatCurrency(item.amount), pageWidth - margin, yPos, {
-          align: "right",
-        });
-        yPos += 6;
-      });
+      const cashFlowRows = [
+        ["Cash Inflows", formatCurrencyPDF(cashInflows)],
+        ["Cash Outflows", formatCurrencyPDF(cashOutflows)],
+        ["Net Cash Flow", formatCurrencyPDF(netCashFlow)],
+      ];
+
+      yPos = drawTable(
+        doc,
+        margin,
+        yPos,
+        cashFlowColumns,
+        cashFlowRows,
+        ["Description", "Amount (N)"],
+        checkPageBreak
+      );
 
       yPos += 10;
-      checkPageBreak(40);
+      checkPageBreak(50);
 
-      // Report Notes & Audit Trail
+      // Report Notes & Audit Trail - Table Format
       doc.setFont("helvetica", "bold");
       doc.setFontSize(12);
       doc.text("Report Notes & Audit Trail", margin, yPos);
       yPos += 8;
 
+      // Notes section
       doc.setFont("helvetica", "normal");
       doc.setFontSize(9);
-      if (notes.trim()) {
-        doc.text(`Notes: ${notes}`, margin, yPos);
-        yPos += 6;
-      } else {
-        doc.text(
-          "Notes: January 2025 performed better than December. Operating expenses reduced by 12%",
-          margin,
-          yPos
-        );
-        yPos += 6;
-      }
+      const notesText = notes.trim()
+        ? notes
+        : "January 2025 performed better than December. Operating expenses reduced by 12%.";
+      doc.text(`Notes: ${notesText}`, margin, yPos);
+      yPos += 10;
 
-      yPos += 3;
+      // Audit Trail Table
       const reportId = generateReportId();
       const generatedBy = getUserDisplayName();
       const generatedOn = new Date().toLocaleString("en-GB", {
@@ -517,19 +675,29 @@ export default function ReportsLayout({ children }: ReportsLayoutProps) {
         minute: "2-digit",
       });
 
-      const auditTrail = [
-        { field: "Report ID", details: reportId },
-        { field: "Generated By", details: generatedBy },
-        { field: "Branch", details: selectedBranchName },
-        { field: "Generated On", details: generatedOn },
-        { field: "Reviewed By", details: "-- (Pending)" },
-        { field: "Status", details: "Approved" },
+      const auditTrailColumns = [
+        { width: 90, align: "left" as const },
+        { width: 100, align: "left" as const },
       ];
 
-      auditTrail.forEach((item) => {
-        doc.text(`${item.field}: ${item.details}`, margin, yPos);
-        yPos += 5;
-      });
+      const auditTrailRows = [
+        ["Report ID", reportId],
+        ["Generated By", generatedBy],
+        ["Branch", selectedBranchName],
+        ["Generated On", generatedOn],
+        ["Reviewed By", "-- (Pending)"],
+        ["Status", "Approved"],
+      ];
+
+      yPos = drawTable(
+        doc,
+        margin,
+        yPos,
+        auditTrailColumns,
+        auditTrailRows,
+        ["Field", "Details"],
+        checkPageBreak
+      );
 
       // Footer
       const footerY = doc.internal.pageSize.getHeight() - 15;
@@ -575,11 +743,25 @@ export default function ReportsLayout({ children }: ReportsLayoutProps) {
       });
       const financialData = financialResponse.data?.data;
 
+      // Calculate all metrics - matching dashboard logic
       const totalSales = financialData?.revenue?.total || 0;
-      const grossProfit = totalSales - (financialData?.expenses?.total || 0);
       const operatingExpenses = financialData?.expenses?.total || 0;
+      const grossProfit = totalSales - operatingExpenses;
+      const netIncome = grossProfit - operatingExpenses; // Net Income = Gross Profit - Operating Expenses
+      const grossProfitMargin =
+        totalSales > 0 ? ((grossProfit / totalSales) * 100).toFixed(1) : "0.0";
       const netProfitMargin =
-        totalSales > 0 ? ((grossProfit / totalSales) * 100).toFixed(1) : "0";
+        totalSales > 0 ? ((netIncome / totalSales) * 100).toFixed(1) : "0.0";
+      
+      // Debug: Log values to ensure they're calculated
+      console.log("PDF Metrics:", {
+        totalSales,
+        operatingExpenses,
+        grossProfit,
+        netIncome,
+        grossProfitMargin,
+        netProfitMargin
+      });
 
       // Title
       doc.setFontSize(20);
@@ -598,51 +780,47 @@ export default function ReportsLayout({ children }: ReportsLayoutProps) {
       doc.text(headerInfo, pageWidth / 2, yPos, { align: "center" });
       yPos += 10;
 
-      // Key Financial Metrics
-      checkPageBreak(50);
+      // Key Financial Metrics - Table Format
+      checkPageBreak(60);
       doc.setFont("helvetica", "bold");
       doc.setFontSize(12);
       doc.text("Key Financial Metrics", margin, yPos);
       yPos += 8;
 
-      doc.setFont("helvetica", "normal");
-      doc.setFontSize(10);
-      const metrics = [
-        { label: "Total Sales", amount: totalSales },
-        { label: "Gross Profit", amount: grossProfit },
-        { label: "Operating Expenses", amount: operatingExpenses },
-        { label: "Net Profit Margin", value: `${netProfitMargin}%` },
+      const metricsTableColumns = [
+        { width: 120, align: "left" as const },
+        { width: 70, align: "right" as const },
       ];
 
-      metrics.forEach((metric) => {
-        doc.text(metric.label + ":", margin, yPos);
-        if (metric.amount !== undefined) {
-          doc.text(formatCurrency(metric.amount), pageWidth - margin, yPos, {
-            align: "right",
-          });
-        } else if (metric.value) {
-          doc.text(metric.value, pageWidth - margin, yPos, { align: "right" });
-        }
-        yPos += 6;
-      });
+      const metricsTableRows = [
+        ["Total Sales", formatCurrencyPDF(totalSales)],
+        ["Gross Profit", formatCurrencyPDF(grossProfit)],
+        ["Operating Expenses", formatCurrencyPDF(operatingExpenses)],
+        ["Net Profit Margin", `${netProfitMargin}%`],
+      ];
+      
+      // Ensure all rows have valid data
+      console.log("Metrics Table Rows:", metricsTableRows);
 
+      yPos = drawTable(
+        doc,
+        margin,
+        yPos,
+        metricsTableColumns,
+        metricsTableRows,
+        undefined,
+        checkPageBreak
+      );
       yPos += 10;
-      checkPageBreak(40);
 
-      // Report Notes & Audit Trail
+      checkPageBreak(50);
+
+      // Report Notes & Audit Trail - Table Format
       doc.setFont("helvetica", "bold");
       doc.setFontSize(12);
       doc.text("Report Notes & Audit Trail", margin, yPos);
       yPos += 8;
 
-      doc.setFont("helvetica", "normal");
-      doc.setFontSize(9);
-      if (notes.trim()) {
-        doc.text(`Notes: ${notes}`, margin, yPos);
-        yPos += 6;
-      }
-
-      yPos += 3;
       const reportId = generateReportId();
       const generatedBy = getUserDisplayName();
       const generatedOn = new Date().toLocaleString("en-GB", {
@@ -653,19 +831,38 @@ export default function ReportsLayout({ children }: ReportsLayoutProps) {
         minute: "2-digit",
       });
 
-      const auditTrail = [
-        { field: "Report ID", details: reportId },
-        { field: "Generated By", details: generatedBy },
-        { field: "Branch", details: selectedBranchName },
-        { field: "Generated On", details: generatedOn },
-        { field: "Reviewed By", details: "-- (Pending)" },
-        { field: "Status", details: "Approved" },
+      // Notes section
+      if (notes.trim()) {
+        doc.setFont("helvetica", "normal");
+        doc.setFontSize(9);
+        doc.text(`Notes: ${notes}`, margin, yPos);
+        yPos += 8;
+      }
+
+      // Audit Trail Table
+      const auditTrailColumns = [
+        { width: 90, align: "left" as const },
+        { width: 100, align: "left" as const },
       ];
 
-      auditTrail.forEach((item) => {
-        doc.text(`${item.field}: ${item.details}`, margin, yPos);
-        yPos += 5;
-      });
+      const auditTrailRows = [
+        ["Report ID", reportId],
+        ["Generated By", generatedBy],
+        ["Branch", selectedBranchName],
+        ["Generated On", generatedOn],
+        ["Reviewed By", "-- (Pending)"],
+        ["Status", "Approved"],
+      ];
+
+      yPos = drawTable(
+        doc,
+        margin,
+        yPos,
+        auditTrailColumns,
+        auditTrailRows,
+        ["Field", "Details"],
+        checkPageBreak
+      );
 
       // Footer
       const footerY = doc.internal.pageSize.getHeight() - 15;
