@@ -45,6 +45,24 @@ import { cn } from "@/lib/utils";
 import { AxiosError } from "axios";
 import { paymentType } from "@/lib/payment-type";
 
+// Static categories list
+const categories = [
+  { id: "repairs", value: "repairs", label: "Repairs" },
+  { id: "expenses", value: "expenses", label: "Expenses" },
+  { id: "petty-cash", value: "petty-cash", label: "Petty Cash" },
+  { id: "local-purchase", value: "local-purchase", label: "Local Purchase" },
+  { id: "budget", value: "budget", label: "Budget" },
+  { id: "sales", value: "sales", label: "Sales" },
+  { id: "miscellaneous", value: "miscellaneous", label: "Miscellaneous" },
+  { id: "invoice", value: "invoice", label: "Invoice" },
+];
+
+// Bank options
+const bankOptions = [
+  { id: "moniepoint", value: "Moniepoint", label: "Moniepoint" },
+  { id: "chipper-cash", value: "Chipper cash", label: "Chipper cash" },
+];
+
 // Zod schema with all fields required
 const transactionFormSchema = z.object({
   date: z
@@ -71,6 +89,7 @@ const transactionFormSchema = z.object({
   approver: z.string().min(1, "Approver is required"),
   receiptFile: z.instanceof(File).optional(),
   invoice_image: z.string().optional(),
+  bank: z.string().optional(),
 });
 
 type TransactionFormData = z.infer<typeof transactionFormSchema>;
@@ -98,6 +117,7 @@ const AddTransactionPage = () => {
       approver: "68dfa8265ff4f45e77d01e89",
       receiptFile: undefined,
       invoice_image: "",
+      bank: "",
     },
   });
 
@@ -154,9 +174,10 @@ const AddTransactionPage = () => {
       due_date: data.dueDate
         ? format(data.dueDate as Date, "yyyy-MM-dd")
         : undefined,
-      category_id: data.category,
+      category_id: data.category_id,
       transaction_type: data.transactionType,
       invoice_image: data.invoice_image || undefined,
+      bank: data.bank || undefined,
     };
 
     createTransactionMutation.mutate(transactionData);
@@ -191,16 +212,17 @@ const AddTransactionPage = () => {
   };
 
   const category = form.watch("category");
+  const paymentMethod = form.watch("paymentMethod");
 
   useEffect(() => {
-    const category_id = transactionTypes?.categories?.find(
+    const category_id = categories.find(
       (c) => c.value === category
     )?.id;
 
     if (category_id) {
       form.setValue("category_id", category_id);
     }
-  }, [transactionTypes, category, form]);
+  }, [category, form]);
 
   return (
     <div className="space-y-6 max-w-5xl mx-auto">
@@ -378,21 +400,14 @@ const AddTransactionPage = () => {
                     <Select
                       onValueChange={field.onChange}
                       value={field.value}
-                      disabled={typesLoading}
                     >
                       <FormControl>
                         <SelectTrigger className="w-full">
-                          <SelectValue
-                            placeholder={
-                              typesLoading
-                                ? "Loading types..."
-                                : "Select transaction type"
-                            }
-                          />
+                          <SelectValue placeholder="Select category" />
                         </SelectTrigger>
                       </FormControl>
                       <SelectContent>
-                        {transactionTypes?.categories?.map((category) => (
+                        {categories.map((category) => (
                           <SelectItem key={category.id} value={category.value}>
                             {category.label}
                           </SelectItem>
@@ -416,7 +431,7 @@ const AddTransactionPage = () => {
                     <Select onValueChange={field.onChange} value={field.value}>
                       <FormControl>
                         <SelectTrigger className="w-full">
-                          <SelectValue placeholder="Select status" />
+                          <SelectValue placeholder="Select payment method" />
                         </SelectTrigger>
                       </FormControl>
                       <SelectContent>
@@ -432,6 +447,39 @@ const AddTransactionPage = () => {
                 )}
               />
             </div>
+
+            {/* Bank Field - Only show for Bank Transfer */}
+            {paymentMethod === "bank transfer" && (
+              <FormField
+                control={form.control}
+                name="bank"
+                render={({ field }) => (
+                  <FormItem className="md:w-1/2">
+                    <FormLabel className="text-sm font-medium text-foreground">
+                      Bank (Optional)
+                    </FormLabel>
+                    <Select
+                      onValueChange={field.onChange}
+                      value={field.value}
+                    >
+                      <FormControl>
+                        <SelectTrigger className="w-full">
+                          <SelectValue placeholder="Select bank" />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        {bankOptions.map((bank) => (
+                          <SelectItem key={bank.id} value={bank.value}>
+                            {bank.label}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            )}
             {/* Description */}
             <FormField
               control={form.control}

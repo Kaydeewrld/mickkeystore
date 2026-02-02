@@ -43,6 +43,7 @@ export interface CreateTransactionRequest {
   due_date?: string;
   category_id: string;
   transaction_type: string;
+  bank?: string;
 }
 
 export interface UpdateTransactionRequest {

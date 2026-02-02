@@ -67,7 +67,7 @@ export interface ProductItem {
   "purchaseDescription": string,
   "tax": number,
   "profit": string,
-  "sellingPrice": number,
+  "sellingPrice"?: number,
   "vendor"?: string,
   "imeis": string[],
   "productImages": string[],
@@ -168,7 +168,8 @@ export interface CreateProductSalesRequest {
   counter_balance?: number;
   discount?: number;
   discount_percentage?: number;
-  
+  nin?: string;
+  nin_image_url?: string;
 }
 
 export interface UpdateProductSalesRequest {
