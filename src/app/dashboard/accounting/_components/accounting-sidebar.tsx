@@ -22,6 +22,7 @@ import {
   LogOutIcon,
   MessageCircle,
   ClipboardList,
+  Rotate3d,
 } from "lucide-react";
 import {
   Sidebar,
@@ -108,6 +109,7 @@ export function AccountingSidebar() {
       icon: Package,
     },
     { name: "Sales", href: "/dashboard/accounting/sales", icon: ShoppingCart },
+    { name: "Swap", href: "/dashboard/accounting/swap", icon: Rotate3d },
     {
       name: "Customers",
       href: "/dashboard/accounting/customers",
