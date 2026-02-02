@@ -47,7 +47,7 @@ import {
   CommandItem,
   CommandList,
 } from "@/components/ui/command";
-import { Check, X, Plus, Loader2, UserPlus } from "lucide-react";
+import { Check, X, Plus, Loader2, UserPlus, ChevronLeft, ChevronRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { CreateProductSalesRequest } from "@/api/productSalesApi";
 import { useCustomers } from "@/hooks/useCustomers";
@@ -212,6 +212,8 @@ function NewSalesReceipt() {
   const [customerSearchQuery, setCustomerSearchQuery] = useState("");
   const [newCustomerDialogOpen, setNewCustomerDialogOpen] = useState(false);
   const [ninImageUploading, setNinImageUploading] = useState(false);
+  const [productSearchQuery, setProductSearchQuery] = useState("");
+  const [productPage, setProductPage] = useState(1);
 
   // Fetch customer by ID if customerId is in URL
   const { customer: selectedCustomer, loading: customerLoading } =
@@ -246,16 +248,27 @@ function NewSalesReceipt() {
   const loyaltyDiscounts: LoyaltyDiscount[] =
     loyaltyDiscountsData?.loyaltyDiscounts || [];
 
-  // Fetch products
-  const { data: productsData } = useQuery({
-    queryKey: ["products", { limit: 100 }],
+  // Fetch products with pagination and search
+  const { data: productsData, isLoading: productsLoading } = useQuery({
+    queryKey: ["products", { page: productPage, limit: 20, search: productSearchQuery }],
     queryFn: () =>
       superAdminProductsApi.getProducts({
-        limit: 100,
+        page: productPage,
+        limit: 20,
+        search: productSearchQuery || undefined,
       }),
+    enabled: productSearchOpen !== null, // Only fetch when popover is open
   });
 
   const products = productsData?.data?.products || [];
+  const productPagination = productsData?.data
+    ? {
+        current_page: productsData.data.currentPage || 1,
+        total_pages: productsData.data.totalPages || 1,
+        total_items: productsData.data.totalCount || 0,
+        items_per_page: 20,
+      }
+    : null;
 
   // Fetch available IMEIs when a product is selected
   const { availableImeis, loading: imeisLoading } = useAvailableImeis(
@@ -318,6 +331,21 @@ function NewSalesReceipt() {
     setCustomerSearchQuery(query);
     searchCustomers(query);
   };
+
+  // Debounce product search
+  useEffect(() => {
+    if (productSearchOpen === null) {
+      setProductSearchQuery("");
+      setProductPage(1);
+      return;
+    }
+
+    const timer = setTimeout(() => {
+      setProductPage(1); // Reset to first page when search changes
+    }, 500);
+
+    return () => clearTimeout(timer);
+  }, [productSearchQuery, productSearchOpen]);
 
   // Handle customer selection
   const handleCustomerSelect = (customer: Customer) => {
@@ -1494,9 +1522,13 @@ function NewSalesReceipt() {
                   </h3>
                   <Popover
                     open={productSearchOpen === "seller"}
-                    onOpenChange={(open) =>
-                      setProductSearchOpen(open ? "seller" : null)
-                    }
+                    onOpenChange={(open) => {
+                      setProductSearchOpen(open ? "seller" : null);
+                      if (!open) {
+                        setProductSearchQuery("");
+                        setProductPage(1);
+                      }
+                    }}
                   >
                     <PopoverTrigger asChild>
                       <Button type="button" variant="outline" size="sm">
@@ -1505,41 +1537,110 @@ function NewSalesReceipt() {
                       </Button>
                     </PopoverTrigger>
                     <PopoverContent className="w-[400px] p-0" align="start">
-                      <Command>
+                      <Command shouldFilter={false}>
                         <CommandInput
                           placeholder="Search products..."
                           className="h-9"
+                          value={productSearchQuery}
+                          onValueChange={setProductSearchQuery}
                         />
                         <CommandList>
-                          <CommandEmpty>No products found.</CommandEmpty>
-                          <CommandGroup>
-                            {products.map((product) => (
-                              <CommandItem
-                                key={product._id}
-                                value={product.itemName}
-                                onSelect={() =>
-                                  handleAddProduct(product._id, "seller-1")
-                                }
-                              >
-                                <Check
-                                  className={cn(
-                                    "mr-2 h-4 w-4",
-                                    sellerItems.some(
-                                      (p) => p.product_id === product._id
-                                    )
-                                      ? "opacity-100"
-                                      : "opacity-0"
-                                  )}
-                                />
-                                {product.itemName}
-                                {product.sellingPrice && (
-                                  <span className="ml-auto text-muted-foreground">
-                                    ₦{product.sellingPrice.toLocaleString()}
-                                  </span>
+                          {productsLoading ? (
+                            <div className="flex items-center justify-center py-6">
+                              <Loader2 className="h-4 w-4 animate-spin text-muted-foreground mr-2" />
+                              <span className="text-sm text-muted-foreground">
+                                Loading products...
+                              </span>
+                            </div>
+                          ) : products.length === 0 ? (
+                            <CommandEmpty>No products found.</CommandEmpty>
+                          ) : (
+                            <>
+                              <CommandGroup>
+                                {products.map((product) => (
+                                  <CommandItem
+                                    key={product._id}
+                                    value={product.itemName}
+                                    onSelect={() =>
+                                      handleAddProduct(product._id, "seller-1")
+                                    }
+                                  >
+                                    <Check
+                                      className={cn(
+                                        "mr-2 h-4 w-4",
+                                        sellerItems.some(
+                                          (p) => p.product_id === product._id
+                                        )
+                                          ? "opacity-100"
+                                          : "opacity-0"
+                                      )}
+                                    />
+                                    {product.itemName}
+                                    {product.sellingPrice && (
+                                      <span className="ml-auto text-muted-foreground">
+                                        ₦{product.sellingPrice.toLocaleString()}
+                                      </span>
+                                    )}
+                                  </CommandItem>
+                                ))}
+                              </CommandGroup>
+                              {productPagination &&
+                                productPagination.total_pages > 1 && (
+                                  <div className="border-t border-border p-2">
+                                    <div className="flex items-center justify-between gap-2">
+                                      <div className="text-xs text-muted-foreground">
+                                        Page {productPagination.current_page} of{" "}
+                                        {productPagination.total_pages} (
+                                        {productPagination.total_items} total)
+                                      </div>
+                                      <div className="flex items-center gap-1">
+                                        <Button
+                                          type="button"
+                                          variant="ghost"
+                                          size="icon"
+                                          className="h-7 w-7"
+                                          onClick={(e) => {
+                                            e.preventDefault();
+                                            e.stopPropagation();
+                                            if (productPage > 1) {
+                                              setProductPage(productPage - 1);
+                                            }
+                                          }}
+                                          disabled={productPage === 1 || productsLoading}
+                                        >
+                                          <ChevronLeft className="h-4 w-4" />
+                                        </Button>
+                                        <Button
+                                          type="button"
+                                          variant="ghost"
+                                          size="icon"
+                                          className="h-7 w-7"
+                                          onClick={(e) => {
+                                            e.preventDefault();
+                                            e.stopPropagation();
+                                            if (
+                                              productPagination &&
+                                              productPage <
+                                                productPagination.total_pages
+                                            ) {
+                                              setProductPage(productPage + 1);
+                                            }
+                                          }}
+                                          disabled={
+                                            !productPagination ||
+                                            productPage >=
+                                              productPagination.total_pages ||
+                                            productsLoading
+                                          }
+                                        >
+                                          <ChevronRight className="h-4 w-4" />
+                                        </Button>
+                                      </div>
+                                    </div>
+                                  </div>
                                 )}
-                              </CommandItem>
-                            ))}
-                          </CommandGroup>
+                            </>
+                          )}
                         </CommandList>
                       </Command>
                     </PopoverContent>
