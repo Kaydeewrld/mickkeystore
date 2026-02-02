@@ -552,7 +552,7 @@ export default function ChatArea({
       return [];
     }
     return selectedChat.participants.filter(
-      (p) => p.user._id !== user._id && p.isActive
+      (p) => p.user?._id !== user?._id && p.isActive
     );
   }, [selectedChat, user?._id]);
 

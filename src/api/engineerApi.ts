@@ -67,7 +67,7 @@ export const engineerApi = {
         return api.post<SparePartRequestResponse>(`/spare-part-requests`, sparePartRequestData);
       },
       updateSparePartRequest: async (id: string, sparePartRequestData: Partial<SparePartRequestData>) => {
-        return api.patch<SparePartRequestResponse>(`/spare-part-requests/${id}`, sparePartRequestData);
+        return api.put<SparePartRequestResponse>(`/spare-part-requests/${id}`, sparePartRequestData);
       },
       getSparePartRequests: async (data: GetSparePart) => {
         // Ensure branchId is a string (extract _id if it's an object)

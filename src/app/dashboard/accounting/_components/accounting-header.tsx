@@ -4,6 +4,7 @@ import React from "react";
 import { usePathname } from "next/navigation";
 import { ModeToggle } from "@/components/ui/mode-toggle";
 import { SidebarTrigger } from "@/components/ui/sidebar";
+import { UserProfileMenu } from "@/components/profile/user-profile-menu";
 
 // Map route segments to display names and descriptions
 const getPageInfo = (
@@ -121,8 +122,13 @@ export function AccountingHeader() {
               </p>
             </div>
           </div>
-          <div className="flex-shrink-0">
+          <div className="flex-shrink-0 flex items-center gap-2">
             <ModeToggle />
+            <UserProfileMenu
+              profileRoute="/dashboard/accounting/profile"
+              settingsRoute="/dashboard/accounting/settings"
+              variant="default"
+            />
           </div>
         </div>
       </div>

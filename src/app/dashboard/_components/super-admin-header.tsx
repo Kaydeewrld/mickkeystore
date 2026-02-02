@@ -47,6 +47,7 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { systemFeaturesApi } from "@/api";
 import { Notification } from "@/api/systemFeaturesApi";
+import { UserProfileMenu } from "@/components/profile/user-profile-menu";
 
 type SuperAdminHeaderProps = {
   isNotificationActive: boolean;
@@ -310,25 +311,21 @@ export function SuperAdminHeader({
           </PopoverContent>
         </Popover>
 
+   <UserProfileMenu
+        profileRoute="/dashboard/super-admin/profile"
+        showSettingsLink={false}
+        variant="minimal"
+      />
         <Popover open={openDropdown} onOpenChange={setOpenDropdown}>
           <PopoverTrigger asChild>
             <Button
               variant="ghost"
               className="flex items-center gap-3  px-2.5 py-1.5 transition-colors hover:bg-transparent cursor-pointer"
             >
-              <Avatar className="h-9 w-9">
-                <AvatarImage src={avatarSrc ?? ""} alt={displayName} />
-                <AvatarFallback className="bg-primary/10 text-primary">
-                  {initials}
-                </AvatarFallback>
-              </Avatar>
               <div className="hidden sm:block text-left">
                 <p className="text-sm font-semibold text-foreground">
                   {displayName}
                 </p>
-                {/* <span className="text-xs text-muted-foreground">
-                  Super Admin
-                </span> */}
               </div>
               <ChevronDown className="h-4 w-4 text-muted-foreground" />
             </Button>

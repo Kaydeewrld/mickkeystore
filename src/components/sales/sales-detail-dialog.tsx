@@ -8,7 +8,7 @@ import {
   DialogTitle,
   DialogDescription,
 } from "@/components/ui/dialog";
-import { ProductSales } from "@/api/productSalesApi";
+import { ProductSales, ProductSalesView } from "@/api/productSalesApi";
 import {
   User,
   Phone,
@@ -30,7 +30,7 @@ import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 
 interface SalesDetailDialogProps {
-  sale: ProductSales | null;
+  sale: ProductSales | ProductSalesView | null;
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }
@@ -109,12 +109,31 @@ export function SalesDetailDialog({
 
   const buyerItemsTotal =
     sale.buyer_item?.reduce((sum, item) => {
+      // Handle ProductItemView where product_id is an object
+      const productIdObj =
+        typeof item === "object" &&
+        "product_id" in item &&
+        typeof item.product_id === "object" &&
+        item.product_id !== null
+          ? (item.product_id as any)
+          : null;
+
+      // Get price from product_id object or item directly
       const price =
-        typeof item === "object" && "sellingPrice" in item
-          ? item.sellingPrice || 0
+        productIdObj && "sellingPrice" in productIdObj
+          ? Number(productIdObj.sellingPrice) || 0
+          : productIdObj && "costPrice" in productIdObj
+          ? Number(productIdObj.costPrice) || 0
+          : typeof item === "object" && "sellingPrice" in item
+          ? Number((item as any).sellingPrice) || 0
+          : typeof item === "object" && "costPrice" in item
+          ? Number((item as any).costPrice) || 0
           : 0;
+
       const quantity =
-        typeof item === "object" && "quantity" in item ? item.quantity || 0 : 0;
+        typeof item === "object" && "quantity" in item
+          ? Number(item.quantity) || 0
+          : 0;
       return sum + price * quantity;
     }, 0) || 0;
 
@@ -405,22 +424,81 @@ export function SalesDetailDialog({
                 </h3>
                 <div className="space-y-3">
                   {sale.buyer_item.map((item, index) => {
-                    // Handle both ProductItem and BuyerItemView types
-                    const productName = item.product_id;
+                    // Handle both ProductItem and ProductItemView types
+                    // ProductItemView has product_id as an object
+                    const productIdObj =
+                      typeof item === "object" &&
+                      "product_id" in item &&
+                      typeof item.product_id === "object" &&
+                      item.product_id !== null
+                        ? (item.product_id as any)
+                        : null;
+
+                    // ProductItem has itemName directly
+                    const productName =
+                      productIdObj && "itemName" in productIdObj
+                        ? String(productIdObj.itemName)
+                        : typeof item === "object" && "itemName" in item
+                        ? String(item.itemName)
+                        : "Unknown Product";
+
                     const quantity =
                       typeof item === "object" && "quantity" in item
-                        ? item.quantity || 0
+                        ? Number(item.quantity) || 0
                         : 0;
-                    const price = item.sellingPrice || 0;
+
+                    // Get price from product_id object or item directly
+                    const price =
+                      productIdObj && "sellingPrice" in productIdObj
+                        ? Number(productIdObj.sellingPrice) || 0
+                        : productIdObj && "costPrice" in productIdObj
+                        ? Number(productIdObj.costPrice) || 0
+                        : typeof item === "object" && "sellingPrice" in item
+                        ? Number((item as any).sellingPrice) || 0
+                        : typeof item === "object" && "costPrice" in item
+                        ? Number((item as any).costPrice) || 0
+                        : 0;
+
                     const total = price * quantity;
+
+                    // Get IMEIs - can be at top level or in product_id
                     const imeis =
                       typeof item === "object" && "imeis" in item
-                        ? item.imeis
+                        ? Array.isArray(item.imeis)
+                          ? item.imeis
+                          : []
+                        : productIdObj && "imeis" in productIdObj
+                        ? Array.isArray(productIdObj.imeis)
+                          ? productIdObj.imeis
+                          : []
                         : [];
+
+                    // Get category
+                    const category =
+                      productIdObj && "category" in productIdObj
+                        ? typeof productIdObj.category === "object" &&
+                          productIdObj.category !== null &&
+                          "name" in productIdObj.category
+                          ? String((productIdObj.category as any).name)
+                          : typeof productIdObj.category === "string"
+                          ? productIdObj.category
+                          : null
+                        : typeof item === "object" && "category" in item
+                        ? typeof (item as any).category === "string"
+                          ? (item as any).category
+                          : null
+                        : null;
+
+                    const itemKey =
+                      typeof item === "object" && "_id" in item
+                        ? String(item._id)
+                        : productIdObj && "_id" in productIdObj
+                        ? String(productIdObj._id)
+                        : `buyer-item-${index}`;
 
                     return (
                       <div
-                        key={item.product_id}
+                        key={itemKey}
                         className="bg-muted/50 rounded-lg p-4 space-y-2"
                       >
                         <div className="flex justify-between items-start">
@@ -428,18 +506,16 @@ export function SalesDetailDialog({
                             <p className="font-semibold text-foreground">
                               {productName}
                             </p>
-                            {typeof item === "object" &&
-                              "category" in item &&
-                              typeof item.category === "string" && (
-                                <p className="text-sm text-muted-foreground">
-                                  Category: {item.category}
-                                </p>
-                              )}
-                            {typeof item === "object" &&
-                              "product_id" in item &&
-                              item.category && (
-                                <p className="text-sm text-muted-foreground">
-                                  Category: {item.category}
+                            {category && (
+                              <p className="text-sm text-muted-foreground">
+                                Category: {category}
+                              </p>
+                            )}
+                            {productIdObj &&
+                              "purchaseDescription" in productIdObj &&
+                              productIdObj.purchaseDescription && (
+                                <p className="text-sm text-muted-foreground mt-1">
+                                  {productIdObj.purchaseDescription}
                                 </p>
                               )}
                           </div>
@@ -458,7 +534,7 @@ export function SalesDetailDialog({
                               IMEIs/SKUs:
                             </p>
                             <div className="flex flex-wrap gap-1">
-                              {imeis.map((imei, i) => (
+                              {imeis.map((imei: string, i: number) => (
                                 <Badge
                                   key={i}
                                   variant="outline"

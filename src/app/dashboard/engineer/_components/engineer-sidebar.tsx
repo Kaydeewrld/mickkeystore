@@ -52,11 +52,7 @@ const navItems = [
 ];
 
 const preferenceItems = [
-  {
-    icon: "mage:users",
-    label: "Contact Admin",
-    href: "/dashboard/engineer/contact-admin",
-  },
+  
   {
     icon: "solar:logout-broken",
     label: "Log Out",
