@@ -64,6 +64,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { Product } from "@/api/superAdminProductsApi";
 
 // Type definitions for API responses
 interface AnalyticsData {
@@ -146,52 +147,7 @@ interface AnalyticsData {
   }>;
 }
 
-interface Product {
-  _id: string;
-  itemName: string;
-  quantity: number;
-  productImages: string[];
-  category: {
-    _id: string;
-    name: string;
-    description: string;
-  };
-  imeiSku: string[];
-  costPrice: number;
-  purchaseDescription: string;
-  tax: number;
-  profit: string;
-  sellingPrice: number;
-  sellingDescription: string;
-  sellingTax: number;
-  vendor: {
-    _id: string;
-    name: string;
-    product: string;
-    phone_number: string;
-    email: string;
-    type: string;
-  };
-  stockLocation: Array<{
-    branch: {
-      _id: string;
-      name: string;
-      address: string;
-      state: string;
-    };
-    openingQuantity: number;
-    closingQuantity: number;
-  }>;
-  createdBy: {
-    _id: string;
-    firstName: string;
-    lastName: string;
-    name: string;
-    staffId: string;
-  };
-  createdAt: string;
-  updatedAt: string;
-}
+
 
 interface ProductsResponse {
   products: Product[];
@@ -772,7 +728,7 @@ const AccountingDashboard = () => {
                           </TableCell>
                           <TableCell className="px-6">
                             <span className="text-sm text-foreground">
-                              {product.imeiSku?.join(", ") || "N/A"}
+                              {product.imeiSku?.join(", ") || product.productUnits.map((productUnit) => productUnit.imei).join(", ") || "N/A"}
                             </span>
                           </TableCell>
                           <TableCell className="px-6">

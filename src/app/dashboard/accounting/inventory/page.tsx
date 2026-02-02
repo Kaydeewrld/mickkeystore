@@ -861,7 +861,7 @@ const AccountingInventoryPage = () => {
                                 {product.itemName}
                               </span>
                               <p className="text-xs text-muted-foreground mt-1">
-                                {product.imeiSku?.join(", ") || "N/A"}
+                                {product.imeiSku?.join(", ") || product.productUnits.map((productUnit) => productUnit.imei).join(", ") || "N/A"}
                               </p>
                             </div>
                           </Link>
