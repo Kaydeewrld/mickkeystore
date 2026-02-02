@@ -103,6 +103,8 @@ const receiptFormSchema = z.object({
   delivery_status: z
     .enum(["Pending", "In Transit", "Delivered", "Cancelled"])
     .optional(),
+  nin: z.string().optional(),
+  nin_image_url: z.string().optional(),
 });
 
 type ReceiptFormValues = z.infer<typeof receiptFormSchema>;
@@ -209,6 +211,7 @@ function NewSalesReceipt() {
   const [customerSearchOpen, setCustomerSearchOpen] = useState(false);
   const [customerSearchQuery, setCustomerSearchQuery] = useState("");
   const [newCustomerDialogOpen, setNewCustomerDialogOpen] = useState(false);
+  const [ninImageUploading, setNinImageUploading] = useState(false);
 
   // Fetch customer by ID if customerId is in URL
   const { customer: selectedCustomer, loading: customerLoading } =
@@ -277,6 +280,8 @@ function NewSalesReceipt() {
       points: "",
       delivery_status: "Pending",
       counter_balance: "",
+      nin: "",
+      nin_image_url: "",
     },
   });
 
@@ -560,6 +565,36 @@ function NewSalesReceipt() {
 
   const handleRemoveEmail = (id: string) => {
     setEmailReceipts(emailReceipts.filter((e) => e.id !== id));
+  };
+
+  // Handle NIN image upload
+  const handleNinImageUpload = async (file: File) => {
+    try {
+      setNinImageUploading(true);
+      const formData = new FormData();
+      formData.append("file", file);
+
+      const response = await fetch("/api/uploadthing/upload", {
+        method: "POST",
+        body: formData,
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.error || "Failed to upload image");
+      }
+
+      const data = await response.json();
+      form.setValue("nin_image_url", data.fileUrl);
+      toast.success("NIN image uploaded successfully");
+    } catch (error) {
+      console.error("Error uploading NIN image:", error);
+      toast.error(
+        error instanceof Error ? error.message : "Failed to upload NIN image"
+      );
+    } finally {
+      setNinImageUploading(false);
+    }
   };
 
   // Print receipt function
@@ -970,6 +1005,10 @@ function NewSalesReceipt() {
         branch: values.branch,
         sales_type: values.sales_type,
         payment_mode: values.payment_mode,
+        ...(activeTab === "swap" && {
+          nin: values.nin || "",
+          nin_image_url: values.nin_image_url || "",
+        }),
         // seller_item uses ProductItemCreate format (simpler)
         seller_item: sellerItems.map((item) => ({
           product_id: item.product_id,
@@ -1272,6 +1311,87 @@ function NewSalesReceipt() {
                     </FormItem>
                   )}
                 />
+
+                {/* NIN Fields - Only for Swap Deals */}
+                {activeTab === "swap" && (
+                  <>
+                    <FormField
+                      control={form.control}
+                      name="nin"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>NIN (National Identification Number)</FormLabel>
+                          <FormControl>
+                            <Input
+                              placeholder="Enter NIN"
+                              {...field}
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+
+                    <FormField
+                      control={form.control}
+                      name="nin_image_url"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>NIN Image</FormLabel>
+                          <FormControl>
+                            <div className="space-y-2">
+                              <Input
+                                type="file"
+                                accept="image/*"
+                                onChange={(e) => {
+                                  const file = e.target.files?.[0];
+                                  if (file) {
+                                    handleNinImageUpload(file);
+                                  }
+                                }}
+                                disabled={ninImageUploading}
+                                className="cursor-pointer"
+                              />
+                              {ninImageUploading && (
+                                <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                                  <Loader2 className="w-4 h-4 animate-spin" />
+                                  Uploading...
+                                </div>
+                              )}
+                              {field.value && (
+                                <div className="mt-2">
+                                  <p className="text-xs text-muted-foreground mb-1">
+                                    Uploaded image:
+                                  </p>
+                                  <a
+                                    href={field.value}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="text-xs text-primary hover:underline"
+                                  >
+                                    View Image
+                                  </a>
+                                  <Button
+                                    type="button"
+                                    variant="ghost"
+                                    size="sm"
+                                    className="ml-2 h-6 text-xs"
+                                    onClick={() => {
+                                      field.onChange("");
+                                    }}
+                                  >
+                                    <X className="w-3 h-3" />
+                                  </Button>
+                                </div>
+                              )}
+                            </div>
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  </>
+                )}
 
                 <FormField
                   control={form.control}
