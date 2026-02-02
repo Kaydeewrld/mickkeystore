@@ -73,12 +73,119 @@ export interface ProductItem {
   "productImages": string[],
 }
 
+export interface ProductItemView {
+    "product_id": {
+  "quantity": number,
+  "itemName": string,
+  "category": string,
+  "costPrice": number,
+  "purchaseDescription": string,
+  "tax": number,
+  "profit": string,
+  "sellingPrice"?: number,
+  "vendor"?: string,
+  "imeis": string[],
+  "productImages": string[],
+  productUnits: {
+    imei: string,
+    status: string
+    branch: string,
+    saleId?: string,
+    returnId?: string,
+    soldAt?: string,
+    returnedAt?: string
+  }
+  }
+}
 export interface ProductItemCreate {
   product_id: string;
   quantity: number;
   imeis?: string[];
 }
 
+export interface ProductSalesView {
+  _id?: string;
+  customer_name: string;
+  customer_id: string;
+  customer_phone_number: string;
+  customer_address: string;
+  address?: Address;
+  loyalty_id?: string;
+  counter_balance?: number;
+  branch: {
+    balance: number;
+    _id: string;
+    name: string;
+    address: string;
+    state: string;
+    country: string;
+    zipCode: string;
+    __v: number;
+  };
+  sales_type: 'sale' | 'swap';
+  seller_item?: BuyerItemView[];
+  buyer_item?: ProductItemView[];
+  customer_note?: string;
+  delivery_fee?: number;
+  payment_mode: 'Bank Transfer' | 'POS' | 'cash';
+  bank?: string;
+  discount?: number;
+  swap_id?: string;
+  date_of_receipt?: string;
+  "sales_person": {
+    "_id": string;
+    firstName: string;
+    lastName: string;
+    name: string;
+    staffId: string;
+    email: string;
+    phoneNumber: string;
+    dateOfBirth: string;
+    maritalStatus: string;
+    gender: string;
+    nationality: string;
+    address: string;
+    city: string;
+    state: string;
+    zipCode: string;
+    department: string;
+    role: string;
+    jobTitle: string;
+    "status": "Active",
+    workMode: string;
+    isVerified: boolean;
+    resumptionDate: string;
+    expectedWorkingDays: string[];
+    branchId: string;
+    needsPasswordChange: boolean;
+    __v: number;
+};
+  reference?: string;
+  email_receipt?: string[];
+  points?: number;
+  delivery_status?: 'Pending' | 'In Transit' | 'Delivered' | 'Cancelled';
+  createdAt?: string;
+  sales_receipt?: string; 
+  updatedAt?: string;
+  total: number;
+  sub_total: number;
+  status?: 'Unpaid' | 'Paid';
+  nin?: string;
+  nin_image_url?: string;
+  customer?: {
+    _id: string;
+    name: string;
+    email: string;
+    phoneNumber: string;
+    address: string;
+    type: 'individual' | 'business';
+    profile_image?: string;
+    pointBalance: number;
+    branchId: string;
+    createdAt: string;
+    updatedAt: string;
+  };
+}
 export interface ProductSales {
   _id?: string;
   customer_name: string;
@@ -146,6 +253,21 @@ export interface ProductSales {
   total: number;
   sub_total: number;
   status?: 'Unpaid' | 'Paid';
+  nin?: string;
+  nin_image_url?: string;
+  customer?: {
+    _id: string;
+    name: string;
+    email: string;
+    phoneNumber: string;
+    address: string;
+    type: 'individual' | 'business';
+    profile_image?: string;
+    pointBalance: number;
+    branchId: string;
+    createdAt: string;
+    updatedAt: string;
+  };
 }
 
 export interface CreateProductSalesRequest {
@@ -332,6 +454,42 @@ export const productSalesApi = {
 
     const url = `/product-sales/product/${productId}/history${queryParams.toString() ? `?${queryParams.toString()}` : ''}`;
     return api.get<ProductSalesHistoryResponse>(url);
+  },
+
+  // Get swaps with pagination and filtering
+  getSwaps: async (params?: {
+    page?: number;
+    limit?: number;
+    branch?: string;
+    status?: string;
+    search?: string;
+    payment_mode?: string;
+    start_date?: string;
+    end_date?: string;
+  }) => {
+    const queryParams = new URLSearchParams();
+    
+    if (params?.page) queryParams.append('page', params.page.toString());
+    if (params?.limit) queryParams.append('limit', params.limit.toString());
+    if (params?.branch) queryParams.append('branch', params.branch);
+    if (params?.status) queryParams.append('status', params.status);
+    if (params?.search) queryParams.append('search', params.search);
+    if (params?.payment_mode) queryParams.append('payment_mode', params.payment_mode);
+    if (params?.start_date) queryParams.append('start_date', params.start_date);
+    if (params?.end_date) queryParams.append('end_date', params.end_date);
+
+    const url = `/product-sales/swaps${queryParams.toString() ? `?${queryParams.toString()}` : ''}`;
+    return api.get<{
+      success: boolean;
+      message: string;
+      data: ProductSalesView[];
+      pagination: {
+        current_page: number;
+        total_pages: number;
+        total_items: number;
+        items_per_page: number;
+      };
+    }>(url);
   }
 };
 
