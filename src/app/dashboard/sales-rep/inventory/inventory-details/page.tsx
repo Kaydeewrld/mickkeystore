@@ -78,7 +78,7 @@ const ProductDetailsContent = () => {
 
   // Split IMEI/SKU by comma for display
   const imeiSkuList =
-    product.imeiSku.length > 0 ? product.imeiSku?.map((sku) => sku.trim()) : [];
+    product.productUnits.length > 0 ? product.productUnits?.map((productUnit) => productUnit.imei) : [];
 
   const renderTabContent = () => {
     switch (activeTab) {

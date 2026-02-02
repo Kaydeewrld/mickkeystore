@@ -81,13 +81,13 @@ const ProductDetailsContent = () => {
       yPos += 6;
 
       // IMEI/SKU
-      if (product.imeiSku && product.imeiSku.length > 0) {
+      if (product.productUnits && product.productUnits.length > 0) {
         yPos += 3;
         doc.setFont("helvetica", "bold");
         doc.text("IMEI/SKU:", margin, yPos);
         yPos += 6;
         doc.setFont("helvetica", "normal");
-        const imeiText = product.imeiSku.join(", ");
+        const imeiText = product.productUnits.map((productUnit) => productUnit.imei).join(", ");
         const imeiLines = doc.splitTextToSize(imeiText, pageWidth - 2 * margin);
         imeiLines.forEach((line: string) => {
           checkPageBreak(8);
@@ -282,7 +282,7 @@ const ProductDetailsContent = () => {
   }
 
   // Split IMEI/SKU by comma for display
-  const imeiSkuList = product.imeiSku.length > 0 ? product.imeiSku : [];
+  const imeiSkuList = product.productUnits.length > 0 ? product.productUnits?.map((productUnit) => productUnit.imei) : [];
 
   const renderTabContent = () => {
     switch (activeTab) {
