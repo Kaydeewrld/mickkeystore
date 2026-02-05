@@ -1284,7 +1284,7 @@ const NewItemForm = () => {
                     )}
                   />
 
-                  {/* <FormField
+                  <FormField
                     control={form.control}
                     name="purchaseDescription"
                     render={({ field }) => (
@@ -1302,7 +1302,7 @@ const NewItemForm = () => {
                         <FormMessage />
                       </FormItem>
                     )}
-                  /> */}
+                  />
 
                   <div className="space-y-2">
                     <FormLabel className="text-sm font-medium text-foreground">

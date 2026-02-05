@@ -211,9 +211,9 @@ const SwapDetailDialog: React.FC<SwapDetailDialogProps> = ({
                         ₦{item.product_id.profit || "0"}
                       </p>
                     </div>
-                    {item.product_id.imeis && item.product_id.imeis.length > 0 && (
+                    {item.product_id.productUnits.length > 0 && (
                       <p className="text-sm text-muted-foreground mt-2">
-                        IMEIs: {item.product_id.imeis.join(", ")}
+                        IMEIs: {item.product_id.productUnits.map((unit) => unit.imei).join(", ")}
                       </p>
                     )}
                     {item.product_id.purchaseDescription && (
