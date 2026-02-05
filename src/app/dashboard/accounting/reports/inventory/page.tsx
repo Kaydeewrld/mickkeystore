@@ -36,6 +36,8 @@ import {
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 
 interface ProductDetail {
   _id: string;
@@ -75,6 +77,7 @@ export default function InventoryReportPage() {
   const [currentPage, setCurrentPage] = useState(1);
   const [selectedProducts, setSelectedProducts] = useState<string[]>([]);
   const [isLowStockModalOpen, setIsLowStockModalOpen] = useState(false);
+  const router = useRouter();
   const itemsPerPage = 10;
 
   // Get filters from Zustand store
@@ -311,9 +314,11 @@ export default function InventoryReportPage() {
                   </TableRow>
                 ) : paginatedProducts && paginatedProducts.length > 0 ? (
                   paginatedProducts.map((product) => (
+                 
                     <TableRow
                       key={product._id}
                       className="hover:bg-muted/50 transition-colors"
+                      onClick={()=> router.push(`/dashboard/accounting/inventory/inventory-details?id=${product._id}`)}
                     >
                       <TableCell className="w-12 px-6">
                         <Checkbox
@@ -383,6 +388,7 @@ export default function InventoryReportPage() {
                         </span>
                       </TableCell>
                     </TableRow>
+
                   ))
                 ) : (
                   <TableRow>
