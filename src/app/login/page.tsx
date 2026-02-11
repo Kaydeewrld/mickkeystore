@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import Image from "next/image";
 import { otpApi } from "../../api/otpApi";
 import { useAuth } from "../../hooks/useAuth";
+import { toast } from "sonner";
 
 type Role =
   | "Super Admin"
@@ -83,13 +84,15 @@ const LoginPage = () => {
         });
       }
 
-      // Check if user needs password change
-      if (loginData.needsPasswordChange === "true") {
+      // Check if user needs password change (API may return boolean or string)
+      if (loginData.needsPasswordChange === true) {
         // Request password reset OTP using new API
         try {
           const otpResponse = await otpApi.createPasswordResetOTP(email);
 
+
           if (otpResponse.data.success) {
+            toast.success("An OTP has been sent to your email");
             // Redirect to OTP verification page with OTP ID
             router.push(
               `/verify-otp?email=${encodeURIComponent(
@@ -112,7 +115,7 @@ const LoginPage = () => {
         }
       } else {
         // Redirect to appropriate dashboard based on user role
-        const userRole: Role = loginData.user.department;
+        const userRole: Role = loginData.user?.department;
         let dashboardPath = "/dashboard"; // default fallback
 
         switch (userRole) {
