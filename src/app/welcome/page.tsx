@@ -52,8 +52,8 @@ const LoginPage = () => {
     // Get login response data
     const loginData = await loginRes.json();
     
-    // Check if user needs password change
-    if (loginData.needsPasswordChange === 'true') {
+    // Check if user needs password change (API may return boolean or string)
+    if (loginData.needsPasswordChange === true || loginData.needsPasswordChange === 'true') {
       // Request password reset OTP using new API
       try {
         const otpResponse = await otpApi.createPasswordResetOTP(email);
