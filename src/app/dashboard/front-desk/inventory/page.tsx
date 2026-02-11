@@ -218,7 +218,7 @@ const AccountingDashboard = () => {
           count: lowStockItems.length,
           products: lowStockItems.map((product) => ({
             _id: product._id,
-            itemName: product.itemName,
+            itemName: product.itemName.toUpperCase(),
             quantity:
               product.stockLocation?.reduce(
                 (sum, location) => sum + location.closingQuantity,
@@ -323,7 +323,7 @@ const AccountingDashboard = () => {
         const availability = getAvailabilityStatus(totalQuantity);
 
         return {
-          "Product Name": product.itemName,
+          "Product Name": product.itemName.toUpperCase(),
           "Cost Price": formatCurrency(product.costPrice),
           "Selling Price": formatCurrency(product.sellingPrice),
           Quantity: totalQuantity,
@@ -721,7 +721,7 @@ const AccountingDashboard = () => {
                               <div className="w-10 h-10 bg-gradient-to-br from-blue-100 to-cyan-100 rounded-lg flex items-center justify-center">
                                 <Package className="w-5 h-5 text-blue-600" />
                               </div>
-                              <span className="text-sm font-medium text-foreground capitalize hover:text-blue-600 transition-colors">
+                              <span className="text-sm font-medium uppercase text-foreground hover:text-blue-600 transition-colors">
                                 {product.itemName}
                               </span>
                             </div>
@@ -907,7 +907,7 @@ const AccountingDashboard = () => {
                               <Package className="w-5 h-5 text-purple-600" />
                             </div>
                             <div>
-                              <p className="text-sm font-medium text-foreground">
+                              <p className="text-sm font-medium uppercase text-foreground">
                                 {transfer.product?.itemName || "N/A"}
                               </p>
                               {transfer.product?.imeiSku &&

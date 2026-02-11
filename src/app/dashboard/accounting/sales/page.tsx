@@ -437,7 +437,7 @@ export default function AccountingDashboard() {
                     >
                       <td className="p-4 text-xs text-foreground">
                         {sale.seller_item
-                          ?.map((item) => item.product_id?.itemName)
+                          ?.map((item) => item.product_id?.itemName.toUpperCase())
                           .join(", ") || "N/A"}
                       </td>
                       <td className="p-4 text-xs text-foreground">

@@ -441,6 +441,17 @@ export const productSalesApi = {
 		);
 	},
 
+	// Resend sales receipt email (with PDF attachment)
+	resendReceipt: async (
+		id: string,
+		body?: { email_receipt?: string },
+	) => {
+		return api.post<{ success: boolean; message?: string }>(
+			`/product-sales/${id}/resend-receipt`,
+			body ?? {},
+		);
+	},
+
 	// Get sales history for a specific product
 	getProductSalesHistory: async (
 		productId: string,

@@ -154,8 +154,8 @@ const AccountingInventoryPage = () => {
       setApproveDialogOpen(false);
       setSelectedTransferId(null);
       refetchTransfers();
-    } catch {
-      toast.error(`Failed to ${approveAction.toLowerCase()} transfer request`);
+    } catch (error: any) {
+      toast.error(error.response.data.error || `Failed to ${approveAction.toLowerCase()} transfer request`);
     }
   };
 
@@ -857,7 +857,7 @@ const AccountingInventoryPage = () => {
                             className="group"
                           >
                             <div>
-                              <span className="text-sm capitalize font-medium text-blue-600 dark:text-blue-400 group-hover:text-blue-800 dark:group-hover:text-blue-300 transition-colors">
+                              <span className="text-sm uppercase font-medium text-blue-600 dark:text-blue-400 group-hover:text-blue-800 dark:group-hover:text-blue-300 transition-colors">
                                 {product.itemName}
                               </span>
                               <p className="text-xs text-muted-foreground mt-1">

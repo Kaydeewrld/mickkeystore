@@ -237,7 +237,7 @@ const SaleDetailsContent = ({
               {sale.seller_item?.map((item, index) => {
                 const itemName =
                   typeof item.product_id === "object"
-                    ? item.product_id.itemName
+                    ? item.product_id.itemName.toUpperCase()
                     : "N/A";
                 const price =
                   typeof item.product_id === "object"
@@ -246,7 +246,7 @@ const SaleDetailsContent = ({
                 const total = price * item.quantity;
                 return (
                   <TableRow key={index}>
-                    <TableCell className="font-medium">{itemName}</TableCell>
+                    <TableCell className="font-medium uppercase">{itemName}</TableCell>
                     <TableCell>{item.quantity}</TableCell>
                     <TableCell className="text-right">
                       {formatCurrency(price)}

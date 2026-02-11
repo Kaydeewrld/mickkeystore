@@ -991,7 +991,7 @@ export default function ReportsLayout({ children }: ReportsLayoutProps) {
               sellingPrice?: number;
             }) => {
               checkPageBreak(10);
-              const productName = (product.itemName || "N/A").substring(0, 20);
+              const productName = (product.itemName?.toUpperCase() || "N/A").substring(0, 20);
               const category = (
                 product.category?.name || "Uncategorized"
               ).substring(0, 15);
@@ -1003,7 +1003,7 @@ export default function ReportsLayout({ children }: ReportsLayoutProps) {
                 .replace("₦", "")
                 .trim();
 
-              doc.text(productName, margin, yPos);
+              doc.text(productName.toUpperCase(), margin, yPos);
               doc.text(category, margin + 60, yPos);
               doc.text(quantity, margin + 100, yPos);
               doc.text(costPrice, margin + 130, yPos);

@@ -132,7 +132,7 @@ export default function InventoryReportPage() {
         transaction_id: `PRD${String(index + 1).padStart(4, "0")}`,
         date:
           product.updatedAt || product.createdAt || new Date().toISOString(),
-        product_name: product.itemName || `Product ${index + 1}`,
+        product_name: product.itemName?.toUpperCase() || `Product ${index + 1}`,
         category: product.category?.name || "Uncategorized",
         quantity: product.quantity || 0,
         cost_price: product.costPrice || 0,
@@ -483,7 +483,7 @@ export default function InventoryReportPage() {
                     >
                       <div className="flex items-start justify-between gap-4">
                         <div className="flex-1 min-w-0">
-                          <h3 className="font-semibold capitalize text-base mb-2 truncate">
+                          <h3 className="font-semibold uppercase text-base mb-2 truncate">
                             {product.itemName}
                           </h3>
                           <div className="space-y-2 text-sm">

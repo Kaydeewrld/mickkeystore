@@ -669,7 +669,7 @@ export default function NewInvoice() {
 
       validItems.forEach((item) => {
         checkPageBreak(15);
-        const itemName = item.name || "N/A";
+        const itemName = item.name?.toUpperCase() || "N/A";
         const imeiSku =
           item.itemSku && item.itemSku.length > 0
             ? item.itemSku.join(", ")
@@ -1296,7 +1296,7 @@ export default function NewInvoice() {
                                                         )}
                                                       />
                                                       <div className="flex flex-col flex-1">
-                                                        <span className="font-medium capitalize">
+                                                        <span className="font-medium uppercase">
                                                           {product.itemName}
                                                         </span>
                                                         <div className="flex items-center gap-2 text-xs hover:text-white text-gray-600">

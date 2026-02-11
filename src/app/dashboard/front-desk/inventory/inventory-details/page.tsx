@@ -182,7 +182,7 @@ const ProductDetailsContent = () => {
                       Product name
                     </span>
                   </div>
-                  <div className="text-foreground capitalize font-medium">
+                  <div className="text-foreground uppercase font-medium">
                     {product.itemName}
                   </div>
                 </div>

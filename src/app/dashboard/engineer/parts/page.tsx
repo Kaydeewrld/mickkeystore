@@ -797,7 +797,7 @@ export default function PartsDashboard() {
                         {request.product && (
                           <div className="lg:w-32">
                             <div className="text-sm text-foreground">
-                              {request.product?.itemName}
+                              {request.product?.itemName.toUpperCase()}
                             </div>
                           </div>
                         )}

@@ -699,7 +699,7 @@ const NewItemForm = () => {
 
       // Build product data according to new API structure
       const productData = {
-        itemName: data.itemName,
+        itemName: data.itemName.toUpperCase(),
         category: selectedCategory,
         quantity: parseInt(data.quantity) || 0,
         productImages: [],
@@ -803,7 +803,7 @@ const NewItemForm = () => {
         {selectedProduct && (
           <Badge variant="secondary" className="text-sm">
             <Check className="w-3 h-3 mr-1" />
-            Editing: {selectedProduct.itemName}
+            Editing: {selectedProduct.itemName.toUpperCase()}
           </Badge>
         )}
       </div>
@@ -887,7 +887,7 @@ const NewItemForm = () => {
                                     className="w-full text-left px-3 py-2.5 rounded-md hover:bg-accent transition-colors flex items-center justify-between group"
                                   >
                                     <div className="flex-1 min-w-0">
-                                      <div className="font-medium text-sm capitalize text-foreground truncate">
+                                      <div className="font-medium text-sm uppercase text-foreground truncate">
                                         {product.itemName}
                                       </div>
                                       <div className="text-xs text-muted-foreground mt-0.5">
