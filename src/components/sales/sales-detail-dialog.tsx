@@ -28,6 +28,9 @@ import {
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
+import { Button } from "../ui/button";
+import { useResendReceipt } from "@/hooks/useResendReceipt";
+import { toast } from "sonner";
 
 interface SalesDetailDialogProps {
   sale: ProductSales | ProductSalesView | null;
@@ -40,7 +43,23 @@ export function SalesDetailDialog({
   open,
   onOpenChange,
 }: SalesDetailDialogProps) {
+  const { resendReceipt, resendingEmail } = useResendReceipt();
+
   if (!sale) return null;
+
+  const handleResendReceipt = async (email: string) => {
+    const saleId = sale._id;
+    if (!saleId) {
+      toast.error("Sale ID is missing");
+      return;
+    }
+    const { success, error } = await resendReceipt(saleId, email);
+    if (success) {
+      toast.success(`Receipt resent to ${email}`);
+    } else {
+      toast.error(error ?? "Failed to resend receipt");
+    }
+  };
 
   // Format currency
   const formatCurrency = (amount: number) => {
@@ -346,7 +365,7 @@ export function SalesDetailDialog({
                       typeof item.product_id === "object"
                         ? item.product_id
                         : null;
-                    const productName = product?.itemName || "Unknown Product";
+                    const productName = product?.itemName.toUpperCase() || "Unknown Product";
                     const quantity = item.quantity || 0;
                     const price = product?.sellingPrice || 0;
                     const total = price * quantity;
@@ -358,7 +377,7 @@ export function SalesDetailDialog({
                       >
                         <div className="flex justify-between items-start">
                           <div className="flex-1">
-                            <p className="font-semibold text-foreground">
+                            <p className="font-semibold text-foreground uppercase">
                               {productName}
                             </p>
                             {product?.category?.name && (
@@ -437,9 +456,9 @@ export function SalesDetailDialog({
                     // ProductItem has itemName directly
                     const productName =
                       productIdObj && "itemName" in productIdObj
-                        ? String(productIdObj.itemName)
+                        ? String(productIdObj.itemName.toUpperCase())
                         : typeof item === "object" && "itemName" in item
-                        ? String(item.itemName)
+                        ? String(item.itemName.toUpperCase())
                         : "Unknown Product";
 
                     const quantity =
@@ -503,7 +522,7 @@ export function SalesDetailDialog({
                       >
                         <div className="flex justify-between items-start">
                           <div className="flex-1">
-                            <p className="font-semibold text-foreground">
+                            <p className="font-semibold text-foreground uppercase">
                               {productName}
                             </p>
                             {category && (
@@ -686,6 +705,14 @@ export function SalesDetailDialog({
                     >
                       <Mail className="w-4 h-4 text-muted-foreground" />
                       <span className="text-foreground">{email}</span>
+                      <Button
+                        variant="outline"
+                        className="ml-auto"
+                        onClick={() => handleResendReceipt(email)}
+                        disabled={resendingEmail === email}
+                      >
+                        {resendingEmail === email ? "Sending…" : "Resend"}
+                      </Button>
                     </div>
                   ))}
                 </div>

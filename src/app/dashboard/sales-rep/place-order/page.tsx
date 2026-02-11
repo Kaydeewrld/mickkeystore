@@ -1691,7 +1691,7 @@ export default function PlaceOrder() {
                                         className="flex justify-between text-sm"
                                       >
                                         <span className="text-muted-foreground">
-                                          {item.itemName} × {item.quantity}
+                                          {item.itemName?.toUpperCase()} × {item.quantity}
                                         </span>
                                         <span className="text-foreground font-medium">
                                           -₦{(item.sellingPrice * item.quantity).toLocaleString()}

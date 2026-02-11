@@ -483,7 +483,7 @@ const CustomerProfileContent = () => {
                   }`}></div>
                   <div className="flex-1">
                     <div className="flex items-center justify-between mb-1">
-                      <span className="font-medium text-foreground">
+                      <span className="font-medium text-foreground uppercase">
                         {activity.seller_item.map((item) => item.product_id.itemName).join(", ")}
                       </span>
                       <span className="text-xs text-muted-foreground">

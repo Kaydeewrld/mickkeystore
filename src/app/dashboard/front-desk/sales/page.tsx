@@ -426,12 +426,12 @@ export default function AccountingDashboard() {
                         index % 2 === 0 ? "bg-background" : "bg-muted/30"
                       }`}
                     >
-                      <td className="p-4 text-xs text-foreground min-w-[300px]">
+                      <td className="p-4 text-xs text-foreground uppercase min-w-[300px]">
                         {sale.seller_item
                           ?.map((item) => item.product_id?.itemName)
                           .join(", ") || "N/A"}
                       </td>
-                      <td className="p-4 text-xs text-foreground">
+                      <td className="p-4 text-xs text-foreground"> 
                         {saleDate}
                       </td>
                       <td className="p-4 text-xs text-foreground">

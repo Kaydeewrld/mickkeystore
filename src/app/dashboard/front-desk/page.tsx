@@ -382,7 +382,7 @@ export default function DashboardMain(): React.ReactElement {
       // Get product name
       const productName =
         transfer.seller_item
-          ?.map((item) => item.product_id.itemName)
+          ?.map((item) => item.product_id.itemName.toUpperCase())
           .join(", ") || "Unknown Product";
 
       // Get customer name (from createdBy or use transfer reason as source)

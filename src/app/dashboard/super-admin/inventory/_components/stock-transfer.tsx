@@ -179,7 +179,7 @@ export function StockTransfer({
                 <SelectContent>
                   {products.map((product) => (
                     <SelectItem key={product._id} value={product._id}>
-                      {product.itemName} (Qty: {product.quantity})
+                      {product.itemName?.toUpperCase()} (Qty: {product.quantity})
                     </SelectItem>
                   ))}
                 </SelectContent>

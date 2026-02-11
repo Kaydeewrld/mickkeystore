@@ -211,7 +211,7 @@ const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
                         {activity.activity_type}
                       </span>
                     </p>
-                    <p className="text-xs text-muted-foreground">
+                    <p className="text-xs uppercase text-muted-foreground">
                       {activity.product_id.itemName}
                     </p>
                   </div>
@@ -505,7 +505,7 @@ const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
                   className="flex justify-between items-center py-2 border-b border-border last:border-b-0"
                 >
                   <div>
-                    <p className="font-medium text-foreground">
+                    <p className="font-medium uppercase text-foreground">
                       {item.itemName}
                     </p>
                     <p className="text-sm text-muted-foreground">

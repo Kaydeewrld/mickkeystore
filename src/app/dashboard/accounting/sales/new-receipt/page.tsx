@@ -407,7 +407,7 @@ function NewSalesReceipt() {
 
     const newProduct: SelectedProduct = {
       product_id: product._id,
-      product_name: product.itemName,
+      product_name: product.itemName.toUpperCase(),
       quantity: 1,
       price: product.sellingPrice,
       imeiSku: product.imeiSku || [],
@@ -415,7 +415,7 @@ function NewSalesReceipt() {
       discount: 0,
       fullProductData: {
         _id: product._id,
-        itemName: product.itemName,
+        itemName: product.itemName.toUpperCase(),
         category: product.category || {
           _id: "",
           name: "",

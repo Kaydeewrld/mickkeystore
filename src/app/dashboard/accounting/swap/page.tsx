@@ -159,7 +159,7 @@ const SwapDetailDialog: React.FC<SwapDetailDialogProps> = ({
                     key={index}
                     className="border border-border rounded-lg p-4"
                   >
-                    <p className="font-medium">
+                    <p className="font-medium uppercase">
                       {item.product_id?.itemName || "Product"}
                     </p>
                     <p className="text-sm text-muted-foreground">
@@ -188,7 +188,7 @@ const SwapDetailDialog: React.FC<SwapDetailDialogProps> = ({
                     key={index}
                     className="border border-border rounded-lg p-4"
                   >
-                    <p className="font-medium">{item.product_id.itemName}</p>
+                    <p className="font-medium uppercase">{item.product_id.itemName}</p>
                     <div className="grid grid-cols-2 gap-2 mt-2 text-sm">
                       <p>
                         <span className="text-muted-foreground">Quantity:</span>{" "}
@@ -367,13 +367,13 @@ export default function SwapsPage() {
           swap.seller_item
             ?.map(
               (item) =>
-                `${item.product_id?.itemName || "Product"} (x${item.product_id?.quantity || 0})`
+                `${item.product_id?.itemName.toUpperCase() || "Product"} (x${item.product_id?.quantity || 0})`
             )
             .join("; ") || "N/A";
 
         const buyerItemsSummary =
           swap.buyer_item
-            ?.map((item) => `${item.product_id.itemName} (x${item.product_id?.quantity || 0})`)
+            ?.map((item) => `${item.product_id.itemName.toUpperCase()} (x${item.product_id?.quantity || 0})`)
             .join("; ") || "N/A";
 
         return {

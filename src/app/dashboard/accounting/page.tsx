@@ -953,7 +953,7 @@ const Dashboard = () => {
                     className="flex items-center justify-between py-2"
                   >
                     <div>
-                      <div className="font-medium text-foreground capitalize">
+                      <div className="font-medium text-foreground uppercase">
                         {product.itemName}
                       </div>
                       <div className="text-sm text-muted-foreground">

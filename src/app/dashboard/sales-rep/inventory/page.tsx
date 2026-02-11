@@ -510,7 +510,7 @@ const AccountingDashboard = () => {
                               <div className="w-10 h-10 bg-gradient-to-br from-blue-100 to-cyan-100 rounded-lg flex items-center justify-center">
                                 <Package className="w-5 h-5 text-blue-600" />
                               </div>
-                              <span className="text-sm capitalize font-medium text-foreground hover:text-blue-600 transition-colors">
+                              <span className="text-sm uppercase font-medium text-foreground hover:text-blue-600 transition-colors">
                                 {product.itemName}
                               </span>
                             </div>
