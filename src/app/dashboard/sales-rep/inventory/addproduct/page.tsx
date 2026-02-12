@@ -358,12 +358,6 @@ const NewItemForm = () => {
         ? product.vendor
         : product.vendor?._id || "";
 
-    const vendorNameFromObject =
-      typeof product.vendor === "string" ? "" : product.vendor?.name || "";
-
-    // Use vendor name from product object directly
-    const resolvedVendorName = vendorNameFromObject || vendorId;
-
 
     const purchaseSourceValue =
       (
@@ -445,9 +439,9 @@ const NewItemForm = () => {
       stockLocations: stockLocations,
     });
 
-    // Set select field values independently
+    // Set select field values independently (use IDs to match SelectItem values)
     setSelectedCategory(categoryId);
-    setSelectedVendor(resolvedVendorName);
+    setSelectedVendor(vendorId);
     setSelectedPurchaseSource(purchaseSourceValue);
 
     setSelectedProduct(product);
@@ -497,24 +491,16 @@ const NewItemForm = () => {
     }
   }, [selectedCategory, categories, categoriesLoading, productId]);
 
-  // Update vendor when vendors load
+  // Update vendor when vendors load (selectedVendor is vendor ID)
   useEffect(() => {
     if (selectedVendor && vendors.length > 0 && !vendorsLoading) {
-      const vendorExists = vendors.find(vendor => vendor.name === selectedVendor);
+      const vendorExists = vendors.find((v) => v._id === selectedVendor);
       if (!vendorExists) {
-        // If the selected vendor name doesn't exist, try to find by ID from product data
-        if (existingProduct && isEditMode) {
-          const vendorId = typeof existingProduct.vendor === "string"
-            ? existingProduct.vendor
-            : existingProduct.vendor?._id || "";
-          const vendorById = vendors.find(v => v._id === vendorId);
-          if (vendorById) {
-            setSelectedVendor(vendorById.name);
-          }
-        }
+        // Vendor may have been deleted; clear selection
+        setSelectedVendor("");
       }
     }
-  }, [selectedVendor, vendors, vendorsLoading, existingProduct, isEditMode, productId]);
+  }, [selectedVendor, vendors, vendorsLoading]);
 
   // Use field array for dynamic stock locations
   const {
@@ -607,8 +593,8 @@ const NewItemForm = () => {
     // Refresh vendors list
     refetchVendors();
 
-    // Set the newly created vendor as selected
-    setSelectedVendor(vendor.name);
+    // Set the newly created vendor as selected (use ID to match SelectItem)
+    setSelectedVendor(vendor._id);
 
     toast.success(`Vendor "${vendor.name}" created and selected!`);
   };
@@ -679,9 +665,9 @@ const NewItemForm = () => {
     try {
       setSaveLoading(true);
 
-      // Find selected vendor
+      // Find selected vendor (selectedVendor is the vendor ID)
       const selectedVendorObj = vendors.find(
-        (vendor) => vendor.name === selectedVendor
+        (vendor) => vendor._id === selectedVendor
       );
 
       // Calculate selling price
@@ -699,7 +685,7 @@ const NewItemForm = () => {
 
       // Build product data according to new API structure
       const productData = {
-        itemName: data.itemName,
+        itemName: data.itemName.toUpperCase(),
         category: selectedCategory,
         quantity: parseInt(data.quantity) || 0,
         productImages: [],
@@ -803,7 +789,7 @@ const NewItemForm = () => {
         {selectedProduct && (
           <Badge variant="secondary" className="text-sm">
             <Check className="w-3 h-3 mr-1" />
-            Editing: {selectedProduct.itemName}
+            Editing: {selectedProduct.itemName.toUpperCase()}
           </Badge>
         )}
       </div>
@@ -1405,7 +1391,7 @@ const NewItemForm = () => {
                             </Button>
                           </div>
                         ) : (
-                          vendors.map((vendor) => (
+                           vendors.map((vendor) => (
                             <SelectItem
                               key={vendor._id}
                               value={vendor._id}

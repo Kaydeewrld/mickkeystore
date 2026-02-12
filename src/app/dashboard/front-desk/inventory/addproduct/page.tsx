@@ -358,12 +358,6 @@ const NewItemForm = () => {
         ? product.vendor
         : product.vendor?._id || "";
 
-    const vendorNameFromObject =
-      typeof product.vendor === "string" ? "" : product.vendor?.name || "";
-
-    // Use vendor ID from product - if vendor is an object, use its _id, otherwise use the string ID
-    const resolvedVendorId = vendorId;
-
 
     const purchaseSourceValue =
       (
@@ -445,9 +439,9 @@ const NewItemForm = () => {
       stockLocations: stockLocations,
     });
 
-    // Set select field values independently
+    // Set select field values independently (use IDs to match SelectItem values)
     setSelectedCategory(categoryId);
-    setSelectedVendor(resolvedVendorId);
+    setSelectedVendor(vendorId);
     setSelectedPurchaseSource(purchaseSourceValue);
 
     setSelectedProduct(product);
@@ -497,16 +491,16 @@ const NewItemForm = () => {
     }
   }, [selectedCategory, categories, categoriesLoading, productId]);
 
-  // Update vendor when vendors load
+  // Update vendor when vendors load (selectedVendor is vendor ID)
   useEffect(() => {
     if (selectedVendor && vendors.length > 0 && !vendorsLoading) {
-      const vendorExists = vendors.find(vendor => vendor._id === selectedVendor);
+      const vendorExists = vendors.find((v) => v._id === selectedVendor);
       if (!vendorExists) {
-        // If the selected vendor ID doesn't exist, clear it
+        // Vendor may have been deleted; clear selection
         setSelectedVendor("");
       }
     }
-  }, [selectedVendor, vendors, vendorsLoading, existingProduct, isEditMode, productId]);
+  }, [selectedVendor, vendors, vendorsLoading]);
 
   // Use field array for dynamic stock locations
   const {
@@ -599,7 +593,7 @@ const NewItemForm = () => {
     // Refresh vendors list
     refetchVendors();
 
-    // Set the newly created vendor as selected (using ID)
+    // Set the newly created vendor as selected (use ID to match SelectItem)
     setSelectedVendor(vendor._id);
 
     toast.success(`Vendor "${vendor.name}" created and selected!`);
@@ -671,6 +665,11 @@ const NewItemForm = () => {
     try {
       setSaveLoading(true);
 
+      // Find selected vendor (selectedVendor is the vendor ID)
+      const selectedVendorObj = vendors.find(
+        (vendor) => vendor._id === selectedVendor
+      );
+
       // Calculate selling price
       const costPrice = parseFloat(removeCommas(data.costPrice));
       const profit = removeCommas(String(profitPrice)) || 0;
@@ -686,7 +685,7 @@ const NewItemForm = () => {
 
       // Build product data according to new API structure
       const productData = {
-        itemName: data.itemName,
+        itemName: data.itemName.toUpperCase(),
         category: selectedCategory,
         quantity: parseInt(data.quantity) || 0,
         productImages: [],
@@ -706,7 +705,7 @@ const NewItemForm = () => {
         tax: parseFloat(data.tax),
         sellingTax: sellingTaxValue,
         profit: removeCommas(String(profit)),
-        vendor: selectedVendor,
+        vendor: selectedVendorObj?._id || selectedVendor,
         purchaseSource: selectedPurchaseSource || "",
         stockLocation: data.stockLocations.map((location) => ({
           branch: location.branchId,
@@ -790,7 +789,7 @@ const NewItemForm = () => {
         {selectedProduct && (
           <Badge variant="secondary" className="text-sm">
             <Check className="w-3 h-3 mr-1" />
-            Editing: {selectedProduct.itemName}
+            Editing: {selectedProduct.itemName.toUpperCase()}
           </Badge>
         )}
       </div>
@@ -874,7 +873,7 @@ const NewItemForm = () => {
                                     className="w-full text-left px-3 py-2.5 rounded-md hover:bg-accent transition-colors flex items-center justify-between group"
                                   >
                                     <div className="flex-1 min-w-0">
-                                      <div className="font-medium text-sm text-foreground truncate">
+                                      <div className="font-medium text-sm uppercase text-foreground truncate">
                                         {product.itemName}
                                       </div>
                                       <div className="text-xs text-muted-foreground mt-0.5">
@@ -1392,7 +1391,7 @@ const NewItemForm = () => {
                             </Button>
                           </div>
                         ) : (
-                          vendors.map((vendor) => (
+                           vendors.map((vendor) => (
                             <SelectItem
                               key={vendor._id}
                               value={vendor._id}
