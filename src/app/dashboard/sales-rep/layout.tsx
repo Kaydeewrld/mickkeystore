@@ -33,6 +33,7 @@ import {
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import SalesSidebar from "./_components/sales-sidebar";
 import ProtectedRoute from "@/components/ProtectedRoute";
+import { Loader2 } from "lucide-react";
 
 interface NavigationItem {
   name: string;
@@ -64,6 +65,10 @@ export default function SalesLayout({ children }: SalesLayoutProps) {
     <ProtectedRoute
       requiredRoles={["Sales", "Online sales", "Super Admin", "Admin", "IT"]}
     >
+       <div className="absolute inset-0 bg-black/40 backdrop-blur-sm z-50 flex flex-col items-center justify-center">
+              <Loader2 className="w-8 h-8 animate-spin mx-auto mb-4 text-white" />
+              <p className="text-white text-2xl font-bold">Waiting for balance...</p>
+        </div>
       <SidebarProvider className="bg-transparent font-nunito">
         <SalesSidebar />
         <SidebarInset className="flex min-w-0 flex-col overflow-hidden max-w-full">

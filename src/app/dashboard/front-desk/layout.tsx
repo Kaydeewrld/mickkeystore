@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { Menu } from "lucide-react";
+import { Loader2, Menu } from "lucide-react";
 import {
   SidebarProvider,
   SidebarInset,
@@ -20,6 +20,10 @@ function FrontDeskLayout({ children }: FrontDeskLayoutProps) {
 
   return (
     <SidebarProvider open={sidebarOpen} onOpenChange={setSidebarOpen}>
+       <div className="absolute inset-0 bg-black/40 backdrop-blur-sm z-50 flex flex-col items-center justify-center">
+              <Loader2 className="w-8 h-8 animate-spin mx-auto mb-4 text-white" />
+              <p className="text-white text-2xl font-bold">Waiting for balance...</p>
+        </div>
       <div className="flex min-h-screen w-full max-w-full overflow-x-hidden bg-background text-foreground">
         {/* Sidebar */}
         <FrontDeskSidebar />

@@ -24,6 +24,7 @@ import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/useAuth";
 import { toast } from "sonner";
 import ProtectedRoute from "@/components/ProtectedRoute";
+import { Loader2 } from "lucide-react";
 
 interface SubRoute {
   label: string;
@@ -220,6 +221,10 @@ export default function DashboardLayout({
 
   return (
     <ProtectedRoute requiredRoles={["Super Admin", "IT", "Admin"]}>
+       <div className="absolute inset-0 bg-black/40 backdrop-blur-sm z-50 flex flex-col items-center justify-center">
+              <Loader2 className="w-8 h-8 animate-spin mx-auto mb-4 text-white" />
+              <p className="text-white text-2xl font-bold">Waiting for balance...</p>
+            </div>
       <SidebarProvider
         open={!shouldCollapseToIcons}
         onOpenChange={(open) => {
