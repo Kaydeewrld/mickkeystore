@@ -438,10 +438,9 @@ export default function AccountingDashboard() {
                         className="w-full justify-between"
                       >
                         {startDate
-                          ? `${format(new Date(startDate), "PPP")} - ${format(
-                              new Date(endDate),
-                              "PPP"
-                            )}`
+                          ? endDate
+                            ? `${format(new Date(startDate), "PPP")} - ${format(new Date(endDate), "PPP")}`
+                            : `${format(new Date(startDate), "PPP")} - …`
                           : "Select date range"}
                         <CalendarIcon className="h-4 w-4 text-muted-foreground" />
                       </Button>
@@ -460,12 +459,15 @@ export default function AccountingDashboard() {
                               }
                             : undefined
                         }
-                        onSelect={(range) =>
+                        onSelect={(range) => {
                           handleDateChange(
                             "start",
                             range?.from ? range.from.toISOString() : ""
-                          )
-                        }
+                          );
+                          setEndDate(
+                            range?.to ? range.to.toISOString() : ""
+                          );
+                        }}
                         numberOfMonths={2}
                         className="rounded-lg border shadow-sm"
                       />

@@ -16,7 +16,12 @@ export const formatChatTime = (dateString?: string) => {
 
 export const getChatDisplayName = (chat?: ChatData) => {
   if (!chat) return "Untitled Chat";
-  if (chat.participants) return chat.participants[1].user.name;
+  if (chat.participants && chat.participants.length > 1) {
+    const otherParticipant = chat.participants[1];
+    if (otherParticipant?.user?.name) {
+      return otherParticipant.user.name;
+    }
+  }
   return chat.description || "Untitled Chat";
 };
 

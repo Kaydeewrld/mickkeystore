@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useMemo, useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import { useQuery, UseQueryOptions } from "@tanstack/react-query";
 import {
@@ -14,6 +14,7 @@ import {
   Building2,
   ArrowLeft,
   ArrowRight,
+  Search,
 } from "lucide-react";
 import { frontdeskApi } from "../../../../api/frontdeskApi";
 import {
@@ -250,11 +251,22 @@ const AccountingDashboard = () => {
     } as AnalyticsData;
   }, [allProductsData]);
 
-  // Fetch paginated products for the table
   const [currentPage, setCurrentPage] = useState(1);
   const [selectedBranchId, setSelectedBranchId] = useState<string | undefined>(
     undefined
   );
+  const [searchQuery, setSearchQuery] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
+  const searchInputRef = useRef<HTMLInputElement>(null);
+
+  // Debounce the search input by 400ms
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedSearch(searchQuery);
+      setCurrentPage(1); // reset to page 1 on new search
+    }, 400);
+    return () => clearTimeout(timer);
+  }, [searchQuery]);
 
   // Fetch branches for filter
   const { branches, loading: branchesLoading } = useBranches({
@@ -267,12 +279,13 @@ const AccountingDashboard = () => {
     isLoading: productsLoading,
     error: productsError,
   } = useQuery<ProductsResponse, Error>({
-    queryKey: ["frontdesk-products", currentPage, selectedBranchId] as const,
+    queryKey: ["frontdesk-products", currentPage, selectedBranchId, debouncedSearch] as const,
     queryFn: async (): Promise<ProductsResponse> => {
       const response = await frontdeskApi.getProducts({
         page: currentPage,
         limit: 10,
         branch: selectedBranchId,
+        itemName: debouncedSearch || undefined,
       });
       return response.data as ProductsResponse;
     },
@@ -610,6 +623,33 @@ const AccountingDashboard = () => {
               </CardDescription>
             </div>
             <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+              {/* Search Input */}
+              <div className="relative group">
+                <Search
+                  className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground transition-colors group-focus-within:text-primary cursor-pointer"
+                  onClick={() => searchInputRef.current?.focus()}
+                />
+                <input
+                  ref={searchInputRef}
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Search products…"
+                  className="h-9 w-full sm:w-60 rounded-md border border-input bg-background pl-9 pr-3 text-sm shadow-sm transition-all duration-200 placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent hover:border-primary/50"
+                />
+                {searchQuery && (
+                  <button
+                    onClick={() => setSearchQuery("")}
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
+                    aria-label="Clear search"
+                  >
+                    <svg className="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.5}>
+                      <path d="M18 6 6 18M6 6l12 12" />
+                    </svg>
+                  </button>
+                )}
+              </div>
+
               <Button
                 asChild
                 className="bg-[#FBB906] hover:bg-yellow-500 text-white"

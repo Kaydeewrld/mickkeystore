@@ -266,7 +266,7 @@ export function ChatInfoPanelContent({
 
   // Get existing participant IDs
   const existingParticipantIds = useMemo(
-    () => selectedChat.participants.map((p) => p.user._id),
+    () => selectedChat.participants?.map((p) => p?.user?._id).filter(Boolean) as string[],
     [selectedChat.participants]
   );
 
@@ -559,26 +559,30 @@ export function ChatInfoPanelContent({
                   Add Member
                 </Button>
                 <div className="space-y-3">
-                  {selectedChat.participants.map((participant, index) => (
+                  {selectedChat.participants?.map((participant, index) => {
+                    const userId = participant?.user?._id;
+                    const userName = participant?.user?.name || "Unknown";
+                    if (!userId) return null;
+                    return (
                     <div
-                      key={`${participant.user._id}-${index}`}
+                      key={`${userId}-${index}`}
                       className="flex items-center gap-3"
                     >
                       <Avatar className="h-8 w-8">
                         <AvatarFallback className="bg-primary/10 text-primary text-xs">
-                          {participant.user.name.slice(0, 2).toUpperCase()}
+                          {userName.slice(0, 2).toUpperCase()}
                         </AvatarFallback>
                       </Avatar>
                       <span className="text-sm text-foreground truncate">
-                        {participant.user.name}
+                        {userName}
                       </span>
-                      {selectedChat.admins.includes(participant.user._id) && (
+                      {selectedChat.admins?.includes(userId) && (
                         <Badge variant="secondary" className="ml-auto text-xs">
                           Admin
                         </Badge>
                       )}
                     </div>
-                  ))}
+                  )})}
                 </div>
               </section>
             )}

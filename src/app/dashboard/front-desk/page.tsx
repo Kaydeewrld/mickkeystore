@@ -554,7 +554,7 @@ export default function DashboardMain(): React.ReactElement {
       <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-6">
         {/* Today's Sales */}
         <Card className="bg-gradient-to-br from-emerald-500 to-green-500 text-white">
-          <Link href="/dashboard/front-desk/sales/new-invoice">
+          <Link href="/dashboard/front-desk/sales/new-receipt">
             <CardContent className="p-6">
               <div className="flex items-center justify-between">
                 <div>
