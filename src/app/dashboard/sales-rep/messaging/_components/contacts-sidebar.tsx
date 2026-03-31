@@ -134,8 +134,8 @@ const ContactsSidebarComponent = ({
           <div className="p-2 space-y-1">
             {filteredChats.map((chat) => {
               const isSelected = selectedChatId === chat._id;
-              const unreadParticipant = chat.participants.find(
-                (participant) => participant.user._id === chat.createdBy._id
+              const unreadParticipant = chat?.participants?.find(
+                (participant) => participant?.user?._id === chat?.createdBy?._id
               );
               const unreadCount = unreadParticipant?.unreadCount || 0;
 

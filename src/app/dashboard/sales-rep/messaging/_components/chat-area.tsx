@@ -310,8 +310,8 @@ export default function ChatArea({
   // Calculate unread count for current user
   const currentUserUnreadCount = useMemo(() => {
     if (!selectedChat || !user?._id) return 0;
-    const participant = selectedChat.participants.find(
-      (p) => p.user._id === user._id
+    const participant = selectedChat.participants?.find(
+      (p) => p?.user?._id === user._id
     );
     return participant?.unreadCount || 0;
   }, [selectedChat, user?._id]);
@@ -552,7 +552,7 @@ export default function ChatArea({
       return [];
     }
     return selectedChat.participants.filter(
-      (p) => p.user?._id !== user?._id && p.isActive
+      (p) => p?.user?._id && p?.user?._id !== user?._id && p.isActive
     );
   }, [selectedChat, user?._id]);
 
@@ -562,9 +562,9 @@ export default function ChatArea({
     const query = mentionSearch.toLowerCase();
     return mentionableParticipants.filter(
       (p) =>
-        p.user.name?.toLowerCase().includes(query) ||
-        p.user.firstName?.toLowerCase().includes(query) ||
-        p.user.lastName?.toLowerCase().includes(query)
+        p?.user?.name?.toLowerCase().includes(query) ||
+        p?.user?.firstName?.toLowerCase().includes(query) ||
+        p?.user?.lastName?.toLowerCase().includes(query)
     );
   }, [mentionableParticipants, mentionSearch]);
 
@@ -573,9 +573,9 @@ export default function ChatArea({
     participant: (typeof mentionableParticipants)[0]
   ) => {
     const userName =
-      participant.user.name ||
-      `${participant.user.firstName || ""} ${
-        participant.user.lastName || ""
+      participant?.user?.name ||
+      `${participant?.user?.firstName || ""} ${
+        participant?.user?.lastName || ""
       }`.trim() ||
       "User";
     const mentionText = `@${userName} `;
@@ -1516,20 +1516,20 @@ export default function ChatArea({
                           <CommandEmpty>No participants found.</CommandEmpty>
                           <CommandGroup heading="Mention someone">
                             {filteredMentionableParticipants.map(
-                              (participant) => {
+                              (participant, idx) => {
                                 const userName =
-                                  participant.user.name ||
-                                  `${participant.user.firstName || ""} ${
-                                    participant.user.lastName || ""
+                                  participant?.user?.name ||
+                                  `${participant?.user?.firstName || ""} ${
+                                    participant?.user?.lastName || ""
                                   }`.trim() ||
                                   "User";
                                 const userInitials =
-                                  participant.user.firstName?.[0] ||
-                                  participant.user.name?.[0] ||
+                                  participant?.user?.firstName?.[0] ||
+                                  participant?.user?.name?.[0] ||
                                   "U";
                                 return (
                                   <CommandItem
-                                    key={participant.user._id}
+                                    key={participant?.user?._id || `mention-${idx}`}
                                     onSelect={() =>
                                       handleMentionSelect(participant)
                                     }
