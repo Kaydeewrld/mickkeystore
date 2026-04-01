@@ -42,22 +42,17 @@ apiService.interceptors.request.use(
       return pendingRequests.get(requestKey)!;
     }
 
-    console.log('🔍 Getting token from cookies:', getCookie('authToken'));
+
     const token = getCookie('authToken') || typeof window !== 'undefined'
       ? localStorage.getItem('authToken')
       : null
 
     const token11 = await getCookie('authToken');
-    console.log('🔍 Token11:', token11);
+
 
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;
-      console.log('API Request with token:', {
-        url: config.url,
-        method: config.method,
-        hasToken: !!token,
-        tokenLength: token.length
-      });
+
     } else {
       console.warn(' API Request without token:', {
         url: config.url,
@@ -187,7 +182,7 @@ export const authService = {
   setUserData: (userData: Record<string, unknown>) => {
     if (typeof window !== 'undefined') {
       localStorage.setItem('userData', JSON.stringify(userData));
-      console.log('👤 User data stored in localStorage:', userData);
+
     }
   },
 

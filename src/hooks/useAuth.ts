@@ -52,7 +52,7 @@ export const useAuth = () => {
     try {
       const token = authService.getToken();
       const userData = authService.getUserData();
-      
+
       if (token && userData) {
         setUser(userData as unknown as User);
         setIsAuthenticated(true);
@@ -71,12 +71,12 @@ export const useAuth = () => {
 
   const login = (token: string, userData: User) => {
     try {
-    
+
       authService.setToken(token);
       authService.setUserData(userData as unknown as Record<string, unknown>);
       setUser(userData);
       setIsAuthenticated(true);
-      
+
     } catch (error) {
       console.error('Error during login:', error);
       throw error;
@@ -85,6 +85,7 @@ export const useAuth = () => {
 
   const logout = () => {
     try {
+      window.location.href = '/login';
       authService.removeToken();
       setUser(null);
       setIsAuthenticated(false);
