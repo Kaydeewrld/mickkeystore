@@ -270,7 +270,7 @@ const AccountingDashboard = () => {
         page: currentPage,
         limit: 10,
         branch: selectedBranchId,
-        itemName: debouncedSearch || undefined,
+        search: debouncedSearch || undefined,
       });
       return response.data as ProductsResponse;
     },

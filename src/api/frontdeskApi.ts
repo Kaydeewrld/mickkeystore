@@ -55,7 +55,7 @@ export const frontdeskApi = {
     api.get(`/loyalty-discounts/${id}`),
 
   // GET /products - Get all products with search and filtering
-  getProducts: (params?: { itemName?: string; costPrice?: number; page?: number; limit?: number; branch?: string }) =>
+  getProducts: (params?: { search?: string; costPrice?: number; page?: number; limit?: number; branch?: string }) =>
     api.get('/products', { params }),
 
   // GET /branches - Get all branches

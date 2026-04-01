@@ -649,143 +649,190 @@ function NewSalesReceipt() {
           <title>Sales Receipt - ${values.reference}</title>
           <style>
             @media print {
-              @page {
-                size: A4;
-                margin: 20mm;
-              }
-              body {
-                margin: 0;
-                padding: 0;
-              }
+              @page { size: A4; margin: 12mm 14mm; }
+              body { margin: 0; padding: 0; }
             }
+            * { box-sizing: border-box; }
             body {
               font-family: Arial, sans-serif;
-              max-width: 800px;
+              max-width: 780px;
               margin: 0 auto;
-              padding: 20px;
-              color: #000;
+              padding: 14px;
+              color: #111;
+              font-size: 10px;
+              line-height: 1.4;
             }
             .header {
               text-align: center;
-              border-bottom: 2px solid #000;
-              padding-bottom: 20px;
-              margin-bottom: 20px;
+              border-bottom: 2px solid #111;
+              padding-bottom: 8px;
+              margin-bottom: 8px;
             }
             .header h1 {
-              margin: 0;
-              font-size: 24px;
+              margin: 0 0 2px;
+              font-size: 18px;
               font-weight: bold;
+              letter-spacing: 2px;
             }
-            .receipt-info {
+            .header .sub { font-size: 9px; color: #555; }
+            .receipt-meta {
               display: flex;
               justify-content: space-between;
-              margin-bottom: 20px;
-              font-size: 12px;
+              background: #f5f5f5;
+              padding: 5px 10px;
+              border-radius: 3px;
+              margin-bottom: 8px;
+              font-size: 10px;
             }
-            .section {
-              margin-bottom: 20px;
-            }
+            .receipt-meta span { color: #555; }
+            .receipt-meta strong { color: #111; }
+            .two-col { display: flex; gap: 12px; margin-bottom: 8px; }
+            .two-col .section { flex: 1; margin-bottom: 0; }
+            .section { margin-bottom: 8px; }
             .section-title {
               font-weight: bold;
-              font-size: 14px;
-              margin-bottom: 10px;
+              font-size: 9px;
+              text-transform: uppercase;
+              letter-spacing: 0.5px;
+              margin-bottom: 4px;
               border-bottom: 1px solid #ccc;
-              padding-bottom: 5px;
+              padding-bottom: 3px;
+              color: #333;
             }
-            .customer-info, .payment-info {
-              font-size: 12px;
-              line-height: 1.6;
+            .info-grid {
+              display: grid;
+              grid-template-columns: auto 1fr;
+              gap: 2px 8px;
+              font-size: 10px;
             }
+            .info-grid .label { color: #555; white-space: nowrap; }
+            .info-grid .value { font-weight: 600; }
             table {
               width: 100%;
               border-collapse: collapse;
-              margin-bottom: 20px;
-              font-size: 12px;
-            }
-            th, td {
-              border: 1px solid #ddd;
-              padding: 8px;
-              text-align: left;
+              margin-bottom: 6px;
+              font-size: 10px;
             }
             th {
-              background-color: #f5f5f5;
+              background-color: #111;
+              color: #fff;
               font-weight: bold;
+              padding: 4px 7px;
+              text-align: left;
+              font-size: 9px;
+              text-transform: uppercase;
+              letter-spacing: 0.4px;
             }
-            .text-right {
-              text-align: right;
+            td {
+              border-bottom: 1px solid #e8e8e8;
+              padding: 4px 7px;
+              text-align: left;
+            }
+            tr:nth-child(even) td { background: #fafafa; }
+            .text-right { text-align: right; }
+            .imei-row td {
+              background: #fff8f0 !important;
+              border-bottom: 1px solid #f0d9b5;
+              padding: 3px 7px;
+            }
+            .imei-label {
+              font-weight: bold;
+              font-size: 10px;
+              color: #222;
+            }
+            .imei-value {
+              font-weight: bold;
+              font-size: 10px;
+              color: #111;
+              font-family: 'Courier New', monospace;
             }
             .totals {
-              margin-top: 20px;
-              border-top: 2px solid #000;
-              padding-top: 10px;
+              border-top: 2px solid #111;
+              padding-top: 6px;
+              margin-top: 4px;
             }
             .total-row {
               display: flex;
               justify-content: space-between;
-              margin-bottom: 5px;
-              font-size: 14px;
+              margin-bottom: 2px;
+              font-size: 10px;
+              padding: 1px 0;
+            }
+            .total-row.highlight {
+              background: #f5f5f5;
+              padding: 2px 4px;
+              border-radius: 2px;
             }
             .total-final {
+              display: flex;
+              justify-content: space-between;
               font-weight: bold;
-              font-size: 16px;
-              margin-top: 10px;
-              padding-top: 10px;
-              border-top: 1px solid #000;
+              font-size: 13px;
+              margin-top: 5px;
+              padding: 5px 8px;
+              background: #111;
+              color: #fff;
+              border-radius: 3px;
             }
             .footer {
-              margin-top: 30px;
+              margin-top: 12px;
               text-align: center;
-              font-size: 10px;
-              color: #666;
+              font-size: 9px;
+              color: #888;
+              border-top: 1px dashed #ccc;
+              padding-top: 6px;
             }
             .note {
-              margin-top: 20px;
-              padding: 10px;
-              background-color: #f9f9f9;
-              border-left: 3px solid #000;
-              font-size: 12px;
+              margin-top: 6px;
+              padding: 5px 9px;
+              background-color: #fffbeb;
+              border-left: 3px solid #f59e0b;
+              font-size: 10px;
             }
           </style>
         </head>
         <body>
           <div class="header">
             <h1>SALES RECEIPT</h1>
+            <div class="sub">Official Receipt &mdash; Keep for your records</div>
           </div>
-          
-          <div class="receipt-info">
-            <div>
-              <strong>Receipt #:</strong> ${values.reference}
+
+          <div class="receipt-meta">
+            <div><span>Receipt #: </span><strong>${values.reference}</strong></div>
+            <div><span>Date: </span><strong>${new Date().toLocaleDateString("en-NG", {
+              year: "numeric",
+              month: "long",
+              day: "numeric",
+            })}</strong></div>
+            ${selectedBranch ? `<div><span>Branch: </span><strong>${selectedBranch.name}</strong></div>` : ""}
+          </div>
+
+          <div class="two-col">
+            <div class="section">
+              <div class="section-title">Customer Information</div>
+              <div class="info-grid">
+                <span class="label">Name:</span><span class="value">${values.customer_name}</span>
+                <span class="label">Phone:</span><span class="value">${values.customer_phone_number}</span>
+                <span class="label">Address:</span><span class="value">${values.customer_address}</span>
+              </div>
             </div>
-            <div>
-              <strong>Date:</strong> ${new Date().toLocaleDateString("en-NG", {
-                year: "numeric",
-                month: "long",
-                day: "numeric",
-              })}
+            <div class="section">
+              <div class="section-title">Payment Information</div>
+              <div class="info-grid">
+                <span class="label">Mode:</span><span class="value">${values.payment_mode}</span>
+                ${values.bank ? `<span class="label">Bank:</span><span class="value">${values.bank}</span>` : ""}
+                ${values.reference ? `<span class="label">Ref:</span><span class="value">${values.reference}</span>` : ""}
+              </div>
             </div>
           </div>
 
           <div class="section">
-            <div class="section-title">Customer Information</div>
-            <div class="customer-info">
-              <div><strong>Name:</strong> ${values.customer_name}</div>
-              <div><strong>Phone:</strong> ${values.customer_phone_number}</div>
-              <div><strong>Address:</strong> ${values.customer_address}</div>
-              ${
-                selectedBranch
-                  ? `<div><strong>Branch:</strong> ${selectedBranch.name}</div>`
-                  : ""
-              }
-            </div>
-          </div>
-
-          <div class="section">
-            <div class="section-title">Items</div>
+            <div class="section-title">Items Sold</div>
             <table>
               <thead>
                 <tr>
                   <th>Item</th>
-                  <th>Quantity</th>
+                  <th>Qty</th>
                   <th class="text-right">Unit Price</th>
                   <th class="text-right">Total</th>
                 </tr>
@@ -797,18 +844,12 @@ function NewSalesReceipt() {
                   <tr>
                     <td>${item.product_name}</td>
                     <td>${item.quantity}</td>
-                    <td class="text-right">${formatCurrency(
-                      item.price || 0
-                    )}</td>
-                    <td class="text-right">${formatCurrency(
-                      (item.price || 0) * item.quantity
-                    )}</td>
+                    <td class="text-right">${formatCurrency(item.price || 0)}</td>
+                    <td class="text-right">${formatCurrency((item.price || 0) * item.quantity)}</td>
                   </tr>
                   ${
                     item.selectedImeis && item.selectedImeis.length > 0
-                      ? `<tr><td colspan="4" style="font-size: 14px; color: #666;">IMEI/SKU: ${item.selectedImeis.join(
-                          ", "
-                        )}</td></tr>`
+                      ? `<tr class="imei-row"><td colspan="4"><span class="imei-label">IMEI/SKU:&nbsp;</span><span class="imei-value">${item.selectedImeis.join(" &nbsp;|&nbsp; ")}</span></td></tr>`
                       : ""
                   }
                 `
@@ -822,12 +863,12 @@ function NewSalesReceipt() {
             activeTab === "swap" && buyerItems.length > 0
               ? `
           <div class="section">
-            <div class="section-title">Swap Items (Received)</div>
+            <div class="section-title">Swap Items (Received from Customer)</div>
             <table>
               <thead>
                 <tr>
                   <th>Item</th>
-                  <th>Quantity</th>
+                  <th>Qty</th>
                   <th class="text-right">Value</th>
                 </tr>
               </thead>
@@ -838,9 +879,7 @@ function NewSalesReceipt() {
                   <tr>
                     <td>${item.itemName}</td>
                     <td>${item.quantity}</td>
-                    <td class="text-right">${formatCurrency(
-                      item.costPrice || 0
-                    )}</td>
+                    <td class="text-right">${formatCurrency(item.costPrice || 0)}</td>
                   </tr>
                 `
                   )
@@ -884,12 +923,7 @@ function NewSalesReceipt() {
             </div>
             ${
               deliveryFee > 0
-                ? `
-            <div class="total-row">
-              <span>Delivery Fee:</span>
-              <span>${formatCurrency(deliveryFee)}</span>
-            </div>
-            `
+                ? `<div class="total-row"><span>Delivery Fee:</span><span>${formatCurrency(deliveryFee)}</span></div>`
                 : ""
             }
             `
@@ -900,66 +934,30 @@ function NewSalesReceipt() {
             </div>
             ${
               deliveryFee > 0
-                ? `
-            <div class="total-row">
-              <span>Delivery Fee:</span>
-              <span>${formatCurrency(deliveryFee)}</span>
-            </div>
-            `
+                ? `<div class="total-row"><span>Delivery Fee:</span><span>${formatCurrency(deliveryFee)}</span></div>`
                 : ""
             }
             `
             }
             ${
               totalDiscount > 0
-                ? `
-            <div class="total-row">
-              <span>Discount:</span>
-              <span>-${formatCurrency(totalDiscount)}</span>
-            </div>
-            `
+                ? `<div class="total-row highlight"><span>Discount:</span><span>-${formatCurrency(totalDiscount)}</span></div>`
                 : ""
             }
             ${
               counterBalance > 0
-                ? `
-            <div class="total-row">
-              <span>Counter Balance:</span>
-              <span>-${formatCurrency(counterBalance)}</span>
-            </div>
-            `
+                ? `<div class="total-row highlight"><span>Counter Balance:</span><span>-${formatCurrency(counterBalance)}</span></div>`
                 : ""
             }
-            <div class="total-row total-final">
-              <span><strong>Total:</strong></span>
-              <span><strong>${formatCurrency(total)}</strong></span>
-            </div>
-          </div>
-
-          <div class="section">
-            <div class="section-title">Payment Information</div>
-            <div class="payment-info">
-              <div><strong>Payment Mode:</strong> ${values.payment_mode}</div>
-              ${
-                values.bank
-                  ? `<div><strong>Bank:</strong> ${values.bank}</div>`
-                  : ""
-              }
-              ${
-                values.reference
-                  ? `<div><strong>Reference:</strong> ${values.reference}</div>`
-                  : ""
-              }
+            <div class="total-final">
+              <span>TOTAL</span>
+              <span>${formatCurrency(total)}</span>
             </div>
           </div>
 
           ${
             values.customer_note
-              ? `
-          <div class="note">
-            <strong>Note:</strong> ${values.customer_note}
-          </div>
-          `
+              ? `<div class="note"><strong>Note:</strong> ${values.customer_note}</div>`
               : ""
           }
 
