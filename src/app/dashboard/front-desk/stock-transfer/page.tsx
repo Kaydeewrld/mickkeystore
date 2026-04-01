@@ -109,7 +109,7 @@ export default function StockTransferForm() {
         return { products: [] };
       }
       const response = await frontdeskApi.getProducts({
-        itemName: debouncedProductQuery,
+        search: debouncedProductQuery,
         limit: 10,
       });
       return response.data as ProductsResponse;
