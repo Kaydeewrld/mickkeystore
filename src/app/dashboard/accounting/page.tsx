@@ -839,13 +839,13 @@ const Dashboard = () => {
                <div className="text-sm text-muted-foreground mb-1">
                  Total Sales
                </div>
-               <div className="text-xs text-pink-500">
+               {/* <div className="text-xs text-pink-500">
                  {salesLoading ? (
                    <div className="h-3 w-12 bg-muted rounded animate-pulse"></div>
                  ) : (
                    `${(todaySales?.totalSales?.percentageChange || 0) >= 0 ? "+" : ""}${todaySales?.totalSales?.percentageChange || 0}% from yesterday`
                  )}
-              </div>
+              </div> */}
             </div>
 
             {/* Total Orders */}
@@ -863,13 +863,13 @@ const Dashboard = () => {
                <div className="text-sm text-muted-foreground mb-1">
                  Total Orders
                </div>
-               <div className="text-xs text-orange-500">
+               {/* <div className="text-xs text-orange-500">
                  {salesLoading ? (
                    <div className="h-3 w-12 bg-muted rounded animate-pulse"></div>
                  ) : (
                    `${(todaySales?.totalOrders?.percentageChange || 0) >= 0 ? "+" : ""}${todaySales?.totalOrders?.percentageChange || 0}% from yesterday`
                  )}
-              </div>
+              </div> */}
             </div>
 
             {/* Products Sold */}
@@ -887,13 +887,13 @@ const Dashboard = () => {
                <div className="text-sm text-muted-foreground mb-1">
                  Products Sold
                </div>
-               <div className="text-xs text-purple-500">
+               {/* <div className="text-xs text-purple-500">
                  {salesLoading ? (
                    <div className="h-3 w-12 bg-muted rounded animate-pulse"></div>
                  ) : (
                    `${(todaySales?.productsSold?.percentageChange || 0) >= 0 ? "+" : ""}${todaySales?.productsSold?.percentageChange || 0}% from yesterday`
                  )}
-              </div>
+              </div> */}
             </div>
 
             {/* New Customers */}
@@ -911,13 +911,13 @@ const Dashboard = () => {
                <div className="text-sm text-muted-foreground mb-1">
                  New Customers
                </div>
-               <div className="text-xs text-yellow-500">
+               {/* <div className="text-xs text-yellow-500">
                  {salesLoading ? (
                    <div className="h-3 w-12 bg-muted rounded animate-pulse"></div>
                  ) : (
                    `${(todaySales?.newCustomers?.percentageChange || 0) >= 0 ? "+" : ""}${todaySales?.newCustomers?.percentageChange || 0}% from yesterday`
                  )}
-              </div>
+              </div> */}
             </div>
           </div>
         </div>
