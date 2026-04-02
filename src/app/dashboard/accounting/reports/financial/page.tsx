@@ -8,12 +8,43 @@ import { Skeleton } from "@/components/ui/skeleton";
 
 export default function FinancialReportPage() {
   // Get filters from Zustand store
-  const { branch } = useReportsFilterStore();
+  const { branch, period, year, month, startDate, endDate } = useReportsFilterStore();
+
+  // Helper to get month number from name (e.g. "January" -> 1)
+  const getMonthNumber = (monthName: string) => {
+    const months: Record<string, string> = {
+      January: "01",
+      February: "02",
+      March: "03",
+      April: "04",
+      May: "05",
+      June: "06",
+      July: "07",
+      August: "08",
+      September: "09",
+      October: "10",
+      November: "11",
+      December: "12",
+    };
+    return months[monthName] || "01";
+  };
+
+  // Convert year/month to ISO date strings for the API fallback
+  const calculatedDateRange = useMemo(() => {
+    const monthNum = getMonthNumber(month);
+    const start = `${year}-${monthNum}-01`;
+    // Get last day of month
+    const date = new Date(parseInt(year), parseInt(monthNum), 0);
+    const end = `${year}-${monthNum}-${date.getDate()}`;
+    return { start, end };
+  }, [year, month]);
 
   const { data: financialData, loading: financialLoading } =
     useFinancialAnalytics({
       branch: branch === "All Branches" ? undefined : branch,
-      period: "month",
+      period: period as any,
+      start_date: startDate || calculatedDateRange.start,
+      end_date: endDate || calculatedDateRange.end,
     });
 
   // Format currency

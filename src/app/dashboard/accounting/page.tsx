@@ -143,10 +143,10 @@ const Dashboard = () => {
           "Invoice Revenue Total": formatCurrency(
             invoiceData?.total_revenue || 0
           ),
-          "Today's Total Sales": formatCurrency(todaySales?.totalSales || 0),
-          "Today's Total Orders": todaySales?.totalOrders || 0,
-          "Today's Products Sold": todaySales?.productsSold || 0,
-          "Today's New Customers": todaySales?.newCustomers || 0,
+           "Today's Total Sales": formatCurrency(todaySales?.totalSales?.amount || 0),
+           "Today's Total Orders": todaySales?.totalOrders?.count || 0,
+           "Today's Products Sold": todaySales?.productsSold?.count || 0,
+           "Today's New Customers": todaySales?.newCustomers?.count || 0,
         },
       ];
 
@@ -187,16 +187,16 @@ const Dashboard = () => {
 
     try {
       const salesExportData = [
-        {
-          "Total Sales": formatCurrency(todaySales.totalSales),
-          "Total Orders": todaySales.totalOrders,
-          "Products Sold": todaySales.productsSold,
-          "New Customers": todaySales.newCustomers,
-          "Sales Change (%)": `${todaySales.salesChange}%`,
-          "Orders Change (%)": `${todaySales.ordersChange}%`,
-          "Products Change (%)": `${todaySales.productsChange}%`,
-          "Customers Change (%)": `${todaySales.customersChange}%`,
-        },
+         {
+           "Total Sales": formatCurrency(todaySales.totalSales?.amount || 0),
+           "Total Orders": todaySales.totalOrders?.count || 0,
+           "Products Sold": todaySales.productsSold?.count || 0,
+           "New Customers": todaySales.newCustomers?.count || 0,
+           "Sales Change (%)": `${todaySales.totalSales?.percentageChange || 0}%`,
+           "Orders Change (%)": `${todaySales.totalOrders?.percentageChange || 0}%`,
+           "Products Change (%)": `${todaySales.productsSold?.percentageChange || 0}%`,
+           "Customers Change (%)": `${todaySales.newCustomers?.percentageChange || 0}%`,
+         },
       ];
 
       exportData(salesExportData, {
@@ -830,21 +830,21 @@ const Dashboard = () => {
                 <ShoppingBag className="w-5 h-5 text-white" />
               </div>
               <div className="text-xl font-bold text-foreground">
-                {salesLoading ? (
-                  <Loader2 className="w-5 h-5 animate-spin" />
-                ) : (
-                  formatCurrency(todaySales?.totalSales || 0)
-                )}
-              </div>
-              <div className="text-sm text-muted-foreground mb-1">
-                Total Sales
-              </div>
-              <div className="text-xs text-pink-500">
-                {salesLoading ? (
-                  <div className="h-3 w-12 bg-muted rounded animate-pulse"></div>
-                ) : (
-                  `+${todaySales?.salesChange || 0}% from yesterday`
-                )}
+                 {salesLoading ? (
+                   <Loader2 className="w-5 h-5 animate-spin" />
+                 ) : (
+                   formatCurrency(todaySales?.totalSales?.amount || 0)
+                 )}
+               </div>
+               <div className="text-sm text-muted-foreground mb-1">
+                 Total Sales
+               </div>
+               <div className="text-xs text-pink-500">
+                 {salesLoading ? (
+                   <div className="h-3 w-12 bg-muted rounded animate-pulse"></div>
+                 ) : (
+                   `${(todaySales?.totalSales?.percentageChange || 0) >= 0 ? "+" : ""}${todaySales?.totalSales?.percentageChange || 0}% from yesterday`
+                 )}
               </div>
             </div>
 
@@ -854,21 +854,21 @@ const Dashboard = () => {
                 <Package className="w-5 h-5 text-white" />
               </div>
               <div className="text-xl font-bold text-foreground">
-                {salesLoading ? (
-                  <Loader2 className="w-5 h-5 animate-spin" />
-                ) : (
-                  todaySales?.totalOrders || 0
-                )}
-              </div>
-              <div className="text-sm text-muted-foreground mb-1">
-                Total Orders
-              </div>
-              <div className="text-xs text-orange-500">
-                {salesLoading ? (
-                  <div className="h-3 w-12 bg-muted rounded animate-pulse"></div>
-                ) : (
-                  `+${todaySales?.ordersChange || 0}% from yesterday`
-                )}
+                 {salesLoading ? (
+                   <Loader2 className="w-5 h-5 animate-spin" />
+                 ) : (
+                   todaySales?.totalOrders?.count || 0
+                 )}
+               </div>
+               <div className="text-sm text-muted-foreground mb-1">
+                 Total Orders
+               </div>
+               <div className="text-xs text-orange-500">
+                 {salesLoading ? (
+                   <div className="h-3 w-12 bg-muted rounded animate-pulse"></div>
+                 ) : (
+                   `${(todaySales?.totalOrders?.percentageChange || 0) >= 0 ? "+" : ""}${todaySales?.totalOrders?.percentageChange || 0}% from yesterday`
+                 )}
               </div>
             </div>
 
@@ -878,21 +878,21 @@ const Dashboard = () => {
                 <ShoppingBag className="w-5 h-5 text-white" />
               </div>
               <div className="text-xl font-bold text-foreground">
-                {salesLoading ? (
-                  <Loader2 className="w-5 h-5 animate-spin" />
-                ) : (
-                  todaySales?.productsSold || 0
-                )}
-              </div>
-              <div className="text-sm text-muted-foreground mb-1">
-                Products Sold
-              </div>
-              <div className="text-xs text-purple-500">
-                {salesLoading ? (
-                  <div className="h-3 w-12 bg-muted rounded animate-pulse"></div>
-                ) : (
-                  `+${todaySales?.productsChange || 0}% from yesterday`
-                )}
+                 {salesLoading ? (
+                   <Loader2 className="w-5 h-5 animate-spin" />
+                 ) : (
+                   todaySales?.productsSold?.count || 0
+                 )}
+               </div>
+               <div className="text-sm text-muted-foreground mb-1">
+                 Products Sold
+               </div>
+               <div className="text-xs text-purple-500">
+                 {salesLoading ? (
+                   <div className="h-3 w-12 bg-muted rounded animate-pulse"></div>
+                 ) : (
+                   `${(todaySales?.productsSold?.percentageChange || 0) >= 0 ? "+" : ""}${todaySales?.productsSold?.percentageChange || 0}% from yesterday`
+                 )}
               </div>
             </div>
 
@@ -902,21 +902,21 @@ const Dashboard = () => {
                 <Users className="w-5 h-5 text-white" />
               </div>
               <div className="text-xl font-bold text-foreground">
-                {salesLoading ? (
-                  <Loader2 className="w-5 h-5 animate-spin" />
-                ) : (
-                  todaySales?.newCustomers || 0
-                )}
-              </div>
-              <div className="text-sm text-muted-foreground mb-1">
-                New Customers
-              </div>
-              <div className="text-xs text-yellow-500">
-                {salesLoading ? (
-                  <div className="h-3 w-12 bg-muted rounded animate-pulse"></div>
-                ) : (
-                  `+${todaySales?.customersChange || 0}% from yesterday`
-                )}
+                 {salesLoading ? (
+                   <Loader2 className="w-5 h-5 animate-spin" />
+                 ) : (
+                   todaySales?.newCustomers?.count || 0
+                 )}
+               </div>
+               <div className="text-sm text-muted-foreground mb-1">
+                 New Customers
+               </div>
+               <div className="text-xs text-yellow-500">
+                 {salesLoading ? (
+                   <div className="h-3 w-12 bg-muted rounded animate-pulse"></div>
+                 ) : (
+                   `${(todaySales?.newCustomers?.percentageChange || 0) >= 0 ? "+" : ""}${todaySales?.newCustomers?.percentageChange || 0}% from yesterday`
+                 )}
               </div>
             </div>
           </div>
