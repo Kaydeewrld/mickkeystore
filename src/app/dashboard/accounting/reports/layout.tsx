@@ -14,8 +14,9 @@ import {
   Mail,
   MessageCircle,
 } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Textarea } from "@/components/ui/textarea";
+ import { Button } from "@/components/ui/button";
+ import { Textarea } from "@/components/ui/textarea";
+ import { Input } from "@/components/ui/input";
 import {
   Select,
   SelectContent,
@@ -44,17 +45,27 @@ export default function ReportsLayout({ children }: ReportsLayoutProps) {
 
   // Get filters from Zustand store
   const {
-    branch,
-    year,
-    month,
-    day,
-    type,
-    setBranch,
-    setYear,
-    setMonth,
-    setDay,
-    setType,
-  } = useReportsFilterStore();
+     branch,
+     year,
+     month,
+     day,
+     type,
+     status,
+     category,
+     period,
+     setBranch,
+     setYear,
+     setMonth,
+     setDay,
+     setType,
+     setStatus,
+      setCategory,
+      setPeriod,
+      startDate,
+      endDate,
+      setStartDate,
+      setEndDate,
+    } = useReportsFilterStore();
 
   // Get selected branch name
   const selectedBranchName = useMemo(() => {
@@ -356,19 +367,22 @@ export default function ReportsLayout({ children }: ReportsLayoutProps) {
         }
       };
 
-      // Fetch transactions
-      const params = {
-        page: 1,
-        limit: 100,
-        category:
-          type !== "All Types"
-            ? (type.toLowerCase() as
-                | "repairs"
-                | "expenses"
-                | "budget"
-                | "sales")
-            : undefined,
-      };
+       // Fetch transactions
+       const params = {
+         page: 1,
+         limit: 100,
+         category:
+           category !== "All Categories"
+             ? (category.toLowerCase() as any)
+             : undefined,
+         status:
+           status !== "All Status"
+             ? (status.toLowerCase() as any)
+             : undefined,
+         branch: branch === "All Branches" ? undefined : branch,
+         start_date: startDate || undefined,
+         end_date: endDate || undefined,
+       };
       const response = await accountingApi.getTransactions(params);
       const transactions = response.data.data || [];
 
@@ -390,12 +404,13 @@ export default function ReportsLayout({ children }: ReportsLayoutProps) {
       });
       yPos += 10;
 
-      // Filters
-      doc.setFontSize(10);
-      doc.setTextColor(0, 0, 0);
-      doc.setFont("helvetica", "normal");
-      const filterText = `Branch: ${selectedBranchName} | Month: ${month} ${year} | Filter: ${type}`;
-      doc.text(filterText, pageWidth / 2, yPos, { align: "center" });
+       // Filters
+       doc.setFontSize(10);
+       doc.setTextColor(0, 0, 0);
+       doc.setFont("helvetica", "normal");
+       const dateText = startDate && endDate ? `${startDate} to ${endDate}` : `${month} ${year}`;
+       const filterText = `Branch: ${selectedBranchName} | Period: ${dateText} | Category: ${category} | Status: ${status}`;
+       doc.text(filterText, pageWidth / 2, yPos, { align: "center" });
       yPos += 10;
 
       // Transaction Table
@@ -504,11 +519,13 @@ export default function ReportsLayout({ children }: ReportsLayoutProps) {
         }
       };
 
-      // Fetch financial data
-      const financialResponse = await superAdminApi.getFinancialAnalytics({
-        branch: branch === "All Branches" ? undefined : branch,
-        period: "month",
-      });
+       // Fetch financial data
+       const financialResponse = await superAdminApi.getFinancialAnalytics({
+         branch: branch === "All Branches" ? undefined : branch,
+         period: period as any,
+         start_date: startDate || undefined,
+         end_date: endDate || undefined,
+       });
       const financialData = financialResponse.data?.data;
 
       const revenue = financialData?.revenue?.total || 2850000;
@@ -535,12 +552,13 @@ export default function ReportsLayout({ children }: ReportsLayoutProps) {
       });
       yPos += 8;
 
-      // Header info
-      doc.setFontSize(10);
-      doc.setTextColor(0, 0, 0);
-      doc.setFont("helvetica", "normal");
-      const headerInfo = `Branch: ${selectedBranchName} | Month: ${month} ${year} | Date Generated: ${new Date().toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })}`;
-      doc.text(headerInfo, pageWidth / 2, yPos, { align: "center" });
+       // Header info
+       doc.setFontSize(10);
+       doc.setTextColor(0, 0, 0);
+       doc.setFont("helvetica", "normal");
+       const dateText = startDate && endDate ? `${startDate} to ${endDate}` : `${month} ${year}`;
+       const headerInfo = `Branch: ${selectedBranchName} | Period: ${dateText} (${period}) | Date Generated: ${new Date().toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })}`;
+       doc.text(headerInfo, pageWidth / 2, yPos, { align: "center" });
       yPos += 10;
 
       // Report Summary
@@ -736,11 +754,13 @@ export default function ReportsLayout({ children }: ReportsLayoutProps) {
         }
       };
 
-      // Fetch financial data
-      const financialResponse = await superAdminApi.getFinancialAnalytics({
-        branch: branch === "All Branches" ? undefined : branch,
-        period: "month",
-      });
+       // Fetch financial data
+       const financialResponse = await superAdminApi.getFinancialAnalytics({
+         branch: branch === "All Branches" ? undefined : branch,
+         period: period as any,
+         start_date: startDate || undefined,
+         end_date: endDate || undefined,
+       });
       const financialData = financialResponse.data?.data;
 
       // Calculate all metrics - matching dashboard logic
@@ -772,12 +792,13 @@ export default function ReportsLayout({ children }: ReportsLayoutProps) {
       });
       yPos += 10;
 
-      // Header info
-      doc.setFontSize(10);
-      doc.setTextColor(0, 0, 0);
-      doc.setFont("helvetica", "normal");
-      const headerInfo = `Branch: ${selectedBranchName} | Month: ${month} ${year} | Date Generated: ${new Date().toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })}`;
-      doc.text(headerInfo, pageWidth / 2, yPos, { align: "center" });
+       // Header info
+       doc.setFontSize(10);
+       doc.setTextColor(0, 0, 0);
+       doc.setFont("helvetica", "normal");
+       const dateText = startDate && endDate ? `${startDate} to ${endDate}` : `${month} ${year}`;
+       const headerInfo = `Branch: ${selectedBranchName} | Period: ${dateText} (${period}) | Date Generated: ${new Date().toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })}`;
+       doc.text(headerInfo, pageWidth / 2, yPos, { align: "center" });
       yPos += 10;
 
       // Key Financial Metrics - Table Format
@@ -1169,19 +1190,87 @@ export default function ReportsLayout({ children }: ReportsLayoutProps) {
           </SelectContent>
         </Select>
 
-        {pathname.includes("/transaction") && (
-          <Select value={type} onValueChange={setType}>
-            <SelectTrigger className="w-[150px] text-sm">
-              <SelectValue placeholder="Select Type" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="All Types">All Types</SelectItem>
-              <SelectItem value="Funding">Funding</SelectItem>
-              <SelectItem value="Expense">Expense</SelectItem>
-            </SelectContent>
-          </Select>
-        )}
-      </div>
+         {pathname.includes("/transaction") ? (
+           <>
+             <Select value={category} onValueChange={setCategory}>
+               <SelectTrigger className="w-[160px] text-sm">
+                 <SelectValue placeholder="Category" />
+               </SelectTrigger>
+               <SelectContent>
+                 <SelectItem value="All Categories">All Categories</SelectItem>
+                 <SelectItem value="repairs">Repairs</SelectItem>
+                 <SelectItem value="expenses">Expenses</SelectItem>
+                 <SelectItem value="petty_cash">Petty Cash</SelectItem>
+                 <SelectItem value="local_purchase">Local Purchase</SelectItem>
+                 <SelectItem value="budget">Budget</SelectItem>
+                 <SelectItem value="sales">Sales</SelectItem>
+               </SelectContent>
+             </Select>
+
+             <Select value={status} onValueChange={setStatus}>
+               <SelectTrigger className="w-[150px] text-sm">
+                 <SelectValue placeholder="Status" />
+               </SelectTrigger>
+               <SelectContent>
+                 <SelectItem value="All Status">All Status</SelectItem>
+                 <SelectItem value="paid">Paid</SelectItem>
+                 <SelectItem value="unpaid">Unpaid</SelectItem>
+                 <SelectItem value="approved">Approved</SelectItem>
+                 <SelectItem value="unapproved">Unapproved</SelectItem>
+               </SelectContent>
+             </Select>
+           </>
+          ) : pathname.includes("/financial") ? (
+           <>
+             <Select value={period} onValueChange={setPeriod}>
+               <SelectTrigger className="w-[140px] text-sm">
+                 <SelectValue placeholder="Period" />
+               </SelectTrigger>
+               <SelectContent>
+                 <SelectItem value="week">Week</SelectItem>
+                 <SelectItem value="month">Month</SelectItem>
+                 <SelectItem value="quarter">Quarter</SelectItem>
+                 <SelectItem value="year">Year</SelectItem>
+               </SelectContent>
+             </Select>
+             <div className="flex items-center gap-2">
+               <span className="text-sm text-muted-foreground">From:</span>
+               <Input
+                 type="date"
+                 value={startDate}
+                 onChange={(e) => setStartDate(e.target.value)}
+                 className="w-[150px] text-sm"
+               />
+               <span className="text-sm text-muted-foreground">To:</span>
+               <Input
+                 type="date"
+                 value={endDate}
+                 onChange={(e) => setEndDate(e.target.value)}
+                 className="w-[150px] text-sm"
+               />
+             </div>
+           </>
+         ) : null}
+
+         {pathname.includes("/transaction") && (
+           <div className="flex items-center gap-2 ml-auto">
+             <span className="text-sm text-muted-foreground">From:</span>
+             <Input
+               type="date"
+               value={startDate}
+               onChange={(e) => setStartDate(e.target.value)}
+               className="w-[150px] text-sm"
+             />
+             <span className="text-sm text-muted-foreground">To:</span>
+             <Input
+               type="date"
+               value={endDate}
+               onChange={(e) => setEndDate(e.target.value)}
+               className="w-[150px] text-sm"
+             />
+           </div>
+         )}
+       </div>
 
       {/* Navigation Tabs */}
       <div className="flex items-center gap-2 border-b border-border">

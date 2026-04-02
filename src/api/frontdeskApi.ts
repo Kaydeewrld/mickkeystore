@@ -122,6 +122,10 @@ export const frontdeskApi = {
   // GET /analytics/dashboard/widgets - Get dashboard widgets data
   getDashboardWidgets: (params?: { branch?: string }) =>
     api.get('/analytics/dashboard/widgets', { params }),
+
+  // GET /analytics/today-sales - Get today's sales summary
+  getTodaySales: (params?: { branch?: string }) =>
+    api.get('/analytics/today-sales', { params }),
 };
 
 export default frontdeskApi;

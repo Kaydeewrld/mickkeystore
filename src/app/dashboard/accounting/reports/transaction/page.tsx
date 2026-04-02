@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useCallback, useEffect } from "react";
+import React, { useState, useCallback, useEffect, useMemo } from "react";
 import { Calendar, Loader2, FileText } from "lucide-react";
 import { accountingApi, Transaction } from "../../../../../api/accountingApi";
 import { branchesApi, Branch } from "../../../../../api/branchesApi";
@@ -13,18 +13,11 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { Input } from "@/components/ui/input";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { useReportsFilterStore } from "../../../../../stores/reports-filter-store";
 
 export default function TransactionReportPage() {
-  const [selectedLocation, setSelectedLocation] = useState("");
-  const [selectedType, setSelectedType] = useState("All Types");
+  const { branch, category, status, year, month, startDate, endDate } = useReportsFilterStore();
+  
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [transactionsLoading, setTransactionsLoading] = useState(false);
   const [transactionsError, setTransactionsError] = useState<string | null>(
@@ -39,6 +32,43 @@ export default function TransactionReportPage() {
   const [currentPage, setCurrentPage] = useState(1);
   const [branches, setBranches] = useState<Branch[]>([]);
   const [branchesLoading, setBranchesLoading] = useState(false);
+
+  // Helper to get month number from name (e.g. "January" -> 1)
+  const getMonthNumber = (monthName: string) => {
+    const months: Record<string, string> = {
+      January: "01",
+      February: "02",
+      March: "03",
+      April: "04",
+      May: "05",
+      June: "06",
+      July: "07",
+      August: "08",
+      September: "09",
+      October: "10",
+      November: "11",
+      December: "12",
+    };
+    return months[monthName] || "01";
+  };
+
+  // Convert year/month to ISO date strings for the API fallback
+  const calculatedDateRange = useMemo(() => {
+    const monthNum = getMonthNumber(month);
+    const start = `${year}-${monthNum}-01`;
+    // Get last day of month
+    const date = new Date(parseInt(year), parseInt(monthNum), 0);
+    const end = `${year}-${monthNum}-${date.getDate()}`;
+    return { start, end };
+  }, [year, month]);
+
+  // Determine final dates to send to API (Custom dates win over Month/Year selects)
+  const finalDates = useMemo(() => {
+    return {
+      start_date: startDate || calculatedDateRange.start,
+      end_date: endDate || calculatedDateRange.end,
+    };
+  }, [startDate, endDate, calculatedDateRange]);
 
   // Fetch branches
   const fetchBranches = async () => {
@@ -66,14 +96,11 @@ export default function TransactionReportPage() {
       const params = {
         page: currentPage,
         limit: 10,
-        category:
-          selectedType !== "All Types"
-            ? (selectedType.toLowerCase() as
-                | "repairs"
-                | "expenses"
-                | "budget"
-                | "sales")
-            : undefined,
+        category: category !== "All Categories" ? (category as any) : undefined,
+        status: status !== "All Status" ? (status as any) : undefined,
+        start_date: finalDates.start_date,
+        end_date: finalDates.end_date,
+        branch: branch === "All Branches" ? undefined : branch,
       };
 
       const response = await accountingApi.getTransactions(params);
@@ -93,7 +120,7 @@ export default function TransactionReportPage() {
     } finally {
       setTransactionsLoading(false);
     }
-  }, [currentPage, selectedType]);
+  }, [currentPage, category, status, finalDates, branch]);
 
   useEffect(() => {
     fetchBranches();
@@ -106,11 +133,11 @@ export default function TransactionReportPage() {
   // Calculate summary
   const summary = React.useMemo(() => {
     const totalFunding = transactions
-      .filter((t) => t.amount > 0)
-      .reduce((sum, t) => sum + t.amount, 0);
+      .filter((t: Transaction) => t.amount > 0)
+      .reduce((sum: number, t: Transaction) => sum + t.amount, 0);
     const totalExpenses = transactions
-      .filter((t) => t.amount < 0)
-      .reduce((sum, t) => sum + Math.abs(t.amount), 0);
+      .filter((t: Transaction) => t.amount < 0)
+      .reduce((sum: number, t: Transaction) => sum + Math.abs(t.amount), 0);
     const netBalance = totalFunding - totalExpenses;
 
     return {
@@ -269,7 +296,7 @@ export default function TransactionReportPage() {
             <Button
               variant="outline"
               size="sm"
-              onClick={() => setCurrentPage((prev) => Math.max(1, prev - 1))}
+              onClick={() => setCurrentPage((prev: number) => Math.max(1, prev - 1))}
               disabled={currentPage === 1}
             >
               Previous
@@ -281,7 +308,7 @@ export default function TransactionReportPage() {
             <Button
               variant="outline"
               size="sm"
-              onClick={() => setCurrentPage((prev) => prev + 1)}
+              onClick={() => setCurrentPage((prevValue: number) => prevValue + 1)}
               disabled={currentPage >= transactionsPagination.pages}
             >
               Next
