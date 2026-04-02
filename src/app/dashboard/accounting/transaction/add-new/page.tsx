@@ -49,11 +49,11 @@ import { paymentType } from "@/lib/payment-type";
 const categories = [
   { id: "repairs", value: "repairs", label: "Repairs" },
   { id: "expenses", value: "expenses", label: "Expenses" },
-  { id: "petty-cash", value: "petty-cash", label: "Petty Cash" },
-  { id: "local-purchase", value: "local-purchase", label: "Local Purchase" },
+  { id: "petty_cash", value: "petty_cash", label: "Petty Cash" },
+  { id: "local_purchase", value: "local_purchase", label: "Local Purchase" },
   { id: "budget", value: "budget", label: "Budget" },
   { id: "sales", value: "sales", label: "Sales" },
-  { id: "miscellaneous", value: "miscellaneous", label: "Miscellaneous" },
+  { id: "msc", value: "msc", label: "Miscellaneous" },
   { id: "invoice", value: "invoice", label: "Invoice" },
 ];
 
