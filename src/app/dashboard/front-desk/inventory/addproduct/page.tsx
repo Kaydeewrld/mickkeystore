@@ -19,6 +19,7 @@ import {
   Search,
   Check,
   UserPlus,
+  ChevronsUpDown,
 } from "lucide-react";
 import { useBranches } from "../../../../../hooks/useBranches";
 import {
@@ -69,6 +70,14 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
+import {
+  Command,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+  CommandList,
+} from "@/components/ui/command";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
 
@@ -205,6 +214,7 @@ const NewItemForm = () => {
   // Separate state for select fields to allow independent processing
   const [selectedCategory, setSelectedCategory] = useState("");
   const [selectedVendor, setSelectedVendor] = useState("");
+  const [vendorOpen, setVendorOpen] = useState(false);
   const [selectedPurchaseSource, setSelectedPurchaseSource] = useState("");
 
   const {
@@ -1366,44 +1376,69 @@ const NewItemForm = () => {
                         New Supplier
                       </Button>
                     </div>
-                    <Select
-                      onValueChange={setSelectedVendor}
-                      value={selectedVendor}
-                      disabled={vendorsLoading}
-                    >
-                      <SelectTrigger>
-                        <SelectValue placeholder="Select supplier" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {vendors.length === 0 && !vendorsLoading ? (
-                          <div className="py-6 text-center">
-                            <p className="text-sm text-muted-foreground mb-2">
-                              No suppliers found.
-                            </p>
-                            <Button
-                              type="button"
-                              variant="outline"
-                              size="sm"
-                              onClick={() =>
-                                setCreateVendorModalOpen(true)
-                              }
-                            >
-                              <UserPlus className="h-3 w-3 mr-1" />
-                              Create New Supplier
-                            </Button>
-                          </div>
-                        ) : (
-                           vendors.map((vendor) => (
-                            <SelectItem
-                              key={vendor._id}
-                              value={vendor._id}
-                            >
-                              {vendor.name}
-                            </SelectItem>
-                          ))
-                        )}
-                      </SelectContent>
-                    </Select>
+                    <Popover open={vendorOpen} onOpenChange={setVendorOpen}>
+                      <PopoverTrigger asChild>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          role="combobox"
+                          aria-expanded={vendorOpen}
+                          className="w-full justify-between font-normal"
+                          disabled={vendorsLoading}
+                        >
+                          {selectedVendor
+                            ? vendors.find((v) => v._id === selectedVendor)?.name
+                            : "Select supplier"}
+                          <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                        </Button>
+                      </PopoverTrigger>
+                      <PopoverContent className="w-full p-0">
+                        <Command>
+                          <CommandInput placeholder="Search supplier..." />
+                          <CommandList>
+                            <CommandEmpty>
+                              {vendorsLoading ? (
+                                <Loader2 className="h-4 w-4 animate-spin mx-auto" />
+                              ) : (
+                                <div className="py-4 text-center">
+                                  <p className="text-sm text-muted-foreground mb-2">
+                                    No suppliers found.
+                                  </p>
+                                  <Button
+                                    type="button"
+                                    variant="outline"
+                                    size="sm"
+                                    onClick={() => setCreateVendorModalOpen(true)}
+                                  >
+                                    <UserPlus className="h-3 w-3 mr-1" />
+                                    Create New Supplier
+                                  </Button>
+                                </div>
+                              )}
+                            </CommandEmpty>
+                            <CommandGroup>
+                              {vendors.map((vendor) => (
+                                <CommandItem
+                                  key={vendor._id}
+                                  value={vendor.name}
+                                  onSelect={() => {
+                                    setSelectedVendor(
+                                      vendor._id === selectedVendor ? "" : vendor._id,
+                                    );
+                                    setVendorOpen(false);
+                                  }}
+                                >
+                                  <Check
+                                    className={`mr-2 h-4 w-4 ${selectedVendor === vendor._id ? "opacity-100" : "opacity-0"}`}
+                                  />
+                                  {vendor.name}
+                                </CommandItem>
+                              ))}
+                            </CommandGroup>
+                          </CommandList>
+                        </Command>
+                      </PopoverContent>
+                    </Popover>
                     {vendorsError && (
                       <p className="text-xs text-destructive mt-1">
                         {vendorsError}
