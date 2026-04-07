@@ -253,7 +253,9 @@ const NewItemForm = () => {
   } = useQuery({
     queryKey: ["vendors"] as const,
     queryFn: async () => {
-      const response = await vendorsApi.getVendors();
+      const response = await vendorsApi.getVendors({
+        limit: 200,
+      });
       return response.data.data || [];
     },
     staleTime: 1000 * 60 * 5, // 5 minutes

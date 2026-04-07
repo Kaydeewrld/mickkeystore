@@ -311,7 +311,7 @@ export default function ChatArea({
   const currentUserUnreadCount = useMemo(() => {
     if (!selectedChat || !user?._id) return 0;
     const participant = selectedChat.participants?.find(
-      (p) => p?.user?._id === user._id
+      (p) => p?.user?._id === user?._id
     );
     return participant?.unreadCount || 0;
   }, [selectedChat, user?._id]);
@@ -329,8 +329,8 @@ export default function ChatArea({
   const getSenderDetails = (message: MessageResponse) => {
     if (message.sender && typeof message.sender === "object") {
       return {
-        id: message.sender._id,
-        name: message.sender.name || message.sender.email || "Member",
+        id: message.sender?._id,
+        name: message.sender?.name || message.sender?.email || "Member",
       };
     }
 
@@ -1717,7 +1717,7 @@ export default function ChatArea({
               Forward
             </Button>
             {contextMenuMessage &&
-              user?._id === getSenderDetails(contextMenuMessage).id && (
+              user?._id === getSenderDetails(contextMenuMessage)?.id && (
                 <>
                   <Button
                     variant="ghost"
