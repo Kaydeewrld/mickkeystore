@@ -12,6 +12,7 @@ import {
   Check,
   ChevronsUpDown,
   Loader2,
+  X,
 } from "lucide-react";
 import { useQuery, UseQueryOptions } from "@tanstack/react-query";
 import { frontdeskApi } from "../../../../api/frontdeskApi";
@@ -62,7 +63,7 @@ import { AxiosError } from "axios";
 const stockTransferSchema = z.object({
   productId: z.string().min(1, "Product selection is required"),
   productName: z.string().min(1, "Product name is required"),
-  serialNumber: z.string().min(1, "Serial Number / IMEI is required"),
+  serialNumber: z.string().optional(),
   fromBranch: z.string().min(1, "From branch is required"),
   toBranch: z.string().min(1, "To branch is required"),
   quantity: z.number().min(1, "Quantity must be at least 1"),
@@ -86,6 +87,8 @@ export default function StockTransferForm() {
   const [productComboboxOpen, setProductComboboxOpen] = useState(false);
   const [productSearchQuery, setProductSearchQuery] = useState("");
   const [debouncedProductQuery, setDebouncedProductQuery] = useState("");
+  const [availableImeis, setAvailableImeis] = useState<string[]>([]);
+  const [selectedImeis, setSelectedImeis] = useState<string[]>([]);
 
   // Fetch branches
   const { branches, loading: branchesLoading } = useBranches({
@@ -139,6 +142,7 @@ export default function StockTransferForm() {
 
   const selectedProductId = form.watch("productId");
   const selectedProductName = form.watch("productName");
+  const quantity = form.watch("quantity");
 
   // Auto-fill product details when selected
   useEffect(() => {
@@ -146,14 +150,23 @@ export default function StockTransferForm() {
       const product = products.find((p) => p._id === selectedProductId);
       if (product) {
         form.setValue("productName", product.itemName || "");
-        // Convert imeiSku array to comma-separated string for display
-        const imeiSkuString = Array.isArray(product.imeiSku)
-          ? product.imeiSku.join(", ")
-          : product.imeiSku || "";
-        form.setValue("serialNumber", imeiSkuString);
+        const imeis = Array.isArray(product.imeiSku)
+          ? product.imeiSku.filter(Boolean)
+          : product.imeiSku
+          ? [product.imeiSku]
+          : [];
+        setAvailableImeis(imeis);
+        setSelectedImeis([]);
       }
     }
   }, [selectedProductId, products, form]);
+
+  // Trim selected IMEIs if quantity decreases
+  useEffect(() => {
+    if (selectedImeis.length > quantity) {
+      setSelectedImeis((prev) => prev.slice(0, quantity));
+    }
+  }, [quantity, selectedImeis.length]);
 
   const handleProductSelect = (
     productId: string,
@@ -163,25 +176,53 @@ export default function StockTransferForm() {
     if (product) {
       onChange(product._id);
       form.setValue("productName", product.itemName || "");
-      // Convert imeiSku array to comma-separated string for display
-      const imeiSkuString = Array.isArray(product.imeiSku)
-        ? product.imeiSku.join(", ")
-        : product.imeiSku || "";
-      form.setValue("serialNumber", imeiSkuString);
+      const imeis = Array.isArray(product.imeiSku)
+        ? product.imeiSku.filter(Boolean)
+        : product.imeiSku
+        ? [product.imeiSku]
+        : [];
+      setAvailableImeis(imeis);
+      setSelectedImeis([]);
       setProductComboboxOpen(false);
       setProductSearchQuery("");
     }
   };
 
+  const handleImeiToggle = (imei: string) => {
+    setSelectedImeis((prev) => {
+      if (prev.includes(imei)) {
+        return prev.filter((i) => i !== imei);
+      }
+      if (prev.length >= quantity) return prev;
+      return [...prev, imei];
+    });
+  };
+
   const onSubmit = async (data: StockTransferFormData) => {
+    // Validate IMEI selection when IMEIs are available
+    if (availableImeis.length > 0) {
+      if (selectedImeis.length === 0) {
+        toast.error("Please select at least one IMEI");
+        return;
+      }
+      if (selectedImeis.length !== data.quantity) {
+        toast.error(
+          `Please select exactly ${data.quantity} IMEI${data.quantity > 1 ? "s" : ""} (${selectedImeis.length} selected)`
+        );
+        return;
+      }
+    }
+
     try {
-      // Convert serialNumber string to array as expected by the API
-      const serialNumberArray = data.serialNumber
-        ? data.serialNumber
-            .split(",")
-            .map((s) => s.trim())
-            .filter((s) => s.length > 0)
-        : [];
+      const serialNumberArray =
+        availableImeis.length > 0
+          ? selectedImeis
+          : data.serialNumber
+          ? data.serialNumber
+              .split(",")
+              .map((s) => s.trim())
+              .filter((s) => s.length > 0)
+          : [];
 
       const payload = {
         product: data.productId,
@@ -195,6 +236,8 @@ export default function StockTransferForm() {
       await frontdeskApi.createProductTransfer(payload);
       toast.success("Transfer request created successfully");
       form.reset();
+      setAvailableImeis([]);
+      setSelectedImeis([]);
     } catch (err: unknown) {
       console.error("Failed to create transfer", err);
       toast.error("Failed to create transfer request", {
@@ -207,6 +250,8 @@ export default function StockTransferForm() {
 
   const handleCancel = () => {
     form.reset();
+    setAvailableImeis([]);
+    setSelectedImeis([]);
     toast.info("Form cancelled");
   };
 
@@ -409,26 +454,98 @@ export default function StockTransferForm() {
                 />
 
                 {/* Serial Number / IMEI */}
-                <FormField
-                  control={form.control}
-                  name="serialNumber"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel className="text-sm font-medium text-foreground">
-                        Serial Number / IMEI{" "}
-                        <span className="text-red-500">*</span>
-                      </FormLabel>
-                      <FormControl>
-                        <Input
-                          placeholder="Serial Number / IMEI"
-                          {...field}
-                          className="text-foreground"
-                        />
-                      </FormControl>
-                      <FormMessage className="text-red-500" />
-                    </FormItem>
+                <div className="flex flex-col gap-1.5 lg:col-span-2">
+                  <p className="text-sm font-medium text-foreground">
+                    Serial Number / IMEI{" "}
+                    <span className="text-red-500">*</span>
+                  </p>
+
+                  {availableImeis.length > 0 ? (
+                    <div className="space-y-3">
+                      <p className="text-xs text-muted-foreground">
+                        Select IMEI ({selectedImeis.length}/{quantity} selected):
+                      </p>
+                      <div className="flex flex-wrap gap-2 max-h-36 overflow-y-auto rounded-md border border-border p-3 bg-background">
+                        {availableImeis.map((imei) => {
+                          const isSelected = selectedImeis.includes(imei);
+                          const canSelect = selectedImeis.length < quantity;
+                          return (
+                            <button
+                              key={imei}
+                              type="button"
+                              onClick={() => handleImeiToggle(imei)}
+                              disabled={!isSelected && !canSelect}
+                              className={cn(
+                                "inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-medium transition-colors",
+                                isSelected
+                                  ? "bg-primary text-primary-foreground"
+                                  : canSelect
+                                  ? "bg-muted text-foreground hover:bg-muted/80"
+                                  : "bg-muted/50 text-muted-foreground cursor-not-allowed opacity-50"
+                              )}
+                            >
+                              <span>{imei}</span>
+                              {isSelected && <Check className="w-3 h-3" />}
+                            </button>
+                          );
+                        })}
+                      </div>
+
+                      {selectedImeis.length > 0 && (
+                        <div>
+                          <p className="text-xs font-medium text-foreground mb-1.5">
+                            Selected IMEIs:
+                          </p>
+                          <div className="flex flex-wrap gap-2">
+                            {selectedImeis.map((imei) => (
+                              <div
+                                key={imei}
+                                className="inline-flex items-center gap-1 px-2.5 py-1 bg-primary/10 text-primary rounded-md text-xs font-medium"
+                              >
+                                <span>{imei}</span>
+                                <button
+                                  type="button"
+                                  onClick={() => handleImeiToggle(imei)}
+                                  className="hover:bg-primary/20 rounded-full p-0.5 transition-colors"
+                                  aria-label={`Remove ${imei}`}
+                                >
+                                  <X className="w-3 h-3" />
+                                </button>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  ) : selectedProductId ? (
+                    <FormField
+                      control={form.control}
+                      name="serialNumber"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormControl>
+                            <Input
+                              placeholder="Enter Serial Number / IMEI manually"
+                              {...field}
+                              className="text-foreground"
+                            />
+                          </FormControl>
+                          <FormDescription>
+                            No IMEI records found for this product — enter
+                            manually
+                          </FormDescription>
+                          <FormMessage className="text-red-500" />
+                        </FormItem>
+                      )}
+                    />
+                  ) : (
+                    <Input
+                      placeholder="Select a product first"
+                      disabled
+                      className="text-muted-foreground"
+                    />
                   )}
-                />
+                </div>
 
                 {/* Quantity */}
                 <FormField

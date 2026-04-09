@@ -128,33 +128,50 @@ export function SalesDetailDialog({
 
   const buyerItemsTotal =
     sale.buyer_item?.reduce((sum, item) => {
-      // Handle ProductItemView where product_id is an object
+      const itemAny = item as unknown as {
+        quantity?: number;
+        costPrice?: unknown;
+        sellingPrice?: unknown;
+      };
+      const quantity = Number(itemAny.quantity) || 0;
+
+      // Swap trade-ins: value is always costPrice (sellingPrice is often 0)
+      if (sale.sales_type === "swap") {
+        const costRaw = itemAny.costPrice;
+        const cost =
+          typeof costRaw === "number"
+            ? costRaw
+            : costRaw != null && costRaw !== ""
+              ? Number(costRaw) || 0
+              : 0;
+        return sum + cost * quantity;
+      }
+
       const productIdObj =
         typeof item === "object" &&
         "product_id" in item &&
         typeof item.product_id === "object" &&
         item.product_id !== null
-          ? (item.product_id as any)
+          ? (item.product_id as unknown as Record<string, unknown>)
           : null;
 
-      // Get price from product_id object or item directly
       const price =
         productIdObj && "sellingPrice" in productIdObj
           ? Number(productIdObj.sellingPrice) || 0
           : productIdObj && "costPrice" in productIdObj
-          ? Number(productIdObj.costPrice) || 0
-          : typeof item === "object" && "sellingPrice" in item
-          ? Number((item as any).sellingPrice) || 0
-          : typeof item === "object" && "costPrice" in item
-          ? Number((item as any).costPrice) || 0
-          : 0;
+            ? Number(productIdObj.costPrice) || 0
+            : typeof itemAny.sellingPrice === "number" ||
+                typeof itemAny.sellingPrice === "string"
+              ? Number(itemAny.sellingPrice) || 0
+              : Number(itemAny.costPrice) || 0;
 
-      const quantity =
-        typeof item === "object" && "quantity" in item
-          ? Number(item.quantity) || 0
-          : 0;
       return sum + price * quantity;
     }, 0) || 0;
+
+  const displaySubTotal =
+    sale.sales_type === "swap"
+      ? Math.max(0, sellerItemsTotal - buyerItemsTotal)
+      : sale.sub_total ?? 0;
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -466,17 +483,26 @@ export function SalesDetailDialog({
                         ? Number(item.quantity) || 0
                         : 0;
 
-                    // Get price from product_id object or item directly
+                    // Swap: trade-in line value is costPrice; otherwise prefer selling price
                     const price =
-                      productIdObj && "sellingPrice" in productIdObj
-                        ? Number(productIdObj.sellingPrice) || 0
-                        : productIdObj && "costPrice" in productIdObj
-                        ? Number(productIdObj.costPrice) || 0
-                        : typeof item === "object" && "sellingPrice" in item
-                        ? Number((item as any).sellingPrice) || 0
-                        : typeof item === "object" && "costPrice" in item
-                        ? Number((item as any).costPrice) || 0
-                        : 0;
+                      sale.sales_type === "swap" &&
+                      typeof item === "object" &&
+                      "costPrice" in item &&
+                      (item as { costPrice?: unknown }).costPrice != null &&
+                      (item as { costPrice?: unknown }).costPrice !== ""
+                        ? Number((item as { costPrice?: unknown }).costPrice) ||
+                          0
+                        : productIdObj && "sellingPrice" in productIdObj
+                          ? Number(productIdObj.sellingPrice) || 0
+                          : productIdObj && "costPrice" in productIdObj
+                            ? Number(productIdObj.costPrice) || 0
+                            : typeof item === "object" && "sellingPrice" in item
+                              ? Number((item as { sellingPrice?: unknown }).sellingPrice) ||
+                                0
+                              : typeof item === "object" && "costPrice" in item
+                                ? Number((item as { costPrice?: unknown }).costPrice) ||
+                                  0
+                                : 0;
 
                     const total = price * quantity;
 
@@ -623,7 +649,7 @@ export function SalesDetailDialog({
                     Sub Total
                   </span>
                   <span className="font-semibold text-foreground">
-                    {formatCurrency(sale.sub_total || 0)}
+                    {formatCurrency(displaySubTotal)}
                   </span>
                 </div>
                 {sale.discount && (
