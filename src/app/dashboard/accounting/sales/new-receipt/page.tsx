@@ -57,6 +57,7 @@ import {
 	ChevronRight,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { buildSalesReceiptPrintHtml } from "@/utils/salesReceiptPrintHtml";
 import type { CreateProductSalesRequest } from "@/api/productSalesApi";
 import { useCustomers } from "@/hooks/useCustomers";
 import type { Customer, CreateCustomerRequest } from "@/api/customersApi";
@@ -648,367 +649,52 @@ function NewSalesReceipt() {
 			return;
 		}
 
-		const formatCurrency = (amount: number) => {
-			return new Intl.NumberFormat("en-NG", {
-				style: "currency",
-				currency: "NGN",
-				minimumFractionDigits: 0,
-			}).format(amount);
-		};
+		const html = buildSalesReceiptPrintHtml({
+			values: {
+				reference: values.reference,
+				customer_name: values.customer_name,
+				customer_phone_number: values.customer_phone_number,
+				customer_address: values.customer_address,
+				payment_mode: values.payment_mode,
+				bank: values.bank,
+				customer_note: values.customer_note,
+			},
+			branchName: selectedBranch?.name,
+			salesType: activeTab === "swap" ? "swap" : "sale",
+			sellerItems: sellerItems.map((item) => ({
+				product_name: item.product_name,
+				quantity: item.quantity,
+				price: item.price,
+				selectedImeis: item.selectedImeis,
+			})),
+			buyerItems: buyerItems.map((item) => ({
+				itemName: item.itemName,
+				quantity: item.quantity,
+				costPrice: item.costPrice,
+				tax: item.tax,
+			})),
+			subTotal,
+			buyerItemsTotal,
+			swapNetSubTotal,
+			swapVAT,
+			deliveryFee,
+			totalDiscount,
+			counterBalance,
+			total,
+		});
 
-		const printContent = `
-      <!DOCTYPE html>
-      <html>
-        <head>
-          <title>Sales Receipt - ${values.reference}</title>
-          <style>
-            @media print {
-              @page {
-                size: A4;
-                margin: 20mm;
-              }
-              body {
-                margin: 0;
-                padding: 0;
-              }
-            }
-            body {
-              font-family: Arial, sans-serif;
-              max-width: 800px;
-              margin: 0 auto;
-              padding: 20px;
-              color: #000;
-            }
-            .header {
-              text-align: center;
-              border-bottom: 2px solid #000;
-              padding-bottom: 20px;
-              margin-bottom: 20px;
-            }
-            .header h1 {
-              margin: 0;
-              font-size: 24px;
-              font-weight: bold;
-            }
-            .receipt-info {
-              display: flex;
-              justify-content: space-between;
-              margin-bottom: 20px;
-              font-size: 12px;
-            }
-            .section {
-              margin-bottom: 20px;
-            }
-            .section-title {
-              font-weight: bold;
-              font-size: 14px;
-              margin-bottom: 10px;
-              border-bottom: 1px solid #ccc;
-              padding-bottom: 5px;
-            }
-            .customer-info, .payment-info {
-              font-size: 12px;
-              line-height: 1.6;
-            }
-            table {
-              width: 100%;
-              border-collapse: collapse;
-              margin-bottom: 20px;
-              font-size: 12px;
-            }
-            th, td {
-              border: 1px solid #ddd;
-              padding: 8px;
-              text-align: left;
-            }
-            th {
-              background-color: #f5f5f5;
-              font-weight: bold;
-            }
-            .text-right {
-              text-align: right;
-            }
-            .totals {
-              margin-top: 20px;
-              border-top: 2px solid #000;
-              padding-top: 10px;
-            }
-            .total-row {
-              display: flex;
-              justify-content: space-between;
-              margin-bottom: 5px;
-              font-size: 14px;
-            }
-            .total-final {
-              font-weight: bold;
-              font-size: 16px;
-              margin-top: 10px;
-              padding-top: 10px;
-              border-top: 1px solid #000;
-            }
-            .footer {
-              margin-top: 30px;
-              text-align: center;
-              font-size: 10px;
-              color: #666;
-            }
-            .note {
-              margin-top: 20px;
-              padding: 10px;
-              background-color: #f9f9f9;
-              border-left: 3px solid #000;
-              font-size: 12px;
-            }
-          </style>
-        </head>
-        <body>
-          <div class="header">
-            <h1>SALES RECEIPT</h1>
-          </div>
-          
-          <div class="receipt-info">
-            <div>
-              <strong>Receipt #:</strong> ${values.reference}
-            </div>
-            <div>
-              <strong>Date:</strong> ${new Date().toLocaleDateString("en-NG", {
-								year: "numeric",
-								month: "long",
-								day: "numeric",
-							})}
-            </div>
-          </div>
-
-          <div class="section">
-            <div class="section-title">Customer Information</div>
-            <div class="customer-info">
-              <div><strong>Name:</strong> ${values.customer_name}</div>
-              <div><strong>Phone:</strong> ${values.customer_phone_number}</div>
-              <div><strong>Address:</strong> ${values.customer_address}</div>
-              ${
-								selectedBranch
-									? `<div><strong>Branch:</strong> ${selectedBranch.name}</div>`
-									: ""
-							}
-            </div>
-          </div>
-
-          <div class="section">
-            <div class="section-title">Items</div>
-            <table>
-              <thead>
-                <tr>
-                  <th>Item</th>
-                  <th>Quantity</th>
-                  <th class="text-right">Unit Price</th>
-                  <th class="text-right">Total</th>
-                </tr>
-              </thead>
-              <tbody>
-                ${sellerItems
-									.map(
-										(item) => `
-                  <tr>
-                    <td>${item.product_name}</td>
-                    <td>${item.quantity}</td>
-                    <td class="text-right">${formatCurrency(
-											item.price || 0,
-										)}</td>
-                    <td class="text-right">${formatCurrency(
-											(item.price || 0) * item.quantity,
-										)}</td>
-                  </tr>
-                  ${
-										item.selectedImeis && item.selectedImeis.length > 0
-											? `<tr><td colspan="4" style="font-size: 14px; color: #666;">IMEI/SKU: ${item.selectedImeis.join(
-													", ",
-												)}</td></tr>`
-											: ""
-									}
-                `,
-									)
-									.join("")}
-              </tbody>
-            </table>
-          </div>
-
-          ${
-						activeTab === "swap" && buyerItems.length > 0
-							? `
-          <div class="section">
-            <div class="section-title">Swap Items (Received)</div>
-            <table>
-              <thead>
-                <tr>
-                  <th>Item</th>
-                  <th>Quantity</th>
-                  <th class="text-right">Value</th>
-                </tr>
-              </thead>
-              <tbody>
-                ${buyerItems
-									.map(
-										(item) => `
-                  <tr>
-                    <td>${item.itemName}</td>
-                    <td>${item.quantity}</td>
-                    <td class="text-right">${formatCurrency(
-											item.costPrice || 0,
-										)}</td>
-                  </tr>
-                `,
-									)
-									.join("")}
-              </tbody>
-            </table>
-          </div>
-          `
-							: ""
-					}
-
-          <div class="totals">
-            ${
-							activeTab === "swap"
-								? `
-            <div class="total-row">
-              <span>Items sold to customer:</span>
-              <span>${formatCurrency(subTotal)}</span>
-            </div>
-            <div class="total-row">
-              <span>Cost of Trade-In Items:</span>
-              <span>-${formatCurrency(
-								buyerItems.reduce(
-									(sum, item) => sum + (item.costPrice || 0) * item.quantity,
-									0,
-								),
-							)}</span>
-            </div>
-            <div class="total-row">
-              <span>Sub total:</span>
-              <span>${formatCurrency(
-								Math.max(
-									0,
-									subTotal -
-										buyerItems.reduce(
-											(sum, item) =>
-												sum + (item.costPrice || 0) * item.quantity,
-											0,
-										),
-								),
-							)}</span>
-            </div>
-            <div class="total-row">
-              <span>VAT:</span>
-              <span>${formatCurrency(
-								(() => {
-									let totalTaxAmount = 0;
-									buyerItems.forEach((item) => {
-										const itemTotal = (item.costPrice || 0) * item.quantity;
-										totalTaxAmount += (itemTotal * (item.tax || 7.5)) / 100;
-									});
-									return totalTaxAmount;
-								})(),
-							)}</span>
-            </div>
-            ${
-							deliveryFee > 0
-								? `
-            <div class="total-row">
-              <span>Delivery Fee:</span>
-              <span>${formatCurrency(deliveryFee)}</span>
-            </div>
-            `
-								: ""
-						}
-            `
-								: `
-            <div class="total-row">
-              <span>Subtotal:</span>
-              <span>${formatCurrency(subTotal)}</span>
-            </div>
-            ${
-							deliveryFee > 0
-								? `
-            <div class="total-row">
-              <span>Delivery Fee:</span>
-              <span>${formatCurrency(deliveryFee)}</span>
-            </div>
-            `
-								: ""
-						}
-            `
-						}
-            ${
-							totalDiscount > 0
-								? `
-            <div class="total-row">
-              <span>Discount:</span>
-              <span>-${formatCurrency(totalDiscount)}</span>
-            </div>
-            `
-								: ""
-						}
-            ${
-							counterBalance > 0
-								? `
-            <div class="total-row">
-              <span>Counter Balance:</span>
-              <span>-${formatCurrency(counterBalance)}</span>
-            </div>
-            `
-								: ""
-						}
-            <div class="total-row total-final">
-              <span><strong>Total:</strong></span>
-              <span><strong>${formatCurrency(total)}</strong></span>
-            </div>
-          </div>
-
-          <div class="section">
-            <div class="section-title">Payment Information</div>
-            <div class="payment-info">
-              <div><strong>Payment Mode:</strong> ${values.payment_mode}</div>
-              ${
-								values.bank
-									? `<div><strong>Bank:</strong> ${values.bank}</div>`
-									: ""
-							}
-              ${
-								values.reference
-									? `<div><strong>Reference:</strong> ${values.reference}</div>`
-									: ""
-							}
-            </div>
-          </div>
-
-          ${
-						values.customer_note
-							? `
-          <div class="note">
-            <strong>Note:</strong> ${values.customer_note}
-          </div>
-          `
-							: ""
-					}
-
-          <div class="footer">
-            <p>Thank you for your business!</p>
-            <p>Generated on ${new Date().toLocaleString("en-NG")}</p>
-          </div>
-        </body>
-      </html>
-    `;
-
-		printWindow.document.write(printContent);
+		printWindow.document.open();
+		printWindow.document.write(html);
 		printWindow.document.close();
 
-		// Wait for content to load, then print
-		setTimeout(() => {
-			printWindow.print();
-			// Close window after printing (optional)
-			// printWindow.close();
-		}, 250);
+		requestAnimationFrame(() => {
+			setTimeout(() => {
+				printWindow.focus();
+				printWindow.print();
+			}, 100);
+		});
 	};
+
 
 	const handleSubmit = async (
 		values: ReceiptFormValues,
