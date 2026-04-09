@@ -195,12 +195,7 @@ const AccountingDashboard = () => {
 
   const handleAddCustomer = async () => {
     // Basic validation
-    if (
-      !formData.firstName ||
-      !formData.lastName ||
-      !formData.email ||
-      !formData.contactNumber
-    ) {
+    if (!formData.firstName || !formData.lastName || !formData.contactNumber) {
       return;
     }
 
@@ -804,7 +799,6 @@ const AccountingDashboard = () => {
                   createLoading ||
                   !formData.firstName ||
                   !formData.lastName ||
-                  !formData.email ||
                   !formData.contactNumber
                 }
                 className="flex-1 px-4 py-2 bg-primary text-primary-foreground rounded-lg hover:bg-primary/90 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"

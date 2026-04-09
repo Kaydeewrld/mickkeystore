@@ -112,7 +112,7 @@ type ReceiptFormValues = z.infer<typeof receiptFormSchema>;
 // Customer creation schema
 const customerFormSchema = z.object({
   name: z.string().min(1, "Name is required"),
-  email: z.string().email("Invalid email address"),
+  email: z.string().email("Invalid email address").optional().or(z.literal("")),
   phoneNumber: z.string().min(1, "Phone number is required"),
   address: z.string().min(1, "Address is required"),
   type: z.enum(["individual", "business"]).refine((val) => val !== undefined, {
@@ -289,7 +289,7 @@ function NewSalesReceipt() {
       bank: "",
       reference: generateReference(),
       customer_note: "",
-      delivery_fee: "",
+      delivery_fee: "0",
       points: "",
       delivery_status: "Pending",
       counter_balance: "",
@@ -857,15 +857,29 @@ function NewSalesReceipt() {
               activeTab === "swap"
                 ? `
             <div class="total-row">
-              <span>Buying from Customer:</span>
+              <span>Items sold to customer:</span>
               <span>${formatCurrency(subTotal)}</span>
             </div>
             <div class="total-row">
-              <span>Cost of Trade-In Items:</span>
+              <span>Trade-in credit:</span>
               <span>-${formatCurrency(
                 buyerItems.reduce(
                   (sum, item) => sum + (item.costPrice || 0) * item.quantity,
                   0
+                )
+              )}</span>
+            </div>
+            <div class="total-row">
+              <span>Sub total:</span>
+              <span>${formatCurrency(
+                Math.max(
+                  0,
+                  subTotal -
+                    buyerItems.reduce(
+                      (sum, item) =>
+                        sum + (item.costPrice || 0) * item.quantity,
+                      0
+                    )
                 )
               )}</span>
             </div>
@@ -1065,9 +1079,12 @@ function NewSalesReceipt() {
               }))
             : undefined,
         customer_note: values.customer_note || undefined,
-        delivery_fee: values.delivery_fee
-          ? Number(values.delivery_fee.replace(/[N,]/g, ""))
-          : undefined,
+        delivery_fee: (() => {
+          const raw = (values.delivery_fee ?? "").trim();
+          if (raw === "") return 0;
+          const n = Number(raw.replace(/[N,]/g, ""));
+          return Number.isFinite(n) ? n : 0;
+        })(),
         loyalty_id: values.loyalty_id || undefined,
         bank: values.bank || undefined,
         reference: values.reference || undefined,
@@ -1136,9 +1153,10 @@ function NewSalesReceipt() {
   }, [sellerItems]);
 
   const deliveryFee = useMemo(() => {
-    return watchedValues.delivery_fee
-      ? Number(watchedValues.delivery_fee.replace(/[N,]/g, "")) || 0
-      : 0;
+    const raw = (watchedValues.delivery_fee ?? "").trim();
+    if (raw === "") return 0;
+    const n = Number(raw.replace(/[N,]/g, ""));
+    return Number.isFinite(n) ? n : 0;
   }, [watchedValues.delivery_fee]);
 
   const counterBalance = useMemo(() => {
@@ -1159,12 +1177,17 @@ function NewSalesReceipt() {
     return totalTaxAmount;
   }, [activeTab, buyerItems]);
 
+  /** Net amount customer pays on new items after trade-in credit (before VAT, delivery, discounts). */
+  const swapNetSubTotal = useMemo(() => {
+    if (activeTab !== "swap") return subTotal;
+    return Math.max(0, subTotal - buyerItemsTotal);
+  }, [activeTab, subTotal, buyerItemsTotal]);
+
   const total = useMemo(() => {
     if (activeTab === "swap") {
-      // For swap: (What we're buying from them) - (What they're getting from us) + Delivery + VAT
+      // Net: seller items − trade-in credit + VAT on trade-in + delivery − discounts − counter balance
       return subTotal - buyerItemsTotal + deliveryFee + swapVAT - totalDiscount - counterBalance;
     }
-    // Regular sale
     return subTotal + deliveryFee - totalDiscount - counterBalance;
   }, [activeTab, subTotal, buyerItemsTotal, deliveryFee, swapVAT, totalDiscount, counterBalance]);
 
@@ -2291,7 +2314,7 @@ function NewSalesReceipt() {
                     <FormItem>
                       <FormLabel>Delivery Fee</FormLabel>
                       <FormControl>
-                        <Input placeholder="N5,000.00" {...field} />
+                        <Input placeholder="0" {...field} />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -2411,7 +2434,7 @@ function NewSalesReceipt() {
                       <>
                         <div className="flex justify-between text-sm">
                           <span className="text-muted-foreground">
-                            Buying from Customer
+                            Items sold to customer
                           </span>
                           <span className="text-foreground font-medium">
                             ₦{subTotal.toLocaleString()}
@@ -2419,10 +2442,18 @@ function NewSalesReceipt() {
                         </div>
                         <div className="flex justify-between text-sm">
                           <span className="text-muted-foreground">
-                            Cost of Trade-In Items
+                            Trade-in credit
                           </span>
                           <span className="text-foreground font-medium">
                             -₦{buyerItemsTotal.toLocaleString()}
+                          </span>
+                        </div>
+                        <div className="flex justify-between text-sm border-t border-border pt-2 mt-1">
+                          <span className="text-foreground font-medium">
+                            Sub total
+                          </span>
+                          <span className="text-foreground font-semibold">
+                            ₦{swapNetSubTotal.toLocaleString()}
                           </span>
                         </div>
                         <div className="flex justify-between text-sm">
@@ -2572,12 +2603,12 @@ function NewSalesReceipt() {
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel className="text-foreground">
-                      Email <span className="text-destructive">*</span>
+                      Email
                     </FormLabel>
                     <FormControl>
                       <Input
                         type="email"
-                        placeholder="customer@example.com"
+                        placeholder="customer@example.com (optional)"
                         {...field}
                       />
                     </FormControl>

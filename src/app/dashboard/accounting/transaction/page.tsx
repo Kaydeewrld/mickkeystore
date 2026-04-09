@@ -34,7 +34,7 @@ import {
   useInvoices,
   useInvoiceOperations,
 } from "../../../../hooks/useInvoices";
-import { accountingApi } from "../../../../api/accountingApi";
+import { accountingApi, UpdateTransactionRequest } from "../../../../api/accountingApi";
 import { branchesApi, Branch } from "../../../../api/branchesApi";
 import { useEffect } from "react";
 import { Button } from "@/components/ui/button";
@@ -87,6 +87,7 @@ const TransactionsPage = () => {
 
   // Invoice operations hook
   const { updateStatus, loading: updateStatusLoading } = useInvoiceOperations();
+  const [transactionStatusLoading, setTransactionStatusLoading] = useState<string | null>(null);
 
   // Transactions API state
   const [transactions, setTransactions] = useState<
@@ -458,6 +459,36 @@ const TransactionsPage = () => {
     }
   };
 
+  // Handle transaction status update
+  const handleTransactionStatusUpdate = async (
+    transactionId: string,
+    newStatus: UpdateTransactionRequest["status"]
+  ) => {
+    setTransactionStatusLoading(transactionId);
+    // Optimistic update
+    setTransactions((prev) =>
+      prev.map((t) =>
+        t._id === transactionId ? { ...t, status: newStatus as string } : t
+      )
+    );
+    try {
+      await accountingApi.updateTransaction(transactionId, { status: newStatus });
+      toast.success("Transaction status updated");
+    } catch (error) {
+      // Revert on failure
+      setTransactions((prev) =>
+        prev.map((t) =>
+          t._id === transactionId ? { ...t, status: t.status } : t
+        )
+      );
+      toast.error(
+        error instanceof Error ? error.message : "Failed to update status"
+      );
+    } finally {
+      setTransactionStatusLoading(null);
+    }
+  };
+
   // Handle invoice row click
   const handleInvoiceClick = (invoice: Invoice) => {
     setSelectedInvoice(invoice);
@@ -819,13 +850,37 @@ const TransactionsPage = () => {
                         </span>
                       </td>
                       <td className="px-6 py-4">
-                        <span
-                          className={`inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium capitalize ${getStatusStyles(
-                            transaction.status
-                          )}`}
+                        <div
+                          onClick={(e: React.MouseEvent) => {
+                            e.preventDefault();
+                            e.stopPropagation();
+                          }}
+                          className="inline-block"
                         >
-                          {transaction.status.replace("-", " ")}
-                        </span>
+                          <Select
+                            value={transaction.status}
+                            onValueChange={(value: "paid" | "unpaid" | "approved" | "unapproved") =>
+                              handleTransactionStatusUpdate(transaction._id, value)
+                            }
+                            disabled={transactionStatusLoading === transaction._id}
+                          >
+                            <SelectTrigger
+                              className={`h-auto py-1 px-2.5 rounded-full text-xs font-medium capitalize border-0 shadow-none focus:ring-0 focus:ring-offset-0 ${getStatusStyles(
+                                transaction.status
+                              )}`}
+                            >
+                              <SelectValue>
+                                {transaction.status.replace("-", " ")}
+                              </SelectValue>
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="paid">Paid</SelectItem>
+                              <SelectItem value="unpaid">Unpaid</SelectItem>
+                              <SelectItem value="approved">Approved</SelectItem>
+                              <SelectItem value="unapproved">Unapproved</SelectItem>
+                            </SelectContent>
+                          </Select>
+                        </div>
                       </td>
                     </Link>
                   ))

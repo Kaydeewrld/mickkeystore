@@ -16,23 +16,23 @@ export interface Vendor {
 }
 
 export interface CreateVendorRequest {
-  name: string;
-  // products: string[];
-  // quantity: number;
-  // buying_price: number;
-  phone_number: string;
-  email: string;
-  type: 'not taking return' | 'taking return';
+  name?: string;
+  phone_number?: string;
+  email?: string;
+  type?: 'not taking return' | 'taking return';
+  products?: string;
+  buying_price?: number;
+  imei?: string;
 }
 
 export interface UpdateVendorRequest {
   name?: string;
-  // product?: string;
-  // quantity?: number;
-  // buying_price?: number;
   phone_number?: string;
   email?: string;
   type?: 'not taking return' | 'taking return';
+  products?: string;
+  buying_price?: number;
+  imei?: string;
 }
 
 export interface VendorStats {
