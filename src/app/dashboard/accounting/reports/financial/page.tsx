@@ -3,6 +3,7 @@
 import React, { useMemo } from "react";
 import { useFinancialAnalytics } from "../../../../../hooks/useFinancialAnalytics";
 import { useReportsFilterStore } from "../../../../../stores/reports-filter-store";
+import { buildFinancialAnalyticsParams } from "../../../../../lib/reports-filter-utils";
 import { Card, CardContent, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 
@@ -10,42 +11,21 @@ export default function FinancialReportPage() {
   // Get filters from Zustand store
   const { branch, period, year, month, startDate, endDate } = useReportsFilterStore();
 
-  // Helper to get month number from name (e.g. "January" -> 1)
-  const getMonthNumber = (monthName: string) => {
-    const months: Record<string, string> = {
-      January: "01",
-      February: "02",
-      March: "03",
-      April: "04",
-      May: "05",
-      June: "06",
-      July: "07",
-      August: "08",
-      September: "09",
-      October: "10",
-      November: "11",
-      December: "12",
-    };
-    return months[monthName] || "01";
-  };
-
-  // Convert year/month to ISO date strings for the API fallback
-  const calculatedDateRange = useMemo(() => {
-    const monthNum = getMonthNumber(month);
-    const start = `${year}-${monthNum}-01`;
-    // Get last day of month
-    const date = new Date(parseInt(year), parseInt(monthNum), 0);
-    const end = `${year}-${monthNum}-${date.getDate()}`;
-    return { start, end };
-  }, [year, month]);
+  const financialParams = useMemo(
+    () =>
+      buildFinancialAnalyticsParams({
+        branch: branch === "All Branches" ? undefined : branch,
+        year,
+        month,
+        period: period as "week" | "month" | "quarter" | "year",
+        startDate,
+        endDate,
+      }),
+    [branch, year, month, period, startDate, endDate]
+  );
 
   const { data: financialData, loading: financialLoading } =
-    useFinancialAnalytics({
-      branch: branch === "All Branches" ? undefined : branch,
-      period: period as any,
-      start_date: startDate || calculatedDateRange.start,
-      end_date: endDate || calculatedDateRange.end,
-    });
+    useFinancialAnalytics(financialParams);
 
   // Format currency
   const formatCurrency = (amount: number) => {

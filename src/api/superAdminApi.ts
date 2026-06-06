@@ -1,4 +1,4 @@
-import { api, authService } from './apiService';
+import { api } from './apiService';
 
 // Type definitions for analytics data
 export interface DashboardStats {
@@ -86,6 +86,7 @@ export interface FinancialAnalytics {
   };
   transactionBreakdown: TransactionBreakdown[];
   monthlyTrend: MonthlyTrend[];
+  dailyTrend?: DailyTrend[];
 }
 
 export interface TransactionBreakdown {
@@ -99,6 +100,12 @@ export interface MonthlyTrend {
   revenue: number;
   expenses: number;
   profit: number;
+}
+
+export interface DailyTrend {
+  date: string;
+  income: number;
+  expenses: number;
 }
 
 export interface InventorySalesAnalytics {
@@ -242,6 +249,7 @@ export interface LineGraphData {
 
 export interface BarGraphData {
   day: string;
+  date?: string;
   revenue: number;
 }
 
@@ -425,9 +433,7 @@ export const superAdminApi = {
   }) => {
     const queryParams = new URLSearchParams();
     
-    // Use user's branch if no branch specified
-    const branchId = params?.branch || authService.getUserBranch();
-    if (branchId) queryParams.append('branch', branchId);
+    if (params?.branch) queryParams.append('branch', params.branch);
     if (params?.days) queryParams.append('days', params.days.toString());
     if (params?.month) queryParams.append('month', params.month);
     if (params?.year) queryParams.append('year', params.year);
@@ -439,15 +445,13 @@ export const superAdminApi = {
   // Financial Analytics
   getFinancialAnalytics: async (params?: {
     branch?: string;
-    period?: 'week' | 'month' | 'quarter' | 'year';
+    period?: 'week' | 'month' | 'quarter' | 'year' | 'custom';
     start_date?: string;
     end_date?: string;
   }) => {
     const queryParams = new URLSearchParams();
     
-    // Use user's branch if no branch specified
-    const branchId = params?.branch || authService.getUserBranch();
-    if (branchId) queryParams.append('branch', branchId);
+    if (params?.branch) queryParams.append('branch', params.branch);
     if (params?.period) queryParams.append('period', params.period);
     if (params?.start_date) queryParams.append('start_date', params.start_date);
     if (params?.end_date) queryParams.append('end_date', params.end_date);
@@ -464,9 +468,7 @@ export const superAdminApi = {
   }) => {
     const queryParams = new URLSearchParams();
     
-    // Use user's branch if no branch specified
-    const branchId = params?.branch || authService.getUserBranch();
-    if (branchId) queryParams.append('branch', branchId);
+    if (params?.branch) queryParams.append('branch', params.branch);
     if (params?.month) queryParams.append('month', params.month);
     if (params?.year) queryParams.append('year', params.year);
 
@@ -483,9 +485,7 @@ export const superAdminApi = {
   }) => {
     const queryParams = new URLSearchParams();
     
-    // Use user's branch if no branch specified
-    const branchId = params?.branch || authService.getUserBranch();
-    if (branchId) queryParams.append('branch', branchId);
+    if (params?.branch) queryParams.append('branch', params.branch);
     if (params?.month) queryParams.append('month', params.month);
     if (params?.year) queryParams.append('year', params.year);
     if (params?.product_id) queryParams.append('product_id', params.product_id);
@@ -501,9 +501,7 @@ export const superAdminApi = {
   }) => {
     const queryParams = new URLSearchParams();
     
-    // Use user's branch if no branch specified
-    const branchId = params?.branch || authService.getUserBranch();
-    if (branchId) queryParams.append('branch', branchId);
+    if (params?.branch) queryParams.append('branch', params.branch);
     if (params?.year) queryParams.append('year', params.year);
 
     const url = `/analytics/yearly-financial${queryParams.toString() ? `?${queryParams.toString()}` : ''}`;
@@ -518,9 +516,7 @@ export const superAdminApi = {
   }) => {
     const queryParams = new URLSearchParams();
     
-    // Use user's branch if no branch specified
-    const branchId = params?.branch || authService.getUserBranch();
-    if (branchId) queryParams.append('branch', branchId);
+    if (params?.branch) queryParams.append('branch', params.branch);
     if (params?.year) queryParams.append('year', params.year);
     if (params?.month) queryParams.append('month', params.month);
 

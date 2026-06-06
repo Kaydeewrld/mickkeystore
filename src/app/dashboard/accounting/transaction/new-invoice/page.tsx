@@ -5,6 +5,7 @@ import React, { useState, useEffect } from "react";
 import { Plus, Save, FileText, Mail, UserPlus, Loader2, X } from "lucide-react";
 import { toast } from "sonner";
 import { jsPDF } from "jspdf";
+import { addMickkystoreLogoToPdf } from "@/utils/invoicePdfLogo";
 import { useQuery } from "@tanstack/react-query";
 import { useInvoiceOperations } from "../../../../../hooks/useInvoices";
 import { useBranches } from "@/hooks/useBranches";
@@ -568,7 +569,7 @@ export default function NewInvoice() {
 	};
 
 	// Generate PDF invoice
-	const generatePDF = () => {
+	const generatePDF = async () => {
 		try {
 			const doc = new jsPDF();
 			const pageWidth = doc.internal.pageSize.getWidth();
@@ -582,6 +583,8 @@ export default function NewInvoice() {
 					yPos = margin;
 				}
 			};
+
+			yPos = await addMickkystoreLogoToPdf(doc, pageWidth, yPos);
 
 			// Header
 			doc.setFontSize(20);

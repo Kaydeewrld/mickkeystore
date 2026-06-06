@@ -14,6 +14,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { useReportsFilterStore } from "../../../../../stores/reports-filter-store";
+import { getDateRangeFromYearMonth } from "../../../../../lib/reports-filter-utils";
 
 export default function TransactionReportPage() {
   const { branch, category, status, year, month, startDate, endDate } = useReportsFilterStore();
@@ -33,34 +34,10 @@ export default function TransactionReportPage() {
   const [branches, setBranches] = useState<Branch[]>([]);
   const [branchesLoading, setBranchesLoading] = useState(false);
 
-  // Helper to get month number from name (e.g. "January" -> 1)
-  const getMonthNumber = (monthName: string) => {
-    const months: Record<string, string> = {
-      January: "01",
-      February: "02",
-      March: "03",
-      April: "04",
-      May: "05",
-      June: "06",
-      July: "07",
-      August: "08",
-      September: "09",
-      October: "10",
-      November: "11",
-      December: "12",
-    };
-    return months[monthName] || "01";
-  };
-
-  // Convert year/month to ISO date strings for the API fallback
-  const calculatedDateRange = useMemo(() => {
-    const monthNum = getMonthNumber(month);
-    const start = `${year}-${monthNum}-01`;
-    // Get last day of month
-    const date = new Date(parseInt(year), parseInt(monthNum), 0);
-    const end = `${year}-${monthNum}-${date.getDate()}`;
-    return { start, end };
-  }, [year, month]);
+  const calculatedDateRange = useMemo(
+    () => getDateRangeFromYearMonth(year, month),
+    [year, month]
+  );
 
   // Determine final dates to send to API (Custom dates win over Month/Year selects)
   const finalDates = useMemo(() => {
@@ -125,6 +102,10 @@ export default function TransactionReportPage() {
   useEffect(() => {
     fetchBranches();
   }, []);
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [branch, category, status, finalDates.start_date, finalDates.end_date]);
 
   useEffect(() => {
     fetchTransactions();

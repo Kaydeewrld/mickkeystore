@@ -58,6 +58,8 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { buildSalesReceiptPrintHtml } from "@/utils/salesReceiptPrintHtml";
+import { LoyaltyCheckoutSection } from "@/components/loyalty/LoyaltyCheckoutSection";
+import { useCustomerLoyaltySummary } from "@/hooks/useLoyaltyProgram";
 import type { CreateProductSalesRequest } from "@/api/productSalesApi";
 import { useCustomers } from "@/hooks/useCustomers";
 import type { Customer, CreateCustomerRequest } from "@/api/customersApi";
@@ -121,7 +123,12 @@ type ReceiptFormValues = z.infer<typeof receiptFormSchema>;
 // Customer creation schema
 const customerFormSchema = z.object({
 	name: z.string().min(1, "Name is required"),
-	email: z.string().email("Invalid email address").optional().or(z.literal("")),
+	email: z
+		.string()
+		.refine((val) => val === "" || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val), {
+			message: "Invalid email address",
+		})
+		.optional(),
 	phoneNumber: z.string().min(1, "Phone number is required"),
 	address: z.string().min(1, "Address is required"),
 	type: z.enum(["individual", "business"]).refine((val) => val !== undefined, {
@@ -226,10 +233,16 @@ function NewSalesReceipt() {
 	const [ninImageUploading, setNinImageUploading] = useState(false);
 	const [productSearchQuery, setProductSearchQuery] = useState("");
 	const [productPage, setProductPage] = useState(1);
+	const [walletPayment, setWalletPayment] = useState("");
+	const [redemptionLevelId, setRedemptionLevelId] = useState("");
 
 	// Fetch customer by ID if customerId is in URL
 	const { customer: selectedCustomer, loading: customerLoading } =
 		useCustomer(customerId);
+
+	const { data: loyaltySummary } = useCustomerLoyaltySummary(
+		customerId || undefined,
+	);
 
 	// Customer hooks
 	const {
@@ -793,6 +806,8 @@ function NewSalesReceipt() {
 						? emailReceipts.map((e) => e.email)
 						: undefined,
 				points: values.points ? Number(values.points) : undefined,
+				wallet_payment: walletPayment ? Number(walletPayment) : undefined,
+				redemption_level_id: redemptionLevelId || undefined,
 				delivery_status: values.delivery_status || undefined,
 				counter_balance: counterBalance > 0 ? counterBalance : undefined,
 				discount: totalDiscount > 0 ? totalDiscount : undefined,
@@ -872,7 +887,7 @@ function NewSalesReceipt() {
 		let totalTaxAmount = 0;
 		buyerItems.forEach((item) => {
 			const itemTotal = (item.costPrice || 0) * item.quantity;
-			totalTaxAmount += (itemTotal * (item.tax || 7.5)) / 100;
+			totalTaxAmount += (itemTotal * (item.tax ?? 0)) / 100;
 		});
 		return totalTaxAmount;
 	}, [activeTab, buyerItems]);
@@ -1635,7 +1650,7 @@ function NewSalesReceipt() {
 															category: "",
 															costPrice: 0,
 															purchaseDescription: "",
-															tax: 7.5,
+															tax: 0,
 															profit: "0",
 															sellingPrice: undefined,
 															vendor: "",
@@ -1768,14 +1783,20 @@ function NewSalesReceipt() {
 																	<Input
 																		type="number"
 																		step="0.1"
-																		value={item.tax || ""}
+																		min={0}
+																		value={
+																			Number.isFinite(item.tax) ? item.tax : 0
+																		}
 																		onChange={(e) => {
 																			const updated = [...buyerItems];
+																			const value = e.target.value;
 																			updated[index].tax =
-																				parseFloat(e.target.value) || 0;
+																				value === ""
+																					? 0
+																					: Math.max(0, parseFloat(value) || 0);
 																			setBuyerItems(updated);
 																		}}
-																		placeholder="7.5"
+																		placeholder="0"
 																	/>
 																</div>
 
@@ -1988,6 +2009,17 @@ function NewSalesReceipt() {
 									)}
 								/>
 							</div>
+
+							{customerId && (
+								<LoyaltyCheckoutSection
+									customerId={customerId}
+									loyaltySummary={loyaltySummary}
+									walletPayment={walletPayment}
+									onWalletPaymentChange={setWalletPayment}
+									redemptionLevelId={redemptionLevelId}
+									onRedemptionLevelChange={setRedemptionLevelId}
+								/>
+							)}
 
 							{/* Payment Details */}
 							<div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -2320,7 +2352,7 @@ function NewSalesReceipt() {
 					<DialogHeader>
 						<DialogTitle>Add New Customer</DialogTitle>
 						<DialogDescription>
-							Create a new customer profile. All fields are required.
+							Create a new customer profile. Email is optional.
 						</DialogDescription>
 					</DialogHeader>
 					<Form {...customerForm}>

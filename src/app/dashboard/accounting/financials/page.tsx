@@ -62,6 +62,7 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "sonner";
 import { exportData } from "@/utils/exportData";
+import { getDateRangeFromPeriod } from "@/lib/reports-filter-utils";
 import Link from "next/link";
 
 // Transaction interface
@@ -87,7 +88,7 @@ interface Branch {
 
 const FinancialOverview = () => {
   const router = useRouter();
-  const [selectedLocation, setSelectedLocation] = useState("");
+  const [selectedLocation, setSelectedLocation] = useState("All Branches");
   const [selectedPeriod, setSelectedPeriod] = useState<
     "week" | "month" | "quarter" | "year"
   >("month");
@@ -124,6 +125,19 @@ const FinancialOverview = () => {
     }
   }, [debouncedSearchQueryForApi]);
 
+  const branchParam = useMemo(
+    () =>
+      selectedLocation === "All Branches" || !selectedLocation
+        ? undefined
+        : selectedLocation,
+    [selectedLocation]
+  );
+
+  const periodDateRange = useMemo(
+    () => getDateRangeFromPeriod(selectedPeriod),
+    [selectedPeriod]
+  );
+
   // API hooks
   const { branches, loading: branchesLoading } = useBranches();
   const {
@@ -132,7 +146,7 @@ const FinancialOverview = () => {
     error: financialError,
     refetch: refetchFinancial,
   } = useFinancialAnalytics({
-    branch: selectedLocation === "All Branches" ? undefined : selectedLocation,
+    branch: branchParam,
     period: selectedPeriod,
   });
 
@@ -142,12 +156,20 @@ const FinancialOverview = () => {
     isLoading: transactionsLoading,
     error: transactionsError,
   } = useQuery({
-    queryKey: ["transactions", debouncedSearchQuery] as const,
+    queryKey: [
+      "transactions",
+      debouncedSearchQuery,
+      branchParam,
+      selectedPeriod,
+    ] as const,
     queryFn: async (): Promise<Transaction[]> => {
       const response = await accountingApi.getTransactions({
         search: debouncedSearchQuery || undefined,
         category: undefined,
         status: undefined,
+        branch: branchParam,
+        start_date: periodDateRange.start,
+        end_date: periodDateRange.end,
         limit: 50,
         page: 1,
       });

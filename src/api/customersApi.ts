@@ -77,6 +77,7 @@ export interface PurchaseHistory {
 export interface CustomerAnalytics {
 	customer: Customer;
 	totalPurchases: number;
+	totalPurchaseValue: number;
 	loyaltyTier: string;
 	tierInfo: TierInfo;
 	lineGraph: PurchaseHistory[];
@@ -260,8 +261,18 @@ export const customersApi = {
 	},
 
 	// Get customer analytics
-	getCustomerAnalytics: async (id: string) => {
-		return api.get<CustomerAnalytics>(`/customers/${id}/analytics`);
+	getCustomerAnalytics: async (
+		id: string,
+		params?: { period?: "week" | "month" }
+	) => {
+		const queryParams = new URLSearchParams();
+		if (params?.period) {
+			queryParams.append("period", params.period);
+		}
+		const query = queryParams.toString();
+		return api.get<CustomerAnalytics>(
+			`/customers/${id}/analytics${query ? `?${query}` : ""}`
+		);
 	},
 
 	// Get customer recent activities

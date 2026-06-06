@@ -1,12 +1,6 @@
 "use client";
 
-import React, {
-	useState,
-	useEffect,
-	useMemo,
-	Suspense,
-	useCallback,
-} from "react";
+import React, { useState, useEffect, useMemo, Suspense } from "react";
 import { useForm, useFieldArray } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -16,7 +10,6 @@ import {
 	Loader2,
 	Plus,
 	X,
-	Search,
 	Check,
 	UserPlus,
 	ChevronsUpDown,
@@ -202,14 +195,7 @@ const NewItemForm = () => {
 	const productId = searchParams?.get("id");
 	const isEditMode = !!productId;
 
-	// Product search state
-	const [searchQuery, setSearchQuery] = useState("");
-	const [searchResults, setSearchResults] = useState<Product[]>([]);
-	const [isSearching, setIsSearching] = useState(false);
 	const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
-	const [isSearchOpen, setIsSearchOpen] = useState(false);
-	const [searchDebounceTimer, setSearchDebounceTimer] =
-		useState<NodeJS.Timeout | null>(null);
 
 	// Separate state for select fields to allow independent processing
 	const [selectedCategory, setSelectedCategory] = useState("");
@@ -307,57 +293,6 @@ const NewItemForm = () => {
 		},
 	});
 
-	// Search products function
-	const searchProducts = useCallback(async (query: string) => {
-		if (!query || query.trim().length < 2) {
-			setSearchResults([]);
-			setIsSearching(false);
-			return;
-		}
-
-		try {
-			setIsSearching(true);
-			const response = await superAdminProductsApi.getProducts({
-				search: query.trim(),
-				limit: 10,
-				page: 1,
-			});
-
-			if (response.data.products) {
-				setSearchResults(response.data.products);
-			} else {
-				setSearchResults([]);
-			}
-		} catch (err) {
-			console.error("Error searching products:", err);
-			setSearchResults([]);
-		} finally {
-			setIsSearching(false);
-		}
-	}, []);
-
-	// Debounced search
-	useEffect(() => {
-		if (searchDebounceTimer) {
-			clearTimeout(searchDebounceTimer);
-		}
-
-		if (searchQuery.trim().length >= 2) {
-			const timer = setTimeout(() => {
-				searchProducts(searchQuery);
-			}, 300);
-			setSearchDebounceTimer(timer);
-		} else {
-			setSearchResults([]);
-		}
-
-		return () => {
-			if (searchDebounceTimer) {
-				clearTimeout(searchDebounceTimer);
-			}
-		};
-	}, [searchQuery, searchProducts]);
-
 	// Load product data into form
 	const loadProductIntoForm = (product: Product) => {
 		const categoryId =
@@ -454,31 +389,6 @@ const NewItemForm = () => {
 		setSelectedPurchaseSource(purchaseSourceValue);
 
 		setSelectedProduct(product);
-		setIsSearchOpen(false);
-		setSearchQuery(product.itemName);
-	};
-
-	// Handle product selection from search
-	const handleProductSelect = (product: Product) => {
-		loadProductIntoForm(product);
-		toast.success(`Loaded "${product.itemName}" for editing`);
-	};
-
-	// Handle search input change
-	const handleSearchChange = (value: string) => {
-		setSearchQuery(value);
-		form.setValue("itemName", value);
-
-		// Clear selected product if user is typing a new name
-		if (selectedProduct && value !== selectedProduct.itemName) {
-			setSelectedProduct(null);
-		}
-
-		if (value.trim().length >= 2) {
-			setIsSearchOpen(true);
-		} else {
-			setIsSearchOpen(false);
-		}
 	};
 
 	// Prefill form when product is loaded via URL (edit mode)
@@ -491,7 +401,6 @@ const NewItemForm = () => {
 			!categoriesLoading
 		) {
 			loadProductIntoForm(existingProduct);
-			setSearchQuery(existingProduct.itemName);
 		}
 	}, [
 		existingProduct,
@@ -548,15 +457,7 @@ const NewItemForm = () => {
 
 	const quantity = form.watch("quantity");
 	const imeiSku = form.watch("imeiSku") || [""];
-	const itemName = form.watch("itemName");
 	const stockLocations = form.watch("stockLocations") || [];
-
-	// Sync search query with form itemName
-	useEffect(() => {
-		if (itemName && itemName !== searchQuery && !selectedProduct) {
-			setSearchQuery(itemName);
-		}
-	}, [itemName, searchQuery, selectedProduct]);
 
 	// Update IMEI fields and Product Units when quantity changes (only in create mode, not edit mode)
 	useEffect(() => {
@@ -667,7 +568,6 @@ const NewItemForm = () => {
 	const handleLeaveAndDiscard = () => {
 		form.reset();
 		setSelectedProduct(null);
-		setSearchQuery("");
 		setShowCancelModal(false);
 	};
 
@@ -758,7 +658,6 @@ const NewItemForm = () => {
 					toast.success("Product created successfully!");
 					form.reset();
 					setSelectedProduct(null);
-					setSearchQuery("");
 					setTimeout(() => {
 						router.push("/dashboard/super-admin/inventory");
 					}, 1500);
@@ -807,7 +706,7 @@ const NewItemForm = () => {
 					<p className="text-sm text-muted-foreground mt-1">
 						{isUpdating
 							? "Update product information in your inventory"
-							: "Search for an existing product or create a new one"}
+							: "Add a new product to your inventory"}
 					</p>
 				</div>
 				{selectedProduct && (
@@ -821,19 +720,9 @@ const NewItemForm = () => {
 			{/* Main Form */}
 			<Form {...form}>
 				<form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-					{/* Product Search Section */}
+					{/* Product Name Section */}
 					<Card>
 						<CardContent className="p-6">
-							<div className="mb-4">
-								<CardTitle className="text-lg font-semibold text-foreground mb-1">
-									Product Search
-								</CardTitle>
-								<CardDescription>
-									Start typing to search for existing products or create a new
-									one
-								</CardDescription>
-							</div>
-
 							<FormField
 								control={form.control}
 								name="itemName"
@@ -843,88 +732,19 @@ const NewItemForm = () => {
 											Product Name <span className="text-destructive">*</span>
 										</FormLabel>
 										<FormControl>
-											<Popover
-												open={isSearchOpen && searchResults.length > 0}
-												onOpenChange={setIsSearchOpen}
-											>
-												<PopoverTrigger asChild>
-													<div className="relative">
-														<Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground w-4 h-4" />
-														<Input
-															placeholder="Type product name to search or create new..."
-															{...field}
-															className="pl-10"
-															value={searchQuery}
-															onChange={(e) => {
-																handleSearchChange(e.target.value);
-															}}
-															onFocus={() => {
-																if (
-																	searchQuery.trim().length >= 2 &&
-																	searchResults.length > 0
-																) {
-																	setIsSearchOpen(true);
-																}
-															}}
-														/>
-														{isSearching && (
-															<Loader2 className="absolute right-3 top-1/2 transform -translate-y-1/2 w-4 h-4 animate-spin text-muted-foreground" />
-														)}
-													</div>
-												</PopoverTrigger>
-												<PopoverContent
-													className="w-[var(--radix-popover-trigger-width)] p-0"
-													align="start"
-												>
-													<div className="max-h-[300px] overflow-y-auto">
-														{isSearching ? (
-															<div className="flex items-center justify-center py-8">
-																<Loader2 className="w-5 h-5 animate-spin text-muted-foreground mr-2" />
-																<span className="text-sm text-muted-foreground">
-																	Searching...
-																</span>
-															</div>
-														) : searchResults.length > 0 ? (
-															<div className="p-2">
-																<div className="text-xs text-muted-foreground px-2 py-1.5 font-medium">
-																	Select a product to edit:
-																</div>
-																{searchResults.map((product) => (
-																	<button
-																		key={product._id}
-																		type="button"
-																		onClick={() => handleProductSelect(product)}
-																		className="w-full text-left px-3 py-2.5 rounded-md hover:bg-accent transition-colors flex items-center justify-between group"
-																	>
-																		<div className="flex-1 min-w-0">
-																			<div className="font-medium text-sm uppercase text-foreground truncate">
-																				{product.itemName}
-																			</div>
-																			<div className="text-xs text-muted-foreground mt-0.5">
-																				{product.category?.name ||
-																					"Uncategorized"}{" "}
-																				• ₦
-																				{formatNumberWithCommas(
-																					product.sellingPrice?.toString() ||
-																						"0",
-																				)}
-																			</div>
-																		</div>
-																		<Check className="w-4 h-4 text-primary opacity-0 group-hover:opacity-100 transition-opacity" />
-																	</button>
-																))}
-															</div>
-														) : searchQuery.trim().length >= 2 ? (
-															<div className="p-4 text-center">
-																<p className="text-sm text-muted-foreground">
-																	No products found. Continue typing to create a
-																	new product.
-																</p>
-															</div>
-														) : null}
-													</div>
-												</PopoverContent>
-											</Popover>
+											<Input
+												placeholder="Enter product name"
+												{...field}
+												onChange={(e) => {
+													field.onChange(e);
+													if (
+														selectedProduct &&
+														e.target.value !== selectedProduct.itemName
+													) {
+														setSelectedProduct(null);
+													}
+												}}
+											/>
 										</FormControl>
 										<FormMessage />
 										{selectedProduct && (

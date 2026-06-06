@@ -286,6 +286,9 @@ export interface CreateProductSalesRequest {
 	reference?: string;
 	email_receipt?: string[];
 	points?: number;
+	wallet_payment?: number;
+	points_redeemed?: number;
+	redemption_level_id?: string;
 	delivery_status?: "Pending" | "In Transit" | "Delivered" | "Cancelled";
 	counter_balance?: number;
 	discount?: number;

@@ -86,6 +86,7 @@ export interface SearchParams {
   status?: 'paid' | 'unpaid' | 'approved' | 'unapproved';
   start_date?: string;
   end_date?: string;
+  branch?: string;
 }
 
 export interface ApiResponse<T> {
@@ -119,6 +120,7 @@ export const accountingApi = {
     if (params?.status) queryParams.append('status', params.status);
     if (params?.start_date) queryParams.append('start_date', params.start_date);
     if (params?.end_date) queryParams.append('end_date', params.end_date);
+    if (params?.branch) queryParams.append('branch', params.branch);
 
     const url = `/transactions${queryParams.toString() ? `?${queryParams.toString()}` : ''}`;
     return api.get<ApiResponse<Transaction[]>>(url);

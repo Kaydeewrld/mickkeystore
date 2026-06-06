@@ -3,7 +3,7 @@ import { superAdminApi, FinancialAnalytics } from '../api/superAdminApi';
 
 export interface UseFinancialAnalyticsParams {
   branch?: string;
-  period?: 'week' | 'month' | 'quarter' | 'year';
+  period?: 'week' | 'month' | 'quarter' | 'year' | 'custom';
   start_date?: string;
   end_date?: string;
 }

@@ -32,14 +32,17 @@ export const useCustomer = (id: string | null | undefined) => {
   };
 };
 
-export const useCustomerAnalytics = (id: string | null | undefined) => {
+export const useCustomerAnalytics = (
+  id: string | null | undefined,
+  period: "week" | "month" = "month"
+) => {
   const queryOptions = {
-    queryKey: ["customer-analytics", id] as const,
+    queryKey: ["customer-analytics", id, period] as const,
     queryFn: async (): Promise<CustomerAnalytics> => {
       if (!id) {
         throw new Error("Customer ID is required");
       }
-      const response = await customersApi.getCustomerAnalytics(id);
+      const response = await customersApi.getCustomerAnalytics(id, { period });
       return response.data;
     },
     enabled: !!id,

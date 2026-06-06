@@ -103,11 +103,7 @@ const CustomerProfileContent = () => {
       return dateString;
     }
   };
-  // Calculate total purchase value from lineGraph
-  const totalPurchaseValue = useMemo(() => {
-    if (!analytics?.lineGraph) return 0;
-    return analytics?.lineGraph.reduce((sum, item) => sum + item.purchases, 0);
-  }, [analytics]);
+  const totalPurchaseValue = analytics?.totalPurchaseValue ?? 0;
 
   // Loading state
   if (customerLoading || analyticsLoading) {

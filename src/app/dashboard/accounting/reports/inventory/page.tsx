@@ -17,6 +17,7 @@ import {
 } from "@/components/ui/dialog";
 import { useInventorySalesAnalytics } from "../../../../../hooks/useInventorySalesAnalytics";
 import { useReportsFilterStore } from "../../../../../stores/reports-filter-store";
+import { getMonthNumber } from "../../../../../lib/reports-filter-utils";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -83,26 +84,7 @@ export default function InventoryReportPage() {
   // Get filters from Zustand store
   const { branch, year, month } = useReportsFilterStore();
 
-  // Convert month name to number (1-12)
-  const monthNumber = useMemo(() => {
-    const monthIndex = [
-      "January",
-      "February",
-      "March",
-      "April",
-      "May",
-      "June",
-      "July",
-      "August",
-      "September",
-      "October",
-      "November",
-      "December",
-    ].indexOf(month);
-    return monthIndex >= 0
-      ? String(monthIndex + 1).padStart(2, "0")
-      : undefined;
-  }, [month]);
+  const monthNumber = useMemo(() => getMonthNumber(month), [month]);
 
   const { data: inventorySalesData, loading: inventorySalesLoading } =
     useInventorySalesAnalytics({

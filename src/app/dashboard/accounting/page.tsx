@@ -100,7 +100,6 @@ const Dashboard = () => {
     clearError: clearDailyRevenueError,
   } = useDailyRevenueAnalytics({
     branch: selectedLocation === "All Branches" ? undefined : selectedLocation,
-    week: "current", // Get current week's data
   });
 
   // Ensure component is mounted before rendering charts
@@ -220,35 +219,34 @@ const Dashboard = () => {
     }
   };
 
-  // Chart data for Income vs Expenses - using API data
-  const incomeExpensesData = financialData
-    ? [
-        {
-          name:
-            financialData.period.type.charAt(0).toUpperCase() +
-            financialData.period.type.slice(1),
-          income: financialData.revenue.total,
-          expenses: financialData.expenses.total,
-        },
-      ]
-    : [];
+  // Chart data for Income vs Expenses - daily trend from API, fallback to monthly
+  const incomeExpensesData = React.useMemo(() => {
+    if (financialData?.dailyTrend && financialData.dailyTrend.length > 0) {
+      return financialData.dailyTrend.map((point) => ({
+        name: new Date(point.date).toLocaleDateString("en-US", {
+          month: "short",
+          day: "numeric",
+        }),
+        income: point.income,
+        expenses: point.expenses,
+      }));
+    }
+    if (financialData?.monthlyTrend && financialData.monthlyTrend.length > 0) {
+      return financialData.monthlyTrend.map((point) => ({
+        name: point.month,
+        income: point.revenue,
+        expenses: point.expenses,
+      }));
+    }
+    return [];
+  }, [financialData]);
 
-  // Bar chart data for Total Revenue - using real API data
-  const revenueData = dailyRevenueData?.dailyData?.map((item) => ({
-    day: item.day,
-    online: item.online,
-    offline: item.offline,
-    total: item.total,
-  })) || [
-    // Fallback data if API data is not available
-    { day: "Monday", online: 0, offline: 0, total: 0 },
-    { day: "Tuesday", online: 0, offline: 0, total: 0 },
-    { day: "Wednesday", online: 0, offline: 0, total: 0 },
-    { day: "Thursday", online: 0, offline: 0, total: 0 },
-    { day: "Friday", online: 0, offline: 0, total: 0 },
-    { day: "Saturday", online: 0, offline: 0, total: 0 },
-    { day: "Sunday", online: 0, offline: 0, total: 0 },
-  ];
+  // Bar chart data for Total Revenue - real daily sales from business analytics
+  const revenueData =
+    dailyRevenueData?.barGraphData?.map((item) => ({
+      day: item.day,
+      revenue: item.revenue,
+    })) ?? [];
 
   // Show loading state for initial load
   if (financialLoading && !financialData) {
@@ -646,7 +644,11 @@ const Dashboard = () => {
                       fill: "hsl(var(--muted-foreground))",
                     }}
                     tickFormatter={(value: number) =>
-                      `${(value / 1000000).toFixed(1)}M`
+                      value >= 1000000
+                        ? `${(value / 1000000).toFixed(1)}M`
+                        : value >= 1000
+                          ? `${(value / 1000).toFixed(0)}k`
+                          : `${value}`
                     }
                   />
                   <Line
@@ -763,10 +765,53 @@ const Dashboard = () => {
                   invoiceData.invoices_by_type.length === 0) &&
                   (!invoiceData?.invoices_by_payment_type ||
                     invoiceData.invoices_by_payment_type.length === 0) && (
-                    <div className="text-center py-8">
-                      <p className="text-muted-foreground text-sm">
-                        No invoice data available
-                      </p>
+                    <div className="space-y-3">
+                      {financialData?.invoices ? (
+                        <>
+                          <div className="flex items-center justify-between">
+                            <span className="text-sm text-muted-foreground">
+                              Total Invoices (period)
+                            </span>
+                            <span className="text-sm font-medium">
+                              {financialData.invoices.total}
+                            </span>
+                          </div>
+                          <div className="flex items-center justify-between">
+                            <span className="text-sm text-muted-foreground">
+                              Paid
+                            </span>
+                            <span className="text-sm font-medium text-green-600">
+                              {financialData.invoices.paid}
+                            </span>
+                          </div>
+                          <div className="flex items-center justify-between">
+                            <span className="text-sm text-muted-foreground">
+                              Unpaid / Overdue
+                            </span>
+                            <span className="text-sm font-medium text-amber-600">
+                              {financialData.invoices.unpaid}
+                            </span>
+                          </div>
+                          {financialData.invoices.unpaidAmount > 0 && (
+                            <div className="flex items-center justify-between">
+                              <span className="text-sm text-muted-foreground">
+                                Unpaid Amount
+                              </span>
+                              <span className="text-sm font-medium">
+                                {formatCurrency(
+                                  financialData.invoices.unpaidAmount
+                                )}
+                              </span>
+                            </div>
+                          )}
+                        </>
+                      ) : (
+                        <div className="text-center py-8">
+                          <p className="text-muted-foreground text-sm">
+                            No invoice data available for this period
+                          </p>
+                        </div>
+                      )}
                     </div>
                   )}
               </>
@@ -782,7 +827,9 @@ const Dashboard = () => {
                 {invoiceLoading ? (
                   <Loader2 className="w-4 h-4 animate-spin inline" />
                 ) : (
-                  invoiceData?.total_invoices || 0
+                  invoiceData?.total_invoices ??
+                  financialData?.invoices?.total ??
+                  0
                 )}
               </span>
             </div>
@@ -794,7 +841,11 @@ const Dashboard = () => {
                 {invoiceLoading ? (
                   <Loader2 className="w-4 h-4 animate-spin inline" />
                 ) : (
-                  formatCurrency(invoiceData?.total_revenue || 0)
+                  formatCurrency(
+                    invoiceData?.total_revenue ??
+                      financialData?.revenue?.invoiceRevenue ??
+                      0
+                  )
                 )}
               </span>
             </div>
@@ -1018,26 +1069,21 @@ const Dashboard = () => {
                   axisLine={false}
                   tickLine={false}
                   tick={{ fontSize: 12, fill: "hsl(var(--muted-foreground))" }}
-                  tickFormatter={(value: string) => value.substring(0, 3)}
                 />
                 <YAxis
                   axisLine={false}
                   tickLine={false}
                   tick={{ fontSize: 12, fill: "hsl(var(--muted-foreground))" }}
-                  tickFormatter={(value: number) => `${value / 1000}k`}
+                  tickFormatter={(value: number) =>
+                    value >= 1000 ? `${(value / 1000).toFixed(0)}k` : `${value}`
+                  }
                 />
                 <Legend wrapperStyle={{ paddingTop: "20px" }} />
                 <Bar
-                  dataKey="online"
-                  fill="#F59E0B"
-                  radius={[4, 4, 0, 0]}
-                  name="Online Sales"
-                />
-                <Bar
-                  dataKey="offline"
+                  dataKey="revenue"
                   fill="#E866B7"
                   radius={[4, 4, 0, 0]}
-                  name="Offline Sales"
+                  name="Sales Revenue"
                 />
               </BarChart>
             </ResponsiveContainer>

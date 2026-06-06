@@ -15,6 +15,10 @@ import { useInventorySalesAnalytics } from "../../../../../hooks/useInventorySal
 import { useProductSalesStats } from "../../../../../hooks/useProductSalesStats";
 import { useReportsFilterStore } from "../../../../../stores/reports-filter-store";
 import {
+  buildFinancialAnalyticsParams,
+  getMonthNumber,
+} from "../../../../../lib/reports-filter-utils";
+import {
   Card,
   CardContent,
   CardDescription,
@@ -41,38 +45,30 @@ export default function OverviewPage() {
   // Get filters from Zustand store
   const { branch, year, month } = useReportsFilterStore();
 
-  // Convert month name to number (1-12)
-  const monthNumber = useMemo(() => {
-    const monthIndex = [
-      "January",
-      "February",
-      "March",
-      "April",
-      "May",
-      "June",
-      "July",
-      "August",
-      "September",
-      "October",
-      "November",
-      "December",
-    ].indexOf(month);
-    return monthIndex >= 0
-      ? String(monthIndex + 1).padStart(2, "0")
-      : undefined;
-  }, [month]);
+  const monthNumber = useMemo(() => getMonthNumber(month), [month]);
+
+  const branchParam = branch === "All Branches" ? undefined : branch;
+
+  const financialParams = useMemo(
+    () =>
+      buildFinancialAnalyticsParams({
+        branch: branchParam,
+        year,
+        month,
+      }),
+    [branchParam, year, month]
+  );
 
   // API hooks
   const { data: dashboardData, loading: dashboardLoading } =
     useDashboardAnalytics({
-      branch: branch === "All Branches" ? undefined : branch,
+      branch: branchParam,
+      month: monthNumber,
+      year,
     });
 
   const { data: financialData, loading: financialLoading } =
-    useFinancialAnalytics({
-      branch: branch === "All Branches" ? undefined : branch,
-      period: "month",
-    });
+    useFinancialAnalytics(financialParams);
 
   const { data: inventorySalesData, loading: inventorySalesLoading } =
     useInventorySalesAnalytics({

@@ -9,6 +9,7 @@ import {
   Receipt,
   Calculator,
   Package,
+  Gift,
   Download,
   FileText,
   Mail,
@@ -28,6 +29,11 @@ import { useState, useMemo } from "react";
 import { toast } from "sonner";
 import { useBranches } from "../../../../hooks/useBranches";
 import { useReportsFilterStore } from "../../../../stores/reports-filter-store";
+import {
+  buildFinancialAnalyticsParams,
+  getDateRangeFromYearMonth,
+  getMonthNumber,
+} from "../../../../lib/reports-filter-utils";
 import { useAuth } from "../../../../hooks/useAuth";
 import { jsPDF } from "jspdf";
 import { accountingApi, Transaction } from "../../../../api/accountingApi";
@@ -157,6 +163,11 @@ export default function ReportsLayout({ children }: ReportsLayoutProps) {
       name: "Inventory",
       href: "/dashboard/accounting/reports/inventory",
       icon: Package,
+    },
+    {
+      name: "Loyalty",
+      href: "/dashboard/accounting/reports/loyalty",
+      icon: Gift,
     },
   ];
 
@@ -368,6 +379,7 @@ export default function ReportsLayout({ children }: ReportsLayoutProps) {
       };
 
        // Fetch transactions
+       const dateRange = getDateRangeFromYearMonth(year, month);
        const params = {
          page: 1,
          limit: 100,
@@ -380,8 +392,8 @@ export default function ReportsLayout({ children }: ReportsLayoutProps) {
              ? (status.toLowerCase() as any)
              : undefined,
          branch: branch === "All Branches" ? undefined : branch,
-         start_date: startDate || undefined,
-         end_date: endDate || undefined,
+         start_date: startDate || dateRange.start,
+         end_date: endDate || dateRange.end,
        };
       const response = await accountingApi.getTransactions(params);
       const transactions = response.data.data || [];
@@ -520,12 +532,16 @@ export default function ReportsLayout({ children }: ReportsLayoutProps) {
       };
 
        // Fetch financial data
-       const financialResponse = await superAdminApi.getFinancialAnalytics({
-         branch: branch === "All Branches" ? undefined : branch,
-         period: period as any,
-         start_date: startDate || undefined,
-         end_date: endDate || undefined,
-       });
+       const financialResponse = await superAdminApi.getFinancialAnalytics(
+         buildFinancialAnalyticsParams({
+           branch: branch === "All Branches" ? undefined : branch,
+           year,
+           month,
+           period: period as "week" | "month" | "quarter" | "year",
+           startDate,
+           endDate,
+         })
+       );
       const financialData = financialResponse.data?.data;
 
       const revenue = financialData?.revenue?.total || 2850000;
@@ -755,12 +771,16 @@ export default function ReportsLayout({ children }: ReportsLayoutProps) {
       };
 
        // Fetch financial data
-       const financialResponse = await superAdminApi.getFinancialAnalytics({
-         branch: branch === "All Branches" ? undefined : branch,
-         period: period as any,
-         start_date: startDate || undefined,
-         end_date: endDate || undefined,
-       });
+       const financialResponse = await superAdminApi.getFinancialAnalytics(
+         buildFinancialAnalyticsParams({
+           branch: branch === "All Branches" ? undefined : branch,
+           year,
+           month,
+           period: period as "week" | "month" | "quarter" | "year",
+           startDate,
+           endDate,
+         })
+       );
       const financialData = financialResponse.data?.data;
 
       // Calculate all metrics - matching dashboard logic
@@ -922,10 +942,7 @@ export default function ReportsLayout({ children }: ReportsLayoutProps) {
         }
       };
 
-      // Convert month to number
-      const monthIndex = months.indexOf(month);
-      const monthNumber =
-        monthIndex >= 0 ? String(monthIndex + 1).padStart(2, "0") : undefined;
+      const monthNumber = getMonthNumber(month);
 
       // Fetch inventory data
       const inventoryResponse = await superAdminApi.getInventorySalesAnalytics({

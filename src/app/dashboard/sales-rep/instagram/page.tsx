@@ -89,16 +89,44 @@ export default function InstagramPage() {
         toast.success("Message sent!");
       },
       onError: (error) => {
-        if (error instanceof AxiosError && error.response?.data?.message) {
-          toast.error(error.response.data.message);
+        if (error instanceof AxiosError) {
+          const data = error.response?.data as
+            | { error?: string; message?: string }
+            | undefined;
+          toast.error(
+            data?.error ||
+              data?.message ||
+              "Failed to send message. Please try again."
+          );
         } else {
           toast.error("Failed to send message. Please try again.");
         }
       },
     });
 
-  // Your Instagram Page ID
-  const currentUserId = process.env.NEXT_PUBLIC_IG_ID || "";
+  const envPageId = process.env.NEXT_PUBLIC_IG_ID?.trim() || "";
+
+  const pageId = useMemo(() => {
+    if (envPageId) return envPageId;
+    if (!messagesData?.messages?.length) return "";
+
+    const idScores = new Map<string, number>();
+    for (const msg of messagesData.messages) {
+      idScores.set(msg.to, (idScores.get(msg.to) || 0) + 1);
+      idScores.set(msg.from, (idScores.get(msg.from) || 0) + 1);
+    }
+
+    let bestId = "";
+    let bestScore = 0;
+    for (const [id, score] of idScores) {
+      if (score > bestScore) {
+        bestScore = score;
+        bestId = id;
+      }
+    }
+
+    return bestId;
+  }, [envPageId, messagesData?.messages]);
 
   // Transform messages into conversations
   const conversations = useMemo<Conversation[]>(() => {
@@ -110,7 +138,7 @@ export default function InstagramPage() {
     >();
 
     messagesData.messages.forEach((msg) => {
-      const otherParty = msg.from === currentUserId ? msg.to : msg.from;
+      const otherParty = msg.from === pageId ? msg.to : msg.from;
       const existing = conversationMap.get(otherParty);
 
       if (existing) {
@@ -129,7 +157,7 @@ export default function InstagramPage() {
     return Array.from(conversationMap.entries()).map(
       ([recipientId, { messages, lastMessage }]) => {
         const unreadCount = messages.filter(
-          (m) => m.from !== currentUserId && m.labels?.includes("pending")
+          (m) => m.from !== pageId && m.labels?.includes("pending")
         ).length;
 
         const username = recipientId.includes("@")
@@ -151,7 +179,7 @@ export default function InstagramPage() {
         };
       }
     );
-  }, [messagesData?.messages, currentUserId]);
+  }, [messagesData?.messages, pageId]);
 
   // Filter conversations by search
   const filteredConversations = useMemo(() => {
@@ -186,7 +214,7 @@ export default function InstagramPage() {
         return {
           id: msg._id,
           type:
-            msg.from === currentUserId
+            msg.from === pageId
               ? ("sent" as const)
               : ("received" as const),
           content: msg.content,
@@ -196,7 +224,7 @@ export default function InstagramPage() {
                 minute: "2-digit",
               })
             : "",
-          status: msg.labels?.[0],
+          status: msg.status || msg.labels?.[0],
           reactions: reactionEmojis.length > 0 ? reactionEmojis : undefined,
         };
       })
@@ -204,7 +232,7 @@ export default function InstagramPage() {
   }, [
     messagesData?.messages,
     selectedConversationId,
-    currentUserId,
+    pageId,
     getMessageReactions,
   ]);
 
@@ -230,9 +258,9 @@ export default function InstagramPage() {
 
     try {
       await sendMessage({
-        from: currentUserId,
+        from: pageId,
         to: selectedConversation.id,
-        content: ` ${user?.name}: \n ${messageInput.trim()}`,
+        content: messageInput.trim(),
         labels: ["pending"],
       });
       setMessageInput("");
@@ -279,6 +307,13 @@ export default function InstagramPage() {
             <Icon icon="mage:check" className="h-3 w-3 text-blue-500" />
             <Icon icon="mage:check" className="h-3 w-3 text-blue-500" />
           </div>
+        );
+      case "failed":
+        return (
+          <Icon
+            icon="mage:warning-triangle"
+            className="h-3 w-3 text-red-500"
+          />
         );
       default:
         return null;
@@ -648,8 +683,15 @@ export default function InstagramPage() {
                           >
                             <span>{msg.time}</span>
                             {msg.type === "sent" && getStatusIcon(msg.status)}
-                            {msg.type === "sent" && (
-                              <span className="ml-1">Sent</span>
+                            {msg.type === "sent" && msg.status && (
+                              <span
+                                className={cn(
+                                  "ml-1 capitalize",
+                                  msg.status === "failed" && "text-red-500"
+                                )}
+                              >
+                                {msg.status}
+                              </span>
                             )}
                           </div>
                         </div>

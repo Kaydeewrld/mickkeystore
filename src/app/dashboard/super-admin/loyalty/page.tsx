@@ -1,871 +1,745 @@
 "use client";
 
-import React, { useState, useMemo } from "react";
-import { Icon } from "@iconify/react";
+import React, { useState } from "react";
 import { toast } from "sonner";
 import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
+	Card,
+	CardContent,
+	CardDescription,
+	CardHeader,
+	CardTitle,
 } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
+	Table,
+	TableBody,
+	TableCell,
+	TableHead,
+	TableHeader,
+	TableRow,
 } from "@/components/ui/table";
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
+	Dialog,
+	DialogContent,
+	DialogFooter,
+	DialogHeader,
+	DialogTitle,
 } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
 import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
-import { useLoyaltyRules, useLoyaltyRuleOperations } from "@/hooks/useLoyalty";
-import { useBranches } from "@/hooks/useBranches";
-import { LoyaltyRule, CreateLoyaltyRuleRequest } from "@/api/loyaltyApi";
+	Select,
+	SelectContent,
+	SelectItem,
+	SelectTrigger,
+	SelectValue,
+} from "@/components/ui/select";
+import { Badge } from "@/components/ui/badge";
+import { Loader2, Plus, Trash2, RefreshCw } from "lucide-react";
+import {
+	useLoyaltySettings,
+	useLoyaltySettingsOperations,
+	useLoyaltyTiers,
+	useLoyaltyTierOperations,
+	useRedemptionLevels,
+	useRedemptionLevelOperations,
+	useLoyaltyAuditLogs,
+	useLoyaltyBackfill,
+} from "@/hooks/useLoyaltyProgram";
+import type { LoyaltyProgramType, LoyaltyTier } from "@/api/loyaltyProgramApi";
 
-interface LoyaltyRuleFormData {
-  eligibilityAmount: string;
-  rewardedAmount: string;
-  branch: string;
-  autoApply: boolean;
-}
+const PROGRAM_LABELS: Record<LoyaltyProgramType, string> = {
+	cashback: "Cashback Rewards",
+	tier: "Tier-Based Membership",
+	points: "Points Rewards",
+};
 
-export default function LoyaltyPage() {
-  const [isEnabled, setIsEnabled] = useState(true);
-  const [applyTo, setApplyTo] = useState<string>("all");
-  const [autoApply, setAutoApply] = useState(true);
-  const [isAddModalOpen, setIsAddModalOpen] = useState(false);
-  const [isEditModalOpen, setIsEditModalOpen] = useState(false);
-  const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
-  const [selectedRule, setSelectedRule] = useState<LoyaltyRule | null>(null);
-  const [formData, setFormData] = useState<LoyaltyRuleFormData>({
-    eligibilityAmount: "",
-    rewardedAmount: "",
-    branch: "all",
-    autoApply: true,
-  });
-  const [formErrors, setFormErrors] = useState<Partial<LoyaltyRuleFormData>>(
-    {}
-  );
+export default function LoyaltyProgramPage() {
+	const { data: settings, isLoading } = useLoyaltySettings();
+	const { updateSettings } = useLoyaltySettingsOperations();
+	const { data: tiers = [], isLoading: tiersLoading } = useLoyaltyTiers();
+	const { createTier, updateTier, deleteTier } = useLoyaltyTierOperations();
+	const { data: levels = [], isLoading: levelsLoading } =
+		useRedemptionLevels();
+	const { createLevel, updateLevel, deleteLevel } =
+		useRedemptionLevelOperations();
+	const { data: auditData } = useLoyaltyAuditLogs();
+	const { backfill } = useLoyaltyBackfill();
 
-  const { branches } = useBranches();
+	const [tierDialogOpen, setTierDialogOpen] = useState(false);
+	const [levelDialogOpen, setLevelDialogOpen] = useState(false);
+	const [editingTier, setEditingTier] = useState<LoyaltyTier | null>(null);
+	const [tierForm, setTierForm] = useState({
+		name: "",
+		minimumLifetimeSpend: "",
+		cashbackPercentage: "",
+		voucherAmount: "",
+		priorityService: false,
+		benefitsNotes: "",
+		sortOrder: "0",
+	});
+	const [levelForm, setLevelForm] = useState({
+		name: "",
+		pointsRequired: "",
+		rewardValue: "",
+		description: "",
+		sortOrder: "0",
+	});
 
-  // Build query params - only include defined values
-  const rulesQuery = useMemo(() => {
-    const query: { branch?: string; isActive?: boolean } = {};
-    if (applyTo && applyTo !== "all") {
-      query.branch = applyTo;
-    }
-    // Only fetch active rules if loyalty is enabled
-    if (isEnabled) {
-      query.isActive = true;
-    }
-    return Object.keys(query).length > 0 ? query : undefined;
-  }, [applyTo, isEnabled]);
+	const [localCashback, setLocalCashback] = useState({
+		percentage: "0",
+		minimumPurchaseAmount: "0",
+		walletExpiryDays: "365",
+	});
+	const [localPoints, setLocalPoints] = useState({
+		nairaPerPoint: "1000",
+		pointExpiryDays: "365",
+	});
 
-  const {
-    loyaltyRules,
-    loading: rulesLoading,
-    refetch,
-  } = useLoyaltyRules(rulesQuery);
-  const {
-    createLoyaltyRule,
-    updateLoyaltyRule,
-    deleteLoyaltyRule,
-    loading: operationsLoading,
-  } = useLoyaltyRuleOperations();
+	React.useEffect(() => {
+		if (settings) {
+			setLocalCashback({
+				percentage: String(settings.cashback?.percentage ?? 0),
+				minimumPurchaseAmount: String(
+					settings.cashback?.minimumPurchaseAmount ?? 0,
+				),
+				walletExpiryDays: String(settings.cashback?.walletExpiryDays ?? 365),
+			});
+			setLocalPoints({
+				nairaPerPoint: String(settings.points?.nairaPerPoint ?? 1000),
+				pointExpiryDays: String(settings.points?.pointExpiryDays ?? 365),
+			});
+		}
+	}, [settings]);
 
-  // Format currency for display
-  const formatCurrency = (amount: number) => {
-    return new Intl.NumberFormat("en-NG", {
-      style: "currency",
-      currency: "NGN",
-      minimumFractionDigits: 0,
-    }).format(amount);
-  };
+	const handleSaveSettings = async (
+		overrides: Partial<{
+			isEnabled: boolean;
+			activeProgramType: LoyaltyProgramType | null;
+		}> = {},
+	) => {
+		await updateSettings.mutateAsync({
+			isEnabled: overrides.isEnabled ?? settings?.isEnabled,
+			activeProgramType:
+				overrides.activeProgramType ?? settings?.activeProgramType ?? null,
+			cashback: {
+				percentage: parseFloat(localCashback.percentage) || 0,
+				minimumPurchaseAmount:
+					parseFloat(localCashback.minimumPurchaseAmount) || 0,
+				walletExpiryDays: parseInt(localCashback.walletExpiryDays, 10) || 365,
+			},
+			points: {
+				nairaPerPoint: parseFloat(localPoints.nairaPerPoint) || 1000,
+				pointExpiryDays: parseInt(localPoints.pointExpiryDays, 10) || 365,
+			},
+		});
+	};
 
-  // Format number with commas
-  const formatNumber = (value: string) => {
-    const num = value.replace(/,/g, "");
-    if (!num) return "";
-    return new Intl.NumberFormat("en-NG").format(parseFloat(num));
-  };
+	const handleActivateProgram = async (type: LoyaltyProgramType) => {
+		await handleSaveSettings({ isEnabled: true, activeProgramType: type });
+		toast.success(`${PROGRAM_LABELS[type]} is now active`);
+	};
 
-  // Parse number from formatted string
-  const parseNumber = (value: string) => {
-    return parseFloat(value.replace(/,/g, "")) || 0;
-  };
+	const openTierDialog = (tier?: LoyaltyTier) => {
+		if (tier) {
+			setEditingTier(tier);
+			setTierForm({
+				name: tier.name,
+				minimumLifetimeSpend: String(tier.minimumLifetimeSpend),
+				cashbackPercentage: String(tier.cashbackPercentage),
+				voucherAmount: String(tier.voucherAmount),
+				priorityService: tier.priorityService,
+				benefitsNotes: tier.benefitsNotes || "",
+				sortOrder: String(tier.sortOrder),
+			});
+		} else {
+			setEditingTier(null);
+			setTierForm({
+				name: "",
+				minimumLifetimeSpend: "",
+				cashbackPercentage: "0",
+				voucherAmount: "0",
+				priorityService: false,
+				benefitsNotes: "",
+				sortOrder: "0",
+			});
+		}
+		setTierDialogOpen(true);
+	};
 
-  // Get branch name
-  const getBranchName = (branchId: string) => {
-    if (branchId === "all") return "All Branches";
-    const branch = branches.find((b) => b._id === branchId);
-    return branch?.name || branchId;
-  };
+	const saveTier = async () => {
+		const payload = {
+			name: tierForm.name,
+			minimumLifetimeSpend: parseFloat(tierForm.minimumLifetimeSpend) || 0,
+			cashbackPercentage: parseFloat(tierForm.cashbackPercentage) || 0,
+			voucherAmount: parseFloat(tierForm.voucherAmount) || 0,
+			priorityService: tierForm.priorityService,
+			benefitsNotes: tierForm.benefitsNotes,
+			sortOrder: parseInt(tierForm.sortOrder, 10) || 0,
+			isActive: true,
+		};
+		if (editingTier) {
+			await updateTier.mutateAsync({ id: editingTier._id, data: payload });
+		} else {
+			await createTier.mutateAsync(payload);
+		}
+		setTierDialogOpen(false);
+	};
 
-  // Sorted rules by eligibility amount
-  const sortedRules = useMemo(() => {
-    return [...loyaltyRules].sort(
-      (a, b) => a.eligibilityAmount - b.eligibilityAmount
-    );
-  }, [loyaltyRules]);
+	const saveLevel = async () => {
+		const payload = {
+			name: levelForm.name,
+			pointsRequired: parseInt(levelForm.pointsRequired, 10) || 0,
+			rewardValue: parseFloat(levelForm.rewardValue) || 0,
+			description: levelForm.description,
+			sortOrder: parseInt(levelForm.sortOrder, 10) || 0,
+			isActive: true,
+		};
+		await createLevel.mutateAsync(payload);
+		setLevelDialogOpen(false);
+		setLevelForm({
+			name: "",
+			pointsRequired: "",
+			rewardValue: "",
+			description: "",
+			sortOrder: "0",
+		});
+	};
 
-  // Example preview text
-  const examplePreviews = useMemo(() => {
-    return sortedRules.map((rule) => ({
-      text: `If a customer spends ${formatCurrency(
-        rule.eligibilityAmount
-      )} or more, they'll earn ${formatCurrency(
-        rule.rewardedAmount
-      )} off their next purchase.`,
-      rule,
-    }));
-  }, [sortedRules]);
+	if (isLoading) {
+		return (
+			<div className="flex items-center justify-center min-h-[400px]">
+				<Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+			</div>
+		);
+	}
 
-  // Recent updates - will be populated from audit logs API when available
-  // For now, derive from rule changes
-  const recentUpdates = useMemo(() => {
-    // Sort rules by updatedAt to show most recent changes
-    const sortedByUpdate = [...loyaltyRules].sort(
-      (a, b) =>
-        new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime()
-    );
+	return (
+		<div className="p-6 space-y-6 max-w-7xl mx-auto">
+			<div className="flex flex-col sm:flex-row justify-between items-start gap-4">
+				<div>
+					<h1 className="text-2xl font-bold">Loyalty Program</h1>
+					<p className="text-muted-foreground text-sm mt-1">
+						Configure cashback, tier membership, or points rewards. Only one
+						program can be active at a time.
+					</p>
+				</div>
+				<div className="flex items-center gap-3">
+					<Button
+						variant="outline"
+						size="sm"
+						onClick={() => backfill.mutate(undefined)}
+						disabled={backfill.isPending}
+					>
+						<RefreshCw className="h-4 w-4 mr-2" />
+						Backfill Customers
+					</Button>
+					<div className="flex items-center gap-2">
+						<Switch
+							checked={settings?.isEnabled ?? false}
+							onCheckedChange={(checked) =>
+								handleSaveSettings({ isEnabled: checked })
+							}
+						/>
+						<Label>Program Enabled</Label>
+					</div>
+				</div>
+			</div>
 
-    return sortedByUpdate.slice(0, 5).map((rule) => ({
-      date: new Date(rule.updatedAt).toLocaleDateString("en-US", {
-        year: "numeric",
-        month: "long",
-        day: "numeric",
-      }),
-      action: `Updated rule: ${formatCurrency(
-        rule.eligibilityAmount
-      )} → ${formatCurrency(rule.rewardedAmount)}`,
-      updatedBy: "System", // TODO: Get from audit logs when available
-    }));
-  }, [loyaltyRules]);
+			{settings?.activeProgramType && (
+				<Badge variant="secondary" className="text-sm">
+					Active: {PROGRAM_LABELS[settings.activeProgramType]}
+				</Badge>
+			)}
 
-  // Handle form input changes
-  const handleInputChange = (
-    field: keyof LoyaltyRuleFormData,
-    value: string | boolean
-  ) => {
-    setFormData((prev) => ({ ...prev, [field]: value }));
-    if (formErrors[field]) {
-      setFormErrors((prev) => ({ ...prev, [field]: undefined }));
-    }
-  };
+			<Tabs defaultValue="cashback">
+				<TabsList className="grid w-full grid-cols-3">
+					<TabsTrigger value="cashback">Cashback</TabsTrigger>
+					<TabsTrigger value="tier">Tiers</TabsTrigger>
+					<TabsTrigger value="points">Points</TabsTrigger>
+				</TabsList>
 
-  // Handle eligibility amount input with formatting
-  const handleEligibilityChange = (value: string) => {
-    const formatted = formatNumber(value);
-    handleInputChange("eligibilityAmount", formatted);
-  };
+				<TabsContent value="cashback" className="space-y-4 mt-4">
+					<Card>
+						<CardHeader>
+							<CardTitle>Cashback Rewards</CardTitle>
+							<CardDescription>
+								Customers earn cashback on completed sales, credited to their
+								wallet for future purchases.
+							</CardDescription>
+						</CardHeader>
+						<CardContent className="space-y-4">
+							<div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+								<div className="space-y-2">
+									<Label>Cashback Percentage (%)</Label>
+									<Input
+										type="number"
+										min={0}
+										max={100}
+										value={localCashback.percentage}
+										onChange={(e) =>
+											setLocalCashback((p) => ({
+												...p,
+												percentage: e.target.value,
+											}))
+										}
+									/>
+								</div>
+								<div className="space-y-2">
+									<Label>Minimum Purchase (₦)</Label>
+									<Input
+										type="number"
+										min={0}
+										value={localCashback.minimumPurchaseAmount}
+										onChange={(e) =>
+											setLocalCashback((p) => ({
+												...p,
+												minimumPurchaseAmount: e.target.value,
+											}))
+										}
+									/>
+								</div>
+								<div className="space-y-2">
+									<Label>Wallet Expiry (days)</Label>
+									<Input
+										type="number"
+										min={0}
+										value={localCashback.walletExpiryDays}
+										onChange={(e) =>
+											setLocalCashback((p) => ({
+												...p,
+												walletExpiryDays: e.target.value,
+											}))
+										}
+									/>
+								</div>
+							</div>
+							<div className="flex gap-2">
+								<Button onClick={() => handleSaveSettings()}>
+									Save Cashback Settings
+								</Button>
+								<Button
+									variant={
+										settings?.activeProgramType === "cashback"
+											? "secondary"
+											: "default"
+									}
+									onClick={() => handleActivateProgram("cashback")}
+								>
+									{settings?.activeProgramType === "cashback"
+										? "Currently Active"
+										: "Activate Cashback Program"}
+								</Button>
+							</div>
+						</CardContent>
+					</Card>
+				</TabsContent>
 
-  // Handle rewarded amount input with formatting
-  const handleRewardedChange = (value: string) => {
-    const formatted = formatNumber(value);
-    handleInputChange("rewardedAmount", formatted);
-  };
+				<TabsContent value="tier" className="space-y-4 mt-4">
+					<Card>
+						<CardHeader className="flex flex-row items-center justify-between">
+							<div>
+								<CardTitle>Tier-Based Membership</CardTitle>
+								<CardDescription>
+									Customers are automatically placed in tiers based on lifetime
+									spending.
+								</CardDescription>
+							</div>
+							<div className="flex gap-2">
+								<Button size="sm" onClick={() => openTierDialog()}>
+									<Plus className="h-4 w-4 mr-1" /> Add Tier
+								</Button>
+								<Button
+									size="sm"
+									variant={
+										settings?.activeProgramType === "tier"
+											? "secondary"
+											: "default"
+									}
+									onClick={() => handleActivateProgram("tier")}
+								>
+									{settings?.activeProgramType === "tier"
+										? "Active"
+										: "Activate"}
+								</Button>
+							</div>
+						</CardHeader>
+						<CardContent>
+							{tiersLoading ? (
+								<Loader2 className="h-6 w-6 animate-spin" />
+							) : (
+								<Table>
+									<TableHeader>
+										<TableRow>
+											<TableHead>Name</TableHead>
+											<TableHead>Min Spend</TableHead>
+											<TableHead>Cashback %</TableHead>
+											<TableHead>Voucher</TableHead>
+											<TableHead>Priority</TableHead>
+											<TableHead>Benefits</TableHead>
+											<TableHead />
+										</TableRow>
+									</TableHeader>
+									<TableBody>
+										{tiers.map((tier) => (
+											<TableRow key={tier._id}>
+												<TableCell className="font-medium">
+													{tier.name}
+												</TableCell>
+												<TableCell>
+													₦{tier.minimumLifetimeSpend.toLocaleString()}
+												</TableCell>
+												<TableCell>{tier.cashbackPercentage}%</TableCell>
+												<TableCell>
+													₦{tier.voucherAmount.toLocaleString()}
+												</TableCell>
+												<TableCell>
+													{tier.priorityService ? "Yes" : "No"}
+												</TableCell>
+												<TableCell className="max-w-[200px] truncate">
+													{tier.benefitsNotes || "—"}
+												</TableCell>
+												<TableCell>
+													<div className="flex gap-1">
+														<Button
+															size="sm"
+															variant="ghost"
+															onClick={() => openTierDialog(tier)}
+														>
+															Edit
+														</Button>
+														<Button
+															size="sm"
+															variant="ghost"
+															onClick={() => deleteTier.mutate(tier._id)}
+														>
+															<Trash2 className="h-4 w-4 text-destructive" />
+														</Button>
+													</div>
+												</TableCell>
+											</TableRow>
+										))}
+										{tiers.length === 0 && (
+											<TableRow>
+												<TableCell
+													colSpan={7}
+													className="text-center text-muted-foreground"
+												>
+													No tiers configured yet
+												</TableCell>
+											</TableRow>
+										)}
+									</TableBody>
+								</Table>
+							)}
+						</CardContent>
+					</Card>
+				</TabsContent>
 
-  // Validate form
-  const validateForm = (): boolean => {
-    const errors: Partial<LoyaltyRuleFormData> = {};
-    const eligibility = parseNumber(formData.eligibilityAmount);
-    const rewarded = parseNumber(formData.rewardedAmount);
+				<TabsContent value="points" className="space-y-4 mt-4">
+					<Card>
+						<CardHeader>
+							<CardTitle>Points Earning Rules</CardTitle>
+							<CardDescription>
+								Define how customers earn points from purchases.
+							</CardDescription>
+						</CardHeader>
+						<CardContent className="space-y-4">
+							<div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+								<div className="space-y-2">
+									<Label>Spend per Point (₦)</Label>
+									<Input
+										type="number"
+										min={1}
+										value={localPoints.nairaPerPoint}
+										onChange={(e) =>
+											setLocalPoints((p) => ({
+												...p,
+												nairaPerPoint: e.target.value,
+											}))
+										}
+										placeholder="1000"
+									/>
+									<p className="text-xs text-muted-foreground">
+										e.g. ₦1,000 spent = 1 point
+									</p>
+								</div>
+								<div className="space-y-2">
+									<Label>Point Expiry (days)</Label>
+									<Input
+										type="number"
+										min={0}
+										value={localPoints.pointExpiryDays}
+										onChange={(e) =>
+											setLocalPoints((p) => ({
+												...p,
+												pointExpiryDays: e.target.value,
+											}))
+										}
+									/>
+								</div>
+							</div>
+							<div className="flex gap-2">
+								<Button onClick={() => handleSaveSettings()}>
+									Save Points Settings
+								</Button>
+								<Button
+									variant={
+										settings?.activeProgramType === "points"
+											? "secondary"
+											: "default"
+									}
+									onClick={() => handleActivateProgram("points")}
+								>
+									{settings?.activeProgramType === "points"
+										? "Currently Active"
+										: "Activate Points Program"}
+								</Button>
+							</div>
+						</CardContent>
+					</Card>
 
-    if (!formData.eligibilityAmount || eligibility <= 0) {
-      errors.eligibilityAmount = "Please enter a valid eligibility amount";
-    }
+					<Card>
+						<CardHeader className="flex flex-row items-center justify-between">
+							<div>
+								<CardTitle>Redemption Levels</CardTitle>
+								<CardDescription>
+									Customers redeem points for discounts at checkout.
+								</CardDescription>
+							</div>
+							<Button size="sm" onClick={() => setLevelDialogOpen(true)}>
+								<Plus className="h-4 w-4 mr-1" /> Add Level
+							</Button>
+						</CardHeader>
+						<CardContent>
+							{levelsLoading ? (
+								<Loader2 className="h-6 w-6 animate-spin" />
+							) : (
+								<Table>
+									<TableHeader>
+										<TableRow>
+											<TableHead>Name</TableHead>
+											<TableHead>Points Required</TableHead>
+											<TableHead>Reward Value</TableHead>
+											<TableHead>Description</TableHead>
+											<TableHead />
+										</TableRow>
+									</TableHeader>
+									<TableBody>
+										{levels.map((level) => (
+											<TableRow key={level._id}>
+												<TableCell>{level.name}</TableCell>
+												<TableCell>{level.pointsRequired}</TableCell>
+												<TableCell>
+													₦{level.rewardValue.toLocaleString()}
+												</TableCell>
+												<TableCell>{level.description || "—"}</TableCell>
+												<TableCell>
+													<Button
+														size="sm"
+														variant="ghost"
+														onClick={() => deleteLevel.mutate(level._id)}
+													>
+														<Trash2 className="h-4 w-4 text-destructive" />
+													</Button>
+												</TableCell>
+											</TableRow>
+										))}
+									</TableBody>
+								</Table>
+							)}
+						</CardContent>
+					</Card>
+				</TabsContent>
+			</Tabs>
 
-    if (!formData.rewardedAmount || rewarded <= 0) {
-      errors.rewardedAmount = "Please enter a valid rewarded amount";
-    }
+			<Card>
+				<CardHeader>
+					<CardTitle>Configuration Audit Log</CardTitle>
+					<CardDescription>
+						Track changes to loyalty program settings.
+					</CardDescription>
+				</CardHeader>
+				<CardContent>
+					<Table>
+						<TableHeader>
+							<TableRow>
+								<TableHead>Date</TableHead>
+								<TableHead>Action</TableHead>
+								<TableHead>Description</TableHead>
+								<TableHead>User</TableHead>
+							</TableRow>
+						</TableHeader>
+						<TableBody>
+							{(auditData?.auditLogs || []).map((log) => (
+								<TableRow key={log._id}>
+									<TableCell>
+										{new Date(log.createdAt).toLocaleString()}
+									</TableCell>
+									<TableCell>{log.action}</TableCell>
+									<TableCell>{log.description}</TableCell>
+									<TableCell>
+										{log.userId?.firstName} {log.userId?.lastName}
+									</TableCell>
+								</TableRow>
+							))}
+						</TableBody>
+					</Table>
+				</CardContent>
+			</Card>
 
-    if (rewarded >= eligibility) {
-      errors.rewardedAmount =
-        "Rewarded amount must be less than eligibility amount";
-    }
+			<Dialog open={tierDialogOpen} onOpenChange={setTierDialogOpen}>
+				<DialogContent>
+					<DialogHeader>
+						<DialogTitle>
+							{editingTier ? "Edit Tier" : "Add Tier"}
+						</DialogTitle>
+					</DialogHeader>
+					<div className="space-y-3">
+						<div className="space-y-2">
+							<Label>Tier Name</Label>
+							<Input
+								value={tierForm.name}
+								onChange={(e) =>
+									setTierForm((p) => ({ ...p, name: e.target.value }))
+								}
+							/>
+						</div>
+						<div className="grid grid-cols-2 gap-3">
+							<div className="space-y-2">
+								<Label>Min Lifetime Spend (₦)</Label>
+								<Input
+									type="number"
+									value={tierForm.minimumLifetimeSpend}
+									onChange={(e) =>
+										setTierForm((p) => ({
+											...p,
+											minimumLifetimeSpend: e.target.value,
+										}))
+									}
+								/>
+							</div>
+							<div className="space-y-2">
+								<Label>Cashback %</Label>
+								<Input
+									type="number"
+									value={tierForm.cashbackPercentage}
+									onChange={(e) =>
+										setTierForm((p) => ({
+											...p,
+											cashbackPercentage: e.target.value,
+										}))
+									}
+								/>
+							</div>
+						</div>
+						<div className="grid grid-cols-2 gap-3">
+							<div className="space-y-2">
+								<Label>Voucher Amount (₦)</Label>
+								<Input
+									type="number"
+									value={tierForm.voucherAmount}
+									onChange={(e) =>
+										setTierForm((p) => ({
+											...p,
+											voucherAmount: e.target.value,
+										}))
+									}
+								/>
+							</div>
+							<div className="flex items-center gap-2 pt-6">
+								<Switch
+									checked={tierForm.priorityService}
+									onCheckedChange={(checked) =>
+										setTierForm((p) => ({ ...p, priorityService: checked }))
+									}
+								/>
+								<Label>Priority Service</Label>
+							</div>
+						</div>
+						<div className="space-y-2">
+							<Label>Additional Benefits</Label>
+							<Textarea
+								value={tierForm.benefitsNotes}
+								onChange={(e) =>
+									setTierForm((p) => ({ ...p, benefitsNotes: e.target.value }))
+								}
+							/>
+						</div>
+					</div>
+					<DialogFooter>
+						<Button variant="outline" onClick={() => setTierDialogOpen(false)}>
+							Cancel
+						</Button>
+						<Button onClick={saveTier}>Save Tier</Button>
+					</DialogFooter>
+				</DialogContent>
+			</Dialog>
 
-    setFormErrors(errors);
-    return Object.keys(errors).length === 0;
-  };
-
-  // Handle add rule
-  const handleAddRule = async () => {
-    if (!validateForm()) return;
-
-    try {
-      const ruleData: CreateLoyaltyRuleRequest = {
-        eligibilityAmount: parseNumber(formData.eligibilityAmount),
-        rewardedAmount: parseNumber(formData.rewardedAmount),
-        branch: formData.branch,
-        autoApply: formData.autoApply,
-        isActive: true,
-      };
-
-      await createLoyaltyRule(ruleData);
-      toast.success("Loyalty rule created successfully");
-      setIsAddModalOpen(false);
-      resetForm();
-      refetch();
-    } catch (error) {
-      toast.error(
-        error instanceof Error ? error.message : "Failed to create loyalty rule"
-      );
-    }
-  };
-
-  // Handle edit rule
-  const handleEditRule = async () => {
-    if (!selectedRule || !selectedRule._id || !validateForm()) {
-      if (!selectedRule?._id) {
-        toast.error("Invalid rule selected");
-      }
-      return;
-    }
-
-    try {
-      const updateData = {
-        eligibilityAmount: parseNumber(formData.eligibilityAmount),
-        rewardedAmount: parseNumber(formData.rewardedAmount),
-        branch: formData.branch,
-        autoApply: formData.autoApply,
-      };
-
-      await updateLoyaltyRule({ id: selectedRule._id, data: updateData });
-      toast.success("Loyalty rule updated successfully");
-      setIsEditModalOpen(false);
-      setSelectedRule(null);
-      resetForm();
-      refetch();
-    } catch (error) {
-      toast.error(
-        error instanceof Error ? error.message : "Failed to update loyalty rule"
-      );
-    }
-  };
-
-  // Handle delete rule
-  const handleDeleteRule = async () => {
-    if (!selectedRule || !selectedRule._id) {
-      toast.error("Invalid rule selected");
-      return;
-    }
-
-    try {
-      await deleteLoyaltyRule(selectedRule._id);
-      toast.success("Loyalty rule deleted successfully");
-      setIsDeleteDialogOpen(false);
-      setSelectedRule(null);
-      refetch();
-    } catch (error) {
-      toast.error(
-        error instanceof Error ? error.message : "Failed to delete loyalty rule"
-      );
-    }
-  };
-
-  // Reset form
-  const resetForm = () => {
-    setFormData({
-      eligibilityAmount: "",
-      rewardedAmount: "",
-      branch: "all",
-      autoApply: true,
-    });
-    setFormErrors({});
-  };
-
-  // Open edit modal
-  const openEditModal = (rule: LoyaltyRule) => {
-    if (!rule || !rule._id) {
-      toast.error("Invalid rule selected");
-      return;
-    }
-    setSelectedRule(rule);
-    setFormData({
-      eligibilityAmount: formatNumber(rule.eligibilityAmount.toString()),
-      rewardedAmount: formatNumber(rule.rewardedAmount.toString()),
-      branch: rule.branch,
-      autoApply: rule.autoApply,
-    });
-    setIsEditModalOpen(true);
-  };
-
-  // Open delete dialog
-  const openDeleteDialog = (rule: LoyaltyRule) => {
-    if (!rule || !rule._id) {
-      toast.error("Invalid rule selected");
-      return;
-    }
-    setSelectedRule(rule);
-    setIsDeleteDialogOpen(true);
-  };
-
-  // Handle save settings
-  const handleSaveSettings = () => {
-    // TODO: Implement settings save when API is available
-    toast.success("Settings saved successfully");
-  };
-
-  return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-3xl font-bold text-foreground">
-            Loyalty Discount Settings
-          </h1>
-          <p className="text-muted-foreground mt-1">
-            Manage customer loyalty programs and discount rules
-          </p>
-        </div>
-      </div>
-
-      {/* General Settings */}
-      <Card>
-        <CardHeader>
-          <CardTitle>General Settings</CardTitle>
-          <CardDescription>
-            Reward loyal customers automatically based on their total purchase
-            amount.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-6">
-          <div className="flex items-center justify-between">
-            <div className="space-y-0.5">
-              <Label htmlFor="enable-loyalty" className="text-base">
-                Enable Loyalty Discount
-              </Label>
-            </div>
-            <Switch
-              id="enable-loyalty"
-              checked={isEnabled}
-              onCheckedChange={setIsEnabled}
-            />
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="space-y-2">
-              <Label htmlFor="apply-to">Apply To</Label>
-              <Select value={applyTo} onValueChange={setApplyTo}>
-                <SelectTrigger id="apply-to">
-                  <SelectValue placeholder="Select branch" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">All Branches</SelectItem>
-                  {branches.map((branch) => (
-                    <SelectItem key={branch._id} value={branch._id}>
-                      {branch.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-
-            <div className="flex items-center justify-between">
-              <div className="space-y-0.5">
-                <Label htmlFor="auto-apply" className="text-base">
-                  Auto Apply Discount
-                </Label>
-              </div>
-              <Switch
-                id="auto-apply"
-                checked={autoApply}
-                onCheckedChange={setAutoApply}
-              />
-            </div>
-          </div>
-
-          <div className="flex justify-end">
-            <Button
-              onClick={handleSaveSettings}
-              className="bg-pink-500 hover:bg-pink-600"
-            >
-              Save Settings
-            </Button>
-          </div>
-        </CardContent>
-      </Card>
-
-      {/* Discount Rules */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Discount Rules</CardTitle>
-          <CardDescription>
-            Define how much customers must spend and how much discount
-            they&apos;ll earn.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <div className="rounded-md border">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Eligibility (N)</TableHead>
-                  <TableHead>Rewards (N)</TableHead>
-                  <TableHead>Branch</TableHead>
-                  <TableHead>Auto Apply</TableHead>
-                  <TableHead className="text-right">Actions</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {rulesLoading ? (
-                  <TableRow>
-                    <TableCell colSpan={5} className="text-center py-8">
-                      Loading rules...
-                    </TableCell>
-                  </TableRow>
-                ) : sortedRules.length === 0 ? (
-                  <TableRow>
-                    <TableCell
-                      colSpan={5}
-                      className="text-center py-8 text-muted-foreground"
-                    >
-                      No loyalty rules found. Click &quot;Add New Rule&quot; to
-                      create one.
-                    </TableCell>
-                  </TableRow>
-                ) : (
-                  sortedRules.map((rule) => (
-                    <TableRow key={rule._id}>
-                      <TableCell className="font-medium">
-                        {formatCurrency(rule.eligibilityAmount)}
-                      </TableCell>
-                      <TableCell>
-                        {formatCurrency(rule.rewardedAmount)}
-                      </TableCell>
-                      <TableCell>{getBranchName(rule.branch)}</TableCell>
-                      <TableCell>
-                        {rule.autoApply ? (
-                          <span className="text-green-600 dark:text-green-400">
-                            Yes
-                          </span>
-                        ) : (
-                          <span className="text-muted-foreground">No</span>
-                        )}
-                      </TableCell>
-                      <TableCell className="text-right">
-                        <div className="flex items-center justify-end gap-2">
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            onClick={() => openEditModal(rule)}
-                            className="h-8 w-8 text-primary hover:text-primary"
-                          >
-                            <Icon icon="mage:edit" className="h-4 w-4" />
-                          </Button>
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            onClick={() => openDeleteDialog(rule)}
-                            className="h-8 w-8 text-destructive hover:text-destructive"
-                          >
-                            <Icon icon="mage:trash" className="h-4 w-4" />
-                          </Button>
-                        </div>
-                      </TableCell>
-                    </TableRow>
-                  ))
-                )}
-              </TableBody>
-            </Table>
-          </div>
-
-          <Button
-            onClick={() => {
-              resetForm();
-              setIsAddModalOpen(true);
-            }}
-            className="mt-4 bg-pink-500 hover:bg-pink-600"
-          >
-            <Icon icon="mage:plus" className="h-4 w-4 mr-2" />
-            Add New Rule
-          </Button>
-        </CardContent>
-      </Card>
-
-      {/* Example Preview */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Example Preview</CardTitle>
-          <CardDescription>
-            See how your loyalty rules will appear to customers.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <div className="space-y-3">
-            {examplePreviews.length === 0 ? (
-              <p className="text-muted-foreground text-sm">
-                No rules to preview. Add a rule to see examples.
-              </p>
-            ) : (
-              examplePreviews.map((preview, index) => (
-                <div
-                  key={index}
-                  className="p-3 rounded-lg bg-muted/50 border border-border"
-                >
-                  <p className="text-sm text-foreground">{preview.text}</p>
-                </div>
-              ))
-            )}
-          </div>
-        </CardContent>
-      </Card>
-
-      {/* Recent Updates */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Recent Updates</CardTitle>
-          <CardDescription>
-            Track changes made to loyalty settings.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <div className="rounded-md border">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Date</TableHead>
-                  <TableHead>Action</TableHead>
-                  <TableHead>Updated By</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {recentUpdates.length === 0 ? (
-                  <TableRow>
-                    <TableCell
-                      colSpan={3}
-                      className="text-center py-8 text-muted-foreground"
-                    >
-                      No recent updates
-                    </TableCell>
-                  </TableRow>
-                ) : (
-                  recentUpdates.map((update, index) => (
-                    <TableRow key={index}>
-                      <TableCell>{update.date}</TableCell>
-                      <TableCell>{update.action}</TableCell>
-                      <TableCell>{update.updatedBy}</TableCell>
-                    </TableRow>
-                  ))
-                )}
-              </TableBody>
-            </Table>
-          </div>
-        </CardContent>
-      </Card>
-
-      {/* Add Rule Modal */}
-      <Dialog open={isAddModalOpen} onOpenChange={setIsAddModalOpen}>
-        <DialogContent className="sm:max-w-[500px]">
-          <DialogHeader>
-            <DialogTitle>Add Loyalty Rule</DialogTitle>
-            <DialogDescription>
-              Create a new loyalty rule by setting the eligibility and reward
-              amounts.
-            </DialogDescription>
-          </DialogHeader>
-          <div className="space-y-4 py-4">
-            <div className="space-y-2">
-              <Label htmlFor="add-eligibility">
-                Eligibility (N) <span className="text-destructive">*</span>
-              </Label>
-              <Input
-                id="add-eligibility"
-                placeholder="Enter eligibility amount e.g. 100,000"
-                value={formData.eligibilityAmount}
-                onChange={(e) => handleEligibilityChange(e.target.value)}
-                className={
-                  formErrors.eligibilityAmount ? "border-destructive" : ""
-                }
-              />
-              {formErrors.eligibilityAmount && (
-                <p className="text-sm text-destructive">
-                  {formErrors.eligibilityAmount}
-                </p>
-              )}
-              <p className="text-xs text-muted-foreground">
-                Minimum customer purchase to qualify.
-              </p>
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="add-rewarded">
-                Rewarded Amount (N) <span className="text-destructive">*</span>
-              </Label>
-              <Input
-                id="add-rewarded"
-                placeholder="Enter rewarded amount e.g. 1,000"
-                value={formData.rewardedAmount}
-                onChange={(e) => handleRewardedChange(e.target.value)}
-                className={
-                  formErrors.rewardedAmount ? "border-destructive" : ""
-                }
-              />
-              {formErrors.rewardedAmount && (
-                <p className="text-sm text-destructive">
-                  {formErrors.rewardedAmount}
-                </p>
-              )}
-              <p className="text-xs text-muted-foreground">
-                Amount of discount given when they qualify.
-              </p>
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="add-branch">Applies To</Label>
-              <Select
-                value={formData.branch}
-                onValueChange={(value) => handleInputChange("branch", value)}
-              >
-                <SelectTrigger id="add-branch">
-                  <SelectValue placeholder="Select branch" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">All Branches</SelectItem>
-                  {branches.map((branch) => (
-                    <SelectItem key={branch._id} value={branch._id}>
-                      {branch.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-
-            <div className="flex items-center space-x-2">
-              <Switch
-                id="add-auto-apply"
-                checked={formData.autoApply}
-                onCheckedChange={(checked) =>
-                  handleInputChange("autoApply", checked)
-                }
-              />
-              <Label
-                htmlFor="add-auto-apply"
-                className="text-sm font-normal cursor-pointer"
-              >
-                Automatically apply this reward on next Purchase
-              </Label>
-            </div>
-          </div>
-          <DialogFooter>
-            <Button
-              variant="outline"
-              onClick={() => {
-                setIsAddModalOpen(false);
-                resetForm();
-              }}
-            >
-              <Icon icon="mage:close" className="h-4 w-4 mr-2" />
-              Cancel
-            </Button>
-            <Button
-              onClick={handleAddRule}
-              disabled={operationsLoading}
-              className="bg-pink-500 hover:bg-pink-600"
-            >
-              {operationsLoading ? (
-                <>
-                  <Icon
-                    icon="mage:loader"
-                    className="h-4 w-4 mr-2 animate-spin"
-                  />
-                  Saving...
-                </>
-              ) : (
-                <>
-                  <Icon icon="mage:check" className="h-4 w-4 mr-2" />
-                  Save Rule
-                </>
-              )}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-
-      {/* Edit Rule Modal */}
-      <Dialog open={isEditModalOpen} onOpenChange={setIsEditModalOpen}>
-        <DialogContent className="sm:max-w-[500px]">
-          <DialogHeader>
-            <DialogTitle>Edit Loyalty Rule</DialogTitle>
-            <DialogDescription>
-              Update the eligibility and reward amounts for this loyalty rule.
-            </DialogDescription>
-          </DialogHeader>
-          <div className="space-y-4 py-4">
-            <div className="space-y-2">
-              <Label htmlFor="edit-eligibility">
-                Eligibility (N) <span className="text-destructive">*</span>
-              </Label>
-              <Input
-                id="edit-eligibility"
-                placeholder="Enter eligibility amount e.g. 100,000"
-                value={formData.eligibilityAmount}
-                onChange={(e) => handleEligibilityChange(e.target.value)}
-                className={
-                  formErrors.eligibilityAmount ? "border-destructive" : ""
-                }
-              />
-              {formErrors.eligibilityAmount && (
-                <p className="text-sm text-destructive">
-                  {formErrors.eligibilityAmount}
-                </p>
-              )}
-              <p className="text-xs text-muted-foreground">
-                Minimum customer purchase to qualify.
-              </p>
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="edit-rewarded">
-                Rewarded Amount (N) <span className="text-destructive">*</span>
-              </Label>
-              <Input
-                id="edit-rewarded"
-                placeholder="Enter rewarded amount e.g. 1,000"
-                value={formData.rewardedAmount}
-                onChange={(e) => handleRewardedChange(e.target.value)}
-                className={
-                  formErrors.rewardedAmount ? "border-destructive" : ""
-                }
-              />
-              {formErrors.rewardedAmount && (
-                <p className="text-sm text-destructive">
-                  {formErrors.rewardedAmount}
-                </p>
-              )}
-              <p className="text-xs text-muted-foreground">
-                Amount of discount given when they qualify.
-              </p>
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="edit-branch">Applies To</Label>
-              <Select
-                value={formData.branch}
-                onValueChange={(value) => handleInputChange("branch", value)}
-              >
-                <SelectTrigger id="edit-branch">
-                  <SelectValue placeholder="Select branch" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">All Branches</SelectItem>
-                  {branches.map((branch) => (
-                    <SelectItem key={branch._id} value={branch._id}>
-                      {branch.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-
-            <div className="flex items-center space-x-2">
-              <Switch
-                id="edit-auto-apply"
-                checked={formData.autoApply}
-                onCheckedChange={(checked) =>
-                  handleInputChange("autoApply", checked)
-                }
-              />
-              <Label
-                htmlFor="edit-auto-apply"
-                className="text-sm font-normal cursor-pointer"
-              >
-                Automatically apply this reward on next Purchase
-              </Label>
-            </div>
-          </div>
-          <DialogFooter>
-            <Button
-              variant="outline"
-              onClick={() => {
-                setIsEditModalOpen(false);
-                setSelectedRule(null);
-                resetForm();
-              }}
-            >
-              <Icon icon="mage:close" className="h-4 w-4 mr-2" />
-              Cancel
-            </Button>
-            <Button
-              onClick={handleEditRule}
-              disabled={operationsLoading}
-              className="bg-pink-500 hover:bg-pink-600"
-            >
-              {operationsLoading ? (
-                <>
-                  <Icon
-                    icon="mage:loader"
-                    className="h-4 w-4 mr-2 animate-spin"
-                  />
-                  Saving...
-                </>
-              ) : (
-                <>
-                  <Icon icon="mage:check" className="h-4 w-4 mr-2" />
-                  Save Rule
-                </>
-              )}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-
-      {/* Delete Confirmation Dialog */}
-      <AlertDialog
-        open={isDeleteDialogOpen}
-        onOpenChange={setIsDeleteDialogOpen}
-      >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Delete Loyalty Rule</AlertDialogTitle>
-            <AlertDialogDescription>
-              Are you sure you want to delete this loyalty rule? This action
-              cannot be undone.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel onClick={() => setSelectedRule(null)}>
-              Cancel
-            </AlertDialogCancel>
-            <AlertDialogAction
-              onClick={handleDeleteRule}
-              disabled={operationsLoading}
-              className="bg-destructive hover:bg-destructive/90"
-            >
-              {operationsLoading ? "Deleting..." : "Delete"}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
-    </div>
-  );
+			<Dialog open={levelDialogOpen} onOpenChange={setLevelDialogOpen}>
+				<DialogContent>
+					<DialogHeader>
+						<DialogTitle>Add Redemption Level</DialogTitle>
+					</DialogHeader>
+					<div className="space-y-3">
+						<div className="space-y-2">
+							<Label>Level Name</Label>
+							<Input
+								value={levelForm.name}
+								onChange={(e) =>
+									setLevelForm((p) => ({ ...p, name: e.target.value }))
+								}
+							/>
+						</div>
+						<div className="grid grid-cols-2 gap-3">
+							<div className="space-y-2">
+								<Label>Points Required</Label>
+								<Input
+									type="number"
+									value={levelForm.pointsRequired}
+									onChange={(e) =>
+										setLevelForm((p) => ({
+											...p,
+											pointsRequired: e.target.value,
+										}))
+									}
+								/>
+							</div>
+							<div className="space-y-2">
+								<Label>Reward Value (₦)</Label>
+								<Input
+									type="number"
+									value={levelForm.rewardValue}
+									onChange={(e) =>
+										setLevelForm((p) => ({
+											...p,
+											rewardValue: e.target.value,
+										}))
+									}
+								/>
+							</div>
+						</div>
+						<div className="space-y-2">
+							<Label>Description</Label>
+							<Input
+								value={levelForm.description}
+								onChange={(e) =>
+									setLevelForm((p) => ({ ...p, description: e.target.value }))
+								}
+							/>
+						</div>
+					</div>
+					<DialogFooter>
+						<Button variant="outline" onClick={() => setLevelDialogOpen(false)}>
+							Cancel
+						</Button>
+						<Button onClick={saveLevel}>Save Level</Button>
+					</DialogFooter>
+				</DialogContent>
+			</Dialog>
+		</div>
+	);
 }
