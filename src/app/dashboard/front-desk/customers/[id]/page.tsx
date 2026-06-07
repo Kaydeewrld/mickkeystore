@@ -20,6 +20,11 @@ import { format } from "date-fns";
 import { useCustomer, useCustomerAnalytics, useCustomerRecentActivities } from "@/hooks/useCustomer";
 import { CustomerProfileSkeleton } from "./_components/customer-profile-skeleton";
 import { EditCustomerModal } from "./_components/edit-customer-modal";
+import {
+  getActivityItemNames,
+  formatActivityStatus,
+  formatActivityAmount,
+} from "@/utils/customerActivityDisplay";
 
 const CustomerProfileContent = () => {
   const params = useParams();
@@ -80,6 +85,7 @@ const CustomerProfileContent = () => {
   const discountProgress = useMemo(() => {
     if (!analytics?.tierInfo || !analytics?.nextDiscount) return 0;
     const { min, next } = analytics.tierInfo;
+    if (next == null || next <= min) return 100;
     const range = next - min;
     const current = analytics.totalPurchases - min;
     return Math.min(Math.max((current / range) * 100, 0), 100);
@@ -480,10 +486,12 @@ const CustomerProfileContent = () => {
                   <div className="flex-1">
                     <div className="flex items-center justify-between mb-1">
                       <span className="font-medium text-foreground uppercase">
-                        {activity.seller_item.map((item) => item.product_id.itemName).join(", ")}
+                        {getActivityItemNames(activity)}
                       </span>
                       <span className="text-xs text-muted-foreground">
-                        {formatDate(activity.date_of_receipt)}
+                        {activity.date_of_receipt
+                          ? formatDate(activity.date_of_receipt)
+                          : "—"}
                       </span>
                     </div>
                     <p className="text-sm text-muted-foreground mb-2">
@@ -496,11 +504,11 @@ const CustomerProfileContent = () => {
                           activity.status === 'pending' ? 'text-yellow-500' : 'text-red-500'
                         }`} />
                         <span className="text-sm text-muted-foreground">
-                          {activity.status.charAt(0).toUpperCase() + activity.status.slice(1)}
+                          {formatActivityStatus(activity.status)}
                         </span>
                       </div>
                       <span className="text-sm font-medium text-foreground">
-                        ₦{activity.total.toLocaleString()}
+                        {formatActivityAmount(activity.total)}
                       </span>
                     </div>
                   </div>

@@ -66,7 +66,7 @@ export interface DiscountUsed {
 export interface TierInfo {
 	tier: string;
 	min: number;
-	next: number;
+	next: number | null;
 }
 
 export interface PurchaseHistory {
