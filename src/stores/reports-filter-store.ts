@@ -6,7 +6,7 @@ type ReportsFilterState = {
   branch: string; // Branch ID or "All Branches"
   year: string;
   month: string;
-  day: string;
+  week: string;
   type: string; // For transaction type filter
   status: string; // For status filter
   category: string; // For category filter
@@ -16,7 +16,7 @@ type ReportsFilterState = {
   setBranch: (branch: string) => void;
   setYear: (year: string) => void;
   setMonth: (month: string) => void;
-  setDay: (day: string) => void;
+  setWeek: (week: string) => void;
   setType: (type: string) => void;
   setStatus: (status: string) => void;
   setCategory: (category: string) => void;
@@ -30,7 +30,7 @@ export const useReportsFilterStore = create<ReportsFilterState>((set) => ({
   branch: "All Branches",
   year: new Date().getFullYear().toString(),
   month: new Date().toLocaleString("default", { month: "long" }),
-  day: new Date().toLocaleString("default", { weekday: "long" }),
+  week: "All Weeks",
   type: "All Types",
   status: "All Status",
   category: "All Categories",
@@ -40,7 +40,7 @@ export const useReportsFilterStore = create<ReportsFilterState>((set) => ({
   setBranch: (branch) => set({ branch }),
   setYear: (year) => set({ year }),
   setMonth: (month) => set({ month }),
-  setDay: (day) => set({ day }),
+  setWeek: (week) => set({ week }),
   setType: (type) => set({ type }),
   setStatus: (status) => set({ status }),
   setCategory: (category) => set({ category }),
@@ -52,7 +52,7 @@ export const useReportsFilterStore = create<ReportsFilterState>((set) => ({
       branch: "All Branches",
       year: new Date().getFullYear().toString(),
       month: new Date().toLocaleString("default", { month: "long" }),
-      day: new Date().toLocaleString("default", { weekday: "long" }),
+      week: "All Weeks",
       type: "All Types",
       status: "All Status",
       category: "All Categories",

@@ -187,6 +187,13 @@ export const crossMessagingApi = {
       .get<GetCrossMessagesResponse>(baseUrl, { params })
       .then((res) => res.data),
 
+  verifyInstagramConnection: () =>
+    api
+      .get<{ success: boolean; message?: string; error?: string }>(
+        `${baseUrl}/verify/instagram`
+      )
+      .then((res) => res.data),
+
   /**
    * Instagram webhook event handler
    * POST /api/messages/webhook/instagram

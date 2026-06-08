@@ -207,7 +207,7 @@ export function CreateCustomerModal({
 
 		const customerData: CreateCustomerRequest = {
 			name: `${formData.firstName} ${formData.lastName}`,
-			email: formData.email ?? "",
+			...(formData.email?.trim() ? { email: formData.email.trim() } : {}),
 			phoneNumber: formData.contactNumber,
 			address: formData.address,
 			type: customerType.toLowerCase() as "individual" | "business",
@@ -251,7 +251,7 @@ export function CreateCustomerModal({
 				<DialogHeader>
 					<DialogTitle>New Customer</DialogTitle>
 					<DialogDescription>
-						Add a new customer to your system
+						Add a new customer to your system. Email is optional.
 					</DialogDescription>
 				</DialogHeader>
 
@@ -372,14 +372,15 @@ export function CreateCustomerModal({
 						</div>
 
 						<div className="space-y-2">
-							<Label htmlFor="email">Email Address</Label>
+							<Label htmlFor="email">Email Address (optional)</Label>
 							<Input
 								id="email"
-								type="email"
+								type="text"
+								inputMode="email"
 								name="email"
 								value={formData.email}
 								onChange={handleInputChange}
-								placeholder="Email Address"
+								placeholder="Email Address (optional)"
 							/>
 						</div>
 

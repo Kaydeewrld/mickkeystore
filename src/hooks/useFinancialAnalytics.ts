@@ -1,4 +1,5 @@
-import { useState, useEffect, useCallback, useMemo } from 'react';
+import { useMemo, useCallback } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { superAdminApi, FinancialAnalytics } from '../api/superAdminApi';
 
 export interface UseFinancialAnalyticsParams {
@@ -16,58 +17,62 @@ export interface UseFinancialAnalyticsReturn {
   clearError: () => void;
 }
 
-export const useFinancialAnalytics = (params?: UseFinancialAnalyticsParams): UseFinancialAnalyticsReturn => {
-  const [data, setData] = useState<FinancialAnalytics | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-
-  // Create a stable reference for params to prevent infinite loops
-  const stableParams = useMemo(() => {
+export const useFinancialAnalytics = (
+  params?: UseFinancialAnalyticsParams
+): UseFinancialAnalyticsReturn => {
+  const queryParams = useMemo(() => {
     if (!params) return undefined;
-    
+
     const cleanParams: UseFinancialAnalyticsParams = {};
-    if (params.branch !== undefined) cleanParams.branch = params.branch;
-    if (params.period !== undefined) cleanParams.period = params.period;
-    if (params.start_date !== undefined) cleanParams.start_date = params.start_date;
-    if (params.end_date !== undefined) cleanParams.end_date = params.end_date;
-    
-    return cleanParams;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    if (params.branch) cleanParams.branch = params.branch;
+    if (params.period) cleanParams.period = params.period;
+    if (params.start_date) cleanParams.start_date = params.start_date;
+    if (params.end_date) cleanParams.end_date = params.end_date;
+
+    return Object.keys(cleanParams).length > 0 ? cleanParams : undefined;
   }, [params?.branch, params?.period, params?.start_date, params?.end_date]);
 
-  const fetchAnalytics = useCallback(async () => {
-    try {
-      setLoading(true);
-      setError(null);
-      
-      const response = await superAdminApi.getFinancialAnalytics(stableParams);
-      
-      if (response.data && response.data.success && response.data.data) {
-        setData(response.data.data);
-      } else {
-        setError('Failed to fetch financial analytics');
+  const {
+    data,
+    isLoading,
+    isFetching,
+    error: queryError,
+    refetch: queryRefetch,
+  } = useQuery({
+    queryKey: ['financialAnalytics', queryParams] as const,
+    queryFn: async (): Promise<FinancialAnalytics> => {
+      const response = await superAdminApi.getFinancialAnalytics(queryParams);
+
+      if (response.data?.success && response.data.data) {
+        return response.data.data;
       }
-    } catch (err: unknown) {
-      console.error('Error fetching financial analytics:', err);
-      setError((err as { response?: { data?: { message?: string } } }).response?.data?.message || 'Failed to load financial data');
-    } finally {
-      setLoading(false);
-    }
-  }, [stableParams]);
+
+      throw new Error('Failed to fetch financial analytics');
+    },
+    staleTime: 0,
+  });
+
+  const refetch = useCallback(async () => {
+    await queryRefetch();
+  }, [queryRefetch]);
 
   const clearError = useCallback(() => {
-    setError(null);
+    // Errors clear automatically on the next successful refetch.
   }, []);
 
-  useEffect(() => {
-    fetchAnalytics();
-  }, [fetchAnalytics]);
+  const error = queryError
+    ? queryError instanceof Error
+      ? queryError.message
+      : (
+          queryError as { response?: { data?: { message?: string } } }
+        ).response?.data?.message || 'Failed to load financial data'
+    : null;
 
   return {
-    data,
-    loading,
+    data: data ?? null,
+    loading: isLoading || isFetching,
     error,
-    refetch: fetchAnalytics,
+    refetch,
     clearError,
   };
 };

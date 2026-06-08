@@ -145,7 +145,9 @@ export const TaskDetailsModal: React.FC<TaskDetailsModalProps> = ({
 
           {/* Footer Info */}
           <div className="flex justify-between items-center text-xs text-muted-foreground">
-            <span>Created by: {task.createdBy || "Alex Manager"}</span>
+            <span>
+              Created by: {task.createdBy?.trim() || "Unknown"}
+            </span>
             <span>Task ID: #{task.id}</span>
           </div>
         </div>

@@ -70,6 +70,49 @@ export interface TaskSearchParams {
   sortOrder?: 'asc' | 'desc';
 }
 
+export interface TaskViewModel {
+  id: string;
+  title: string;
+  description: string;
+  assignedTo: string;
+  department: string;
+  dueDate: string;
+  priority: "High" | "Medium" | "Low";
+  status: "Pending" | "In Progress" | "Completed";
+  tags?: string[];
+  createdBy?: string;
+  overdue?: boolean;
+}
+
+export function formatTaskCreatorName(
+  createdBy?: Task["createdBy"] | string | null,
+): string | undefined {
+  if (!createdBy) return undefined;
+  if (typeof createdBy === "string") {
+    const trimmed = createdBy.trim();
+    return trimmed || undefined;
+  }
+  const name = `${createdBy.firstName || ""} ${createdBy.lastName || ""}`.trim();
+  return name || createdBy.staffId || undefined;
+}
+
+export function mapApiTaskToViewTask(task: Task): TaskViewModel {
+  return {
+    id: task._id,
+    title: task.name,
+    description: task.description,
+    assignedTo:
+      `${task.user?.firstName || ""} ${task.user?.lastName || ""}`.trim() ||
+      "Unassigned",
+    department: task.task_type,
+    dueDate: new Date(task.finish_date).toLocaleDateString(),
+    priority: "Medium",
+    status: task.status === "in process" ? "In Progress" : "Completed",
+    createdBy: formatTaskCreatorName(task.createdBy),
+    overdue: new Date(task.finish_date) < new Date(),
+  };
+}
+
 export interface TaskStats {
   totalTasks: number;
   inProcessTasks: number;

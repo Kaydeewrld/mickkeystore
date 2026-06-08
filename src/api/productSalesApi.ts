@@ -328,10 +328,18 @@ export interface ProductSalesSearchParams {
 	branch?: string;
 }
 
+export interface EmailReceiptStatus {
+	requested: boolean;
+	sent: boolean;
+	recipients?: string[];
+	error?: string;
+}
+
 export interface ProductSalesResponse {
 	success: boolean;
 	message: string;
 	data: ProductSales;
+	email_receipt_status?: EmailReceiptStatus;
 }
 
 export interface ProductSalesListResponse {

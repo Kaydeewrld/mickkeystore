@@ -25,20 +25,9 @@ import {
 import { toast } from "sonner";
 import { AxiosError } from "axios";
 import { useEmployees } from "../../super-admin/hooks/useEmployees";
+import { mapApiTaskToViewTask, TaskViewModel } from "@/api/tasksApi";
 
-interface Task {
-  id: string;
-  title: string;
-  description: string;
-  assignedTo: string;
-  department: string;
-  dueDate: string;
-  priority: "High" | "Medium" | "Low";
-  status: "Pending" | "In Progress" | "Completed";
-  tags?: string[];
-  createdBy?: string;
-  overdue?: boolean;
-}
+type Task = TaskViewModel;
 
 function TaskManagement() {
   const [selectedEmployeeId, setSelectedEmployeeId] = useState<string>("");
@@ -433,43 +422,14 @@ function TaskManagement() {
 
               <div className="flex gap-2">
                 <button
-                  onClick={() =>
-                    handleViewDetails({
-                      id: task._id,
-                      title: task.name,
-                      description: task.description,
-                      assignedTo: `${task.user?.firstName} ${task.user?.lastName}`,
-                      department: task.task_type,
-                      dueDate: new Date(task.finish_date).toLocaleDateString(),
-                      priority: "Medium",
-                      status:
-                        task.status === "in process"
-                          ? "In Progress"
-                          : "Completed",
-                      overdue: new Date(task.finish_date) < new Date(),
-                    })
-                  }
+                  onClick={() => handleViewDetails(mapApiTaskToViewTask(task))}
                   className="flex-1 px-3 py-2 border text-foreground border-input rounded-lg text-sm hover:bg-muted"
                 >
                   View Details
                 </button>
                 {task.status === "in process" && (
                   <button
-                    onClick={() =>
-                      handleStartTask({
-                        id: task._id,
-                        title: task.name,
-                        description: task.description,
-                        assignedTo: `${task.user?.firstName} ${task.user?.lastName}`,
-                        department: task.task_type,
-                        dueDate: new Date(
-                          task.finish_date
-                        ).toLocaleDateString(),
-                        priority: "Medium",
-                        status: "In Progress",
-                        overdue: new Date(task.finish_date) < new Date(),
-                      })
-                    }
+                    onClick={() => handleStartTask(mapApiTaskToViewTask(task))}
                     className="flex-1 px-3 py-2 bg-primary text-primary-foreground rounded-lg text-sm hover:bg-primary/90"
                   >
                     Start

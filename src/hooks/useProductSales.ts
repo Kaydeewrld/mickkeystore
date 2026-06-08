@@ -1,5 +1,10 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
-import { productSalesApi, ProductSales, ProductSalesSearchParams, CreateProductSalesRequest, UpdateProductSalesRequest } from '../api/productSalesApi';
+import { productSalesApi, ProductSales, ProductSalesSearchParams, CreateProductSalesRequest, UpdateProductSalesRequest, EmailReceiptStatus } from '../api/productSalesApi';
+
+export interface CreateSaleResult {
+  sale: ProductSales;
+  emailReceiptStatus?: EmailReceiptStatus;
+}
 
 export interface UseProductSalesParams extends ProductSalesSearchParams {
   autoFetch?: boolean;
@@ -17,7 +22,7 @@ export interface UseProductSalesReturn {
   } | null;
   refetch: () => Promise<void>;
   clearError: () => void;
-  createSale: (saleData: CreateProductSalesRequest, onError?: (error: string) => void) => Promise<ProductSales | null>;
+  createSale: (saleData: CreateProductSalesRequest, onError?: (error: string) => void) => Promise<CreateSaleResult | null>;
   updateSale: (id: string, updateData: UpdateProductSalesRequest) => Promise<ProductSales | null>;
   deleteSale: (id: string) => Promise<boolean>;
 }
@@ -87,15 +92,17 @@ export const useProductSales = (params?: UseProductSalesParams): UseProductSales
     setError(null);
   }, []);
 
-  const createSale = useCallback(async (saleData: CreateProductSalesRequest, onError?: (error: string) => void): Promise<ProductSales | null> => {
+  const createSale = useCallback(async (saleData: CreateProductSalesRequest, onError?: (error: string) => void): Promise<CreateSaleResult | null> => {
     try {
       setError(null);
       const response = await productSalesApi.createProductSales(saleData);
       
       if (response.data.success ) {
-        // Add the new sale to the beginning of the list
         setSales(prev => [response.data.data, ...prev]);
-        return response.data.data;
+        return {
+          sale: response.data.data,
+          emailReceiptStatus: response.data.email_receipt_status,
+        };
       } else {
         setError('Failed to create product sale');
         onError?.(response.data.message);

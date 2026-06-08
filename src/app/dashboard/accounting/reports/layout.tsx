@@ -31,7 +31,8 @@ import { useBranches } from "../../../../hooks/useBranches";
 import { useReportsFilterStore } from "../../../../stores/reports-filter-store";
 import {
   buildFinancialAnalyticsParams,
-  getDateRangeFromYearMonth,
+  getReportDateRange,
+  REPORT_WEEKS,
   getMonthNumber,
 } from "../../../../lib/reports-filter-utils";
 import { useAuth } from "../../../../hooks/useAuth";
@@ -54,7 +55,7 @@ export default function ReportsLayout({ children }: ReportsLayoutProps) {
      branch,
      year,
      month,
-     day,
+     week,
      type,
      status,
      category,
@@ -62,7 +63,7 @@ export default function ReportsLayout({ children }: ReportsLayoutProps) {
      setBranch,
      setYear,
      setMonth,
-     setDay,
+     setWeek,
      setType,
      setStatus,
       setCategory,
@@ -126,16 +127,10 @@ export default function ReportsLayout({ children }: ReportsLayoutProps) {
     "December",
   ];
 
-  // Generate day options
-  const days = [
-    "Monday",
-    "Tuesday",
-    "Wednesday",
-    "Thursday",
-    "Friday",
-    "Saturday",
-    "Sunday",
-  ];
+  const reportDateRange = useMemo(
+    () => getReportDateRange({ year, month, week, startDate, endDate }),
+    [year, month, week, startDate, endDate]
+  );
 
   // Generate year options (current year and previous 5 years)
   const currentYear = new Date().getFullYear();
@@ -379,7 +374,7 @@ export default function ReportsLayout({ children }: ReportsLayoutProps) {
       };
 
        // Fetch transactions
-       const dateRange = getDateRangeFromYearMonth(year, month);
+       const dateRange = getReportDateRange({ year, month, week, startDate, endDate });
        const params = {
          page: 1,
          limit: 100,
@@ -392,8 +387,8 @@ export default function ReportsLayout({ children }: ReportsLayoutProps) {
              ? (status.toLowerCase() as any)
              : undefined,
          branch: branch === "All Branches" ? undefined : branch,
-         start_date: startDate || dateRange.start,
-         end_date: endDate || dateRange.end,
+         start_date: dateRange.start,
+         end_date: dateRange.end,
        };
       const response = await accountingApi.getTransactions(params);
       const transactions = response.data.data || [];
@@ -420,8 +415,8 @@ export default function ReportsLayout({ children }: ReportsLayoutProps) {
        doc.setFontSize(10);
        doc.setTextColor(0, 0, 0);
        doc.setFont("helvetica", "normal");
-       const dateText = startDate && endDate ? `${startDate} to ${endDate}` : `${month} ${year}`;
-       const filterText = `Branch: ${selectedBranchName} | Period: ${dateText} | Category: ${category} | Status: ${status}`;
+       const dateText = `${reportDateRange.start} to ${reportDateRange.end}`;
+       const filterText = `Branch: ${selectedBranchName} | Period: ${dateText}${week !== "All Weeks" ? ` (${week})` : ""} | Category: ${category} | Status: ${status}`;
        doc.text(filterText, pageWidth / 2, yPos, { align: "center" });
       yPos += 10;
 
@@ -537,6 +532,7 @@ export default function ReportsLayout({ children }: ReportsLayoutProps) {
            branch: branch === "All Branches" ? undefined : branch,
            year,
            month,
+           week,
            period: period as "week" | "month" | "quarter" | "year",
            startDate,
            endDate,
@@ -572,8 +568,8 @@ export default function ReportsLayout({ children }: ReportsLayoutProps) {
        doc.setFontSize(10);
        doc.setTextColor(0, 0, 0);
        doc.setFont("helvetica", "normal");
-       const dateText = startDate && endDate ? `${startDate} to ${endDate}` : `${month} ${year}`;
-       const headerInfo = `Branch: ${selectedBranchName} | Period: ${dateText} (${period}) | Date Generated: ${new Date().toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })}`;
+       const dateText = `${reportDateRange.start} to ${reportDateRange.end}`;
+       const headerInfo = `Branch: ${selectedBranchName} | Period: ${dateText}${week !== "All Weeks" ? ` (${week})` : ""} | Date Generated: ${new Date().toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })}`;
        doc.text(headerInfo, pageWidth / 2, yPos, { align: "center" });
       yPos += 10;
 
@@ -776,6 +772,7 @@ export default function ReportsLayout({ children }: ReportsLayoutProps) {
            branch: branch === "All Branches" ? undefined : branch,
            year,
            month,
+           week,
            period: period as "week" | "month" | "quarter" | "year",
            startDate,
            endDate,
@@ -816,8 +813,8 @@ export default function ReportsLayout({ children }: ReportsLayoutProps) {
        doc.setFontSize(10);
        doc.setTextColor(0, 0, 0);
        doc.setFont("helvetica", "normal");
-       const dateText = startDate && endDate ? `${startDate} to ${endDate}` : `${month} ${year}`;
-       const headerInfo = `Branch: ${selectedBranchName} | Period: ${dateText} (${period}) | Date Generated: ${new Date().toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })}`;
+       const dateText = `${reportDateRange.start} to ${reportDateRange.end}`;
+       const headerInfo = `Branch: ${selectedBranchName} | Period: ${dateText}${week !== "All Weeks" ? ` (${week})` : ""} | Date Generated: ${new Date().toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })}`;
        doc.text(headerInfo, pageWidth / 2, yPos, { align: "center" });
       yPos += 10;
 
@@ -1194,14 +1191,14 @@ export default function ReportsLayout({ children }: ReportsLayoutProps) {
           </SelectContent>
         </Select>
 
-        <Select value={day} onValueChange={setDay}>
+        <Select value={week} onValueChange={setWeek}>
           <SelectTrigger className="w-[150px] text-sm">
-            <SelectValue placeholder="Select Day" />
+            <SelectValue placeholder="All Weeks" />
           </SelectTrigger>
           <SelectContent>
-            {days.map((dayOption) => (
-              <SelectItem key={dayOption} value={dayOption}>
-                {dayOption}
+            {REPORT_WEEKS.map((weekOption) => (
+              <SelectItem key={weekOption} value={weekOption}>
+                {weekOption}
               </SelectItem>
             ))}
           </SelectContent>

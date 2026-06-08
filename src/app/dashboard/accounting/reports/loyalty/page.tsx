@@ -19,33 +19,20 @@ import {
 import { Loader2 } from "lucide-react";
 import { useLoyaltyReports } from "@/hooks/useLoyaltyProgram";
 import { useReportsFilterStore } from "@/stores/reports-filter-store";
+import { getReportDateRange } from "@/lib/reports-filter-utils";
 
 export default function LoyaltyReportsPage() {
-	const { branch, year, month } = useReportsFilterStore();
+	const { branch, year, month, week } = useReportsFilterStore();
 
-	const monthMap: Record<string, string> = {
-		January: "01",
-		February: "02",
-		March: "03",
-		April: "04",
-		May: "05",
-		June: "06",
-		July: "07",
-		August: "08",
-		September: "09",
-		October: "10",
-		November: "11",
-		December: "12",
-	};
-
-	const startDate =
+	const dateRange =
 		year && month
-			? `${year}-${monthMap[month] || "01"}-01`
+			? getReportDateRange({ year, month, week })
 			: undefined;
 
 	const { data: reports, isLoading } = useLoyaltyReports({
 		branch: branch !== "All Branches" ? branch : undefined,
-		start_date: startDate,
+		start_date: dateRange?.start,
+		end_date: dateRange?.end,
 	});
 
 	if (isLoading) {

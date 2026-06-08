@@ -14,6 +14,7 @@ import { useAvailableImeis } from "@/hooks/useAvailableImeis";
 import { loyaltyApi, LoyaltyDiscount } from "@/api/loyaltyApi";
 import { superAdminProductsApi } from "@/api/superAdminProductsApi";
 import { toast } from "sonner";
+import { notifyEmailReceiptStatus } from "@/lib/emailReceiptFeedback";
 import {
 	Select,
 	SelectContent,
@@ -71,6 +72,7 @@ import {
 	DialogHeader,
 	DialogTitle,
 } from "@/components/ui/dialog";
+import { optionalCustomerEmailSchema } from "@/lib/customerValidation";
 
 // Form schema
 const receiptFormSchema = z.object({
@@ -123,12 +125,7 @@ type ReceiptFormValues = z.infer<typeof receiptFormSchema>;
 // Customer creation schema
 const customerFormSchema = z.object({
 	name: z.string().min(1, "Name is required"),
-	email: z
-		.string()
-		.refine((val) => val === "" || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val), {
-			message: "Invalid email address",
-		})
-		.optional(),
+	email: optionalCustomerEmailSchema,
 	phoneNumber: z.string().min(1, "Phone number is required"),
 	address: z.string().min(1, "Address is required"),
 	type: z.enum(["individual", "business"]).refine((val) => val !== undefined, {
@@ -819,6 +816,7 @@ function NewSalesReceipt() {
 
 			if (result) {
 				toast.success("Receipt created successfully!");
+				notifyEmailReceiptStatus(result.emailReceiptStatus);
 
 				// Print receipt if requested
 				if (shouldPrint) {
@@ -2384,7 +2382,8 @@ function NewSalesReceipt() {
 										<FormLabel className="text-foreground">Email</FormLabel>
 										<FormControl>
 											<Input
-												type="email"
+												type="text"
+												inputMode="email"
 												placeholder="customer@example.com (optional)"
 												{...field}
 											/>

@@ -1,4 +1,5 @@
 import { api } from "./apiService";
+import { sanitizeCreateCustomerRequest } from "@/lib/customerValidation";
 
 // ===== CUSTOMER TYPES =====
 
@@ -221,7 +222,10 @@ export interface CustomerRecentActivitiesResponse {
 export const customersApi = {
 	// Create a new customer
 	createCustomer: async (customerData: CreateCustomerRequest) => {
-		return api.post<CreateCustomerResponse>("/customers", customerData);
+		return api.post<CreateCustomerResponse>(
+			"/customers",
+			sanitizeCreateCustomerRequest(customerData),
+		);
 	},
 
 	// Get all customers

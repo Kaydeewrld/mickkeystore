@@ -17,6 +17,60 @@ export function getMonthNumber(monthName: string): string {
   return MONTH_NAME_TO_NUMBER[monthName] || "01";
 }
 
+export const REPORT_WEEKS = [
+  "All Weeks",
+  "Week 1",
+  "Week 2",
+  "Week 3",
+  "Week 4",
+  "Week 5",
+] as const;
+
+export type ReportWeek = (typeof REPORT_WEEKS)[number];
+
+export function getDateRangeFromYearMonthWeek(
+  year: string,
+  month: string,
+  week: string = "All Weeks"
+): { start: string; end: string } {
+  const fullMonth = getDateRangeFromYearMonth(year, month);
+  if (!week || week === "All Weeks") return fullMonth;
+
+  const weekNum = parseInt(week.replace("Week ", ""), 10);
+  if (!Number.isFinite(weekNum) || weekNum < 1) return fullMonth;
+
+  const monthNum = getMonthNumber(month);
+  const yearNum = parseInt(year, 10);
+  const monthIndex = parseInt(monthNum, 10);
+  const lastDay = new Date(yearNum, monthIndex, 0).getDate();
+  const startDay = (weekNum - 1) * 7 + 1;
+
+  if (startDay > lastDay) return fullMonth;
+
+  const endDay = Math.min(weekNum * 7, lastDay);
+
+  return {
+    start: `${year}-${monthNum}-${String(startDay).padStart(2, "0")}`,
+    end: `${year}-${monthNum}-${String(endDay).padStart(2, "0")}`,
+  };
+}
+
+export function getReportDateRange(options: {
+  year: string;
+  month: string;
+  week?: string;
+  startDate?: string;
+  endDate?: string;
+}): { start: string; end: string } {
+  const { year, month, week, startDate, endDate } = options;
+  const monthRange = getDateRangeFromYearMonthWeek(year, month, week);
+
+  return {
+    start: startDate || monthRange.start,
+    end: endDate || monthRange.end,
+  };
+}
+
 export function getDateRangeFromYearMonth(
   year: string,
   month: string
@@ -35,7 +89,37 @@ export function getDateRangeFromYearMonth(
 export type FinancialPeriod = "week" | "month" | "quarter" | "year" | "custom";
 
 function formatDate(date: Date): string {
-  return date.toISOString().split("T")[0];
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+
+export function getPeriodLabel(
+  period: "week" | "month" | "quarter" | "year"
+): string {
+  const labels: Record<typeof period, string> = {
+    week: "This Week",
+    month: "This Month",
+    quarter: "This Quarter",
+    year: "This Year",
+  };
+  return labels[period];
+}
+
+export function formatDateRangeLabel(start: string, end: string): string {
+  try {
+    const startDate = new Date(`${start}T00:00:00`);
+    const endDate = new Date(`${end}T00:00:00`);
+    const formatter = new Intl.DateTimeFormat("en-GB", {
+      day: "numeric",
+      month: "short",
+      year: "numeric",
+    });
+    return `${formatter.format(startDate)} – ${formatter.format(endDate)}`;
+  } catch {
+    return `${start} – ${end}`;
+  }
 }
 
 export function getDateRangeFromPeriod(
@@ -72,6 +156,7 @@ export function buildFinancialAnalyticsParams(options: {
   branch?: string;
   year?: string;
   month?: string;
+  week?: string;
   period?: FinancialPeriod;
   startDate?: string;
   endDate?: string;
@@ -81,7 +166,7 @@ export function buildFinancialAnalyticsParams(options: {
   start_date?: string;
   end_date?: string;
 } {
-  const { branch, year, month, period, startDate, endDate } = options;
+  const { branch, year, month, week, period, startDate, endDate } = options;
 
   if (startDate && endDate) {
     return {
@@ -93,7 +178,7 @@ export function buildFinancialAnalyticsParams(options: {
   }
 
   if (year && month) {
-    const range = getDateRangeFromYearMonth(year, month);
+    const range = getDateRangeFromYearMonthWeek(year, month, week);
     return {
       branch,
       period: "custom",

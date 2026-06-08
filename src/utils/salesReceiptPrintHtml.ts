@@ -1,6 +1,6 @@
 /**
  * Builds a self-contained HTML document for printing sales receipts.
- * Escapes all user-provided text for safe embedding in HTML.
+ * Optimised for 80mm thermal printers (high contrast, no grey fills).
  */
 
 export function escapeHtml(raw: string | number | undefined | null): string {
@@ -21,6 +21,15 @@ export function formatReceiptCurrency(amount: number): string {
 		maximumFractionDigits: 2,
 	}).format(Number.isFinite(amount) ? amount : 0);
 }
+
+/** Default terms shown at the bottom of printed receipts. Override via build options. */
+export const DEFAULT_RECEIPT_TERMS: string[] = [
+	"All sales are final. Returns or exchanges are only accepted for faulty items within the stated warranty period, with this receipt.",
+	"Devices must be returned with the same IMEI/serial number shown on this receipt.",
+	"Trade-in and swap values are final once accepted and recorded on this receipt.",
+	"MickkyStore is not responsible for personal data left on returned or traded devices.",
+	"Warranty does not cover physical damage, liquid damage, or unauthorised repairs.",
+];
 
 export interface SalesReceiptPrintValues {
 	reference?: string;
@@ -60,11 +69,19 @@ export interface BuildSalesReceiptPrintHtmlOptions {
 	totalDiscount: number;
 	counterBalance: number;
 	total: number;
+	/** Custom terms lines; defaults to DEFAULT_RECEIPT_TERMS */
+	termsAndConditions?: string[];
 }
 
 function displayOrDash(value: string | undefined): string {
 	const t = value?.trim();
 	return t ? escapeHtml(t) : "—";
+}
+
+function renderTermsList(terms: string[]): string {
+	return terms
+		.map((line, index) => `<li>${escapeHtml(line)}</li>`)
+		.join("");
 }
 
 export function buildSalesReceiptPrintHtml(
@@ -86,6 +103,7 @@ export function buildSalesReceiptPrintHtml(
 		totalDiscount,
 		counterBalance,
 		total,
+		termsAndConditions = DEFAULT_RECEIPT_TERMS,
 	} = opts;
 
 	const ref = e(values.reference ?? "");
@@ -104,13 +122,13 @@ export function buildSalesReceiptPrintHtml(
 			const line = fc((item.price || 0) * item.quantity);
 			const imeiRow =
 				item.selectedImeis && item.selectedImeis.length > 0
-					? `<tr class="imei-row"><td colspan="4"><span class="imei-label">IMEI/SKU:</span> <span class="imei-value">${item.selectedImeis.map((i) => e(i)).join(" · ")}</span></td></tr>`
+					? `<tr class="imei-row"><td colspan="4"><strong>IMEI/SKU:</strong> ${item.selectedImeis.map((i) => e(i)).join(", ")}</td></tr>`
 					: "";
 			return `<tr>
-          <td class="col-item">${name}</td>
-          <td class="col-qty">${qty}</td>
-          <td class="col-num">${unit}</td>
-          <td class="col-num">${line}</td>
+          <td>${name}</td>
+          <td class="center">${qty}</td>
+          <td class="right">${unit}</td>
+          <td class="right">${line}</td>
         </tr>${imeiRow}`;
 		})
 		.join("");
@@ -120,9 +138,9 @@ export function buildSalesReceiptPrintHtml(
 			? buyerItems
 					.map(
 						(item) => `<tr>
-          <td class="col-item">${e(item.itemName)}</td>
-          <td class="col-qty">${e(item.quantity)}</td>
-          <td class="col-num" colspan="2">${fc((item.costPrice || 0) * item.quantity)}</td>
+          <td>${e(item.itemName)}</td>
+          <td class="center">${e(item.quantity)}</td>
+          <td class="right" colspan="2">${fc((item.costPrice || 0) * item.quantity)}</td>
         </tr>`,
 					)
 					.join("")
@@ -130,17 +148,14 @@ export function buildSalesReceiptPrintHtml(
 
 	const swapTableSection =
 		salesType === "swap" && buyerItems.length > 0
-			? `<div class="section">
-        <div class="section-title">Trade-in items (received)</div>
-        <table class="items-table swap-table">
-          <colgroup>
-            <col class="w-item" /><col class="w-qty" /><col class="w-num" span="2" />
-          </colgroup>
+			? `<div class="block">
+        <p class="block-title">Trade-in items (received)</p>
+        <table>
           <thead>
             <tr>
               <th>Item</th>
-              <th>Qty</th>
-              <th class="text-right" colspan="2">Credit value</th>
+              <th class="center">Qty</th>
+              <th class="right" colspan="2">Credit</th>
             </tr>
           </thead>
           <tbody>${buyerRowsHtml}</tbody>
@@ -151,35 +166,38 @@ export function buildSalesReceiptPrintHtml(
 	const totalsSwap =
 		salesType === "swap"
 			? `
-        <div class="total-row"><span>Items sold to customer</span><span>${fc(subTotal)}</span></div>
-        <div class="total-row"><span>Trade-in credit</span><span>−${fc(buyerItemsTotal)}</span></div>
-        <div class="total-row subline"><span>Sub total</span><span>${fc(swapNetSubTotal)}</span></div>
-        <div class="total-row"><span>VAT (on trade-in)</span><span>${fc(swapVAT)}</span></div>
-        ${deliveryFee > 0 ? `<div class="total-row"><span>Delivery fee</span><span>${fc(deliveryFee)}</span></div>` : ""}`
+        <div class="row"><span>Items sold</span><span>${fc(subTotal)}</span></div>
+        <div class="row"><span>Trade-in credit</span><span>-${fc(buyerItemsTotal)}</span></div>
+        <div class="row bold"><span>Sub total</span><span>${fc(swapNetSubTotal)}</span></div>
+        <div class="row"><span>VAT (trade-in)</span><span>${fc(swapVAT)}</span></div>
+        ${deliveryFee > 0 ? `<div class="row"><span>Delivery fee</span><span>${fc(deliveryFee)}</span></div>` : ""}`
 			: `
-        <div class="total-row"><span>Subtotal</span><span>${fc(subTotal)}</span></div>
-        ${deliveryFee > 0 ? `<div class="total-row"><span>Delivery fee</span><span>${fc(deliveryFee)}</span></div>` : ""}`;
+        <div class="row"><span>Subtotal</span><span>${fc(subTotal)}</span></div>
+        ${deliveryFee > 0 ? `<div class="row"><span>Delivery fee</span><span>${fc(deliveryFee)}</span></div>` : ""}`;
 
 	const discountRow =
 		totalDiscount > 0
-			? `<div class="total-row muted"><span>Discount</span><span>−${fc(totalDiscount)}</span></div>`
+			? `<div class="row"><span>Discount</span><span>-${fc(totalDiscount)}</span></div>`
 			: "";
 	const counterRow =
 		counterBalance > 0
-			? `<div class="total-row muted"><span>Counter balance</span><span>−${fc(counterBalance)}</span></div>`
+			? `<div class="row"><span>Counter balance</span><span>-${fc(counterBalance)}</span></div>`
 			: "";
 
 	const noteSection = values.customer_note?.trim()
 		? `<div class="note"><strong>Note:</strong> ${e(values.customer_note)}</div>`
 		: "";
 
-	const branchMeta = branchName
-		? `<div class="meta-cell"><span class="meta-label">Branch</span><span class="meta-value">${e(branchName)}</span></div>`
+	const bankRow = values.bank?.trim()
+		? `<div class="row"><span class="label">Bank</span><span>${e(values.bank)}</span></div>`
 		: "";
 
-	const bankRow = values.bank?.trim()
-		? `<div class="info-row"><span class="label">Bank</span><span class="value">${e(values.bank)}</span></div>`
+	const branchRow = branchName
+		? `<div class="row"><span class="label">Branch</span><span>${e(branchName)}</span></div>`
 		: "";
+
+	const saleTypeLabel =
+		salesType === "swap" ? "SWAP TRANSACTION" : "STANDARD SALE";
 
 	return `<!DOCTYPE html>
 <html lang="en">
@@ -188,244 +206,212 @@ export function buildSalesReceiptPrintHtml(
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Receipt ${ref}</title>
   <style>
-    html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    /* Thermal-friendly: black text only, no grey fills */
+    @page {
+      size: 80mm auto;
+      margin: 2mm 3mm;
+    }
     @media print {
-      @page { size: A4 portrait; margin: 10mm 12mm; }
-      body { margin: 0 !important; padding: 0 !important; background: #fff !important; }
+      html, body {
+        width: 80mm;
+        margin: 0 !important;
+        padding: 0 !important;
+        background: #fff !important;
+        color: #000 !important;
+        -webkit-print-color-adjust: economy;
+        print-color-adjust: economy;
+      }
     }
     *, *::before, *::after { box-sizing: border-box; }
     body {
-      margin: 0;
-      padding: 14px 12px;
-      font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      margin: 0 auto;
+      padding: 4mm 3mm;
+      max-width: 80mm;
+      font-family: Arial, Helvetica, sans-serif;
       font-size: 11px;
-      line-height: 1.45;
-      color: #1a1a1a;
+      line-height: 1.4;
+      color: #000;
       background: #fff;
     }
-    .receipt {
-      max-width: 720px;
-      margin: 0 auto;
+    .receipt { width: 100%; }
+    .center { text-align: center; }
+    .right { text-align: right; }
+    .bold { font-weight: bold; }
+    .divider {
+      border: none;
+      border-top: 1px dashed #000;
+      margin: 8px 0;
     }
-    .header {
-      text-align: center;
-      padding-bottom: 10px;
-      margin-bottom: 12px;
-      border-bottom: 2px solid #1a1a1a;
+    .divider-solid {
+      border: none;
+      border-top: 2px solid #000;
+      margin: 8px 0;
     }
-    .header h1 {
-      margin: 0 0 4px;
-      font-size: 20px;
-      font-weight: 800;
-      letter-spacing: 0.12em;
-    }
-    .header .tagline { font-size: 10px; color: #555; margin: 0; }
-    .type-pill {
-      display: inline-block;
-      margin-top: 8px;
-      padding: 3px 10px;
-      font-size: 9px;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.06em;
-      border-radius: 3px;
-      background: #1a1a1a;
-      color: #fff;
-    }
-    .meta-bar {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
-      gap: 8px 16px;
-      padding: 10px 12px;
-      margin-bottom: 14px;
-      background: #f4f4f5;
-      border-radius: 4px;
-      border: 1px solid #e4e4e7;
-    }
-    .meta-cell { display: flex; flex-direction: column; gap: 2px; }
-    .meta-label { font-size: 9px; text-transform: uppercase; letter-spacing: 0.05em; color: #71717a; }
-    .meta-value { font-weight: 700; font-size: 11px; word-break: break-word; }
-    .panel {
-      border: 1px solid #e4e4e7;
-      border-radius: 4px;
-      padding: 10px 12px;
-      margin-bottom: 12px;
-      background: #fafafa;
-    }
-    .panel-title {
-      font-size: 9px;
-      font-weight: 800;
-      text-transform: uppercase;
+    .header { text-align: center; margin-bottom: 6px; }
+    .brand {
+      margin: 0;
+      font-size: 15px;
+      font-weight: bold;
       letter-spacing: 0.08em;
-      color: #52525b;
-      margin: 0 0 8px;
-      padding-bottom: 6px;
-      border-bottom: 1px solid #e4e4e7;
     }
-    .info-row {
-      display: grid;
-      grid-template-columns: 88px 1fr;
-      gap: 6px 10px;
-      margin-bottom: 4px;
-      font-size: 11px;
-      align-items: start;
-    }
-    .info-row .label { color: #71717a; }
-    .info-row .value { font-weight: 600; word-break: break-word; overflow-wrap: anywhere; }
-    .section { margin-bottom: 12px; page-break-inside: avoid; }
-    .section-title {
+    .subtitle {
+      margin: 2px 0 0;
       font-size: 10px;
-      font-weight: 800;
-      text-transform: uppercase;
-      letter-spacing: 0.06em;
-      margin: 0 0 6px;
-      color: #3f3f46;
+      font-weight: bold;
     }
-    table.items-table {
-      width: 100%;
-      border-collapse: collapse;
-      table-layout: fixed;
-      font-size: 10px;
-      margin-bottom: 4px;
-    }
-    .w-item { width: 44%; }
-    .w-qty { width: 10%; }
-    .w-num { width: 23%; }
-    .swap-table .w-item { width: 52%; }
-    .swap-table .w-qty { width: 12%; }
-    table.items-table th {
-      background: #1a1a1a;
-      color: #fff;
-      font-weight: 700;
+    .type-badge {
+      display: inline-block;
+      margin-top: 6px;
+      padding: 2px 8px;
       font-size: 9px;
-      text-transform: uppercase;
-      letter-spacing: 0.04em;
-      padding: 6px 8px;
-      text-align: left;
-      border: 1px solid #1a1a1a;
+      font-weight: bold;
+      letter-spacing: 0.05em;
+      border: 2px solid #000;
     }
-    table.items-table td {
-      padding: 6px 8px;
-      border: 1px solid #e4e4e7;
-      vertical-align: top;
-      word-break: break-word;
-      overflow-wrap: anywhere;
-    }
-    table.items-table tbody tr:nth-child(even) td { background: #fafafa; }
-    .text-right { text-align: right; }
-    .col-num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
-    .col-qty { text-align: center; font-variant-numeric: tabular-nums; }
-    .imei-row td {
-      background: #fffbeb !important;
-      border-color: #fde68a !important;
-      font-size: 9px;
-    }
-    .imei-label { font-weight: 700; color: #92400e; }
-    .imei-value { font-family: ui-monospace, "Cascadia Code", monospace; font-size: 9px; }
-    .totals {
-      margin-top: 10px;
-      padding-top: 10px;
-      border-top: 2px solid #1a1a1a;
-      page-break-inside: avoid;
-    }
-    .total-row {
+    .row {
       display: flex;
       justify-content: space-between;
-      align-items: baseline;
-      gap: 12px;
-      padding: 3px 0;
+      gap: 8px;
+      margin: 2px 0;
       font-size: 11px;
     }
-    .total-row span:first-child { flex: 1; min-width: 0; }
-    .total-row span:last-child {
-      font-variant-numeric: tabular-nums;
-      font-weight: 600;
+    .row .label { font-weight: bold; flex-shrink: 0; }
+    .row span:last-child {
       text-align: right;
-      white-space: nowrap;
+      word-break: break-word;
     }
-    .total-row.subline {
-      font-weight: 800;
-      padding-top: 4px;
-      margin-top: 2px;
-      border-top: 1px dashed #d4d4d8;
+    .block { margin: 8px 0; }
+    .block-title {
+      margin: 0 0 4px;
+      font-size: 10px;
+      font-weight: bold;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
     }
-    .total-row.muted { color: #52525b; font-size: 10px; }
-    .total-final {
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 10px;
+      table-layout: fixed;
+    }
+    table th {
+      font-weight: bold;
+      font-size: 9px;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      padding: 4px 2px;
+      border-top: 2px solid #000;
+      border-bottom: 2px solid #000;
+      text-align: left;
+    }
+    table td {
+      padding: 4px 2px;
+      border-bottom: 1px solid #000;
+      vertical-align: top;
+      word-break: break-word;
+    }
+    .imei-row td {
+      font-size: 9px;
+      border-bottom: 1px dashed #000;
+    }
+    .totals { margin-top: 6px; }
+    .total-due {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      margin-top: 10px;
-      padding: 10px 12px;
-      background: #1a1a1a;
-      color: #fff;
-      border-radius: 4px;
-      font-size: 14px;
-      font-weight: 800;
+      margin-top: 8px;
+      padding: 6px 4px;
+      font-size: 13px;
+      font-weight: bold;
+      border: 2px solid #000;
     }
-    .total-final span:last-child { font-variant-numeric: tabular-nums; }
     .note {
-      margin-top: 12px;
-      padding: 10px 12px;
-      background: #fffbeb;
-      border-left: 4px solid #f59e0b;
-      border-radius: 0 4px 4px 0;
+      margin-top: 8px;
+      padding: 6px 4px;
       font-size: 10px;
+      border: 1px dashed #000;
       word-break: break-word;
     }
+    .terms {
+      margin-top: 10px;
+      padding-top: 8px;
+      border-top: 1px dashed #000;
+      font-size: 8.5px;
+      line-height: 1.35;
+    }
+    .terms-title {
+      margin: 0 0 4px;
+      font-size: 9px;
+      font-weight: bold;
+      text-align: center;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+    }
+    .terms ol {
+      margin: 0;
+      padding-left: 14px;
+    }
+    .terms li { margin-bottom: 3px; }
     .footer {
-      margin-top: 16px;
-      padding-top: 12px;
-      border-top: 1px dashed #d4d4d8;
+      margin-top: 10px;
+      padding-top: 6px;
+      border-top: 1px dashed #000;
       text-align: center;
       font-size: 9px;
-      color: #71717a;
+      font-weight: bold;
     }
+    .footer p { margin: 2px 0; }
   </style>
 </head>
 <body>
   <div class="receipt">
     <header class="header">
-      <h1>SALES RECEIPT</h1>
-      <p class="tagline">Thank you — please retain for your records</p>
-      <div class="type-pill">${salesType === "swap" ? "Swap transaction" : "Standard sale"}</div>
+      <p class="brand">MICKKYSTORE</p>
+      <p class="subtitle">SALES RECEIPT</p>
+      <div class="type-badge">${saleTypeLabel}</div>
     </header>
 
-    <div class="meta-bar">
-      <div class="meta-cell"><span class="meta-label">Receipt #</span><span class="meta-value">${ref}</span></div>
-      <div class="meta-cell"><span class="meta-label">Date</span><span class="meta-value">${e(dateStr)}</span></div>
-      ${branchMeta}
+    <hr class="divider-solid" />
+
+    <div class="block">
+      <div class="row"><span class="label">Receipt #</span><span>${ref}</span></div>
+      <div class="row"><span class="label">Date</span><span>${e(dateStr)}</span></div>
+      ${branchRow}
     </div>
 
-    <div class="panel">
-      <div class="panel-title">Customer</div>
-      <div class="info-row"><span class="label">Name</span><span class="value">${displayOrDash(values.customer_name)}</span></div>
-      <div class="info-row"><span class="label">Phone</span><span class="value">${displayOrDash(values.customer_phone_number)}</span></div>
-      <div class="info-row"><span class="label">Address</span><span class="value">${displayOrDash(values.customer_address)}</span></div>
+    <hr class="divider" />
+
+    <div class="block">
+      <p class="block-title">Customer</p>
+      <div class="row"><span class="label">Name</span><span>${displayOrDash(values.customer_name)}</span></div>
+      <div class="row"><span class="label">Phone</span><span>${displayOrDash(values.customer_phone_number)}</span></div>
+      <div class="row"><span class="label">Address</span><span>${displayOrDash(values.customer_address)}</span></div>
     </div>
 
-    <div class="panel">
-      <div class="panel-title">Payment</div>
-      <div class="info-row"><span class="label">Mode</span><span class="value">${e(values.payment_mode ?? "—")}</span></div>
+    <hr class="divider" />
+
+    <div class="block">
+      <p class="block-title">Payment</p>
+      <div class="row"><span class="label">Mode</span><span>${e(values.payment_mode ?? "—")}</span></div>
       ${bankRow}
-      <div class="info-row"><span class="label">Reference</span><span class="value">${ref}</span></div>
+      <div class="row"><span class="label">Reference</span><span>${ref}</span></div>
     </div>
 
-    <div class="section">
-      <div class="section-title">Items sold</div>
-      <table class="items-table">
-        <colgroup>
-          <col class="w-item" /><col class="w-qty" /><col class="w-num" /><col class="w-num" />
-        </colgroup>
+    <hr class="divider" />
+
+    <div class="block">
+      <p class="block-title">Items sold</p>
+      <table>
         <thead>
           <tr>
-            <th>Item</th>
-            <th>Qty</th>
-            <th class="text-right">Unit</th>
-            <th class="text-right">Line total</th>
+            <th style="width:40%">Item</th>
+            <th class="center" style="width:12%">Qty</th>
+            <th class="right" style="width:24%">Unit</th>
+            <th class="right" style="width:24%">Total</th>
           </tr>
         </thead>
         <tbody>
-          ${sellerRowsHtml || `<tr><td colspan="4" style="text-align:center;color:#71717a;padding:12px;">No line items</td></tr>`}
+          ${sellerRowsHtml || `<tr><td colspan="4" class="center">No line items</td></tr>`}
         </tbody>
       </table>
     </div>
@@ -436,14 +422,20 @@ export function buildSalesReceiptPrintHtml(
       ${totalsSwap}
       ${discountRow}
       ${counterRow}
-      <div class="total-final"><span>TOTAL DUE</span><span>${fc(total)}</span></div>
+      <div class="total-due"><span>TOTAL DUE</span><span>${fc(total)}</span></div>
     </div>
 
     ${noteSection}
 
+    <div class="terms">
+      <p class="terms-title">Terms &amp; Conditions</p>
+      <ol>${renderTermsList(termsAndConditions)}</ol>
+    </div>
+
     <footer class="footer">
-      <p style="margin:0 0 4px;">We appreciate your business.</p>
-      <p style="margin:0;">Printed ${e(dateTimeStr)}</p>
+      <p>Thank you for your business.</p>
+      <p>Please retain this receipt for your records.</p>
+      <p>Printed: ${e(dateTimeStr)}</p>
     </footer>
   </div>
 </body>

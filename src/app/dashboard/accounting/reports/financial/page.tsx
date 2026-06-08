@@ -9,7 +9,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 
 export default function FinancialReportPage() {
   // Get filters from Zustand store
-  const { branch, period, year, month, startDate, endDate } = useReportsFilterStore();
+  const { branch, period, year, month, week, startDate, endDate } = useReportsFilterStore();
 
   const financialParams = useMemo(
     () =>
@@ -17,11 +17,12 @@ export default function FinancialReportPage() {
         branch: branch === "All Branches" ? undefined : branch,
         year,
         month,
+        week,
         period: period as "week" | "month" | "quarter" | "year",
         startDate,
         endDate,
       }),
-    [branch, year, month, period, startDate, endDate]
+    [branch, year, month, week, period, startDate, endDate]
   );
 
   const { data: financialData, loading: financialLoading } =

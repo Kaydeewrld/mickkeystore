@@ -202,7 +202,7 @@ const AccountingDashboard = () => {
 
 		const customerData: CreateCustomerRequest = {
 			name: `${formData.firstName} ${formData.lastName}`,
-			email: formData.email ?? "",
+			...(formData.email?.trim() ? { email: formData.email.trim() } : {}),
 			phoneNumber: formData.contactNumber,
 			address: formData.address,
 			type: customerType.toLowerCase() as "individual" | "business",
@@ -714,14 +714,15 @@ const AccountingDashboard = () => {
 
 								<div>
 									<label className="block text-sm font-medium text-foreground mb-1">
-										Email Address
+										Email Address (optional)
 									</label>
 									<input
-										type="email"
+										type="text"
+										inputMode="email"
 										name="email"
 										value={formData.email}
 										onChange={handleInputChange}
-										placeholder="Email Address"
+										placeholder="Email Address (optional)"
 										className="w-full px-3 py-2 text-foreground bg-background border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary"
 									/>
 								</div>

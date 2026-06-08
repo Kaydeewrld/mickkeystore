@@ -12,6 +12,7 @@ import { useQuery, UseQueryOptions } from "@tanstack/react-query";
 import { superAdminProductsApi } from "@/api/superAdminProductsApi";
 import { useAvailableImeis } from "@/hooks/useAvailableImeis";
 import { toast } from "sonner";
+import { notifyEmailReceiptStatus } from "@/lib/emailReceiptFeedback";
 import { frontdeskApi } from "@/api/frontdeskApi";
 import type { Customer } from "@/api/customersApi";
 import {
@@ -588,6 +589,7 @@ export default function PlaceOrder() {
 
 			if (result) {
 				toast.success("Order placed successfully!");
+				notifyEmailReceiptStatus(result.emailReceiptStatus);
 				form.reset();
 				setSelectedProducts([]);
 				setBuyerItems([]);

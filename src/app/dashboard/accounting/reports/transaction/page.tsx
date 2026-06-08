@@ -14,10 +14,10 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { useReportsFilterStore } from "../../../../../stores/reports-filter-store";
-import { getDateRangeFromYearMonth } from "../../../../../lib/reports-filter-utils";
+import { getReportDateRange } from "../../../../../lib/reports-filter-utils";
 
 export default function TransactionReportPage() {
-  const { branch, category, status, year, month, startDate, endDate } = useReportsFilterStore();
+  const { branch, category, status, year, month, week, startDate, endDate } = useReportsFilterStore();
   
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [transactionsLoading, setTransactionsLoading] = useState(false);
@@ -34,18 +34,10 @@ export default function TransactionReportPage() {
   const [branches, setBranches] = useState<Branch[]>([]);
   const [branchesLoading, setBranchesLoading] = useState(false);
 
-  const calculatedDateRange = useMemo(
-    () => getDateRangeFromYearMonth(year, month),
-    [year, month]
+  const finalDates = useMemo(
+    () => getReportDateRange({ year, month, week, startDate, endDate }),
+    [year, month, week, startDate, endDate]
   );
-
-  // Determine final dates to send to API (Custom dates win over Month/Year selects)
-  const finalDates = useMemo(() => {
-    return {
-      start_date: startDate || calculatedDateRange.start,
-      end_date: endDate || calculatedDateRange.end,
-    };
-  }, [startDate, endDate, calculatedDateRange]);
 
   // Fetch branches
   const fetchBranches = async () => {
@@ -75,8 +67,8 @@ export default function TransactionReportPage() {
         limit: 10,
         category: category !== "All Categories" ? (category as any) : undefined,
         status: status !== "All Status" ? (status as any) : undefined,
-        start_date: finalDates.start_date,
-        end_date: finalDates.end_date,
+        start_date: finalDates.start,
+        end_date: finalDates.end,
         branch: branch === "All Branches" ? undefined : branch,
       };
 
@@ -105,7 +97,7 @@ export default function TransactionReportPage() {
 
   useEffect(() => {
     setCurrentPage(1);
-  }, [branch, category, status, finalDates.start_date, finalDates.end_date]);
+  }, [branch, category, status, finalDates.start, finalDates.end]);
 
   useEffect(() => {
     fetchTransactions();

@@ -43,7 +43,7 @@ import Link from "next/link";
 
 export default function OverviewPage() {
   // Get filters from Zustand store
-  const { branch, year, month } = useReportsFilterStore();
+  const { branch, year, month, week } = useReportsFilterStore();
 
   const monthNumber = useMemo(() => getMonthNumber(month), [month]);
 
@@ -55,8 +55,9 @@ export default function OverviewPage() {
         branch: branchParam,
         year,
         month,
+        week,
       }),
-    [branchParam, year, month]
+    [branchParam, year, month, week]
   );
 
   // API hooks

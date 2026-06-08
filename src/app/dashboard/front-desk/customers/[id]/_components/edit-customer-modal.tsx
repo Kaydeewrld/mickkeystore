@@ -107,16 +107,21 @@ export function EditCustomerModal({
       toast.error("Name is required");
       return;
     }
-    if (!formData.email?.trim()) {
-      toast.error("Email is required");
-      return;
-    }
     if (!formData.phoneNumber?.trim()) {
       toast.error("Phone number is required");
       return;
     }
 
-    updateCustomerMutation.mutate(formData);
+    const payload: UpdateCustomerRequest = {
+      name: formData.name?.trim(),
+      phoneNumber: formData.phoneNumber?.trim(),
+      address: formData.address?.trim(),
+      type: formData.type,
+    };
+    if (formData.email?.trim()) {
+      payload.email = formData.email.trim();
+    }
+    updateCustomerMutation.mutate(payload);
   };
 
   const isLoading = updateCustomerMutation.isPending;
@@ -153,16 +158,16 @@ export function EditCustomerModal({
             {/* Email */}
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-2">
-                Email <span className="text-red-600">*</span>
+                Email <span className="text-muted-foreground">(optional)</span>
               </label>
               <Input
-                type="email"
+                type="text"
+                inputMode="email"
                 value={formData.email || ""}
                 onChange={(e) => handleInputChange("email", e.target.value)}
-                placeholder="Enter email address"
+                placeholder="Enter email address (optional)"
                 disabled={isLoading}
                 className="w-full"
-                required
               />
             </div>
 

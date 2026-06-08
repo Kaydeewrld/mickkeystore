@@ -2,13 +2,14 @@
 
 import React, { useState, useMemo, useEffect, useRef } from "react";
 import { toast } from "sonner";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { AxiosError } from "axios";
 import { Icon } from "@iconify/react";
 
 import {
   useInstagramMessagesQuery,
   useSendInstagramMessageMutation,
+  crossMessagingApi,
   CrossMessage,
 } from "@/api/crossMessagingApi";
 import { useAuth } from "@/hooks/useAuth";
@@ -77,6 +78,24 @@ export default function InstagramPage() {
     enableNotifications: true,
   });
 
+  const {
+    data: instagramConnection,
+    isLoading: connectionLoading,
+    isError: connectionIsError,
+    error: connectionError,
+  } = useQuery({
+    queryKey: ["instagram-connection-verify"],
+    queryFn: async () => {
+      const result = await crossMessagingApi.verifyInstagramConnection();
+      if (!result.success) {
+        throw new Error(result.error || "Instagram is not connected");
+      }
+      return result;
+    },
+    retry: false,
+    staleTime: 1000 * 60 * 5,
+  });
+
   // Fetch Instagram messages
   const { data: messagesData, isLoading: messagesLoading } =
     useInstagramMessagesQuery();
@@ -93,11 +112,14 @@ export default function InstagramPage() {
           const data = error.response?.data as
             | { error?: string; message?: string }
             | undefined;
-          toast.error(
-            data?.error ||
-              data?.message ||
-              "Failed to send message. Please try again."
-          );
+          const errorText = data?.error || data?.message || "";
+          if (errorText.includes("190") || errorText.toLowerCase().includes("access token")) {
+            toast.error(
+              "Instagram token expired or invalid. Ask an admin to update INSTAGRAM_TOKEN on the server."
+            );
+          } else {
+            toast.error(errorText || "Failed to send message. Please try again.");
+          }
         } else {
           toast.error("Failed to send message. Please try again.");
         }
@@ -324,8 +346,28 @@ export default function InstagramPage() {
     setMessageInput((prev) => prev + emoji);
   };
 
+  const showTokenAlert = !connectionLoading && connectionIsError;
+  const tokenAlertMessage =
+    connectionError instanceof Error
+      ? connectionError.message
+      : "Instagram access token is invalid or expired.";
+
   return (
-    <div className="flex h-[calc(100svh-110px)] bg-background overflow-hidden">
+    <div className="flex h-[calc(100svh-110px)] bg-background overflow-hidden flex-col">
+      {showTokenAlert && (
+        <Alert variant="destructive" className="m-3 mb-0 rounded-lg shrink-0">
+          <Icon icon="mage:warning-triangle" className="h-4 w-4" />
+          <AlertTitle>Instagram cannot send messages</AlertTitle>
+          <AlertDescription>
+            {tokenAlertMessage} Generate a new Page Access Token in Meta Business
+            Suite and update <strong>INSTAGRAM_TOKEN</strong> and{" "}
+            <strong>INSTAGRAM_PAGE_ID</strong> on Render, then redeploy the
+            backend.
+          </AlertDescription>
+        </Alert>
+      )}
+
+      <div className="flex flex-1 min-h-0 overflow-hidden">
       {/* Connection status indicator (development only) */}
       {process.env.NODE_ENV === "development" && (
         <div
@@ -803,6 +845,7 @@ export default function InstagramPage() {
           </>
         )}
       </main>
+      </div>
 
       {/* ==================== Instagram Info Dialog ==================== */}
       <Dialog open={showInfoDialog} onOpenChange={setShowInfoDialog}>

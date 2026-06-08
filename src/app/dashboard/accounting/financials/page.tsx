@@ -62,7 +62,13 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "sonner";
 import { exportData } from "@/utils/exportData";
-import { getDateRangeFromPeriod } from "@/lib/reports-filter-utils";
+import {
+  buildFinancialAnalyticsParams,
+  formatDateRangeLabel,
+  getDateRangeFromPeriod,
+  getPeriodLabel,
+} from "@/lib/reports-filter-utils";
+import { getBranchName } from "@/lib/helper-functions";
 import Link from "next/link";
 
 // Transaction interface
@@ -75,7 +81,7 @@ interface Transaction {
   amount: number;
   status: "paid" | "unpaid" | "approved" | "unapproved";
   payment_method: string;
-  type?: string;
+  transaction_type?: "sale" | "expense" | "budget" | "invoice";
   createdAt: string;
   updatedAt: string;
 }
@@ -138,17 +144,37 @@ const FinancialOverview = () => {
     [selectedPeriod]
   );
 
-  // API hooks
+  const financialParams = useMemo(
+    () =>
+      buildFinancialAnalyticsParams({
+        branch: branchParam,
+        period: selectedPeriod,
+        startDate: periodDateRange.start,
+        endDate: periodDateRange.end,
+      }),
+    [branchParam, selectedPeriod, periodDateRange]
+  );
+
   const { branches, loading: branchesLoading } = useBranches();
+
+  const selectedBranchLabel = useMemo(() => {
+    if (selectedLocation === "All Branches") return "All Branches";
+    return getBranchName(selectedLocation, branches);
+  }, [selectedLocation, branches]);
+
+  const activeFilterLabel = useMemo(
+    () =>
+      `${selectedBranchLabel} · ${getPeriodLabel(selectedPeriod)} · ${formatDateRangeLabel(periodDateRange.start, periodDateRange.end)}`,
+    [selectedBranchLabel, selectedPeriod, periodDateRange]
+  );
+
+  // API hooks
   const {
     data: financialData,
     loading: financialLoading,
     error: financialError,
     refetch: refetchFinancial,
-  } = useFinancialAnalytics({
-    branch: branchParam,
-    period: selectedPeriod,
-  });
+  } = useFinancialAnalytics(financialParams);
 
   // Fetch transactions with useQuery
   const {
@@ -189,12 +215,21 @@ const FinancialOverview = () => {
 
   // Search transactions with useQuery (debounced)
   const { data: searchResults, isLoading: searchLoading } = useQuery({
-    queryKey: ["transactionSearch", debouncedSearchQueryForApi] as const,
+    queryKey: [
+      "transactionSearch",
+      debouncedSearchQueryForApi,
+      branchParam,
+      periodDateRange.start,
+      periodDateRange.end,
+    ] as const,
     queryFn: async (): Promise<Transaction[]> => {
       if (!debouncedSearchQueryForApi || debouncedSearchQueryForApi.length < 2)
         return [];
       const response = await accountingApi.getTransactions({
         search: debouncedSearchQueryForApi,
+        branch: branchParam,
+        start_date: periodDateRange.start,
+        end_date: periodDateRange.end,
         limit: 10,
         page: 1,
       });
@@ -222,15 +257,32 @@ const FinancialOverview = () => {
     }
   };
 
-  // Generate chart data from monthlyTrend
+  // Use daily trend for shorter periods, monthly for longer ones
   const incomeExpensesData = useMemo(() => {
-    if (!financialData?.monthlyTrend) return [];
+    if (!financialData) return [];
+
+    if (
+      (selectedPeriod === "week" || selectedPeriod === "month") &&
+      financialData.dailyTrend?.length
+    ) {
+      return financialData.dailyTrend.map((trend) => ({
+        date: new Date(`${trend.date}T00:00:00`).toLocaleDateString("en-GB", {
+          day: "numeric",
+          month: "short",
+        }),
+        income: trend.income,
+        expenses: trend.expenses,
+      }));
+    }
+
+    if (!financialData.monthlyTrend?.length) return [];
+
     return financialData.monthlyTrend.map((trend) => ({
       date: formatMonth(trend.month),
       income: trend.revenue,
       expenses: trend.expenses,
     }));
-  }, [financialData]);
+  }, [financialData, selectedPeriod]);
 
   // Generate pie chart data for inflow vs outflow
   const pieChartData = useMemo(() => {
@@ -258,7 +310,12 @@ const FinancialOverview = () => {
   const totalIncome = useMemo(
     () =>
       transactions
-        .filter((t) => t.type === "income" || t.type === "sale")
+        .filter(
+          (t) =>
+            t.transaction_type === "sale" ||
+            t.transaction_type === "invoice" ||
+            t.category === "sales"
+        )
         .reduce((sum, t) => sum + t.amount, 0),
     [transactions]
   );
@@ -266,7 +323,14 @@ const FinancialOverview = () => {
   const totalExpenses = useMemo(
     () =>
       transactions
-        .filter((t) => t.type === "expense" || t.type === "purchase")
+        .filter(
+          (t) =>
+            t.transaction_type === "expense" ||
+            t.transaction_type === "budget" ||
+            ["expenses", "budget", "msc", "local_purchase", "petty_cash"].includes(
+              t.category
+            )
+        )
         .reduce((sum, t) => sum + t.amount, 0),
     [transactions]
   );
@@ -590,6 +654,15 @@ const FinancialOverview = () => {
               </SelectContent>
             </Select>
           </div>
+          <p className="text-sm text-muted-foreground mt-4">
+            Showing data for{" "}
+            <span className="font-medium text-foreground">{activeFilterLabel}</span>
+            {financialLoading && (
+              <span className="inline-flex items-center ml-2">
+                <Loader2 className="w-3 h-3 animate-spin" />
+              </span>
+            )}
+          </p>
         </CardContent>
       </Card>
 
@@ -616,7 +689,7 @@ const FinancialOverview = () => {
                 </p>
                 <div className="flex items-center gap-1 text-xs text-white/90">
                   <TrendingUp className="w-3 h-3" />
-                  <span>Current period</span>
+                  <span>{getPeriodLabel(selectedPeriod)}</span>
                 </div>
               </div>
             </CardContent>
@@ -643,7 +716,7 @@ const FinancialOverview = () => {
                   ₦{financialData?.expenses?.total?.toLocaleString() || "0"}
                 </p>
                 <div className="flex items-center gap-1 text-xs text-white/90">
-                  <span>Current period</span>
+                  <span>{getPeriodLabel(selectedPeriod)}</span>
                 </div>
               </div>
             </CardContent>
@@ -715,7 +788,7 @@ const FinancialOverview = () => {
                   {profitMargin.toFixed(1)}%
                 </p>
                 <div className="flex items-center gap-1 text-xs text-white/90">
-                  <span>Current period</span>
+                  <span>{getPeriodLabel(selectedPeriod)}</span>
                 </div>
               </div>
             </CardContent>
@@ -782,7 +855,7 @@ const FinancialOverview = () => {
                   )?.toLocaleString() || "0"}
                 </p>
                 <div className="flex items-center gap-1 text-xs text-white/90">
-                  <span>Current period</span>
+                  <span>{getPeriodLabel(selectedPeriod)}</span>
                 </div>
               </div>
             </CardContent>
@@ -1071,7 +1144,7 @@ const FinancialOverview = () => {
                       </TableCell>
                       <TableCell className="px-6">
                         <span className="inline-flex items-center px-2 py-1 rounded-md text-xs font-medium bg-muted text-muted-foreground capitalize">
-                          {transaction.type || "N/A"}
+                          {transaction.transaction_type || "N/A"}
                         </span>
                       </TableCell>
                       <TableCell className="text-sm text-foreground capitalize px-6">
@@ -1085,14 +1158,16 @@ const FinancialOverview = () => {
                       <TableCell className="px-6">
                         <span
                           className={`inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium text-white ${
-                            transaction.type === "income" ||
-                            transaction.type === "sale"
+                            transaction.transaction_type === "sale" ||
+                            transaction.transaction_type === "invoice" ||
+                            transaction.category === "sales"
                               ? "bg-emerald-500"
                               : "bg-red-500"
                           }`}
                         >
-                          {transaction.type === "income" ||
-                          transaction.type === "sale"
+                          {transaction.transaction_type === "sale" ||
+                          transaction.transaction_type === "invoice" ||
+                          transaction.category === "sales"
                             ? "InFlow"
                             : "OutFlow"}
                         </span>
